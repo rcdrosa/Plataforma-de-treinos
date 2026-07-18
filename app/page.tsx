@@ -2,13 +2,31 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
+import {
+  applyExerciseSubstitutions,
+  adjustedNumericLoad,
+  exerciseLoadEntries,
+  normalizeExerciseSearch,
+  snapshotWorkoutBlocks,
+} from "../features/exercises/rules";
+import { menstrualCycleStatus, menstrualLoadPercent } from "../features/menstrual-cycle/rules";
+import {
+  experienceForWorkouts,
+  normalizeCyclePlan as normalizeCyclePlanRule,
+  sequenceLabel,
+  workoutLetters,
+  workoutProgress,
+} from "../features/workouts/rules";
+import { localIsoDate } from "../lib/utils/date";
+import { localStorageAdapter } from "../lib/storage/local-storage";
 import type {
   AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMovementPattern,
-  ExerciseSubstitution, ExerciseSubstitutions, LoadEntry, MenstrualSetting,
+  ExerciseSubstitution, ExerciseSubstitutions, MenstrualSetting,
   MenstrualSettings, MovementPattern, PractitionerRemovalState, Screen,
-  TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
+  TrainingLog, TrainingSyncMessage, WorkoutHistory,
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
@@ -78,7 +96,6 @@ const defaultMovementPatterns: Record<string, MovementPattern> = {
   "Kettlebell swing": "Dominante de quadril",
 };
 
-const workoutLetters: WorkoutLetter[] = ["A", "B", "C", "D"];
 const workoutTiers: { value: WorkoutTier; label: string; description: string }[] = [
   { value: "escudeiro", label: "Escudeiro", description: "Fundamentos, adaptação e domínio inicial" },
   { value: "aventureiro", label: "Aventureiro", description: "Progressão, volume e novos desafios" },
@@ -177,17 +194,13 @@ const demoMenstrualMigrationKey = "rpg-terra-demo-menstrual-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
 
 function notifyTrainingSync(message: TrainingSyncMessage) {
-  window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
+  localStorageAdapter.set("rpg-terra-training-sync-pulse", JSON.stringify(message));
   window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
   if ("BroadcastChannel" in window) {
     const channel = new BroadcastChannel(trainingSyncChannelName);
     channel.postMessage(message);
     channel.close();
   }
-}
-
-function sequenceLabel(count: number) {
-  return workoutLetters.slice(0, Math.max(1, Math.min(4, count))).join("");
 }
 
 function createId(prefix: string) {
@@ -210,129 +223,12 @@ function blankWorkout(): WorkoutTemplate {
 }
 
 function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
-  const workoutIds = Array.isArray(plan?.workoutIds) && plan.workoutIds.length
-    ? plan.workoutIds.slice(0, 4)
-    : defaultSequenceIds;
-  return {
-    totalCycles: Math.max(1, Number(plan?.totalCycles) || 6),
-    workoutIds,
-    completed: Array.isArray(plan?.completed) ? plan.completed as CycleCompletion[] : [],
-    assignedAt: plan?.assignedAt || localIsoDate(),
-    updatedAt: plan?.updatedAt || plan?.assignedAt || localIsoDate(),
-  };
-}
-
-function localIsoDate(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function menstrualCycleStatus(setting?: MenstrualSetting) {
-  if (!setting?.startDate) return null;
-  const cycleLength = Math.max(21, Math.min(40, Number(setting.cycleLength) || 28));
-  const configuredPeriodLength = Number(setting.periodLength);
-  if (!Number.isFinite(configuredPeriodLength) || configuredPeriodLength < 1) return null;
-  const periodLength = Math.max(1, Math.min(10, configuredPeriodLength));
-  const toUtcDay = (value: string) => {
-    const [year, month, day] = value.split("-").map(Number);
-    return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
-  };
-  const elapsedDays = toUtcDay(localIsoDate()) - toUtcDay(setting.startDate);
-  const menstrualStartDay = cycleLength - periodLength + 1;
-  if (elapsedDays < 0) {
-    return { day: 0, cycleLength, periodLength, menstrualStartDay, cycleExpired: false, isMenstruating: false, progress: 0, daysUntilPeriod: Math.abs(elapsedDays) + menstrualStartDay - 1, daysRemainingInPeriod: 0 };
-  }
-  const day = Math.min(elapsedDays + 1, cycleLength);
-  const cycleExpired = elapsedDays >= cycleLength;
-  const isMenstruating = setting.periodActive !== false && elapsedDays >= menstrualStartDay - 1 && !cycleExpired;
-  return {
-    day,
-    cycleLength,
-    periodLength,
-    menstrualStartDay,
-    cycleExpired,
-    isMenstruating,
-    progress: Math.round((day / cycleLength) * 100),
-    daysUntilPeriod: Math.max(0, menstrualStartDay - day),
-    daysRemainingInPeriod: isMenstruating ? cycleLength - day + 1 : 0,
-  };
-}
-
-function adjustedNumericLoad(load: string, percent: number) {
-  const match = load.trim().match(/^(\d+(?:[.,]\d+)?)\s*kg$/i);
-  if (!match) return null;
-  const base = Number(match[1].replace(",", "."));
-  if (!Number.isFinite(base)) return null;
-  const adjusted = Math.round(base * (percent / 100) * 100) / 100;
-  return `${adjusted.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg`;
-}
-
-function normalizeExerciseSearch(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
-function exerciseLoadEntries(studentLoads: Record<string, LoadEntry[]>, exerciseName: string) {
-  const normalizedName = normalizeExerciseSearch(exerciseName);
-  const combined = Object.entries(studentLoads).flatMap(([savedName, entries], sourceIndex) =>
-    normalizeExerciseSearch(savedName) === normalizedName
-      ? entries.map((entry, entryIndex) => ({ ...entry, order: sourceIndex * 10000 + entryIndex }))
-      : []
-  );
-  const seen = new Set<string>();
-  return combined
-    .sort((a, b) => b.date.localeCompare(a.date) || a.order - b.order)
-    .filter((entry) => {
-      const key = `${entry.date}|${entry.load}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .map(({ load, date }) => ({ load, date }));
+  return normalizeCyclePlanRule(plan, defaultSequenceIds, localIsoDate());
 }
 
 function exerciseCatalogLoad(exerciseName: string) {
   const normalizedName = normalizeExerciseSearch(exerciseName);
   return exercises.find((item) => normalizeExerciseSearch(item.name) === normalizedName)?.load || "—";
-}
-
-function snapshotWorkoutBlocks(workout: WorkoutTemplate, studentName: string, loadHistory: ExerciseLoadHistory, loadPercent?: number): WorkoutHistoryBlock[] {
-  return workout.blocks.map((block) => ({
-    id: block.id,
-    name: block.name,
-    rounds: block.rounds,
-    exercises: block.exercises.map((exercise) => {
-      const baseLoad = exerciseLoadEntries(loadHistory[studentName] || {}, exercise.name)[0]?.load || exercise.defaultLoad || exerciseCatalogLoad(exercise.name);
-      const adjustedLoad = loadPercent ? adjustedNumericLoad(baseLoad, loadPercent) : null;
-      return {
-        id: exercise.id,
-        name: exercise.name,
-        repetitions: exercise.repetitions,
-        load: adjustedLoad || baseLoad,
-        ...(adjustedLoad && adjustedLoad !== baseLoad ? { baseLoad } : {}),
-      };
-    }),
-  }));
-}
-
-function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutions: ExerciseSubstitution[]) {
-  if (!substitutions.length) return workout;
-  return {
-    ...workout,
-    blocks: workout.blocks.map((block) => ({
-      ...block,
-      exercises: block.exercises.map((exercise) => {
-        const latest = [...substitutions].reverse().find((change) => change.blockId === block.id && change.exerciseId === exercise.id);
-        return latest ? {
-          ...exercise,
-          name: latest.replacementName,
-          repetitions: latest.repetitions,
-          defaultLoad: latest.defaultLoad,
-        } : exercise;
-      }),
-    })),
-  };
 }
 
 function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadHistory: ExerciseLoadHistory): WorkoutHistory {
@@ -374,7 +270,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
             ...(exercise.baseLoad ? { baseLoad: exercise.baseLoad } : {}),
           })) : [],
         }))
-      : template ? snapshotWorkoutBlocks(template, studentName, loadHistory) : [];
+      : template ? snapshotWorkoutBlocks(template, studentName, loadHistory, exerciseCatalogLoad) : [];
 
     const normalized: WorkoutHistoryEntry = {
       id: typeof entry.id === "string" && entry.id ? entry.id : `history-${safeStudent}-${date}-${workoutId}-${index}`,
@@ -414,87 +310,6 @@ async function persistWorkoutHistory(entries: WorkoutHistoryEntry[]) {
     body: JSON.stringify({ entries }),
   });
   if (!response.ok) throw new Error("Não foi possível salvar o registro de treinos.");
-}
-
-function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
-  exercise: WorkoutExercise;
-  catalog: AdminExercise[];
-  onNameChange: (value: string) => void;
-  onSelect: (item: AdminExercise) => void;
-  autoFocus?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const query = normalizeExerciseSearch(exercise.name);
-  const listId = `exercise-suggestions-${exercise.id}`;
-  const suggestions = useMemo(() => catalog
-    .filter((item) => !query || normalizeExerciseSearch(item.name).includes(query))
-    .sort((a, b) => {
-      const aName = normalizeExerciseSearch(a.name);
-      const bName = normalizeExerciseSearch(b.name);
-      return Number(bName.startsWith(query)) - Number(aName.startsWith(query)) || a.name.localeCompare(b.name, "pt-BR");
-    }), [catalog, query]);
-
-  function choose(item: AdminExercise) {
-    onSelect(item);
-    setOpen(false);
-    setActiveIndex(0);
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      setOpen(false);
-      return;
-    }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setOpen(true);
-      setActiveIndex((current) => {
-        if (!suggestions.length) return 0;
-        const direction = event.key === "ArrowDown" ? 1 : -1;
-        return (current + direction + suggestions.length) % suggestions.length;
-      });
-      return;
-    }
-    if (event.key === "Enter" && open && suggestions[activeIndex]) {
-      event.preventDefault();
-      choose(suggestions[activeIndex]);
-    }
-  }
-
-  return <div className="exercise-autocomplete">
-    <input
-      type="text"
-      autoFocus={autoFocus}
-      role="combobox"
-      aria-label="Exercício"
-      aria-autocomplete="list"
-      aria-expanded={open}
-      aria-controls={listId}
-      aria-activedescendant={open && suggestions[activeIndex] ? `${listId}-${activeIndex}` : undefined}
-      value={exercise.name}
-      placeholder="Digite para buscar um exercício"
-      autoComplete="off"
-      onFocus={(event) => { setOpen(true); setActiveIndex(0); event.currentTarget.select(); }}
-      onBlur={() => setOpen(false)}
-      onChange={(event) => { onNameChange(event.target.value); setOpen(true); setActiveIndex(0); }}
-      onKeyDown={handleKeyDown}
-    />
-    <span className="autocomplete-icon" aria-hidden="true">⌕</span>
-    {open && <div className="exercise-suggestions" id={listId} role="listbox" aria-label="Exercícios encontrados">
-      {suggestions.length ? suggestions.map((item, index) => <button
-        type="button"
-        id={`${listId}-${index}`}
-        role="option"
-        aria-selected={index === activeIndex}
-        className={index === activeIndex ? "active" : ""}
-        key={`${item.name}-${index}`}
-        onMouseDown={(event) => event.preventDefault()}
-        onMouseEnter={() => setActiveIndex(index)}
-        onClick={() => choose(item)}
-      ><span><strong>{item.name}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small></span><b>{item.prescription}</b></button>) : <div className="no-exercise-results"><strong>Nenhum exercício encontrado</strong><small>Continue digitando ou mantenha este nome como um novo exercício.</small></div>}
-    </div>}
-  </div>;
 }
 
 export default function Home() {
@@ -568,9 +383,7 @@ export default function Home() {
     : workoutLibrary.filter(workout => normalizeWorkoutTier(workout.tier) === workoutTierFilter), [workoutLibrary, workoutTierFilter]);
   const studentTrainingDates = trainingLog[student.name] || [];
   const totalWorkouts = studentTrainingDates.length;
-  const totalXp = totalWorkouts * 200;
-  const levelXpTarget = student.level * 1000;
-  const xpProgress = Math.min(100, Math.round((totalXp / levelXpTarget) * 100));
+  const { totalXp, levelXpTarget, progress: xpProgress } = experienceForWorkouts(totalWorkouts, student.level);
   const studentAwards = achievementAwards.filter(award => award.student === student.name);
   const receivedKudos = studentAwards.flatMap(award => award.kudos.map(sender => ({ sender, awardId: award.id, achievementId: award.achievementId })));
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
@@ -580,8 +393,7 @@ export default function Home() {
   const studentWorkoutCount = Math.max(1, studentCycle.workoutIds.length);
   const studentSequence = sequenceLabel(studentWorkoutCount);
   const totalCycleWorkouts = studentCycle.totalCycles * studentWorkoutCount;
-  const nextWorkoutIndex = studentCycle.completed.length % studentWorkoutCount;
-  const nextWorkoutLetter = workoutLetters[nextWorkoutIndex];
+  const { nextIndex: nextWorkoutIndex, nextLetter: nextWorkoutLetter } = workoutProgress(studentCycle.completed.length, studentWorkoutCount);
   const baseCurrentWorkout = workoutLibrary.find(workout => workout.id === studentCycle.workoutIds[nextWorkoutIndex]) || workoutLibrary[0] || defaultWorkoutLibrary[0];
   const currentWorkoutChanges = (exerciseSubstitutions[student.name] || []).filter(change => change.workoutId === baseCurrentWorkout.id);
   const currentWorkout = applyExerciseSubstitutions(baseCurrentWorkout, currentWorkoutChanges);
@@ -590,7 +402,7 @@ export default function Home() {
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
   const menstrualSetting = menstrualSettings[student.name];
-  const menstrualStatus = menstrualCycleStatus(menstrualSetting);
+  const menstrualStatus = menstrualCycleStatus(menstrualSetting, localIsoDate());
   const cycleLoadAdjustment = student.avatarGender === "female" && menstrualStatus?.isMenstruating ? menstrualSetting : null;
   const completedCyclePlans = Object.entries(cyclePlans).filter(([name,rawPlan]) => {
     const practitioner = adminStudents.find(item => item.name === name);
@@ -628,7 +440,7 @@ export default function Home() {
       avatarGender: index % 2 === 0 ? "female" : "male",
     }));
     let nextProfiles = defaultProfiles;
-    const stored = window.localStorage.getItem("rpg-terra-practitioners");
+    const stored = localStorageAdapter.get("rpg-terra-practitioners");
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
@@ -638,22 +450,22 @@ export default function Home() {
           avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
         }));
       } catch {
-        window.localStorage.removeItem("rpg-terra-practitioners");
+        localStorageAdapter.remove("rpg-terra-practitioners");
       }
     }
-    if (!window.localStorage.getItem(demoPractitionerMigrationKey)) {
+    if (!localStorageAdapter.get(demoPractitionerMigrationKey)) {
       const additions = defaultProfiles.filter((item) => ["Beatriz", "Davi"].includes(item.name) && !nextProfiles.some((profile) => profile.name === item.name));
       nextProfiles = [...nextProfiles, ...additions];
-      window.localStorage.setItem(demoPractitionerMigrationKey, "1");
+      localStorageAdapter.set(demoPractitionerMigrationKey, "1");
     }
     setAdminStudents(nextProfiles);
-    window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(nextProfiles));
+    localStorageAdapter.set("rpg-terra-practitioners", JSON.stringify(nextProfiles));
     setPractitionersLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!practitionersLoaded) return;
-    window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(adminStudents));
+    localStorageAdapter.set("rpg-terra-practitioners", JSON.stringify(adminStudents));
   }, [adminStudents, practitionersLoaded]);
 
   useEffect(() => {
@@ -1162,7 +974,7 @@ export default function Home() {
       cycleNumber: Math.floor(currentPlan.completed.length / studentWorkoutCount) + 1,
       prescriptionAssignedAt: currentPlan.assignedAt,
       ...(cycleLoadAdjustment ? { loadPercent: cycleLoadAdjustment.loadPercent } : {}),
-      blocks: snapshotWorkoutBlocks(currentWorkout, student.name, exerciseLoadHistory, cycleLoadAdjustment?.loadPercent),
+      blocks: snapshotWorkoutBlocks(currentWorkout, student.name, exerciseLoadHistory, exerciseCatalogLoad, cycleLoadAdjustment?.loadPercent),
     };
     const nextHistory = { ...workoutHistory, [student.name]: [...(workoutHistory[student.name] || []), historyEntry] };
     window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextHistory));
@@ -1330,7 +1142,7 @@ export default function Home() {
       startDate: menstrualDraft.startDate,
       cycleLength: Math.max(21, Math.min(40, Number(menstrualDraft.cycleLength) || 28)),
       periodLength: Math.max(1, Math.min(10, configuredPeriodLength)),
-      loadPercent: 70,
+      loadPercent: menstrualLoadPercent,
       periodActive: true,
     };
     const next = { ...menstrualSettings, [student.name]: setting };
