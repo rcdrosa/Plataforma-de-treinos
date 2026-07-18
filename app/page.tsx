@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-
-type Screen = "select" | "pin" | "workout" | "complete";
+import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { TrainingCalendar } from "../components/workout/TrainingCalendar";
+import type {
+  AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
+  ExerciseEditState, ExerciseLoadHistory, ExerciseMovementPattern,
+  ExerciseSubstitution, ExerciseSubstitutions, LoadEntry, MenstrualSetting,
+  MenstrualSettings, MovementPattern, PractitionerRemovalState, Screen,
+  TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
+  WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
+  WorkoutExercise,
+} from "../types";
 
 const achievementCatalog = [
   { id: "one-bar", name: "1 Barra", icon: "▰", description: "Primeira marca de força" },
@@ -29,67 +38,6 @@ const movementPatterns = [
   "Abdominal",
   "Isométrico",
 ] as const;
-type MovementPattern = typeof movementPatterns[number];
-
-type AchievementAward = { id: string; student: string; achievementId: string; date: string; kudos: string[] };
-type WorkoutLetter = "A" | "B" | "C" | "D";
-type WorkoutExercise = { id: string; name: string; repetitions: string; defaultLoad?: string };
-type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
-type ExerciseMovementPattern = MovementPattern | "";
-type AdminExercise = { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
-type WorkoutTier = "escudeiro" | "aventureiro" | "lendario";
-type WorkoutTemplate = {
-  id: string;
-  name: string;
-  tier: WorkoutTier;
-  assignmentType: "class" | "practitioner";
-  target: string;
-  blocks: WorkoutBlock[];
-};
-type CycleCompletion = { workout: WorkoutLetter; workoutId?: string; workoutName?: string; date: string; historyEntryId?: string };
-type CyclePlan = { totalCycles: number; workoutIds: string[]; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string };
-type CyclePlans = Record<string, CyclePlan>;
-type LoadEntry = { load: string; date: string };
-type ExerciseLoadHistory = Record<string, Record<string, LoadEntry[]>>;
-type ExerciseSubstitution = {
-  id: string;
-  workoutId: string;
-  blockId: string;
-  exerciseId: string;
-  previousName: string;
-  replacementName: string;
-  repetitions: string;
-  defaultLoad?: string;
-  changedAt: string;
-};
-type ExerciseSubstitutions = Record<string, ExerciseSubstitution[]>;
-type ExerciseEditState = {
-  step: "first-confirmation" | "selection" | "final-confirmation";
-  workoutId: string;
-  blockId: string;
-  original: WorkoutExercise;
-  draft: WorkoutExercise;
-};
-type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string; baseLoad?: string };
-type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
-type WorkoutHistoryEntry = {
-  id: string;
-  studentName: string;
-  date: string;
-  completedAt: string;
-  workoutId: string;
-  workoutName: string;
-  letter: WorkoutLetter;
-  sequence: string;
-  cycleNumber: number;
-  prescriptionAssignedAt: string;
-  loadPercent?: number;
-  blocks: WorkoutHistoryBlock[];
-};
-type WorkoutHistory = Record<string, WorkoutHistoryEntry[]>;
-type MenstrualSetting = { startDate: string; cycleLength: number; periodLength: number; loadPercent: number; periodActive?: boolean };
-type MenstrualSettings = Record<string, MenstrualSetting>;
-type PractitionerRemovalState = { index: number; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
 
 const trainingClasses = ["Forjador", "Sábio", "Aprendiz", "Corredor", "Lutador", "Calis", "Tank"] as const;
 const avatarStages = [
@@ -228,8 +176,6 @@ const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
 const demoMenstrualMigrationKey = "rpg-terra-demo-menstrual-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
 
-type TrainingSyncMessage = { type: "library" | "prescription"; student?: string; sentAt: number };
-
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
   window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
@@ -275,29 +221,6 @@ function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
     updatedAt: plan?.updatedAt || plan?.assignedAt || localIsoDate(),
   };
 }
-
-function avatarClassSlug(className: string) {
-  const value = className.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (value.startsWith("forj")) return "forjador";
-  if (value.startsWith("sab")) return "sabio";
-  if (value.startsWith("apr")) return "aprendiz";
-  if (value.startsWith("corr")) return "corredor";
-  if (value.startsWith("cal")) return "calis";
-  if (value.startsWith("tank")) return "tank";
-  return "lutador";
-}
-
-function avatarStageForLevel(level = 1) {
-  return Math.max(1, Math.min(avatarStages.length, Math.floor((Math.max(1, Number(level) || 1) - 1) / 6) + 1));
-}
-
-function GameAvatar({ className, gender, level = 1, size = "card" }: { className: string; gender: string; level?: number; size?: "card" | "small" | "hero" | "tiny" | "gallery" }) {
-  const slug = avatarClassSlug(className);
-  const stage = avatarStageForLevel(level);
-  return <span className={`game-avatar ${size} ${gender}`} data-avatar-class={slug} data-avatar-stage={stage}><img src={`/avatars/progression/${slug}-${gender}-${stage}.webp`} onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = `/avatars/${slug}-${gender}.png`; }} alt={`${className}, avatar ${gender === "female" ? "feminino" : "masculino"}, evolução ${stage}`} /></span>;
-}
-
-type TrainingLog = Record<string, string[]>;
 
 function localIsoDate(date = new Date()) {
   const year = date.getFullYear();
@@ -572,18 +495,6 @@ function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoF
       ><span><strong>{item.name}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small></span><b>{item.prescription}</b></button>) : <div className="no-exercise-results"><strong>Nenhum exercício encontrado</strong><small>Continue digitando ou mantenha este nome como um novo exercício.</small></div>}
     </div>}
   </div>;
-}
-
-function TrainingCalendar({ dates }: { dates: string[] }) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const totalDays = new Date(year, month + 1, 0).getDate();
-  const firstWeekday = new Date(year, month, 1).getDay();
-  const prefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const trainedDays = new Set(dates.filter(date => date.startsWith(prefix)).map(date => Number(date.slice(-2))));
-  const monthName = now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  return <div className="training-calendar"><div className="calendar-heading"><strong>Calendário de treino</strong><small>{monthName}</small></div><div className="weekdays">{["D","S","T","Q","Q","S","S"].map((day,index) => <span key={`${day}-${index}`}>{day}</span>)}</div><div className="calendar-grid">{Array.from({length:firstWeekday}).map((_,index) => <span className="empty" key={`empty-${index}`} />)}{Array.from({length:totalDays},(_,index) => { const day=index+1; const trained=trainedDays.has(day); return <span className={trained ? "trained" : ""} key={day}>{day}{trained && <i>◆</i>}</span> })}</div></div>;
 }
 
 export default function Home() {
