@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import test from "node:test";
+import { createClient } from "@supabase/supabase-js";
+
+const apiUrl = process.env.STAGE3_API_URL;
+const anonKey = process.env.STAGE3_ANON_KEY;
+const serviceKey = process.env.STAGE3_SERVICE_ROLE_KEY;
+const jwtSecret = process.env.STAGE3_JWT_SECRET;
+const pepper = process.env.STAGE3_PIN_PEPPER;
+
+if (![apiUrl, anonKey, serviceKey, jwtSecret, pepper].every(Boolean)) {
+  throw new Error("Stage 3 local integration environment is incomplete");
+}
+
+const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const suffix = randomUUID().slice(0, 8);
+const ids = {
+  gymA: randomUUID(), gymB: randomUUID(), ownerA: randomUUID(), ownerB: randomUUID(),
+  trainerA: randomUUID(), trainerB: randomUUID(), memberA: randomUUID(), memberA2: randomUUID(),
+  memberB: randomUUID(), inactiveA: randomUUID(),
+};
+const users = {};
+const pins = { trainer: "654321", trainerNew: "765432", member: "4817", memberNew: "5928" };
+const ownerPassword = `Owner-${randomUUID()}!`;
+
+function derivedPassword(profileId, version, pin) {
+  return `Terra!${createHmac("sha256", pepper).update(`${profileId}:${version}:${pin}`).digest("hex")}`;
+}
+
+async function createAuthUser(label, password) {
+  const email = `${label}-${suffix}@stage3.invalid`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  assert.ifError(error);
+  users[label] = { id: data.user.id, email, password };
+  return data.user;
+}
+
+async function insertProfile(label, profileId, gymId, role, password, active = true) {
+  const user = await createAuthUser(label, password);
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: profileId, gym_id: gymId, auth_user_id: user.id, role,
+    display_name: `${label} fictício`, portal_alias: `${label}-${suffix}`.toLowerCase(), active,
+  });
+  assert.ifError(profileError);
+  if (role !== "owner") {
+    const { error: credentialError } = await admin.from("pin_credentials").insert({
+      profile_id: profileId, auth_email: users[label].email,
+    });
+    assert.ifError(credentialError);
+  }
+}
+
+async function signIn(email, password) {
+  const client = createClient(apiUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  assert.ifError(error);
+  assert.ok(data.session);
+  return data.session;
+}
+
+async function functionCall(name, body, token = anonKey, source = "198.51.100.10") {
+  const response = await fetch(`${apiUrl}/functions/v1/${name}`, {
+    method: "POST",
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", "cf-connecting-ip": source },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  return { status: response.status, data, text };
+}
+
+async function restProfiles(token, query = "select=id,display_name,role,gym_id") {
+  const response = await fetch(`${apiUrl}/rest/v1/profiles?${query}`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+  });
+  return { status: response.status, data: await response.json() };
+}
+
+async function clearAttempts() {
+  const { error } = await admin.from("pin_login_attempts").delete().gte("id", 0);
+  assert.ifError(error);
+}
+
+function assertNoSecrets(result) {
+  assert.doesNotMatch(result.text, /service_role|TERRA_PIN|Terra!|"pin"\s*:/i);
+}
+
+function expiredJwt(userId, sessionId) {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "HS256", typ: "JWT" });
+  const payload = encode({ aud: "authenticated", role: "authenticated", sub: userId, session_id: sessionId, exp: Math.floor(Date.now() / 1000) - 60 });
+  const signature = createHmac("sha256", jwtSecret).update(`${header}.${payload}`).digest("base64url");
+  return `${header}.${payload}.${signature}`;
+}
+
+test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revocation", async () => {
+  const { error: gymError } = await admin.from("gyms").insert([
+    { id: ids.gymA, name: "Academia A fictícia", portal_code: `gym-a-${suffix}` },
+    { id: ids.gymB, name: "Academia B fictícia", portal_code: `gym-b-${suffix}` },
+  ]);
+  assert.ifError(gymError);
+
+  await insertProfile("owner-a", ids.ownerA, ids.gymA, "owner", ownerPassword);
+  await insertProfile("owner-b", ids.ownerB, ids.gymB, "owner", ownerPassword);
+  await insertProfile("trainer-a", ids.trainerA, ids.gymA, "trainer", derivedPassword(ids.trainerA, 1, pins.trainer));
+  await insertProfile("trainer-b", ids.trainerB, ids.gymB, "trainer", derivedPassword(ids.trainerB, 1, pins.trainer));
+  await insertProfile("member-a", ids.memberA, ids.gymA, "member", derivedPassword(ids.memberA, 1, pins.member));
+  await insertProfile("member-a2", ids.memberA2, ids.gymA, "member", derivedPassword(ids.memberA2, 1, pins.member));
+  await insertProfile("member-b", ids.memberB, ids.gymB, "member", derivedPassword(ids.memberB, 1, pins.member));
+  await insertProfile("inactive-a", ids.inactiveA, ids.gymA, "member", derivedPassword(ids.inactiveA, 1, pins.member), false);
+  const { error: assignmentError } = await admin.from("trainer_assignments").insert({
+    gym_id: ids.gymA, member_profile_id: ids.memberA, trainer_profile_id: ids.trainerA, assigned_by: ids.ownerA,
+  });
+  assert.ifError(assignmentError);
+
+  const ownerA = await signIn(users["owner-a"].email, ownerPassword);
+  const ownerB = await signIn(users["owner-b"].email, ownerPassword);
+
+  const memberLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.member });
+  assert.equal(memberLogin.status, 200); assert.ok(memberLogin.data.session); assertNoSecrets(memberLogin);
+  const trainerLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.trainerA, role: "trainer", pin: pins.trainer });
+  assert.equal(trainerLogin.status, 200); assert.ok(trainerLogin.data.session); assertNoSecrets(trainerLogin);
+
+  for (const invalid of [
+    { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: "9999" },
+    { gymCode: `gym-a-${suffix}`, profileId: randomUUID(), role: "member", pin: pins.member },
+    { gymCode: `gym-a-${suffix}`, profileId: ids.memberB, role: "member", pin: pins.member },
+    { gymCode: `gym-a-${suffix}`, profileId: ids.inactiveA, role: "member", pin: pins.member },
+    {},
+  ]) {
+    const result = await functionCall("pin-login", invalid);
+    assert.equal(result.status, 401); assertNoSecrets(result);
+  }
+
+  const memberView = await restProfiles(memberLogin.data.session.access_token);
+  assert.equal(memberView.status, 200); assert.deepEqual(memberView.data.map(item => item.id), [ids.memberA]);
+  const trainerView = await restProfiles(trainerLogin.data.session.access_token);
+  assert.equal(trainerView.status, 200);
+  assert.deepEqual(new Set(trainerView.data.map(item => item.id)), new Set([ids.trainerA, ids.memberA]));
+  const ownerView = await restProfiles(ownerA.access_token);
+  assert.equal(ownerView.status, 200); assert.ok(ownerView.data.every(item => item.gym_id === ids.gymA));
+
+  const created = await functionCall("manage-profile", { displayName: "Criado local", alias: `created-${suffix}`, role: "member", pin: "3741" }, ownerA.access_token);
+  assert.equal(created.status, 201); assertNoSecrets(created);
+  const edited = await functionCall("manage-profile", { profileId: created.data.profile.id, displayName: "Editado local", alias: `edited-${suffix}` }, ownerA.access_token);
+  assert.equal(edited.status, 200); assert.equal(edited.data.profile.display_name, "Editado local");
+  assert.equal((await functionCall("manage-profile", { displayName: "Negado", alias: `denied-${suffix}`, role: "member", pin: "3741" }, trainerLogin.data.session.access_token)).status, 403);
+  assert.equal((await functionCall("manage-profile", { profileId: ids.memberA, displayName: "Entre academias", alias: `cross-${suffix}` }, ownerB.access_token)).status, 403);
+
+  const ownerRpc = createClient(apiUrl, anonKey, { global: { headers: { Authorization: `Bearer ${ownerA.access_token}` } }, auth: { persistSession: false } });
+  const trainerRpc = createClient(apiUrl, anonKey, { global: { headers: { Authorization: `Bearer ${trainerLogin.data.session.access_token}` } }, auth: { persistSession: false } });
+  assert.ifError((await ownerRpc.rpc("transfer_member", { requested_member: ids.memberA2, requested_trainer: ids.trainerA })).error);
+  assert.ok((await trainerRpc.rpc("transfer_member", { requested_member: ids.memberA2, requested_trainer: ids.trainerA })).error);
+  assert.ok((await ownerRpc.rpc("transfer_member", { requested_member: randomUUID(), requested_trainer: ids.trainerA })).error);
+  assert.ok((await ownerRpc.rpc("transfer_member", { requested_member: ids.memberB, requested_trainer: ids.trainerA })).error);
+
+  assert.equal((await functionCall("reset-pin", { profileId: ids.trainerA, pin: pins.trainerNew }, trainerLogin.data.session.access_token)).status, 403);
+  assert.equal((await functionCall("reset-pin", { profileId: ids.memberA, pin: pins.memberNew }, memberLogin.data.session.access_token)).status, 403);
+  assert.equal((await functionCall("reset-pin", { profileId: ids.memberA, pin: pins.memberNew }, ownerB.access_token)).status, 403);
+  assert.equal((await functionCall("reset-pin", { profileId: randomUUID(), pin: pins.memberNew }, ownerA.access_token)).status, 403);
+  assert.equal((await functionCall("reset-pin", { profileId: ids.memberA, pin: "12" }, ownerA.access_token)).status, 400);
+
+  const oldSession = memberLogin.data.session;
+  const reset = await functionCall("reset-pin", { profileId: ids.memberA, pin: pins.memberNew }, ownerA.access_token);
+  assert.equal(reset.status, 200); assertNoSecrets(reset);
+  const refreshOld = await fetch(`${apiUrl}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST", headers: { apikey: anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: oldSession.refresh_token }),
+  });
+  assert.ok(refreshOld.status >= 400);
+  const oldAccess = await restProfiles(oldSession.access_token);
+  assert.equal(oldAccess.status, 200); assert.deepEqual(oldAccess.data, []);
+  assert.equal((await functionCall("manage-profile", { displayName: "Revogado", alias: `revoked-${suffix}` }, oldSession.access_token)).status, 401);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.member })).status, 401);
+  const newLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.memberNew });
+  assert.equal(newLogin.status, 200);
+
+  await clearAttempts();
+  for (let index = 0; index < 5; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 401);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 429);
+  assert.ifError((await admin.from("pin_login_attempts").update({ attempted_at: new Date(Date.now() - 16 * 60_000).toISOString() }).eq("profile_id", ids.memberA2)).error);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: pins.member }, anonKey, "198.51.100.20")).status, 200);
+
+  await clearAttempts();
+  for (let index = 0; index < 10; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, `198.51.100.${30 + index}`)).status, 401);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.50")).status, 429);
+
+  await clearAttempts();
+  const rateProfiles = [];
+  for (let index = 0; index < 21; index++) {
+    const id = randomUUID(); rateProfiles.push(id);
+    await insertProfile(`rate-${index}`, id, ids.gymA, "member", derivedPassword(id, 1, pins.member));
+  }
+  for (let index = 0; index < 20; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: rateProfiles[index], role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 401);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: rateProfiles[20], role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 429);
+  const { data: attemptRows, error: attemptError } = await admin.from("pin_login_attempts").select("origin_hash,succeeded");
+  assert.ifError(attemptError); assert.ok(attemptRows.every(row => /^[a-f0-9]{64}$/.test(row.origin_hash)));
+
+  const logoutSession = newLogin.data.session;
+  const logoutClient = createClient(apiUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  assert.ifError((await logoutClient.auth.setSession({ access_token: logoutSession.access_token, refresh_token: logoutSession.refresh_token })).error);
+  assert.ifError((await logoutClient.auth.signOut({ scope: "global" })).error);
+  assert.deepEqual((await restProfiles(logoutSession.access_token)).data, []);
+  const expired = expiredJwt(users["member-a"].id, randomUUID());
+  assert.ok((await restProfiles(expired)).status >= 400);
+
+  const { data: audits, error: auditError } = await admin.from("audit_events").select("actor_profile_id,event_type,target_profile_id,details");
+  assert.ifError(auditError);
+  assert.ok(audits.some(event => event.event_type === "profile_created" && event.actor_profile_id === ids.ownerA));
+  assert.ok(audits.some(event => event.event_type === "profile_updated" && event.actor_profile_id === ids.ownerA));
+  assert.ok(audits.some(event => event.event_type === "member_transferred" && event.actor_profile_id === ids.ownerA));
+  assert.ok(audits.some(event => event.event_type === "pin_reset" && event.actor_profile_id === ids.ownerA));
+  assert.ok(audits.every(event => !/["']?(pin|password|secret|token)["']?\s*:/i.test(JSON.stringify(event.details))));
+  const ownerAuditResponse = await fetch(`${apiUrl}/rest/v1/audit_events?select=event_type,actor_profile_id,gym_id`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${ownerA.access_token}` },
+  });
+  assert.equal(ownerAuditResponse.status, 200);
+  assert.ok((await ownerAuditResponse.json()).every(event => event.gym_id === ids.gymA));
+});

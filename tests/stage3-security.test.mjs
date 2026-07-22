@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const migrationPath = "supabase/migrations/20260721165349_etapa_3_portais_autenticacao.sql";
+const [migration, loginFunction, resetFunction, portal, legacyPage] = await Promise.all([
+  readFile(migrationPath, "utf8"),
+  readFile("supabase/functions/pin-login/index.ts", "utf8"),
+  readFile("supabase/functions/reset-pin/index.ts", "utf8"),
+  readFile("components/portal/TerraPortal.tsx", "utf8"),
+  readFile("app/page.tsx", "utf8"),
+]);
+
+test("menstrual-cycle feature is inactive without deleting legacy browser data", () => {
+  assert.doesNotMatch(legacyPage, /menstrual-cycle\/rules|rpg-terra-menstrual-settings|Ciclo menstrual|Período menstrual|menstrual-cycle-panel/);
+});
+
+test("all exposed Stage 3 tables enable RLS", () => {
+  for (const table of ["gyms", "profiles", "trainer_assignments", "pin_credentials", "pin_login_attempts", "audit_events"]) {
+    assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
+  }
+});
+
+test("current assignment is unique at the database layer", () => {
+  assert.match(migration, /unique index trainer_assignments_one_current_member[\s\S]*where ended_at is null/i);
+});
+
+test("RLS combines identity, gym, role and current assignment", () => {
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /target\.gym_id = actor\.gym_id/);
+  assert.match(migration, /actor\.role = 'owner'/);
+  assert.match(migration, /ta\.trainer_profile_id = actor\.id[\s\S]*ta\.ended_at is null/);
+});
+
+test("privileged functions have a fixed search_path and explicit grants", () => {
+  const definitions = migration.match(/security definer set search_path = ''/g) ?? [];
+  assert.ok(definitions.length >= 5);
+  assert.match(migration, /revoke all on function public\.transfer_member[\s\S]*from public, anon/);
+  assert.match(migration, /revoke all on function public\.record_pin_reset[\s\S]*from public, anon, authenticated/);
+  assert.match(migration, /revoke all on function public\.revoke_profile_sessions[\s\S]*from public, anon, authenticated/);
+});
+
+test("protected access validates the live Auth session", () => {
+  assert.match(migration, /current_session_is_active/);
+  assert.match(migration, /auth\.jwt\(\) ->> 'session_id'/);
+  assert.match(migration, /delete from auth\.sessions/);
+  assert.match(resetFunction, /revoke_profile_sessions/);
+});
+
+test("PIN never appears in an API response or audit details", () => {
+  assert.doesNotMatch(loginFunction, /json\([^\n]*(pin|password)/i);
+  assert.doesNotMatch(resetFunction, /json\([^\n]*(pin|password)/i);
+  assert.match(migration, /details \?\| array\['pin', 'password', 'secret', 'token'\]/);
+});
+
+test("PIN login is server-side, length-bound, rate-limited, and returns an Auth session", () => {
+  assert.match(loginFunction, /derivePassword/);
+  assert.match(loginFunction, /signInWithPassword/);
+  assert.match(loginFunction, /15 \* 60_000/);
+  assert.match(loginFunction, />= 5/);
+  assert.match(loginFunction, /profileAttempts\.count[\s\S]*>= 10/);
+  assert.match(loginFunction, /originAttempts\.count[\s\S]*>= 20/);
+  assert.match(loginFunction, /session: data\.session/);
+});
+
+test("PIN reset validates an owner, changes Auth password, and records no secret", () => {
+  assert.match(resetFunction, /actor\.role !== "owner"/);
+  assert.match(resetFunction, /updateUserById/);
+  assert.match(resetFunction, /event_type: "pin_reset"/);
+  assert.doesNotMatch(resetFunction, /console\./);
+});
+
+test("portal does not render protected data before confirmed session", () => {
+  assert.match(portal, /if \(busy\) return/);
+  assert.match(portal, /if \(session && profile\)/);
+  assert.match(portal, /auth\.getSession\(\)/);
+  assert.match(portal, /auth\.signOut\(\{ scope: "global" \}\)/);
+  assert.match(portal, /portal-avatar/);
+});
+
+test("owner interface never changes the authenticated role", () => {
+  assert.doesNotMatch(portal, /setProfile\([^)]*trainer/);
+  assert.doesNotMatch(portal, /user_metadata/);
+  assert.match(portal, /profileId: editProfile\.id/);
+  assert.match(portal, /from\("audit_events"\)/);
+});

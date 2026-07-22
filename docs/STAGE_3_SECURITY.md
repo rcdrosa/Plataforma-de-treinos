@@ -1,0 +1,61 @@
+# Etapa 3 — portais, autenticação e isolamento
+
+## Status e fronteira
+
+A Etapa 3 adiciona uma fronteira Supabase ao aplicativo Vinext/Cloudflare existente. Os novos perfis, papéis, academias, atribuições e eventos de auditoria são protegidos por Auth e RLS. Os dados de treino existentes continuam no `localStorage`/D1 e **não** ganham proteção RLS até a migração da Etapa 4. O botão de legado existe para preservar o comportamento atual e usa apenas dados locais de demonstração.
+
+Nenhum dado real é semeado por esta etapa. A migration e os testes usam somente endereços `.invalid` e UUIDs controlados.
+
+## Recurso de ciclo menstrual suspenso
+
+O aplicativo não solicita, exibe, grava nem processa dados de ciclo menstrual e não altera cargas ou treinos com base neles. A chave legada de `localStorage` não é lida nem removida, evitando exclusão destrutiva de dados locais preexistentes; tipos e regras antigas permanecem dormentes somente por compatibilidade técnica. Uma eventual retomada exige etapa própria de privacidade, consentimento, anamnese e tratamento de dados sensíveis de saúde antes de qualquer coleta ou uso.
+
+## Autenticação e sessões
+
+- Praticante e Conselheiro possuem um usuário individual em Supabase Auth. O cliente escolhe um perfil público limitado ao código da academia e envia o PIN somente à Edge Function `pin-login`.
+- A função combina `profile_id`, versão da credencial e PIN usando HMAC-SHA-256 com `TERRA_PIN_PEPPER`, disponível apenas como secret da função. A senha forte derivada é validada pelo fluxo oficial `signInWithPassword`; o Auth armazena apenas bcrypt.
+- O PIN não é armazenado pelo schema da aplicação, devolvido, auditado ou registrado em logs. A chave `service_role` existe apenas nas Edge Functions.
+- O Mestre usa e-mail/senha diretamente no Supabase Auth. A autorização não consulta `user_metadata`; ela resolve `auth.uid()` na tabela `profiles`.
+- A sessão recebida é uma sessão Auth normal, individual, com access e refresh token. O SDK restaura e renova a sessão. Logout usa escopo global.
+- Redefinir PIN muda a senha Auth e a versão da credencial, remove todas as sessões do perfil e bloqueia imediatamente access tokens anteriores. As helpers RLS confirmam que o `session_id` do JWT ainda existe em `auth.sessions`; as Edge Functions autenticadas usam `getUser()` server-side. JWT expirado, sessão removida e refresh anterior são rejeitados.
+
+## Proteção contra força bruta
+
+`pin-login` aplica, em uma janela móvel de 15 minutos, limites de cinco falhas por combinação perfil/origem, dez por perfil entre todas as origens e vinte por origem entre todos os perfis. Isso impede contorno simples por troca de origem ou de perfil. A origem é armazenada apenas como SHA-256 com pepper. Respostas de credencial são genéricas. Eventos de bloqueio não contêm PIN. Em produção, combine isso com rate limiting do gateway/WAF; o limite de Auth por IP é uma camada adicional, não substituta.
+
+## Autorização e matriz
+
+| Ação | Praticante | Conselheiro | Mestre |
+| --- | --- | --- | --- |
+| Ver próprio perfil | sim | sim | sim |
+| Ver outro Praticante | não | somente atribuído atualmente | somente da própria academia |
+| Ver outra academia | não | não | não |
+| Atribuir/transferir | não | não | sim, via RPC atômica |
+| Ler auditoria | não | não | própria academia |
+| Redefinir PIN | não | não | própria academia, via Edge Function |
+
+As helpers RLS ficam no schema não exposto `private`, têm `search_path = ''` e grants mínimos. Isso evita a recursão clássica entre membership e policies: a policy chama uma função controlada que lê `profiles`/`trainer_assignments`, em vez de `profiles` depender recursivamente de sua própria policy. Não há `is_gym_member()` preexistente neste repositório; a migration não o cria.
+
+`trainer_assignments` é histórico append-only para clientes. Um índice único parcial garante no banco no máximo uma atribuição atual (`ended_at is null`) por Praticante. A RPC `transfer_member` encerra a relação anterior e cria a nova na mesma transação, sem alterar histórico ou autoria anteriores.
+
+## Implantação controlada
+
+1. Configure um projeto Supabase não produtivo e confirme o project ref antes de `supabase link`.
+2. Aplique a migration com o CLI e execute `supabase test db` e `supabase db advisors`.
+3. Configure `TERRA_PIN_PEPPER` com pelo menos 32 caracteres aleatórios e publique `pin-login` e `reset-pin`.
+4. Configure somente URL e publishable key no navegador. Nunca exponha `service_role` ou secret key.
+5. Provisione usuários Auth individualmente no servidor. Para PINs, calcule a mesma derivação na função administrativa; nunca grave o PIN em seed ou SQL.
+6. Ajuste expiração e política de sessão no Auth, teste logout/reset em múltiplos dispositivos e só então habilite o portal para usuários reais. A suíte local `npm run test:auth` cobre reset, access/refresh tokens anteriores, logout, expiração e os três limites de força bruta.
+
+Não há aplicação remota nesta etapa local. Os testes pgTAP e de Auth/Edge Functions usam somente a stack Docker local e identidades `.invalid` descartáveis.
+
+## Referências oficiais consultadas (21/07/2026)
+
+- Supabase Auth, sessões, logout e `signInWithPassword`.
+- Row Level Security, views `security_invoker`, segurança da Data API e RBAC.
+- Auth Hooks e custom access token hooks (avaliados, não necessários para este desenho).
+- Edge Functions, secrets e rate limits do Auth.
+- Segurança de senha/bcrypt e administração server-side de usuários.
+- Changelog e releases do CLI; o projeto fixa o CLI 2.109.1.
+
+Itens futuros: avatares exclusivos do Mestre/Conselheiro, exibição ampliada desses perfis e novas classes. A migração dos aproximadamente 50 Praticantes e de seus treinos/cargas pertence à Etapa 4.
