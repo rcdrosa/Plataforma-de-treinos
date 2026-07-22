@@ -16,6 +16,12 @@ verify_jwt = true
 [functions.manage-profile]
 verify_jwt = true
 
+[functions.stage4-operations]
+verify_jwt = true
+
+[functions.stage4-bootstrap]
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.

@@ -5,9 +5,11 @@ import type { Session } from "@supabase/supabase-js";
 import { acceptPinSession, supabase, supabaseConfigured } from "../../lib/supabase/browser";
 
 type Role = "member" | "trainer" | "owner";
-type PortalProfile = { selection_token: string; display_name: string };
+type PortalProfile = { selection_token: string; display_name: string; avatar_path: string | null; class_name: string | null; level: number | null };
 type SignedProfile = { id: string; display_name: string; portal_alias: string; role: Role; gym_id: string };
 type AuditEvent = { id: number; event_type: string; created_at: string; target_profile_id: string | null };
+type PractitionerDetails = { class_name: string; level: number; operational_status: string; avatar_catalog: { asset_path: string } | null };
+type Attendance = { id: string; trained_at: string; origin: string; corrected_at: string | null };
 
 const labels: Record<Role, string> = {
   member: "Praticante",
@@ -28,6 +30,11 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
   const [members, setMembers] = useState<SignedProfile[]>([]);
   const [trainers, setTrainers] = useState<SignedProfile[]>([]);
   const [audits, setAudits] = useState<AuditEvent[]>([]);
+  const [details, setDetails] = useState<PractitionerDetails | null>(null);
+  const [attendance, setAttendance] = useState<Attendance[]>([]);
+  const [pinChangeRequired, setPinChangeRequired] = useState(false);
+  const [replacementPin, setReplacementPin] = useState("");
+  const [attendanceMember, setAttendanceMember] = useState("");
   const [adminMember, setAdminMember] = useState("");
   const [adminTrainer, setAdminTrainer] = useState("");
   const [adminCredential, setAdminCredential] = useState("");
@@ -53,6 +60,12 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
         if (error || !data) throw error ?? new Error("Perfil não encontrado");
         const signed = data as SignedProfile;
         setProfile(signed);
+        const detailResult = await client.from("practitioner_details").select("class_name,level,operational_status,avatar_catalog(asset_path)").eq("profile_id", signed.id).maybeSingle();
+        if (!detailResult.error) setDetails(detailResult.data as PractitionerDetails | null);
+        const accessResult = await client.from("profile_access_state").select("pin_change_required").eq("profile_id", signed.id).maybeSingle();
+        if (!accessResult.error) setPinChangeRequired(Boolean(accessResult.data?.pin_change_required));
+        const attendanceResult = await client.from("attendance_records").select("id,trained_at,origin,corrected_at").eq("practitioner_profile_id", signed.id).order("trained_at", { ascending: false }).limit(8);
+        if (!attendanceResult.error) setAttendance((attendanceResult.data ?? []) as Attendance[]);
         if (signed.role === "trainer" || signed.role === "owner") {
           const result = await client.from("profiles").select("id,display_name,portal_alias,role,gym_id").eq("role", "member").order("display_name");
           if (result.error) throw result.error;
@@ -108,7 +121,27 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
   async function logout() {
     setBusy(true);
     await supabase?.auth.signOut({ scope: "global" });
-    setRole(null); setProfile(null); setMembers([]); setBusy(false);
+    setRole(null); setProfile(null); setMembers([]); setDetails(null); setAttendance([]); setPinChangeRequired(false); setBusy(false);
+  }
+
+  async function changeInitialPin(event: React.FormEvent) {
+    event.preventDefault();
+    if (!supabase || !profile) return;
+    const expected = profile.role === "trainer" ? 6 : 4;
+    if (!new RegExp(`^\\d{${expected}}$`).test(replacementPin)) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.functions.invoke("stage4-operations", { body: { action: "change_initial_pin", pin: replacementPin } });
+    setReplacementPin(""); setBusy(false);
+    if (error) { setMessage("Não foi possível atualizar a credencial."); return; }
+    setPinChangeRequired(false);
+    setMessage("Credencial pessoal atualizada.");
+  }
+
+  async function recordAttendance() {
+    if (!supabase || !attendanceMember) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.functions.invoke("stage4-operations", { body: { action: "record_attendance", practitionerId: attendanceMember, trainedAt: new Date().toISOString() } });
+    setBusy(false); setMessage(error ? "Não foi possível registrar a presença." : "Presença registrada com auditoria.");
   }
 
   async function transferMember() {
@@ -171,12 +204,19 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
         <p className="portal-kicker">{labels[profile.role]}</p>
         <h1>Bem-vindo, {profile.display_name}</h1>
         <p>Sessão individual confirmada. Os dados abaixo são filtrados pelas policies do Supabase.</p>
-        {profile.role === "member" ? (
-          <div className="portal-identity"><span className="portal-avatar" aria-label={`Avatar de ${profile.display_name}`}>{profile.display_name.trim().slice(0, 2).toUpperCase()}</span><div><strong>Seu perfil</strong><span>{profile.display_name}</span><small>@{profile.portal_alias}</small></div></div>
+        {pinChangeRequired && (profile.role === "member" || profile.role === "trainer") ? <form className="portal-create-profile" onSubmit={changeInitialPin}>
+          <h2>Defina sua credencial pessoal</h2><p>Esta é a única vez em que a credencial inicial pode ser substituída por você.</p>
+          <label>Nova credencial<input type="password" inputMode="numeric" maxLength={profile.role === "trainer" ? 6 : 4} value={replacementPin} onChange={event => setReplacementPin(event.target.value.replace(/\D/g, ""))} autoComplete="new-password" required /></label>
+          <button type="submit" disabled={replacementPin.length !== (profile.role === "trainer" ? 6 : 4)}>Confirmar credencial</button>
+        </form> : profile.role === "member" ? (
+          <><div className="portal-identity">{details?.avatar_catalog?.asset_path ? <img className="portal-avatar" src={details.avatar_catalog.asset_path} alt="" /> : <span className="portal-avatar" aria-label={`Avatar de ${profile.display_name}`}>{profile.display_name.trim().slice(0, 2).toUpperCase()}</span>}<div><strong>Seu perfil</strong><span>{profile.display_name}</span><small>{details ? `${details.class_name} · nível ${details.level}` : `@${profile.portal_alias}`}</small></div></div>
+          <section className="portal-list"><h2>Presenças recentes</h2>{attendance.length ? attendance.map(item => <div className="portal-card" key={item.id}><strong>{new Date(item.trained_at).toLocaleDateString("pt-BR")}</strong><span>{item.origin === "training_completion" ? "Conclusão de treino" : "Registro orientado"}{item.corrected_at ? " · corrigido" : ""}</span></div>) : <p>A presença será computada quando você concluir um treino na Etapa 5.</p>}</section>
+          <section className="portal-list"><h2>Meu treino</h2><p>A Forja será habilitada na Etapa 5. Concluir o treino registrará sua presença oficial.</p></section></>
         ) : (
           <div className="portal-list">
             <h2>{profile.role === "trainer" ? "Praticantes sob sua orientação" : "Praticantes da academia"}</h2>
             {members.length ? members.map(member => <div className="portal-card" key={member.id}><strong>{member.display_name}</strong><span>Praticante</span></div>) : <p>Nenhum praticante autorizado.</p>}
+            <label>Registrar presença<select value={attendanceMember} onChange={event => setAttendanceMember(event.target.value)}><option value="">Selecione</option>{members.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label><button onClick={recordAttendance} disabled={!attendanceMember}>Registrar agora</button>
           </div>
         )}
         {profile.role === "owner" && <section className="portal-admin-tools">

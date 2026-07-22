@@ -19,7 +19,7 @@ Deno.serve(async request => {
     });
     if (reservationError) return genericResult(503);
     if (!reserved) return genericResult(429);
-    const { data, error } = await admin.from("profiles").select("id,gym_id,display_name,role,gyms!inner(portal_code,active)")
+    const { data, error } = await admin.from("profiles").select("id,gym_id,display_name,role,avatar_catalog(asset_path),practitioner_details(class_name,level),gyms!inner(portal_code,active)")
       .eq("role", role).eq("active", true).eq("gyms.portal_code", gymCode).eq("gyms.active", true)
       .order("display_name").limit(50);
     if (error) return genericResult(503);
@@ -35,7 +35,12 @@ Deno.serve(async request => {
         origin_hash: originHash, expires_at: expiresAt,
       });
       if (selectionError) return genericResult(503);
-      profiles.push({ display_name: profile.display_name, selection_token: selectionToken });
+      profiles.push({
+        display_name: profile.display_name, selection_token: selectionToken,
+        avatar_path: profile.avatar_catalog?.asset_path ?? null,
+        class_name: profile.practitioner_details?.class_name ?? null,
+        level: profile.practitioner_details?.level ?? null,
+      });
     }
     return json({ profiles });
   } catch {
