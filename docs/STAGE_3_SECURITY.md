@@ -13,15 +13,18 @@ O aplicativo não solicita, exibe, grava nem processa dados de ciclo menstrual e
 ## Autenticação e sessões
 
 - Praticante e Conselheiro possuem um usuário individual em Supabase Auth. O cliente escolhe um perfil público limitado ao código da academia e envia o PIN somente à Edge Function `pin-login`.
+- A seleção pública passa pela Edge Function `portal-profiles`, limitada a cinco consultas por origem em 15 minutos. Ela expõe somente o nome de exibição e um token opaco aleatório válido por cinco minutos; UUID e alias internos não chegam ao navegador. Códigos válidos e inválidos usam o mesmo formato de resposta. O `portal_code` é um localizador compartilhado, não uma senha; sua descoberta pode revelar os nomes de exibição intencionalmente usados na tela de seleção.
 - A função combina `profile_id`, versão da credencial e PIN usando HMAC-SHA-256 com `TERRA_PIN_PEPPER`, disponível apenas como secret da função. A senha forte derivada é validada pelo fluxo oficial `signInWithPassword`; o Auth armazena apenas bcrypt.
 - O PIN não é armazenado pelo schema da aplicação, devolvido, auditado ou registrado em logs. A chave `service_role` existe apenas nas Edge Functions.
 - O Mestre usa e-mail/senha diretamente no Supabase Auth. A autorização não consulta `user_metadata`; ela resolve `auth.uid()` na tabela `profiles`.
 - A sessão recebida é uma sessão Auth normal, individual, com access e refresh token. O SDK restaura e renova a sessão. Logout usa escopo global.
-- Redefinir PIN muda a senha Auth e a versão da credencial, remove todas as sessões do perfil e bloqueia imediatamente access tokens anteriores. As helpers RLS confirmam que o `session_id` do JWT ainda existe em `auth.sessions`; as Edge Functions autenticadas usam `getUser()` server-side. JWT expirado, sessão removida e refresh anterior são rejeitados.
+- Redefinir PIN usa uma saga fail-closed. `prepare_pin_reset` grava uma operação `pending` e a versão futura sem alterar a versão ativa; enquanto o estado não for `active`, login e helpers RLS recusam o perfil. Depois da alteração no Auth e da revogação das sessões, `finalize_pin_reset` promove a versão e grava a auditoria na mesma transação SQL. Falhas anteriores ao Auth restauram o estado ativo; falhas posteriores colocam uma senha aleatória de recuperação, revogam sessões por melhor esforço e mantêm `recovery_required` até nova redefinição pelo Mestre. Nenhum sucesso é devolvido antes da finalização.
 
 ## Proteção contra força bruta
 
 `pin-login` aplica, em uma janela móvel de 15 minutos, limites de cinco falhas por combinação perfil/origem, dez por perfil entre todas as origens e vinte por origem entre todos os perfis. Isso impede contorno simples por troca de origem ou de perfil. A origem é armazenada apenas como SHA-256 com pepper. Respostas de credencial são genéricas. Eventos de bloqueio não contêm PIN. Em produção, combine isso com rate limiting do gateway/WAF; o limite de Auth por IP é uma camada adicional, não substituta.
+
+As criações e edições administrativas usam RPCs transacionais que escrevem perfil, credencial e auditoria juntas. Se a auditoria falhar, a transação é revertida; na criação, o usuário Auth recém-criado também é removido por compensação.
 
 ## Autorização e matriz
 

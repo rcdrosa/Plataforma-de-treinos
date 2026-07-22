@@ -2,21 +2,24 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const migrationPath = "supabase/migrations/20260721165349_etapa_3_portais_autenticacao.sql";
-const [migration, loginFunction, resetFunction, portal, legacyPage] = await Promise.all([
-  readFile(migrationPath, "utf8"),
+const [baseMigration, reviewMigration, loginFunction, resetFunction, manageFunction, listingFunction, portal, legacyPage] = await Promise.all([
+  readFile("supabase/migrations/20260721165349_etapa_3_portais_autenticacao.sql", "utf8"),
+  readFile("supabase/migrations/20260722022256_review_auth_consistency.sql", "utf8"),
   readFile("supabase/functions/pin-login/index.ts", "utf8"),
   readFile("supabase/functions/reset-pin/index.ts", "utf8"),
+  readFile("supabase/functions/manage-profile/index.ts", "utf8"),
+  readFile("supabase/functions/portal-profiles/index.ts", "utf8"),
   readFile("components/portal/TerraPortal.tsx", "utf8"),
   readFile("app/page.tsx", "utf8"),
 ]);
+const migration = `${baseMigration}\n${reviewMigration}`;
 
 test("menstrual-cycle feature is inactive without deleting legacy browser data", () => {
   assert.doesNotMatch(legacyPage, /menstrual-cycle\/rules|rpg-terra-menstrual-settings|Ciclo menstrual|Período menstrual|menstrual-cycle-panel/);
 });
 
 test("all exposed Stage 3 tables enable RLS", () => {
-  for (const table of ["gyms", "profiles", "trainer_assignments", "pin_credentials", "pin_login_attempts", "audit_events"]) {
+  for (const table of ["gyms", "profiles", "trainer_assignments", "pin_credentials", "pin_login_attempts", "audit_events", "pin_reset_operations", "portal_lookup_attempts", "portal_profile_selections"]) {
     assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
   }
 });
@@ -66,7 +69,10 @@ test("PIN login is server-side, length-bound, rate-limited, and returns an Auth 
 test("PIN reset validates an owner, changes Auth password, and records no secret", () => {
   assert.match(resetFunction, /actor\.role !== "owner"/);
   assert.match(resetFunction, /updateUserById/);
-  assert.match(resetFunction, /event_type: "pin_reset"/);
+  assert.match(resetFunction, /prepare_pin_reset/);
+  assert.match(resetFunction, /finalize_pin_reset/);
+  assert.match(resetFunction, /abort_pin_reset/);
+  assert.match(resetFunction, /TerraRecovery/);
   assert.doesNotMatch(resetFunction, /console\./);
 });
 
@@ -83,4 +89,15 @@ test("owner interface never changes the authenticated role", () => {
   assert.doesNotMatch(portal, /user_metadata/);
   assert.match(portal, /profileId: editProfile\.id/);
   assert.match(portal, /from\("audit_events"\)/);
+});
+
+test("audit writes and public profile selection fail closed", () => {
+  assert.match(manageFunction, /create_managed_profile/);
+  assert.match(manageFunction, /update_managed_profile/);
+  assert.match(migration, /requested_failure = 'audit'/);
+  assert.match(listingFunction, /portal_lookup_attempts/);
+  assert.match(listingFunction, /selection_token/);
+  assert.doesNotMatch(listingFunction, /portal_alias/);
+  assert.match(loginFunction, /portal_profile_selections/);
+  assert.doesNotMatch(portal, /\.rpc\("portal_profiles"/);
 });

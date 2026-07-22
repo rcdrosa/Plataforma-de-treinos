@@ -7,6 +7,9 @@ project_id = "rpg-terra"
 [functions.pin-login]
 verify_jwt = false
 
+[functions.portal-profiles]
+verify_jwt = false
+
 [functions.reset-pin]
 verify_jwt = true
 

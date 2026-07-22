@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { acceptPinSession, supabase, supabaseConfigured } from "../../lib/supabase/browser";
 
 type Role = "member" | "trainer" | "owner";
-type PortalProfile = { profile_id: string; display_name: string; portal_alias: string };
+type PortalProfile = { selection_token: string; display_name: string };
 type SignedProfile = { id: string; display_name: string; portal_alias: string; role: Role; gym_id: string };
 type AuditEvent = { id: number; event_type: string; created_at: string; target_profile_id: string | null };
 
@@ -77,10 +77,10 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
   async function loadProfiles() {
     if (!supabase || !role || role === "owner") return;
     setBusy(true); setMessage(""); setSelected("");
-    const { data, error } = await supabase.rpc("portal_profiles", { requested_gym_code: gymCode, requested_role: role });
+    const { data, error } = await supabase.functions.invoke("portal-profiles", { body: { gymCode, role } });
     setBusy(false);
     if (error) { setMessage("Não foi possível localizar os perfis."); return; }
-    setProfiles((data ?? []) as PortalProfile[]);
+    setProfiles((data?.profiles ?? []) as PortalProfile[]);
   }
 
   async function pinLogin(event: React.FormEvent) {
@@ -88,7 +88,7 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
     if (!supabase || !role || role === "owner") return;
     setBusy(true); setMessage("");
     const { data, error } = await supabase.functions.invoke("pin-login", {
-      body: { gymCode, profileId: selected, role, pin },
+      body: { gymCode, selectionToken: selected, role, pin },
     });
     setPin("");
     if (error || !data?.session) { setBusy(false); setMessage("Não foi possível entrar com os dados informados."); return; }
@@ -250,7 +250,7 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
         <form className="portal-panel" onSubmit={pinLogin}>
           <button type="button" className="portal-back" onClick={() => setProfiles([])}>← Voltar</button>
           <p className="portal-kicker">{labels[role]}</p><h2>Escolha seu perfil</h2>
-          <label>Perfil<select value={selected} onChange={event => setSelected(event.target.value)} required><option value="">Selecione</option>{profiles.map(item => <option key={item.profile_id} value={item.profile_id}>{item.display_name}</option>)}</select></label>
+          <label>Perfil<select value={selected} onChange={event => setSelected(event.target.value)} required><option value="">Selecione</option>{profiles.map(item => <option key={item.selection_token} value={item.selection_token}>{item.display_name}</option>)}</select></label>
           <label>PIN<input type="password" inputMode="numeric" pattern={role === "member" ? "[0-9]{4}" : "[0-9]{6}"} maxLength={role === "member" ? 4 : 6} value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, ""))} autoComplete="off" required /></label>
           <button type="submit">Entrar</button>{message && <p role="alert">{message}</p>}
         </form>

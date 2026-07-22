@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -40,7 +40,7 @@ async function insertProfile(label, profileId, gymId, role, password, active = t
   const user = await createAuthUser(label, password);
   const { error: profileError } = await admin.from("profiles").insert({
     id: profileId, gym_id: gymId, auth_user_id: user.id, role,
-    display_name: `${label} fictício`, portal_alias: `${label}-${suffix}`.toLowerCase(), active,
+    display_name: `${label} fictício`, portal_alias: `${label}-${suffix}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"), active,
   });
   assert.ifError(profileError);
   if (role !== "owner") {
@@ -59,16 +59,28 @@ async function signIn(email, password) {
   return data.session;
 }
 
-async function functionCall(name, body, token = anonKey, source = "198.51.100.10") {
+async function functionCall(name, body, token = anonKey, source = "198.51.100.10", failureStage = "") {
   const response = await fetch(`${apiUrl}/functions/v1/${name}`, {
     method: "POST",
-    headers: { apikey: anonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", "cf-connecting-ip": source },
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", "cf-connecting-ip": source, ...(failureStage ? { "x-terra-test-failure": failureStage } : {}) },
     body: JSON.stringify(body),
   });
   const text = await response.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   return { status: response.status, data, text };
+}
+
+async function selectionFor(profileId, gymId, role, source = "198.51.100.10") {
+  const token = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const actualOriginHash = createHash("sha256").update(`${pepper}:${source}`).digest("hex");
+  assert.ifError((await admin.from("portal_profile_selections").insert({ token_hash: tokenHash, profile_id: profileId, gym_id: gymId, role, origin_hash: actualOriginHash, expires_at: new Date(Date.now() + 300_000).toISOString() })).error);
+  return token;
+}
+
+async function portalProfiles(gymCode, role, source = "198.51.100.10") {
+  return functionCall("portal-profiles", { gymCode, role }, anonKey, source);
 }
 
 async function restProfiles(token, query = "select=id,display_name,role,gym_id") {
@@ -96,6 +108,8 @@ function expiredJwt(userId, sessionId) {
 }
 
 test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revocation", async () => {
+  assert.ifError((await admin.from("portal_lookup_attempts").delete().gte("id", 0)).error);
+  assert.ifError((await admin.from("portal_profile_selections").delete().neq("token_hash", "")).error);
   const { error: gymError } = await admin.from("gyms").insert([
     { id: ids.gymA, name: "Academia A fictícia", portal_code: `gym-a-${suffix}` },
     { id: ids.gymB, name: "Academia B fictícia", portal_code: `gym-b-${suffix}` },
@@ -118,16 +132,28 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
   const ownerA = await signIn(users["owner-a"].email, ownerPassword);
   const ownerB = await signIn(users["owner-b"].email, ownerPassword);
 
-  const memberLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.member });
+  const publicListing = await portalProfiles(`gym-a-${suffix}`, "member");
+  assert.equal(publicListing.status, 200); assert.equal(publicListing.data.profiles.length, 2);
+  assert.ok(publicListing.data.profiles.every(item => item.display_name && item.selection_token && !item.profile_id && !item.portal_alias));
+  assert.doesNotMatch(publicListing.text, new RegExp(`${ids.memberA}|${ids.memberA2}|member-a-${suffix}`, "i"));
+  const unknownListing = await portalProfiles(`unknown-${suffix}`, "member", "198.51.100.11");
+  assert.equal(unknownListing.status, 200); assert.deepEqual(unknownListing.data, { profiles: [] });
+  for (let index = 0; index < 5; index++) assert.equal((await portalProfiles(`unknown-${suffix}`, "member", "198.51.100.12")).status, 200);
+  assert.equal((await portalProfiles(`gym-a-${suffix}`, "member", "198.51.100.12")).status, 429);
+  const { data: lookupRows } = await admin.from("portal_lookup_attempts").select("origin_hash,matched");
+  assert.ok(lookupRows.every(row => /^[a-f0-9]{64}$/.test(row.origin_hash)));
+
+  const memberSelection = await selectionFor(ids.memberA, ids.gymA, "member");
+  const trainerSelection = await selectionFor(ids.trainerA, ids.gymA, "trainer");
+  const memberLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: memberSelection, role: "member", pin: pins.member });
   assert.equal(memberLogin.status, 200); assert.ok(memberLogin.data.session); assertNoSecrets(memberLogin);
-  const trainerLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.trainerA, role: "trainer", pin: pins.trainer });
+  const trainerLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: trainerSelection, role: "trainer", pin: pins.trainer });
   assert.equal(trainerLogin.status, 200); assert.ok(trainerLogin.data.session); assertNoSecrets(trainerLogin);
 
   for (const invalid of [
-    { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: "9999" },
-    { gymCode: `gym-a-${suffix}`, profileId: randomUUID(), role: "member", pin: pins.member },
-    { gymCode: `gym-a-${suffix}`, profileId: ids.memberB, role: "member", pin: pins.member },
-    { gymCode: `gym-a-${suffix}`, profileId: ids.inactiveA, role: "member", pin: pins.member },
+    { gymCode: `gym-a-${suffix}`, selectionToken: memberSelection, role: "member", pin: "9999" },
+    { gymCode: `gym-a-${suffix}`, selectionToken: randomUUID(), role: "member", pin: pins.member },
+    { gymCode: `gym-b-${suffix}`, selectionToken: memberSelection, role: "member", pin: pins.member },
     {},
   ]) {
     const result = await functionCall("pin-login", invalid);
@@ -143,9 +169,16 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
   assert.equal(ownerView.status, 200); assert.ok(ownerView.data.every(item => item.gym_id === ids.gymA));
 
   const created = await functionCall("manage-profile", { displayName: "Criado local", alias: `created-${suffix}`, role: "member", pin: "3741" }, ownerA.access_token);
-  assert.equal(created.status, 201); assertNoSecrets(created);
+  assert.equal(created.status, 201, created.text); assertNoSecrets(created);
   const edited = await functionCall("manage-profile", { profileId: created.data.profile.id, displayName: "Editado local", alias: `edited-${suffix}` }, ownerA.access_token);
   assert.equal(edited.status, 200); assert.equal(edited.data.profile.display_name, "Editado local");
+  const failedEdit = await functionCall("manage-profile", { profileId: created.data.profile.id, displayName: "Não persistir", alias: `rollback-${suffix}` }, ownerA.access_token, "198.51.100.10", "manage_audit");
+  assert.equal(failedEdit.status, 500); assertNoSecrets(failedEdit);
+  assert.equal((await admin.from("profiles").select("display_name").eq("id", created.data.profile.id).single()).data.display_name, "Editado local");
+  const failedCreateAlias = `audit-fail-${suffix}`;
+  const failedCreate = await functionCall("manage-profile", { displayName: "Não criar", alias: failedCreateAlias, role: "member", pin: "3741" }, ownerA.access_token, "198.51.100.10", "manage_audit");
+  assert.equal(failedCreate.status, 500); assertNoSecrets(failedCreate);
+  assert.equal((await admin.from("profiles").select("id", { count: "exact", head: true }).eq("portal_alias", failedCreateAlias)).count, 0);
   assert.equal((await functionCall("manage-profile", { displayName: "Negado", alias: `denied-${suffix}`, role: "member", pin: "3741" }, trainerLogin.data.session.access_token)).status, 403);
   assert.equal((await functionCall("manage-profile", { profileId: ids.memberA, displayName: "Entre academias", alias: `cross-${suffix}` }, ownerB.access_token)).status, 403);
 
@@ -162,6 +195,29 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
   assert.equal((await functionCall("reset-pin", { profileId: randomUUID(), pin: pins.memberNew }, ownerA.access_token)).status, 403);
   assert.equal((await functionCall("reset-pin", { profileId: ids.memberA, pin: "12" }, ownerA.access_token)).status, 400);
 
+  for (const stage of ["before_auth", "pin_credentials", "credential_version", "after_auth", "revoke_sessions", "audit"]) {
+    const resetId = randomUUID();
+    await insertProfile(`reset-${stage}`, resetId, ids.gymA, "member", derivedPassword(resetId, 1, pins.member));
+    const selection = await selectionFor(resetId, ids.gymA, "member");
+    const initial = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: selection, role: "member", pin: pins.member });
+    assert.equal(initial.status, 200);
+    const failed = await functionCall("reset-pin", { profileId: resetId, pin: pins.memberNew }, ownerA.access_token, "198.51.100.10", stage);
+    assert.equal(failed.status, 500); assertNoSecrets(failed);
+    const { data: credentialState } = await admin.from("pin_credentials").select("credential_version,reset_state").eq("profile_id", resetId).single();
+    if (["before_auth", "pin_credentials", "credential_version"].includes(stage)) {
+      assert.equal(credentialState.credential_version, 1); assert.equal(credentialState.reset_state, "active");
+      assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: selection, role: "member", pin: pins.member })).status, 200);
+    } else {
+      assert.equal(credentialState.credential_version, 1); assert.equal(credentialState.reset_state, "recovery_required");
+      assert.deepEqual((await restProfiles(initial.data.session.access_token)).data, []);
+      assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: selection, role: "member", pin: pins.member })).status, 401);
+      assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: selection, role: "member", pin: pins.memberNew })).status, 401);
+      const recovered = await functionCall("reset-pin", { profileId: resetId, pin: pins.memberNew }, ownerA.access_token);
+      assert.equal(recovered.status, 200); assertNoSecrets(recovered);
+      assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: selection, role: "member", pin: pins.memberNew })).status, 200);
+    }
+  }
+
   const oldSession = memberLogin.data.session;
   const reset = await functionCall("reset-pin", { profileId: ids.memberA, pin: pins.memberNew }, ownerA.access_token);
   assert.equal(reset.status, 200); assertNoSecrets(reset);
@@ -172,19 +228,24 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
   const oldAccess = await restProfiles(oldSession.access_token);
   assert.equal(oldAccess.status, 200); assert.deepEqual(oldAccess.data, []);
   assert.equal((await functionCall("manage-profile", { displayName: "Revogado", alias: `revoked-${suffix}` }, oldSession.access_token)).status, 401);
-  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.member })).status, 401);
-  const newLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA, role: "member", pin: pins.memberNew });
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: memberSelection, role: "member", pin: pins.member })).status, 401);
+  const newLogin = await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: memberSelection, role: "member", pin: pins.memberNew });
   assert.equal(newLogin.status, 200);
 
   await clearAttempts();
-  for (let index = 0; index < 5; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 401);
-  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 429);
+  const pairSelection = await selectionFor(ids.memberA2, ids.gymA, "member", "198.51.100.20");
+  for (let index = 0; index < 5; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: pairSelection, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 401);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: pairSelection, role: "member", pin: "9999" }, anonKey, "198.51.100.20")).status, 429);
   assert.ifError((await admin.from("pin_login_attempts").update({ attempted_at: new Date(Date.now() - 16 * 60_000).toISOString() }).eq("profile_id", ids.memberA2)).error);
-  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: pins.member }, anonKey, "198.51.100.20")).status, 200);
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: pairSelection, role: "member", pin: pins.member }, anonKey, "198.51.100.20")).status, 200);
 
   await clearAttempts();
-  for (let index = 0; index < 10; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, `198.51.100.${30 + index}`)).status, 401);
-  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: ids.memberA2, role: "member", pin: "9999" }, anonKey, "198.51.100.50")).status, 429);
+  for (let index = 0; index < 10; index++) {
+    const source = `198.51.100.${30 + index}`; const token = await selectionFor(ids.memberA2, ids.gymA, "member", source);
+    assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: token, role: "member", pin: "9999" }, anonKey, source)).status, 401);
+  }
+  const profileBlockedToken = await selectionFor(ids.memberA2, ids.gymA, "member", "198.51.100.50");
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: profileBlockedToken, role: "member", pin: "9999" }, anonKey, "198.51.100.50")).status, 429);
 
   await clearAttempts();
   const rateProfiles = [];
@@ -192,8 +253,12 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
     const id = randomUUID(); rateProfiles.push(id);
     await insertProfile(`rate-${index}`, id, ids.gymA, "member", derivedPassword(id, 1, pins.member));
   }
-  for (let index = 0; index < 20; index++) assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: rateProfiles[index], role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 401);
-  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, profileId: rateProfiles[20], role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 429);
+  for (let index = 0; index < 20; index++) {
+    const token = await selectionFor(rateProfiles[index], ids.gymA, "member", "198.51.100.60");
+    assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: token, role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 401);
+  }
+  const originBlockedToken = await selectionFor(rateProfiles[20], ids.gymA, "member", "198.51.100.60");
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: originBlockedToken, role: "member", pin: "9999" }, anonKey, "198.51.100.60")).status, 429);
   const { data: attemptRows, error: attemptError } = await admin.from("pin_login_attempts").select("origin_hash,succeeded");
   assert.ifError(attemptError); assert.ok(attemptRows.every(row => /^[a-f0-9]{64}$/.test(row.origin_hash)));
 

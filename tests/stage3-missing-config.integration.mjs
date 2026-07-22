@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -21,11 +21,17 @@ test("pin-login fails closed when TERRA_PIN_PEPPER is absent", async () => {
   assert.ifError((await admin.from("gyms").insert({ id: gymId, name: "Missing config fixture", portal_code: `missing-${profileId.slice(0, 8)}` })).error);
   assert.ifError((await admin.from("profiles").insert({ id: profileId, gym_id: gymId, auth_user_id: created.user.id, role: "member", display_name: "Missing config", portal_alias: `missing-${profileId.slice(0, 8)}` })).error);
   assert.ifError((await admin.from("pin_credentials").insert({ profile_id: profileId, auth_email: email })).error);
+  const selectionToken = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+  const source = "198.51.100.90";
+  assert.ifError((await admin.from("portal_profile_selections").insert({
+    token_hash: createHash("sha256").update(selectionToken).digest("hex"), profile_id: profileId, gym_id: gymId, role: "member",
+    origin_hash: createHash("sha256").update(`:${source}`).digest("hex"), expires_at: new Date(Date.now() + 300_000).toISOString(),
+  })).error);
 
   const response = await fetch(`${apiUrl}/functions/v1/pin-login`, {
     method: "POST",
-    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ gymCode: `missing-${profileId.slice(0, 8)}`, profileId, role: "member", pin }),
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json", "cf-connecting-ip": source },
+    body: JSON.stringify({ gymCode: `missing-${profileId.slice(0, 8)}`, selectionToken, role: "member", pin }),
   });
   const body = await response.text();
   assert.equal(response.status, 401);

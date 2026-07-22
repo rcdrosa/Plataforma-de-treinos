@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.52.1";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-terra-test-failure",
 };
 
 export function json(body: unknown, status = 200) {
@@ -49,4 +49,15 @@ export function sourceAddress(request: Request) {
   return request.headers.get("cf-connecting-ip")
     ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     ?? "unknown";
+}
+
+export function testFailureStage(request: Request) {
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  if (!url.includes("kong:8000") && !url.includes("127.0.0.1")) return "";
+  return request.headers.get("x-terra-test-failure") ?? "";
+}
+
+export function randomSecret(bytes = 32) {
+  const value = crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(value, byte => byte.toString(16).padStart(2, "0")).join("");
 }
