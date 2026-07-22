@@ -14,18 +14,17 @@ Deno.serve(async request => {
     if (!gymCode || !role) return genericResult();
     const admin = adminClient();
     const originHash = await sha256(`${pepper}:${sourceAddress(request)}`);
-    const cutoff = new Date(Date.now() - 15 * 60_000).toISOString();
-    const { count, error: countError } = await admin.from("portal_lookup_attempts")
-      .select("id", { count: "exact", head: true }).eq("origin_hash", originHash).gte("attempted_at", cutoff);
-    if (countError) return genericResult(503);
-    if ((count ?? 0) >= 5) return genericResult(429);
+    const { data: reserved, error: reservationError } = await admin.rpc("reserve_portal_lookup", {
+      requested_origin_hash: originHash,
+    });
+    if (reservationError) return genericResult(503);
+    if (!reserved) return genericResult(429);
     const { data, error } = await admin.from("profiles").select("id,gym_id,display_name,role,gyms!inner(portal_code,active)")
       .eq("role", role).eq("active", true).eq("gyms.portal_code", gymCode).eq("gyms.active", true)
       .order("display_name").limit(50);
     if (error) return genericResult(503);
     const matched = Boolean(data?.length);
-    const { error: attemptError } = await admin.from("portal_lookup_attempts").insert({ origin_hash: originHash, matched });
-    if (attemptError) return genericResult(503);
+    await admin.rpc("complete_portal_lookup", { requested_origin_hash: originHash, requested_matched: matched });
     const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
     const profiles = [];
     for (const profile of data ?? []) {

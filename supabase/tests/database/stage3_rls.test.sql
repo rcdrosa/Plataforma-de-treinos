@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -49,6 +49,10 @@ select lives_ok($$select public.transfer_member('a1000000-0000-0000-0000-0000000
 select is((select count(*) from public.trainer_assignments where member_profile_id='a1000000-0000-0000-0000-000000000004' and ended_at is null),1::bigint,'one current assignment');
 select throws_ok($$insert into public.trainer_assignments(gym_id,member_profile_id,trainer_profile_id,assigned_by) values ('a0000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000004','a1000000-0000-0000-0000-000000000002','a1000000-0000-0000-0000-000000000001')$$,'42501',null,'clients cannot bypass assignment RPC');
 select ok(not exists(select 1 from public.audit_events where details ?| array['pin','password','secret','token']),'audit excludes secrets');
+
+reset role;
+select ok((select relrowsecurity from pg_class where oid = 'public.auth_compensation_incidents'::regclass),'compensation incidents enforce RLS');
+select ok(not has_function_privilege('anon', 'public.reserve_pin_login(text,text,public.terra_role,text)', 'EXECUTE'),'atomic reservation is server-only');
 
 select * from finish();
 rollback;

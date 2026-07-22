@@ -4,6 +4,7 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
   let createdUserId: string | null = null;
+  let failureStage = "";
   try {
     const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     const admin = adminClient();
@@ -17,7 +18,8 @@ Deno.serve(async request => {
     const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
     const alias = typeof body.alias === "string" ? body.alias.trim().toLowerCase() : "";
     const pin = typeof body.pin === "string" ? body.pin : "";
-    const injected = testFailureStage(request) === "manage_audit" ? "audit" : null;
+    failureStage = testFailureStage(request);
+    const injected = ["manage_audit", "manage_delete_user", "manage_compensation_all"].includes(failureStage) ? "audit" : null;
     if (profileId) {
       if (displayName.length < 2 || !/^[a-z0-9-]{3,40}$/.test(alias)) return json({ error: "Dados inválidos." }, 400);
       const { data: target } = await admin.from("profiles").select("id,gym_id,role").eq("id", profileId).eq("active", true).maybeSingle();
@@ -49,7 +51,26 @@ Deno.serve(async request => {
     if (error || !data?.[0]) throw new Error("managed_profile_transaction_failed");
     return json({ profile: data[0] }, 201);
   } catch {
-    if (createdUserId) await adminClient().auth.admin.deleteUser(createdUserId);
+    if (createdUserId) {
+      const compensationAdmin = adminClient();
+      const disabled = failureStage === "manage_compensation_all"
+        ? { error: new Error("injected_disable_failure") }
+        : await compensationAdmin.auth.admin.updateUserById(createdUserId, {
+          password: `TerraDisabled!${crypto.randomUUID().replaceAll("-", "")}`,
+          ban_duration: "876000h",
+        });
+      const deleted = ["manage_delete_user", "manage_compensation_all"].includes(failureStage)
+        ? { error: new Error("injected_delete_failure") }
+        : await compensationAdmin.auth.admin.deleteUser(createdUserId);
+      if (deleted.error) {
+        await compensationAdmin.from("auth_compensation_incidents").insert({
+          auth_user_id: createdUserId,
+          operation: "managed_profile_create",
+          status: disabled.error ? "delete_unconfirmed" : "disabled_pending_delete",
+          failure_stage: disabled.error ? "disable_and_delete" : "delete",
+        });
+      }
+    }
     return json({ error: "Não foi possível concluir a operação." }, 500);
   }
 });

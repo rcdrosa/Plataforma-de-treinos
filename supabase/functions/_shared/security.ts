@@ -46,9 +46,15 @@ export async function derivePassword(profileId: string, version: number, pin: st
 }
 
 export function sourceAddress(request: Request) {
-  return request.headers.get("cf-connecting-ip")
-    ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    ?? "unknown";
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  if (url.includes("kong:8000") || url.includes("127.0.0.1")) {
+    return request.headers.get("cf-connecting-ip") ?? "local-unknown";
+  }
+  // Use the value appended closest to the hosted gateway, never the
+  // client-controlled first X-Forwarded-For entry. Deployment must verify the
+  // gateway contract before enabling real users; aggregate profile limits do
+  // not depend exclusively on this value.
+  return request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "hosted-unknown";
 }
 
 export function testFailureStage(request: Request) {
