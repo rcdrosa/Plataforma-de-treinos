@@ -59,6 +59,13 @@ async function signIn(email, password) {
   return data.session;
 }
 
+async function assertCannotSignIn(email, password) {
+  const client = createClient(apiUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  assert.ok(error);
+  assert.equal(data.session, null);
+}
+
 async function functionCall(name, body, token = anonKey, source = "198.51.100.10", failureStage = "") {
   const response = await fetch(`${apiUrl}/functions/v1/${name}`, {
     method: "POST",
@@ -191,6 +198,36 @@ test("Stage 3 Auth, Edge Functions, authorization, rate limits, and session revo
   assert.ok(incident?.auth_user_id);
   const { data: disabledUser } = await admin.auth.admin.getUserById(incident.auth_user_id);
   assert.ok(disabledUser.user?.banned_until && new Date(disabledUser.user.banned_until) > new Date());
+  await admin.auth.admin.updateUserById(incident.auth_user_id, { password: `Known-${suffix}!` });
+  await assertCannotSignIn(disabledUser.user.email, `Known-${suffix}!`);
+  assert.equal((await admin.from("profiles").select("id", { count: "exact", head: true }).eq("auth_user_id", incident.auth_user_id)).count, 0);
+  const doubleFailure = await functionCall("manage-profile", {
+    displayName: "Falha dupla", alias: `double-failure-${suffix}`, role: "member", pin: "3741",
+  }, ownerA.access_token, "198.51.100.10", "manage_compensation_all");
+  assert.equal(doubleFailure.status, 500); assertNoSecrets(doubleFailure);
+  const { data: doubleIncident } = await admin.from("auth_compensation_incidents")
+    .select("auth_user_id,status").eq("status", "disabled_pending_delete").order("created_at", { ascending: false }).limit(1).single();
+  assert.ok(doubleIncident?.auth_user_id);
+  const { data: doubleUser } = await admin.auth.admin.getUserById(doubleIncident.auth_user_id);
+  assert.ok(doubleUser.user?.banned_until && new Date(doubleUser.user.banned_until) > new Date());
+  await admin.auth.admin.updateUserById(doubleIncident.auth_user_id, { password: `Known-double-${suffix}!` });
+  await assertCannotSignIn(doubleUser.user.email, `Known-double-${suffix}!`);
+  assert.equal((await admin.from("profiles").select("id", { count: "exact", head: true }).eq("auth_user_id", doubleIncident.auth_user_id)).count, 0);
+  const activationAlias = `activation-fail-${suffix}`;
+  const activationFailure = await functionCall("manage-profile", {
+    displayName: "Ativação pendente", alias: activationAlias, role: "member", pin: "3741",
+  }, ownerA.access_token, "198.51.100.10", "manage_activation_auth");
+  assert.equal(activationFailure.status, 500); assertNoSecrets(activationFailure);
+  const { data: pendingProfile } = await admin.from("profiles").select("id,auth_user_id,active").eq("portal_alias", activationAlias).single();
+  assert.equal(pendingProfile.active, false);
+  const { data: pendingUser } = await admin.auth.admin.getUserById(pendingProfile.auth_user_id);
+  await admin.auth.admin.updateUserById(pendingProfile.auth_user_id, { password: `Known-pending-${suffix}!` });
+  await assertCannotSignIn(pendingUser.user.email, `Known-pending-${suffix}!`);
+  const recoveredProfile = await functionCall("manage-profile", { profileId: pendingProfile.id, recover: true, pin: "3741" }, ownerA.access_token);
+  assert.equal(recoveredProfile.status, 200); assertNoSecrets(recoveredProfile);
+  assert.equal((await admin.from("profiles").select("active").eq("id", pendingProfile.id).single()).data.active, true);
+  const recoveredSelection = await selectionFor(pendingProfile.id, ids.gymA, "member");
+  assert.equal((await functionCall("pin-login", { gymCode: `gym-a-${suffix}`, selectionToken: recoveredSelection, role: "member", pin: "3741" })).status, 200);
   assert.equal((await functionCall("manage-profile", { displayName: "Negado", alias: `denied-${suffix}`, role: "member", pin: "3741" }, trainerLogin.data.session.access_token)).status, 403);
   assert.equal((await functionCall("manage-profile", { profileId: ids.memberA, displayName: "Entre academias", alias: `cross-${suffix}` }, ownerB.access_token)).status, 403);
 

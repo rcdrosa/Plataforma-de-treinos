@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const [baseMigration, reviewMigration, concurrencyMigration, loginFunction, resetFunction, manageFunction, listingFunction, portal, legacyPage] = await Promise.all([
+const [baseMigration, reviewMigration, concurrencyMigration, compensationMigration, loginFunction, resetFunction, manageFunction, listingFunction, portal, legacyPage] = await Promise.all([
   readFile("supabase/migrations/20260721165349_etapa_3_portais_autenticacao.sql", "utf8"),
   readFile("supabase/migrations/20260722022256_review_auth_consistency.sql", "utf8"),
   readFile("supabase/migrations/20260722141427_fix_stage3_concurrency_atomic_limits.sql", "utf8"),
+  readFile("supabase/migrations/20260722170000_fix_stage3_auth_compensation_fail_closed.sql", "utf8"),
   readFile("supabase/functions/pin-login/index.ts", "utf8"),
   readFile("supabase/functions/reset-pin/index.ts", "utf8"),
   readFile("supabase/functions/manage-profile/index.ts", "utf8"),
@@ -13,7 +14,7 @@ const [baseMigration, reviewMigration, concurrencyMigration, loginFunction, rese
   readFile("components/portal/TerraPortal.tsx", "utf8"),
   readFile("app/page.tsx", "utf8"),
 ]);
-const migration = `${baseMigration}\n${reviewMigration}\n${concurrencyMigration}`;
+const migration = `${baseMigration}\n${reviewMigration}\n${concurrencyMigration}\n${compensationMigration}`;
 
 test("menstrual-cycle feature is inactive without deleting legacy browser data", () => {
   assert.doesNotMatch(legacyPage, /menstrual-cycle\/rules|rpg-terra-menstrual-settings|Ciclo menstrual|Período menstrual|menstrual-cycle-panel/);
@@ -109,5 +110,23 @@ test("reset ownership, bounded selection tokens, and Auth compensation are enfor
   assert.match(resetFunction, /operationIsCurrent/);
   assert.match(migration, /selection\.use_count >= 3/);
   assert.match(manageFunction, /ban_duration/);
+  assert.match(manageFunction, /provisionalAuthPassword/);
+  assert.match(manageFunction, /activateManagedIdentity/);
+  assert.match(manageFunction, /activate_managed_profile/);
+  assert.match(manageFunction, /deactivate_managed_profile/);
+  assert.match(compensationMigration, /active\)\s*values[\s\S]*false/i);
+  assert.match(compensationMigration, /activate_managed_profile[\s\S]*not p\.active/i);
+  assert.match(compensationMigration, /revoke all on function public\.activate_managed_profile[\s\S]*from public, anon, authenticated/i);
+  assert.match(compensationMigration, /revoke all on function public\.deactivate_managed_profile[\s\S]*from public, anon, authenticated/i);
   assert.match(manageFunction, /auth_compensation_incidents/);
+});
+
+test("provisional Auth passwords are cryptographically random and remain below bcrypt's byte limit", () => {
+  assert.match(manageFunction, /function provisionalAuthPassword\(\)/);
+  assert.match(manageFunction, /crypto\.getRandomValues\(new Uint8Array\(32\)\)/);
+  assert.match(manageFunction, /btoa\(/);
+  assert.match(manageFunction, /replaceAll/);
+  assert.match(manageFunction, /password: provisionalAuthPassword\(\)/);
+  assert.doesNotMatch(manageFunction, /password:\s*`TerraPending!\$\{randomSecret\(\)\}`/);
+  assert.ok(Buffer.byteLength(`Tp!${"a".repeat(43)}`, "utf8") < 72);
 });

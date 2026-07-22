@@ -26,7 +26,7 @@ O aplicativo não solicita, exibe, grava nem processa dados de ciclo menstrual e
 
 O código hospedado usa o último valor de `x-forwarded-for`, aquele adjacente ao gateway, e nunca o primeiro valor fornecido pelo cliente. A documentação oficial confirma que toda chamada passa pelo Edge gateway, mas não publica um contrato estável que garanta qual header contém o IP normalizado. Antes do deploy, é gate obrigatório confirmar em projeto não produtivo que o gateway sobrescreve ou acrescenta esse valor; o gateway/WAF deve manter rate limiting próprio. Mesmo se a origem for falsificada, o limite agregado de dez falhas por perfil continua independente dela.
 
-As criações e edições administrativas usam RPCs transacionais que escrevem perfil, credencial e auditoria juntas. Se a auditoria falhar, a transação é revertida; na criação, o usuário Auth recém-criado é primeiro inutilizado com senha aleatória e banimento e então removido. Falha da remoção cria uma pendência server-side sem credenciais para reconciliação.
+As criações e edições administrativas usam RPCs transacionais que escrevem perfil, credencial e auditoria juntas. A identidade Auth de um novo perfil nasce com senha aleatória e banimento efetivo; o perfil SQL nasce inativo. Somente depois da transação SQL confirmada a função aplica a credencial derivada, ativa o perfil e remove o banimento como última operação. Portanto, falha da transação ou da exclusão nunca transforma a identidade órfã em utilizável. Se a preparação/ativação Auth falhar depois da transação, o perfil fica inativo e só o Mestre pode reenviar o PIN pelo caminho server-side de recuperação. Falha da remoção cria pendência server-side sem credenciais para reconciliação.
 
 ## Autorização e matriz
 
