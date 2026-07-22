@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
+import { TerraPortal } from "../components/portal/TerraPortal";
 import {
   applyExerciseSubstitutions,
-  adjustedNumericLoad,
   exerciseLoadEntries,
   normalizeExerciseSearch,
   snapshotWorkoutBlocks,
 } from "../features/exercises/rules";
-import { menstrualCycleStatus, menstrualLoadPercent } from "../features/menstrual-cycle/rules";
 import {
   experienceForWorkouts,
   normalizeCyclePlan as normalizeCyclePlanRule,
@@ -24,8 +23,8 @@ import { localStorageAdapter } from "../lib/storage/local-storage";
 import type {
   AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMovementPattern,
-  ExerciseSubstitution, ExerciseSubstitutions, MenstrualSetting,
-  MenstrualSettings, MovementPattern, PractitionerRemovalState, Screen,
+  ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
+  PractitionerRemovalState, Screen,
   TrainingLog, TrainingSyncMessage, WorkoutHistory,
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
@@ -70,12 +69,12 @@ const avatarStages = [
 ] as const;
 
 const students = [
-  { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember", pin: "0000" },
-  { name: "Carlos", className: "Corredor", level: 4, initials: "CA", color: "stone", pin: "0000" },
-  { name: "Luiza", className: "Sábio", level: 9, initials: "LU", color: "moss", pin: "0000" },
-  { name: "Marcos", className: "Lutador", level: 6, initials: "MA", color: "iron", pin: "0000" },
-  { name: "Beatriz", className: "Calis", level: 14, initials: "BE", color: "moss", pin: "0000" },
-  { name: "Davi", className: "Tank", level: 5, initials: "DA", color: "stone", pin: "0000" },
+  { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember" },
+  { name: "Carlos", className: "Corredor", level: 4, initials: "CA", color: "stone" },
+  { name: "Luiza", className: "Sábio", level: 9, initials: "LU", color: "moss" },
+  { name: "Marcos", className: "Lutador", level: 6, initials: "MA", color: "iron" },
+  { name: "Beatriz", className: "Calis", level: 14, initials: "BE", color: "moss" },
+  { name: "Davi", className: "Tank", level: 5, initials: "DA", color: "stone" },
 ];
 
 const exercises = [
@@ -190,7 +189,6 @@ const demoPractitionerMigrationKey = "rpg-terra-demo-practitioners-v44";
 const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
 const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
 const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
-const demoMenstrualMigrationKey = "rpg-terra-demo-menstrual-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
 
 function notifyTrainingSync(message: TrainingSyncMessage) {
@@ -312,12 +310,10 @@ async function persistWorkoutHistory(entries: WorkoutHistoryEntry[]) {
   if (!response.ok) throw new Error("Não foi possível salvar o registro de treinos.");
 }
 
-export default function Home() {
+function LegacyHome() {
   const [screen, setScreen] = useState<Screen>("select");
   const [activeStudent, setActiveStudent] = useState({ ...students[0], avatarGender: "female" });
   const [isPractitionerTab, setIsPractitionerTab] = useState(false);
-  const [pin, setPin] = useState("");
-  const [pinError, setPinError] = useState(false);
   const [doneBlocks, setDoneBlocks] = useState<string[]>([]);
   const [editingLoad, setEditingLoad] = useState<string | null>(null);
   const [loadDraft, setLoadDraft] = useState("");
@@ -356,9 +352,6 @@ export default function Home() {
   const [exerciseLoadHistory, setExerciseLoadHistory] = useState<ExerciseLoadHistory>({});
   const [exerciseSubstitutions, setExerciseSubstitutions] = useState<ExerciseSubstitutions>({});
   const [exerciseEdit, setExerciseEdit] = useState<ExerciseEditState | null>(null);
-  const [menstrualSettings, setMenstrualSettings] = useState<MenstrualSettings>({});
-  const [editingMenstrualCycle, setEditingMenstrualCycle] = useState(false);
-  const [menstrualDraft, setMenstrualDraft] = useState<{ startDate: string; cycleLength: number; periodLength: number | "" }>({ startDate: "", cycleLength: 28, periodLength: "" });
   const [achievementAwards, setAchievementAwards] = useState<AchievementAward[]>([]);
   const [achievementForm, setAchievementForm] = useState({ student: "Ana", achievementId: "one-bar" });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
@@ -401,9 +394,6 @@ export default function Home() {
   const currentBlocks = currentWorkout.blocks;
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
-  const menstrualSetting = menstrualSettings[student.name];
-  const menstrualStatus = menstrualCycleStatus(menstrualSetting, localIsoDate());
-  const cycleLoadAdjustment = student.avatarGender === "female" && menstrualStatus?.isMenstruating ? menstrualSetting : null;
   const completedCyclePlans = Object.entries(cyclePlans).filter(([name,rawPlan]) => {
     const practitioner = adminStudents.find(item => item.name === name);
     if (!practitioner?.active || practitioner.quarantined) return false;
@@ -502,10 +492,10 @@ export default function Home() {
       initials: params.get("iniciais") || name.slice(0, 2).toUpperCase(),
       color: params.get("cor") || "ember",
       avatarGender: params.get("genero") || "female",
-      pin: params.get("pin") || "0000",
     });
     setIsPractitionerTab(true);
-    setScreen("pin");
+    setProfileTab("achievements");
+    setScreen("workout");
   }, []);
 
   useEffect(() => {
@@ -790,57 +780,10 @@ export default function Home() {
     setAchievementAwards(nextAwards);
   }, []);
 
-  useEffect(() => {
-    function readMenstrualSettings() {
-      const stored = window.localStorage.getItem("rpg-terra-menstrual-settings");
-      let nextSettings: MenstrualSettings = {};
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored) as MenstrualSettings;
-          nextSettings = parsed && typeof parsed === "object" ? parsed : {};
-        } catch {
-          window.localStorage.removeItem("rpg-terra-menstrual-settings");
-        }
-      }
-      if (!window.localStorage.getItem(demoMenstrualMigrationKey)) {
-        if (!nextSettings.Beatriz) nextSettings.Beatriz = {
-          startDate: localIsoDate(new Date(Date.now() - 26 * 86400000)),
-          cycleLength: 28,
-          periodLength: 4,
-          loadPercent: 70,
-          periodActive: true,
-        };
-        window.localStorage.setItem(demoMenstrualMigrationKey, "1");
-      }
-      window.localStorage.setItem("rpg-terra-menstrual-settings", JSON.stringify(nextSettings));
-      setMenstrualSettings(nextSettings);
-    }
-    readMenstrualSettings();
-    window.addEventListener("storage", readMenstrualSettings);
-    window.addEventListener("focus", readMenstrualSettings);
-    return () => { window.removeEventListener("storage", readMenstrualSettings); window.removeEventListener("focus", readMenstrualSettings); };
-  }, []);
-
   function chooseStudent(item: typeof students[number]) {
     const gender = "avatarGender" in item ? String(item.avatarGender) : "female";
-    const params = new URLSearchParams({ praticante: item.name, classe: item.className, nivel: String(item.level), iniciais: item.initials, cor: item.color, genero: gender, pin: item.pin });
+    const params = new URLSearchParams({ praticante: item.name, classe: item.className, nivel: String(item.level), iniciais: item.initials, cor: item.color, genero: gender });
     window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
-  }
-
-  function enterDigit(digit: string) {
-    if (pin.length >= 4) return;
-    const next = pin + digit;
-    setPin(next);
-    if (next.length === 4) setTimeout(() => {
-      if (next === student.pin) {
-        setPinError(false);
-        setProfileTab("achievements");
-        setScreen("workout");
-      } else {
-        setPinError(true);
-        setPin("");
-      }
-    }, 180);
   }
 
   function exitSession() {
@@ -848,7 +791,6 @@ export default function Home() {
       window.close();
       return;
     }
-    setPin("");
     setDoneBlocks([]);
     setExerciseEdit(null);
     setScreen("select");
@@ -858,7 +800,7 @@ export default function Home() {
     event.preventDefault();
     if (!newStudent.name.trim() || !newStudent.birthDate) return;
     const initials = newStudent.name.trim().split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase();
-    setAdminStudents([...adminStudents, { name: newStudent.name.trim(), className: newStudent.className, birthDate: newStudent.birthDate, level: 1, initials, color: "ember", pin: "0000", active: true, quarantined: false, avatarGender: newStudent.avatarGender }]);
+    setAdminStudents([...adminStudents, { name: newStudent.name.trim(), className: newStudent.className, birthDate: newStudent.birthDate, level: 1, initials, color: "ember", active: true, quarantined: false, avatarGender: newStudent.avatarGender }]);
     setNewStudent({ name: "", className: "Forjador", birthDate: "", avatarGender: "female" });
     setShowNewPractitioner(false);
   }
@@ -973,8 +915,7 @@ export default function Home() {
       sequence: studentSequence,
       cycleNumber: Math.floor(currentPlan.completed.length / studentWorkoutCount) + 1,
       prescriptionAssignedAt: currentPlan.assignedAt,
-      ...(cycleLoadAdjustment ? { loadPercent: cycleLoadAdjustment.loadPercent } : {}),
-      blocks: snapshotWorkoutBlocks(currentWorkout, student.name, exerciseLoadHistory, exerciseCatalogLoad, cycleLoadAdjustment?.loadPercent),
+      blocks: snapshotWorkoutBlocks(currentWorkout, student.name, exerciseLoadHistory, exerciseCatalogLoad),
     };
     const nextHistory = { ...workoutHistory, [student.name]: [...(workoutHistory[student.name] || []), historyEntry] };
     window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextHistory));
@@ -1125,47 +1066,6 @@ export default function Home() {
     setExerciseEdit(null);
   }
 
-  function openMenstrualCycleEditor() {
-    setMenstrualDraft(menstrualSetting ? {
-      startDate: menstrualSetting.startDate,
-      cycleLength: menstrualSetting.cycleLength,
-      periodLength: "",
-    } : { startDate: localIsoDate(), cycleLength: 28, periodLength: "" });
-    setEditingMenstrualCycle(true);
-  }
-
-  function saveMenstrualCycle(event: React.FormEvent) {
-    event.preventDefault();
-    const configuredPeriodLength = Number(menstrualDraft.periodLength);
-    if (!menstrualDraft.startDate || !Number.isFinite(configuredPeriodLength) || configuredPeriodLength < 1) return;
-    const setting: MenstrualSetting = {
-      startDate: menstrualDraft.startDate,
-      cycleLength: Math.max(21, Math.min(40, Number(menstrualDraft.cycleLength) || 28)),
-      periodLength: Math.max(1, Math.min(10, configuredPeriodLength)),
-      loadPercent: menstrualLoadPercent,
-      periodActive: true,
-    };
-    const next = { ...menstrualSettings, [student.name]: setting };
-    setMenstrualSettings(next);
-    window.localStorage.setItem("rpg-terra-menstrual-settings", JSON.stringify(next));
-    setEditingMenstrualCycle(false);
-  }
-
-  function disableMenstrualCycle() {
-    const next = { ...menstrualSettings };
-    delete next[student.name];
-    setMenstrualSettings(next);
-    window.localStorage.setItem("rpg-terra-menstrual-settings", JSON.stringify(next));
-    setEditingMenstrualCycle(false);
-  }
-
-  function endCurrentPeriod() {
-    if (!menstrualSetting) return;
-    const next = { ...menstrualSettings, [student.name]: { ...menstrualSetting, periodActive: false } };
-    setMenstrualSettings(next);
-    window.localStorage.setItem("rpg-terra-menstrual-settings", JSON.stringify(next));
-  }
-
   function prescribeCycles(event: React.FormEvent) {
     event.preventDefault();
     const workoutIds = [...new Set(cyclePrescription.workoutIds)].filter(id => workoutLibrary.some(workout => workout.id === id)).slice(0, 4);
@@ -1266,7 +1166,6 @@ export default function Home() {
     const nextCyclePlans = removeStudentKey(cyclePlans);
     const nextLoadHistory = removeStudentKey(exerciseLoadHistory);
     const nextSubstitutions = removeStudentKey(exerciseSubstitutions);
-    const nextMenstrualSettings = removeStudentKey(menstrualSettings);
     const nextAwards = achievementAwards
       .filter(award => award.student !== name)
       .map(award => ({ ...award, kudos: award.kudos.filter(sender => sender !== name) }));
@@ -1277,7 +1176,6 @@ export default function Home() {
     setCyclePlans(nextCyclePlans);
     setExerciseLoadHistory(nextLoadHistory);
     setExerciseSubstitutions(nextSubstitutions);
-    setMenstrualSettings(nextMenstrualSettings);
     setAchievementAwards(nextAwards);
     window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(remainingStudents));
     window.localStorage.setItem("rpg-terra-training-log", JSON.stringify(nextTrainingLog));
@@ -1285,7 +1183,6 @@ export default function Home() {
     window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextCyclePlans));
     window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
     window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
-    window.localStorage.setItem("rpg-terra-menstrual-settings", JSON.stringify(nextMenstrualSettings));
     window.localStorage.setItem("rpg-terra-achievements", JSON.stringify(nextAwards));
 
     const nextActiveStudent = remainingStudents.find(item => item.active) || remainingStudents[0];
@@ -1297,11 +1194,6 @@ export default function Home() {
 
   function restorePractitioner(index: number) {
     setAdminStudents(adminStudents.map((item, itemIndex) => itemIndex === index ? { ...item, active: true, quarantined: false } : item));
-  }
-
-  function changePractitionerPin(index: number, pinValue: string) {
-    const cleanPin = pinValue.replace(/\D/g, "").slice(0, 4);
-    setAdminStudents(adminStudents.map((item, itemIndex) => itemIndex === index ? { ...item, pin: cleanPin } : item));
   }
 
   function awardAchievement(event: React.FormEvent) {
@@ -1462,25 +1354,6 @@ export default function Home() {
         </section>
       )}
 
-      {screen === "pin" && (
-        <section className="pin-screen page-enter">
-          <button className="back" onClick={() => setScreen("select")}>← Voltar</button>
-          <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />
-          <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
-          <h1>Digite seu PIN</h1>
-          <div className="pin-dots" aria-label={`${pin.length} números digitados`}>
-            {[0, 1, 2, 3].map(i => <span key={i} className={pin.length > i ? "filled" : ""} />)}
-          </div>
-          {pinError && <p className="pin-error">PIN incorreto. Tente novamente.</p>}
-          <div className="keypad">
-            {["1","2","3","4","5","6","7","8","9","", "0", "⌫"].map((key, i) =>
-              key ? <button key={i} onClick={() => key === "⌫" ? setPin(pin.slice(0, -1)) : enterDigit(key)}>{key}</button> : <span key={i} />
-            )}
-          </div>
-          <small className="prototype-hint">Digite o PIN definido pelo treinador.</small>
-        </section>
-      )}
-
       {screen === "workout" && (
         <section className="workout-screen page-enter">
           <aside className="character-panel">
@@ -1515,21 +1388,6 @@ export default function Home() {
                   </div>
                   {studentCycle.completed.length > 0 && <p className="cycle-history-hint">Clique em um treino concluído para abrir o registro completo da sessão.</p>}
                 </section>
-                {student.avatarGender === "female" && <section className={`menstrual-cycle-panel ${menstrualSetting ? "is-active" : "is-optional"}`}>
-                  <header className="menstrual-heading"><div><p className="eyebrow">CUIDADO OPCIONAL</p><h2>Ciclo menstrual</h2></div>{menstrualStatus && <strong>{menstrualStatus.day > 0 ? `DIA ${menstrualStatus.day}` : "AGENDADO"}<small>{menstrualStatus.day > 0 ? ` / ${menstrualStatus.cycleLength}` : ""}</small></strong>}</header>
-                  {editingMenstrualCycle ? <form className="menstrual-form" onSubmit={saveMenstrualCycle}>
-                    <label>Início do ciclo atual<input type="date" max={localIsoDate()} value={menstrualDraft.startDate} onInput={event => setMenstrualDraft({...menstrualDraft,startDate:(event.currentTarget as HTMLInputElement).value})} onChange={event => setMenstrualDraft({...menstrualDraft,startDate:event.target.value})} required /></label>
-                    <label>Duração média do ciclo<input type="number" min="21" max="40" value={menstrualDraft.cycleLength} onChange={event => setMenstrualDraft({...menstrualDraft,cycleLength:Number(event.target.value)})} /><small>21 a 40 dias</small></label>
-                    <label>Dias de menstruação no fim do ciclo<input type="number" min="1" max="10" placeholder="Informe" value={menstrualDraft.periodLength} onChange={event => setMenstrualDraft({...menstrualDraft,periodLength:event.target.value === "" ? "" : Number(event.target.value)})} required /><small>Obrigatório · últimos 1 a 10 dias</small></label>
-                    <div className="menstrual-form-actions"><button type="button" className="secondary" onClick={() => setEditingMenstrualCycle(false)}>Cancelar</button><button className="primary" type="submit">Salvar ciclo</button></div>
-                  </form> : menstrualSetting && menstrualStatus ? <>
-                    <div className="menstrual-countdown"><div><strong>{menstrualStatus.isMenstruating ? "Período menstrual confirmado" : menstrualSetting.periodActive === false ? "Menstruação encerrada" : menstrualStatus.cycleExpired ? "Ciclo encerrado" : "Acompanhamento ativo"}</strong><small>{menstrualStatus.day === 0 ? `Menstruação prevista em ${menstrualStatus.daysUntilPeriod} ${menstrualStatus.daysUntilPeriod === 1 ? "dia" : "dias"}` : menstrualStatus.isMenstruating ? `${menstrualStatus.daysRemainingInPeriod} ${menstrualStatus.daysRemainingInPeriod === 1 ? "dia restante" : "dias restantes"}, incluindo hoje` : menstrualSetting.periodActive === false ? "Carga normal até registrar um novo ciclo" : menstrualStatus.cycleExpired ? "Registre o início do novo ciclo" : `Menstruação nos dias ${menstrualStatus.menstrualStartDay} a ${menstrualStatus.cycleLength} · começa em ${menstrualStatus.daysUntilPeriod} ${menstrualStatus.daysUntilPeriod === 1 ? "dia" : "dias"}`}</small></div><span>{menstrualStatus.progress}%</span></div>
-                    <div className="menstrual-progress" aria-label={`Dia ${menstrualStatus.day} de ${menstrualStatus.cycleLength}`}><span style={{width:`${menstrualStatus.progress}%`}} /></div>
-                    {menstrualStatus.isMenstruating ? <div className="menstrual-load-rule"><b>70%</b><span><strong>Carga do dia ativada</strong><small>A carga base permanece salva no histórico.</small></span></div> : <div className="menstrual-normal-rule"><b>100%</b><span><strong>Carga normal</strong><small>Os 70% serão aplicados somente nos últimos {menstrualStatus.periodLength} dias do ciclo.</small></span></div>}
-                    <footer className="menstrual-actions"><small>Opcional · dados salvos somente neste navegador.</small><span><button className="secondary" onClick={openMenstrualCycleEditor}>Registrar novo ciclo</button>{menstrualStatus.isMenstruating && <button className="text-button" onClick={endCurrentPeriod}>Encerrar menstruação</button>}<button className="text-button" onClick={disableMenstrualCycle}>Desativar</button></span></footer>
-                  </> : <div className="menstrual-empty"><div><strong>Acompanhar somente se você quiser</strong><p>Informe o primeiro dia do ciclo atual e a quantidade de dias de menstruação. A carga de 70% será aplicada somente no intervalo final calculado.</p><small>Nenhuma quantidade de dias vem preenchida: a praticante informa o próprio período.</small></div><button className="primary" onClick={openMenstrualCycleEditor}>Ativar acompanhamento</button></div>}
-                  <p className="menstrual-note">Esta é uma estimativa opcional. Ajuste o treino com o treinador conforme sintomas e percepção de esforço.</p>
-                </section>}
                 <section className="received-kudos"><div className="kudos-heading"><div><p className="eyebrow">APOIO RECEBIDO</p><h2>Seus kudos</h2></div><strong>👏 {receivedKudos.length}</strong></div>{receivedKudos.length ? <div className="kudos-list">{receivedKudos.map((kudo,index) => { const sender=adminStudents.find(item => item.name === kudo.sender); const badge=achievementFor(kudo.achievementId); return <article key={`${kudo.awardId}-${kudo.sender}-${index}`}>{sender && <GameAvatar className={sender.className} gender={sender.avatarGender} level={sender.level} size="tiny" />}<div><strong>{kudo.sender} enviou kudos</strong><small>pela conquista {badge.name}</small></div><span>👏</span></article> })}</div> : <p className="empty-message">Quando um colega enviar kudos, o nome dele aparecerá aqui.</p>}</section>
                 <div className="profile-columns">
                   <TrainingCalendar dates={studentTrainingDates} />
@@ -1567,8 +1425,6 @@ export default function Home() {
               <div><p className="eyebrow">TREINO DO DIA · SEQUÊNCIA {studentSequence}</p><h1>Treino {nextWorkoutLetter} · {currentWorkout.name}</h1><p>Conclua cada bloco depois de executar todas as voltas.</p></div>
               <div className="progress-ring" style={{"--progress": `${progress * 3.6}deg`} as React.CSSProperties}><span>{progress}%</span></div>
             </div>
-            {cycleLoadAdjustment && <aside className="cycle-load-alert"><strong>{cycleLoadAdjustment.loadPercent}%</strong><div><small>CARGA DO DIA ATIVADA</small><b>Período menstrual confirmado</b><p>As cargas numéricas foram ajustadas para 70%. As cargas-base e todo o histórico permanecem preservados.</p></div></aside>}
-
             <div className="workout-block-list">
               {currentBlocks.map((block,blockIndex) => {
                 const blockDone=doneBlocks.includes(block.id);
@@ -1578,11 +1434,10 @@ export default function Home() {
                 <div className="block-exercises">{block.exercises.map((exercise,exerciseIndex) => {
                   const history=loadHistoryForExercise(exercise.name);
                   const current=preferredExerciseLoad(exercise.name,exercise.defaultLoad);
-                  const dayLoad=cycleLoadAdjustment ? adjustedNumericLoad(current,cycleLoadAdjustment.loadPercent) : null;
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
                     <div className="exercise-name"><strong>{exercise.name}</strong><small>{exercise.repetitions}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
-                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><input autoFocus value={loadDraft} onChange={e => setLoadDraft(e.target.value)} placeholder="Ex.: 30 kg" /><button onClick={() => saveExerciseLoad(exercise)}>Salvar</button></span> : <span className={`current-load ${dayLoad ? "cycle-adjusted" : ""}`}><small>{dayLoad ? "CARGA DO DIA · 70%" : "CARGA ATUAL"}</small><b>{dayLoad || current}</b>{dayLoad && <em>Base: {current}</em>}<button onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current === "—" ? "" : current); }}>Editar carga</button></span>}
+                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><input autoFocus value={loadDraft} onChange={e => setLoadDraft(e.target.value)} placeholder="Ex.: 30 kg" /><button onClick={() => saveExerciseLoad(exercise)}>Salvar</button></span> : <span className="current-load"><small>CARGA ATUAL</small><b>{current}</b><button onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current === "—" ? "" : current); }}>Editar carga</button></span>}
                       {history.length > 1 && <span className="load-history-strip" aria-label={`Histórico de cargas de ${exercise.name}`}>{history.slice(1).map((entry,historyIndex) => <span className="previous-load" key={`${entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === 0 ? "anterior" : `#${historyIndex+1}`}</em></span>)}</span>}
                     </span>
                   </div>
@@ -1758,7 +1613,7 @@ export default function Home() {
                 </header>
                 {practitionerView === "current" ? <>
                   <div className="list-heading"><strong>Perfis cadastrados</strong><small>Remover envia para a quarentena</small></div>
-                  {currentAdminStudents.length ? currentAdminStudents.map(({item,index}) => <div className={`management-row ${item.active ? "" : "inactive"}`} key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div><strong>{item.name}</strong><small>{item.className} · Nível {item.level} · Avatar {avatarStageForLevel(item.level)}/{avatarStages.length}</small></div><label className="pin-manager">PIN<input aria-label={`PIN de ${item.name}`} inputMode="numeric" maxLength={4} value={item.pin} onChange={e => changePractitionerPin(index,e.target.value)} /></label><span className="status">{item.active ? "Ativo" : "Desativado"}</span><button className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button><button className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div>) : <div className="quarantine-empty"><span>◇</span><strong>Nenhum praticante cadastrado</strong></div>}
+                  {currentAdminStudents.length ? currentAdminStudents.map(({item,index}) => <div className={`management-row ${item.active ? "" : "inactive"}`} key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div><strong>{item.name}</strong><small>{item.className} · Nível {item.level} · Avatar {avatarStageForLevel(item.level)}/{avatarStages.length}</small></div><span className="status">{item.active ? "Ativo" : "Desativado"}</span><button className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button><button className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div>) : <div className="quarantine-empty"><span>◇</span><strong>Nenhum praticante cadastrado</strong></div>}
                 </> : <>
                   <div className="quarantine-explainer"><span aria-hidden="true">▣</span><div><strong>Área de proteção</strong><small>Os praticantes daqui não aparecem na seleção, no ranking nem nas prescrições. Restaure o perfil ou faça a exclusão definitiva.</small></div></div>
                   {quarantinedAdminStudents.length ? <div className="quarantine-list">{quarantinedAdminStudents.map(({item,index}) => { const workouts=(trainingLog[item.name] || []).length; const records=(workoutHistory[item.name] || []).length; return <article className="quarantine-card" key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="quarantine-person"><span>EM QUARENTENA</span><strong>{item.name}</strong><small>{item.className} · Nível {item.level}</small></div><div className="quarantine-stats"><span><b>{workouts}</b> treinos</span><span><b>{(workouts*200).toLocaleString("pt-BR")}</b> XP</span><span><b>{records}</b> registros</span></div><div className="quarantine-actions"><button type="button" className="restore-practitioner-button" onClick={() => restorePractitioner(index)}>Restaurar perfil</button><button type="button" className="remove-button" aria-label={`Remover definitivamente ${item.name}`} onClick={() => requestPractitionerRemoval(index,"permanent")}>Remover definitivamente</button></div></article> })}</div> : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum perfil está aguardando decisão.</small></div>}
@@ -1859,4 +1714,9 @@ export default function Home() {
       )}
     </main>
   );
+}
+
+export default function Home() {
+  const [legacy, setLegacy] = useState(false);
+  return legacy ? <LegacyHome /> : <TerraPortal onOpenLegacy={() => setLegacy(true)} />;
 }

@@ -3,14 +3,9 @@ import test from "node:test";
 
 import {
   applyExerciseSubstitutions,
-  adjustedNumericLoad,
   exerciseLoadEntries,
   snapshotWorkoutBlocks,
 } from "../features/exercises/rules.ts";
-import {
-  menstrualCycleStatus,
-  menstrualLoadPercent,
-} from "../features/menstrual-cycle/rules.ts";
 import {
   experienceForWorkouts,
   normalizeCyclePlan,
@@ -123,35 +118,6 @@ test("snapshot de conclusão é imutável e usa carga do praticante em outro tre
   workout.blocks[0].exercises[0].name = "Alterado depois";
   assert.equal(snapshot[0].exercises[0].name, "Terra");
   assert.equal(snapshot[0].exercises[0].load, "80 kg");
-});
-
-test("reduz carga numérica a 70% somente na janela menstrual", () => {
-  assert.equal(menstrualLoadPercent, 70);
-  assert.equal(adjustedNumericLoad("60 kg", menstrualLoadPercent), "42 kg");
-  assert.equal(adjustedNumericLoad("Corpo", menstrualLoadPercent), null);
-  const setting = {
-    startDate: "2026-06-21",
-    cycleLength: 28,
-    periodLength: 4,
-    loadPercent: 70,
-    periodActive: true,
-  };
-  assert.equal(menstrualCycleStatus(setting, "2026-07-15")?.isMenstruating, true);
-  assert.equal(menstrualCycleStatus(setting, "2026-07-14")?.isMenstruating, false);
-  assert.equal(menstrualCycleStatus({ ...setting, periodActive: false }, "2026-07-15")?.isMenstruating, false);
-});
-
-test("calcula ciclo na troca do mês e lida com configuração ausente ou incompleta", () => {
-  const setting = {
-    startDate: "2026-01-31",
-    cycleLength: 28,
-    periodLength: 4,
-    loadPercent: 70,
-  };
-  assert.equal(menstrualCycleStatus(setting, "2026-02-01")?.day, 2);
-  assert.equal(menstrualCycleStatus(undefined, "2026-02-01"), null);
-  assert.equal(menstrualCycleStatus({ ...setting, periodLength: 0 }, "2026-02-01"), null);
-  assert.equal(menstrualCycleStatus(setting, "2026-02-28")?.cycleExpired, true);
 });
 
 test("adaptador local preserva strings, ausência, gravação e remoção", () => {

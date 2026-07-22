@@ -4,7 +4,7 @@
 
 O RPG TERRA é uma aplicação React 19/Next.js 16 compilada por Vinext/Vite e preparada para execução em Cloudflare Workers. `app/page.tsx` é um componente cliente que contém quase toda a experiência: seleção e autenticação por PIN do praticante, perfil, treino, conclusão, ranking, conquistas e painel do treinador.
 
-O estado nasce de dados de demonstração e é reidratado do `localStorage`. O histórico de treino tem persistência híbrida: usa o cache local para resposta imediata e sincroniza por `/api/workout-history` quando o binding D1 está disponível. O Worker encaminha essa API para `db/workout-history.ts`; Drizzle acessa a tabela definida em `db/schema.ts`. Em falha de rede ou D1, a interface continua em modo local.
+O estado nasce de dados de demonstração e é reidratado do `localStorage`. O ambiente legado é explicitamente demonstrativo e abre sem credencial embutida; autenticação real pertence aos portais Supabase. O histórico de treino tem persistência híbrida: usa o cache local para resposta imediata e sincroniza por `/api/workout-history` quando o binding D1 está disponível. O Worker encaminha essa API para `db/workout-history.ts`; Drizzle acessa a tabela definida em `db/schema.ts`. Em falha de rede ou D1, a interface continua em modo local.
 
 Após a Etapa 2, `app/page.tsx` continua sendo o coordenador de alto nível, mas regras críticas e o autocomplete deixaram de depender de seus fechamentos. A página passou de 2.050 para 1.862 linhas. Navegação, composição, efeitos de hidratação/sincronização e handlers que coordenam vários domínios permanecem nela para preservar a ordem atual dos efeitos.
 
@@ -12,7 +12,7 @@ Após a Etapa 2, `app/page.tsx` continua sendo o coordenador de alto nível, mas
 
 - `features/workouts/rules.ts`: sequência A–D, normalização de planos, próximo treino/ciclo e XP.
 - `features/exercises/rules.ts`: normalização de busca, histórico consolidado de carga, redução numérica, substituições imutáveis e snapshot de conclusão.
-- `features/menstrual-cycle/rules.ts`: cálculo do ciclo e percentual menstrual vigente de 70%.
+- `features/menstrual-cycle/rules.ts`: módulo legado dormente, mantido apenas para compatibilidade histórica e sem consumidor ativo.
 - `lib/utils/date.ts`: data ISO local sem dependência de React.
 - `lib/storage/local-storage.ts`: porta mínima com guarda SSR para leitura, escrita e remoção de strings. As chaves, o JSON, as migrações e os eventos continuam sob coordenação da página.
 - `components/workout/ExerciseAutocomplete.tsx`: componente controlado por props, sem persistência nem estado global.
@@ -33,7 +33,7 @@ O adaptador local é uma primeira fronteira para uma futura implementação alte
 
 ### Tipos e dados
 
-Os tipos cobrem treinos e blocos, histórico, ciclos, cargas, substituições, ciclo menstrual, conquistas e estados de remoção. Os dados de demonstração incluem praticantes, catálogo de exercícios, padrões de movimento, biblioteca de treinos, sequências, cargas, atividades e conquistas. As chaves de migração `v44` evitam repetir a semeadura no navegador.
+Os tipos cobrem treinos e blocos, histórico, ciclos, cargas, substituições, conquistas e estados de remoção. Contratos menstruais legados permanecem dormentes para compatibilidade técnica. Os dados de demonstração incluem praticantes, catálogo de exercícios, padrões de movimento, biblioteca de treinos, sequências, cargas, atividades e conquistas. As chaves de migração `v44` evitam repetir a semeadura no navegador.
 
 ### Regras de negócio e utilitários
 
@@ -43,15 +43,14 @@ Os tipos cobrem treinos e blocos, histórico, ciclos, cargas, substituições, c
 - Deduplicação/ordenação do histórico e merge entre cache e D1.
 - Histórico de carga por nome normalizado de exercício.
 - Substituição de exercício por praticante sem alterar o modelo original.
-- Cálculo do ciclo menstrual, janela ativa e redução percentual de carga.
 - Evolução do avatar a cada seis níveis.
 - Ranking mensal, XP, conquistas, kudos e quarentena.
 
-As regras de XP, ciclos, cargas, substituições, snapshot e ciclo menstrual listadas acima agora têm implementações puras nos módulos de domínio. Normalização/merge de histórico legado, ranking, conquistas, kudos e quarentena ainda permanecem no coordenador.
+As regras de XP, ciclos, cargas, substituições e snapshot listadas acima agora têm implementações puras nos módulos de domínio. Normalização/merge de histórico legado, ranking, conquistas, kudos e quarentena ainda permanecem no coordenador.
 
 ### Estado e efeitos React
 
-`Home` mantém dezenas de estados para navegação, sessão, painel administrativo, catálogos, prescrições, histórico, cargas, substituições, conquistas e ciclo menstrual. Os efeitos:
+`Home` mantém dezenas de estados para navegação, sessão, painel administrativo, catálogos, prescrições, histórico, cargas, substituições e conquistas. Os efeitos:
 
 - leem, normalizam, migram e salvam dados no `localStorage`;
 - interpretam parâmetros da URL para abrir treinador ou praticante;
@@ -78,7 +77,7 @@ features/practitioners/      regras e casos de uso de praticantes
 features/workouts/           prescrição, ciclos e conclusão
 features/exercises/          catálogo, cargas e substituições
 features/achievements/       insígnias e kudos
-features/menstrual-cycle/    cálculo e configuração do ciclo
+features/menstrual-cycle/    compatibilidade histórica dormente
 lib/utils/                   funções puras e normalização
 lib/storage/                 portas e adaptadores local/D1/Supabase
 types/                       contratos compartilhados
@@ -101,7 +100,7 @@ Não devem existir pastas sem implementação real. `app/page.tsx` permanece com
 
 ## Migração futura para Supabase
 
-Supabase deve entrar como novo adaptador, não como chamadas espalhadas nos componentes. O banco deverá modelar usuários/perfis, praticantes, exercícios, modelos e blocos de treino, prescrições/ciclos, conclusões, cargas, substituições, configurações menstruais, conquistas e kudos. IDs estáveis e `created_at`/`updated_at` permitirão migração idempotente do conteúdo local e do histórico D1.
+Supabase deve entrar como novo adaptador, não como chamadas espalhadas nos componentes. O banco deverá modelar usuários/perfis, praticantes, exercícios, modelos e blocos de treino, prescrições/ciclos, conclusões, cargas, substituições, conquistas e kudos. IDs estáveis e `created_at`/`updated_at` permitirão migração idempotente do conteúdo local e do histórico D1. Dados de ciclo menstrual estão explicitamente fora desse modelo enquanto o recurso estiver suspenso.
 
 O cliente deve usar apenas chave publicável; `service_role`, senhas e chaves secretas nunca podem chegar ao navegador ou ao repositório. Todas as tabelas expostas precisam de RLS e políticas por academia/organização e papel do usuário, com `USING` e `WITH CHECK` nas atualizações. Autorização deve se apoiar em identidade e metadados controlados pelo servidor, não em `user_metadata`.
 
@@ -113,7 +112,6 @@ A transição recomendada é: definir contratos de repositório; exportar/valida
 - Merge/deduplicação local–remoto e modo offline.
 - Snapshot de treino e preservação da carga base.
 - Sequência A–D, ciclos, próximo treino e conclusão.
-- Cálculo menstrual nos limites, datas futuras e ciclo expirado.
 - Substituição de exercícios e histórico de cargas com acentos.
 - XP, níveis, ranking mensal, conquistas e kudos.
 - Criação, desativação, quarentena, restauração e exclusão definitiva.

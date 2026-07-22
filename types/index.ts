@@ -1,4 +1,4 @@
-export type Screen = "select" | "pin" | "workout" | "complete";
+export type Screen = "select" | "workout" | "complete";
 export type MovementPattern =
   | "Dominante de quadril"
   | "Dominante de quadril unilateral"
