@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { acceptPinSession, supabase, supabaseConfigured } from "../../lib/supabase/browser";
+import { Stage5WorkoutPanel } from "./Stage5WorkoutPanel";
+import { Stage5ForgePanel } from "./Stage5ForgePanel";
+import { Stage5AssignmentsPanel } from "./Stage5AssignmentsPanel";
+import { Stage5RoutineEditorPanel } from "./Stage5RoutineEditorPanel";
+import { Stage5AssignmentResponsibilityPanel } from "./Stage5AssignmentResponsibilityPanel";
+import { Stage5ExerciseDuplicatePanel } from "./Stage5ExerciseDuplicatePanel";
 
 type Role = "member" | "trainer" | "owner";
 type PortalProfile = { selection_token: string; display_name: string; avatar_path: string | null; class_name: string | null; level: number | null };
@@ -211,7 +217,7 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
         </form> : profile.role === "member" ? (
           <><div className="portal-identity">{details?.avatar_catalog?.asset_path ? <img className="portal-avatar" src={details.avatar_catalog.asset_path} alt="" /> : <span className="portal-avatar" aria-label={`Avatar de ${profile.display_name}`}>{profile.display_name.trim().slice(0, 2).toUpperCase()}</span>}<div><strong>Seu perfil</strong><span>{profile.display_name}</span><small>{details ? `${details.class_name} · nível ${details.level}` : `@${profile.portal_alias}`}</small></div></div>
           <section className="portal-list"><h2>Presenças recentes</h2>{attendance.length ? attendance.map(item => <div className="portal-card" key={item.id}><strong>{new Date(item.trained_at).toLocaleDateString("pt-BR")}</strong><span>{item.origin === "training_completion" ? "Conclusão de treino" : "Registro orientado"}{item.corrected_at ? " · corrigido" : ""}</span></div>) : <p>A presença será computada quando você concluir um treino na Etapa 5.</p>}</section>
-          <section className="portal-list"><h2>Meu treino</h2><p>A Forja será habilitada na Etapa 5. Concluir o treino registrará sua presença oficial.</p></section></>
+          <Stage5WorkoutPanel /></>
         ) : (
           <div className="portal-list">
             <h2>{profile.role === "trainer" ? "Praticantes sob sua orientação" : "Praticantes da academia"}</h2>
@@ -219,6 +225,7 @@ export function TerraPortal({ onOpenLegacy }: { onOpenLegacy: () => void }) {
             <label>Registrar presença<select value={attendanceMember} onChange={event => setAttendanceMember(event.target.value)}><option value="">Selecione</option>{members.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label><button onClick={recordAttendance} disabled={!attendanceMember}>Registrar agora</button>
           </div>
         )}
+        {(profile.role === "trainer" || profile.role === "owner") && <><Stage5ForgePanel /><Stage5AssignmentsPanel /><Stage5AssignmentResponsibilityPanel /><Stage5RoutineEditorPanel /><Stage5ExerciseDuplicatePanel /></>}
         {profile.role === "owner" && <section className="portal-admin-tools">
           <h2>Administração da academia</h2>
           <label>Praticante<select value={adminMember} onChange={event => setAdminMember(event.target.value)}><option value="">Selecione</option>{members.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>

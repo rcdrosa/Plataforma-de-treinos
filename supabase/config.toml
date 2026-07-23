@@ -22,6 +22,12 @@ verify_jwt = true
 [functions.stage4-bootstrap]
 verify_jwt = false
 
+[functions.stage5-operations]
+verify_jwt = true
+
+[functions.stage5-bootstrap]
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.
