@@ -4,10 +4,36 @@ A clean full-stack starter running on
 [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
 Drizzle support.
 
+## Desenvolvimento no Windows
+
+O fluxo local funciona nativamente no PowerShell e no VS Code, sem WSL.
+
+Pré-requisitos:
+
+- Windows 10 ou 11;
+- Node.js `>=22.13.0` (a base foi validada com Node.js 24);
+- npm, instalado junto com o Node.js.
+
+Para instalar exatamente as versões registradas em `package-lock.json`, execute:
+
+```bat
+npm.cmd run install:ci
+```
+
+Para iniciar o aplicativo, dê dois cliques em `INICIAR-RPG-TERRA.bat` ou
+execute-o no terminal. O endereço esperado é `http://localhost:5173/`; o Vite
+confirma o endereço efetivo ao iniciar. Use `Ctrl+C` para encerrar o servidor.
+
+Para executar typecheck, lint, build, validação do artefato e testes em um único
+fluxo, use `VALIDAR-RPG-TERRA.bat`.
+
+Esta base usa atualmente Cloudflare D1/SQLite com Drizzle. Supabase ainda não
+está integrado e não precisa ser iniciado.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`
-- Linux with `flock`, `curl`, and GNU `timeout`
+- npm
 
 ## Sites Lifecycle
 
@@ -15,7 +41,13 @@ The Sites lifecycle CLI runs the locked dependency install before returning this
 
 This starter does not use `wrangler.jsonc`.
 
-`install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
+`install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a
+concurrent install for the same project, consumes a matching image-seeded npm
+cache with `--prefer-offline` while retaining registry fallback for a missing
+cache object, otherwise downloads and verifies the complete Vinext tarball
+recorded in `package-lock.json`, limits npm to one socket, and terminates a
+stalled install. `build` applies a short timeout and then validates the Sites
+artifact. The implementation uses Node.js and works on Windows and Linux.
 
 Scripts that need writable project-scoped home, npm, XDG, and temporary paths use `scripts/sites-env.sh`. The `dev` and `start` scripts honor the caller's runtime environment and keep Wrangler logs inside the checkout. The generated `.sites-runtime/` directory is disposable and ignored by Git.
 
@@ -95,6 +127,8 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 - `npm run build`: build and validate the deployable Sites artifact
 - `npm run start`: start the built Vinext application
 - `npm test`: build, validate, and verify the rendered development-preview metadata
+- `npm run typecheck`: check the TypeScript source without emitting files
+- `npm run validate`: check dependencies, types, lint, build artifact, and tests
 - `npm run validate:artifact`: recheck an existing artifact's manifest and ESM `default.fetch` export
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 

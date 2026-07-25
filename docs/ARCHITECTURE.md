@@ -14,12 +14,13 @@ O estado nasce de dados de demonstração e é reidratado do `localStorage`. O h
 - Área do praticante: cabeçalho, avatar, conquistas, calendário, histórico e feed de kudos.
 - Área de treino: blocos, edição de carga, substituição de exercício e conclusão.
 - Área do treinador: exercícios, treinos, prescrições, praticantes, quarentena, conquistas e galeria de avatares.
+- Criador de treinos: rota independente `?area=criador-treino`, em tela inteira, com proteção de alterações não salvas.
 - Modais: novo praticante, edição/remoção de exercício, substituição de exercício e remoção de praticante.
 - Componentes independentes já identificados: `GameAvatar`, `TrainingCalendar` e `ExerciseAutocomplete`.
 
 ### Tipos e dados
 
-Os tipos cobrem treinos e blocos, histórico, ciclos, cargas, substituições, ciclo menstrual, conquistas e estados de remoção. Os dados de demonstração incluem praticantes, catálogo de exercícios, padrões de movimento, biblioteca de treinos, sequências, cargas, atividades e conquistas. As chaves de migração `v44` evitam repetir a semeadura no navegador.
+Os tipos cobrem treinos e blocos, histórico, ciclos de treino, cargas, substituições, conquistas e estados de remoção. Os dados de demonstração incluem praticantes, catálogo de exercícios, padrões de movimento, biblioteca de treinos, sequências, cargas, atividades e conquistas. As chaves de migração `v44` evitam repetir a semeadura no navegador.
 
 ### Regras de negócio e utilitários
 
@@ -27,15 +28,16 @@ Os tipos cobrem treinos e blocos, histórico, ciclos, cargas, substituições, c
 - Normalização de níveis de treino e biblioteca legada.
 - Snapshot imutável do treino concluído, incluindo carga base e ajustada.
 - Deduplicação/ordenação do histórico e merge entre cache e D1.
-- Histórico de carga por nome normalizado de exercício.
+- Memória de carga executada por ID estável de praticante e exercício, atualizada somente no commit coordenado da conclusão; carga prescrita permanece separada.
 - Substituição de exercício por praticante sem alterar o modelo original.
-- Cálculo do ciclo menstrual, janela ativa e redução percentual de carga.
+- Biblioteca universal e quarentena persistente de treinos, com snapshots para prescrições antigas.
+- Edição de modelos por rota e ID estáveis; cada nova prescrição guarda seu próprio snapshot, e a Biblioteca é ordenada apenas na apresentação com locale `pt-BR`.
 - Evolução do avatar a cada seis níveis.
 - Ranking mensal, XP, conquistas, kudos e quarentena.
 
 ### Estado e efeitos React
 
-`Home` mantém dezenas de estados para navegação, sessão, painel administrativo, catálogos, prescrições, histórico, cargas, substituições, conquistas e ciclo menstrual. Os efeitos:
+`Home` mantém dezenas de estados para navegação, sessão, painel administrativo, catálogos, prescrições, histórico, cargas, substituições e conquistas. Os efeitos:
 
 - leem, normalizam, migram e salvam dados no `localStorage`;
 - interpretam parâmetros da URL para abrir treinador ou praticante;
@@ -62,7 +64,6 @@ features/practitioners/      regras e casos de uso de praticantes
 features/workouts/           prescrição, ciclos e conclusão
 features/exercises/          catálogo, cargas e substituições
 features/achievements/       insígnias e kudos
-features/menstrual-cycle/    cálculo e configuração do ciclo
 lib/utils/                   funções puras e normalização
 lib/storage/                 portas e adaptadores local/D1/Supabase
 types/                       contratos compartilhados
@@ -85,7 +86,7 @@ Não devem existir pastas sem implementação real. `app/page.tsx` permanece com
 
 ## Migração futura para Supabase
 
-Supabase deve entrar como novo adaptador, não como chamadas espalhadas nos componentes. O banco deverá modelar usuários/perfis, praticantes, exercícios, modelos e blocos de treino, prescrições/ciclos, conclusões, cargas, substituições, configurações menstruais, conquistas e kudos. IDs estáveis e `created_at`/`updated_at` permitirão migração idempotente do conteúdo local e do histórico D1.
+Supabase deve entrar como novo adaptador, não como chamadas espalhadas nos componentes. O banco deverá modelar usuários/perfis, praticantes, exercícios, modelos e blocos de treino, prescrições/ciclos de treino, conclusões, cargas, substituições, conquistas e kudos. IDs estáveis e `created_at`/`updated_at` permitirão migração idempotente do conteúdo local e do histórico D1.
 
 O cliente deve usar apenas chave publicável; `service_role`, senhas e chaves secretas nunca podem chegar ao navegador ou ao repositório. Todas as tabelas expostas precisam de RLS e políticas por academia/organização e papel do usuário, com `USING` e `WITH CHECK` nas atualizações. Autorização deve se apoiar em identidade e metadados controlados pelo servidor, não em `user_metadata`.
 
@@ -97,7 +98,6 @@ A transição recomendada é: definir contratos de repositório; exportar/valida
 - Merge/deduplicação local–remoto e modo offline.
 - Snapshot de treino e preservação da carga base.
 - Sequência A–D, ciclos, próximo treino e conclusão.
-- Cálculo menstrual nos limites, datas futuras e ciclo expirado.
 - Substituição de exercícios e histórico de cargas com acentos.
 - XP, níveis, ranking mensal, conquistas e kudos.
 - Criação, desativação, quarentena, restauração e exclusão definitiva.
