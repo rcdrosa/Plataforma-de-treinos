@@ -1,4 +1,4 @@
-export type Screen = "select" | "workout" | "complete";
+export type Screen = "select" | "pin" | "workout" | "complete";
 export type MovementPattern =
   | "Dominante de quadril"
   | "Dominante de quadril unilateral"
@@ -16,7 +16,7 @@ export type MovementPattern =
   | "Isométrico";
 export type AchievementAward = { id: string; student: string; achievementId: string; date: string; kudos: string[] };
 export type WorkoutLetter = "A" | "B" | "C" | "D";
-export type WorkoutExercise = { id: string; name: string; repetitions: string; defaultLoad?: string };
+export type WorkoutExercise = { id: string; name: string; repetitions: string; catalogExerciseId?: string };
 export type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
 export type ExerciseMovementPattern = MovementPattern | "";
 export type AdminExercise = { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
@@ -25,12 +25,13 @@ export type WorkoutTemplate = {
   id: string;
   name: string;
   tier: WorkoutTier;
-  assignmentType: "class" | "practitioner";
-  target: string;
+  assignmentType?: "class" | "practitioner";
+  target?: string;
   blocks: WorkoutBlock[];
 };
+export type QuarantinedWorkout = { workout: WorkoutTemplate; archivedAt: string; essential: boolean };
 export type CycleCompletion = { workout: WorkoutLetter; workoutId?: string; workoutName?: string; date: string; historyEntryId?: string };
-export type CyclePlan = { totalCycles: number; workoutIds: string[]; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string };
+export type CyclePlan = { totalCycles: number; workoutIds: string[]; workoutSnapshots?: Record<string, WorkoutTemplate>; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string };
 export type CyclePlans = Record<string, CyclePlan>;
 export type LoadEntry = { load: string; date: string };
 export type ExerciseLoadHistory = Record<string, Record<string, LoadEntry[]>>;
@@ -42,7 +43,6 @@ export type ExerciseSubstitution = {
   previousName: string;
   replacementName: string;
   repetitions: string;
-  defaultLoad?: string;
   changedAt: string;
 };
 export type ExerciseSubstitutions = Record<string, ExerciseSubstitution[]>;
@@ -53,25 +53,26 @@ export type ExerciseEditState = {
   original: WorkoutExercise;
   draft: WorkoutExercise;
 };
-export type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string; baseLoad?: string };
+export type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string };
 export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;
+  studentId?: string;
   studentName: string;
   date: string;
   completedAt: string;
   workoutId: string;
   workoutName: string;
+  workoutTier?: WorkoutTier;
   letter: WorkoutLetter;
   sequence: string;
   cycleNumber: number;
+  cyclePosition?: number;
   prescriptionAssignedAt: string;
-  loadPercent?: number;
+  xpGranted?: number;
   blocks: WorkoutHistoryBlock[];
 };
 export type WorkoutHistory = Record<string, WorkoutHistoryEntry[]>;
-export type MenstrualSetting = { startDate: string; cycleLength: number; periodLength: number; loadPercent: number; periodActive?: boolean };
-export type MenstrualSettings = Record<string, MenstrualSetting>;
 export type PractitionerRemovalState = { index: number; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
 export type TrainingSyncMessage = { type: "library" | "prescription"; student?: string; sentAt: number };
 export type TrainingLog = Record<string, string[]>;
