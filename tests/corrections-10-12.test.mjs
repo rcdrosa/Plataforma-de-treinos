@@ -41,7 +41,7 @@ test("memória de carga começa vazia, é individual e acompanha o exercício ca
 test("carga prescrita não cria memória executada e campo vazio não vira zero", () => {
   const prescribedOnly = { ...goblet, defaultLoad: "24 kg" };
   assert.equal(lastExecutedLoad({}, "ana-id", prescribedOnly), "");
-  assert.deepEqual(stageExecutedLoad({}, prescribedOnly, ""), {});
+  assert.deepEqual(stageExecutedLoad({}, prescribedOnly, ""), { "catalog-goblet": "" });
   assert.equal(canonicalExerciseId(prescribedOnly), "catalog-goblet");
 });
 

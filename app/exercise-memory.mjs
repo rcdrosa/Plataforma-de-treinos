@@ -23,9 +23,46 @@ export function lastExecutedLoad(memory, practitionerId, exercise) {
   return Array.isArray(entries) && entries[0]?.load ? String(entries[0].load) : "";
 }
 
+export function isValidExecutedLoad(load) {
+  const match = String(load || "").trim().match(/^(\d+(?:[.,]\d+)?)(?:\s+\S.*)?$/);
+  if (!match) return false;
+  const value = Number(match[1].replace(",", "."));
+  return Number.isFinite(value) && value > 0;
+}
+
+function isCompletedHistoryEntry(entry) {
+  if (!entry || typeof entry !== "object" || !entry.completedAt) return false;
+  if (!entry.status) return true;
+  return ["completed", "complete", "concluido", "concluida"].includes(normalizeIdentity(entry.status));
+}
+
+function exerciseMatchesHistory(historyExercise, exercise) {
+  const targetId = exercise?.catalogExerciseId ? String(exercise.catalogExerciseId) : "";
+  const historyId = historyExercise?.catalogExerciseId ? String(historyExercise.catalogExerciseId) : "";
+  if (historyId) return Boolean(targetId) && historyId === targetId;
+  const historyName = normalizeIdentity(historyExercise?.name);
+  return Boolean(historyName) && historyName === normalizeIdentity(exercise?.name);
+}
+
+export function latestExecutedLoadFromHistory(entries, exercise) {
+  if (!Array.isArray(entries)) return "";
+  const candidates = entries.flatMap(entry => {
+    if (!isCompletedHistoryEntry(entry)) return [];
+    const completedAt = Date.parse(entry.completedAt);
+    if (!Number.isFinite(completedAt)) return [];
+    return (entry.blocks || []).flatMap(block =>
+      (block.exercises || [])
+        .filter(historyExercise => exerciseMatchesHistory(historyExercise, exercise))
+        .filter(historyExercise => isValidExecutedLoad(historyExercise.load))
+        .map(historyExercise => ({ load: String(historyExercise.load).trim(), completedAt })),
+    );
+  });
+  candidates.sort((left, right) => right.completedAt - left.completedAt);
+  return candidates[0]?.load || "";
+}
+
 export function stageExecutedLoad(pending, exercise, load) {
   const value = String(load || "").trim();
-  if (!value) return pending;
   return { ...pending, [canonicalExerciseId(exercise)]: value };
 }
 

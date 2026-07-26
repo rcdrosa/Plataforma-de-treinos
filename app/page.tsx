@@ -13,6 +13,7 @@ import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumbe
 import {
   canonicalExerciseId,
   commitExecutedLoads,
+  latestExecutedLoadFromHistory,
   lastExecutedLoad,
   migrateLegacyExerciseLoads,
   practitionerMemoryId,
@@ -369,15 +370,21 @@ function normalizeExerciseSearch(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 }
 
-function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, pendingLoads: Record<string, string> = {}): WorkoutHistoryBlock[] {
+function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, completedHistory: WorkoutHistoryEntry[] = [], pendingLoads: Record<string, string> = {}): WorkoutHistoryBlock[] {
   return workout.blocks.map((block) => ({
     id: block.id,
     name: block.name,
     rounds: block.rounds,
     exercises: block.exercises.map((exercise) => {
-      const baseLoad = pendingLoads[canonicalExerciseId(exercise)] || lastExecutedLoad(loadHistory, practitionerId, exercise) || "—";
+      const exerciseId = canonicalExerciseId(exercise);
+      const baseLoad = Object.hasOwn(pendingLoads, exerciseId)
+        ? pendingLoads[exerciseId] || "—"
+        : latestExecutedLoadFromHistory(completedHistory, exercise)
+          || lastExecutedLoad(loadHistory, practitionerId, exercise)
+          || "—";
       return {
         id: exercise.id,
+        ...(exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
         name: exercise.name,
         repetitions: exercise.repetitions,
         load: baseLoad,
@@ -437,6 +444,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
           rounds: Math.max(1, Number(block.rounds) || 1),
           exercises: Array.isArray(block.exercises) ? block.exercises.map((exercise, exerciseIndex) => ({
             id: exercise.id || `history-exercise-${exerciseIndex}`,
+            ...(typeof exercise.catalogExerciseId === "string" && exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
             name: exercise.name || "Exercício",
             repetitions: exercise.repetitions || "—",
             load: exercise.load || "—",
@@ -1353,7 +1361,7 @@ export default function Home() {
         sequence: sequenceLabel(currentPlan.workoutIds.length),
         date: today,
         completedAt,
-        blocks: snapshotWorkoutBlocks(currentWorkout, studentMemoryId, exerciseLoadHistory, pendingLoads),
+        blocks: snapshotWorkoutBlocks(currentWorkout, studentMemoryId, exerciseLoadHistory, storedHistory[student.name] || [], pendingLoads),
         trainingLog: storedLog,
         workoutHistory: storedHistory,
         cyclePlans: storedPlans,
@@ -1411,11 +1419,18 @@ export default function Home() {
   }
 
   function preferredExerciseLoad(exercise: WorkoutExercise) {
-    return pendingLoads[canonicalExerciseId(exercise)]
+    const exerciseId = canonicalExerciseId(exercise);
+    if (Object.hasOwn(pendingLoads, exerciseId)) return pendingLoads[exerciseId];
+    return latestExecutedLoadFromHistory(studentWorkoutHistory, exercise)
       || lastExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise);
   }
 
   function saveExerciseLoad(exercise: WorkoutExercise, loadReference: string) {
+    if (!loadDraft.trim()) {
+      setPendingLoads(current => stageExecutedLoad(current, exercise, ""));
+      setEditingLoad(null);
+      return;
+    }
     const value = replaceExerciseLoadNumber(loadReference, loadDraft);
     if (!value) return;
     setPendingLoads(current => stageExecutedLoad(current, exercise, value));
@@ -2001,10 +2016,11 @@ export default function Home() {
                   const loadReference=current;
                   const loadParts=splitExerciseLoad(current || "0 kg");
                   const loadValidation=validateExerciseLoadNumber(loadDraft);
+                  const canConfirmLoad=!loadDraft.trim() || loadValidation.valid;
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
                     <div className="exercise-name"><strong>{exercise.name}</strong><small>{exercise.repetitions}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
-                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!loadValidation.valid} onClick={() => saveExerciseLoad(exercise,loadReference)}>Registrar para esta execução</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
+                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!canConfirmLoad} onClick={() => saveExerciseLoad(exercise,loadReference)}>{loadDraft.trim() ? "Registrar para esta execução" : "Limpar nesta execução"}</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
                       {history.length > 0 && <span className="load-history-strip" aria-label={`Histórico de cargas de ${exercise.name}`}>{history.map((entry,historyIndex) => <span className="previous-load" key={`${entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === 0 ? "última execução" : `#${historyIndex+1}`}</em></span>)}</span>}
                     </span>
                   </div>

@@ -53,7 +53,7 @@ export type ExerciseEditState = {
   original: WorkoutExercise;
   draft: WorkoutExercise;
 };
-export type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string };
+export type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string };
 export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;

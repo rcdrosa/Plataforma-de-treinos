@@ -28,7 +28,7 @@ Os tipos cobrem treinos e blocos, histórico, ciclos de treino, cargas, substitu
 - Normalização de níveis de treino e biblioteca legada.
 - Snapshot imutável do treino concluído, incluindo somente a carga realmente executada naquela sessão.
 - Deduplicação/ordenação do histórico e merge entre cache e D1.
-- Memória de carga executada por ID estável de praticante e exercício, atualizada somente no commit coordenado da conclusão; modelos e prescrições não possuem carga de origem.
+- Memória de carga executada por ID estável de praticante e exercício, atualizada somente no commit coordenado da conclusão; o Treino de Hoje deriva a carga inicial da conclusão mais recente do mesmo praticante e exercício, usando nome normalizado exato apenas para snapshots legados sem ID canônico. Modelos e prescrições não possuem carga de origem.
 - Substituição de exercício por praticante sem alterar o modelo original.
 - Biblioteca universal e quarentena persistente de treinos, com snapshots para prescrições antigas.
 - Edição de modelos por rota e ID estáveis; cada nova prescrição guarda seu próprio snapshot, e a Biblioteca é ordenada apenas na apresentação com locale `pt-BR`.
