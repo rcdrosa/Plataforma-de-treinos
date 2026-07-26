@@ -1,0 +1,70 @@
+import path from "node:path";
+import {
+  exitWithError,
+  projectRoot,
+  runLocalBin,
+  runNode,
+} from "./runtime.mjs";
+
+const stages = [
+  {
+    name: "dependency installation",
+    run: () => runNode(
+      path.join(projectRoot, "scripts", "check-install.mjs"),
+    ),
+  },
+  {
+    name: "TypeScript typecheck",
+    run: () => runLocalBin("typescript", "tsc", ["--noEmit"]),
+  },
+  {
+    name: "ESLint",
+    run: () => runLocalBin("eslint", "eslint", [
+      ".",
+      "--ignore-pattern",
+      "dist",
+      "--ignore-pattern",
+      ".next",
+      "--ignore-pattern",
+      ".sites-runtime",
+      "--ignore-pattern",
+      ".wrangler",
+    ]),
+  },
+  {
+    name: "production build and artifact validation",
+    run: () => runNode(
+      path.join(projectRoot, "scripts", "build-verified.mjs"),
+    ),
+  },
+  {
+    name: "automated tests",
+    run: () => runNode("--test", [
+      "tests/rendered-html.test.mjs",
+      "tests/profile-pin.test.mjs",
+      "tests/functional-adjustments.test.mjs",
+      "tests/workout-operations.test.mjs",
+      "tests/corrections-10-12.test.mjs",
+      "tests/corrections-13-15.test.mjs",
+      "tests/workout-library-edit-preview.test.mjs",
+      "tests/source-load-removal.test.mjs",
+      "tests/latest-executed-load.test.mjs",
+    ]),
+  },
+];
+
+try {
+  for (const stage of stages) {
+    console.log(`\n[validate] ${stage.name}`);
+    const code = await stage.run();
+    if (code !== 0) {
+      console.error(`[validate] FAILED: ${stage.name}`);
+      process.exit(code);
+    }
+    console.log(`[validate] PASSED: ${stage.name}`);
+  }
+
+  console.log("\nRPG TERRA validation completed successfully.");
+} catch (error) {
+  exitWithError(error);
+}
