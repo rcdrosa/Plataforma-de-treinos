@@ -22,6 +22,7 @@ export function validateExerciseLoadNumber(value) {
 export function replaceExerciseLoadNumber(load, value) {
   const parts = splitExerciseLoad(load);
   const validation = validateExerciseLoadNumber(value);
-  if (!parts.editable || !validation.valid) return null;
-  return `${String(value).trim()}${parts.reference ? ` ${parts.reference}` : ""}`;
+  if (!validation.valid || (parts.original && !parts.editable)) return null;
+  const reference = parts.reference || "kg";
+  return `${String(value).trim()} ${reference}`;
 }

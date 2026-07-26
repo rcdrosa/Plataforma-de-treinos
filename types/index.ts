@@ -16,7 +16,7 @@ export type MovementPattern =
   | "Isométrico";
 export type AchievementAward = { id: string; student: string; achievementId: string; date: string; kudos: string[] };
 export type WorkoutLetter = "A" | "B" | "C" | "D";
-export type WorkoutExercise = { id: string; name: string; repetitions: string; defaultLoad?: string; catalogExerciseId?: string };
+export type WorkoutExercise = { id: string; name: string; repetitions: string; catalogExerciseId?: string };
 export type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
 export type ExerciseMovementPattern = MovementPattern | "";
 export type AdminExercise = { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
@@ -43,7 +43,6 @@ export type ExerciseSubstitution = {
   previousName: string;
   replacementName: string;
   repetitions: string;
-  defaultLoad?: string;
   changedAt: string;
 };
 export type ExerciseSubstitutions = Record<string, ExerciseSubstitution[]>;

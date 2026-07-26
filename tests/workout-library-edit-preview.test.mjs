@@ -60,6 +60,7 @@ test("fluxo canônico edita nome, bloco, exercício e parâmetros sem trocar ID 
   assert.equal(restartedLibrary[0].blocks[0].exercises[0].name, "Agachamento frontal");
   assert.equal(restartedLibrary[0].blocks[0].exercises[0].repetitions, "10");
   assert.equal(restartedLibrary[0].blocks[0].exercises[0].rest, "90s");
+  assert.equal("defaultLoad" in restartedLibrary[0].blocks[0].exercises[0], false);
   assert.equal(restartedLibrary[0].description, original.description);
 });
 
@@ -99,6 +100,7 @@ test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pel
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="workout-preview-title"/);
   assert.match(page, /previewWorkout\.blocks\.map\(\(block, blockIndex\)/);
   assert.match(page, /block\.exercises\.map\(exercise/);
+  assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
   assert.match(page, /aria-label="Fechar visualização do treino"/);
   assert.match(page, /workout-preview-backdrop" onClick=\{\(\) => setPreviewWorkout\(null\)\}/);
   assert.match(page, /event\.key === "Escape"\) setPreviewWorkout\(null\)/);

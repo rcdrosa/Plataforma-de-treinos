@@ -47,6 +47,7 @@ const stages = [
       "tests/corrections-10-12.test.mjs",
       "tests/corrections-13-15.test.mjs",
       "tests/workout-library-edit-preview.test.mjs",
+      "tests/source-load-removal.test.mjs",
     ]),
   },
 ];

@@ -10,6 +10,7 @@ import {
   matchesPermanentDeleteConfirmation,
   permanentlyDeleteWorkout,
   persistWorkoutLibrary,
+  removeWorkoutSourceLoads,
   recoverPendingWorkoutCompletion,
   restoreWorkout,
   saveWorkoutToLibrary,
@@ -48,7 +49,7 @@ test("duplicação canônica preserva original, cria IDs novos e persiste na Bib
   assert.notEqual(result.copy.id, sourceWorkout.id);
   assert.notEqual(result.copy.blocks[0].id, sourceWorkout.blocks[0].id);
   assert.notEqual(result.copy.blocks[0].exercises[0].id, sourceWorkout.blocks[0].exercises[0].id);
-  assert.deepEqual(result.library[0], sourceWorkout);
+  assert.deepEqual(result.library[0], removeWorkoutSourceLoads(sourceWorkout));
   assert.equal(result.copy.tier, sourceWorkout.tier);
   assert.equal(result.library.filter(item => item.tier === "aventureiro").length, 2);
   assert.equal(result.copy.blocks[0].rounds, 4);
@@ -78,7 +79,7 @@ function completionInput(overrides = {}) {
     sequence: "AB",
     date: "2026-07-25",
     completedAt: `2026-07-25T10:0${plan.completed.length}:00.000Z`,
-    blocks: sourceWorkout.blocks.map(block => ({ ...block, exercises: block.exercises.map(exercise => ({ ...exercise, load: exercise.defaultLoad })) })),
+    blocks: sourceWorkout.blocks.map(block => ({ ...block, exercises: block.exercises.map(exercise => ({ ...exercise, load: "60 kg" })) })),
     trainingLog: overrides.trainingLog || { Ana: [] },
     workoutHistory: overrides.workoutHistory || { Ana: [] },
     cyclePlans: overrides.cyclePlans || { Ana: plan },
@@ -169,7 +170,7 @@ test("criação universal remove vínculos legados e persiste antes de integrar 
   assert.equal(result.workout.id, "workout-created");
   assert.equal("assignmentType" in result.workout, false);
   assert.equal("target" in result.workout, false);
-  assert.equal(result.library[0].blocks[0].exercises[0].defaultLoad, "60 kg");
+  assert.equal("defaultLoad" in result.library[0].blocks[0].exercises[0], false);
   const normalizedLegacy = normalizeUniversalWorkout(sourceWorkout, () => "unused");
   assert.equal(normalizedLegacy.name, sourceWorkout.name);
 });
@@ -187,7 +188,7 @@ test("quarentena preserva identidade, referências existentes e restauração in
   assert.equal(history.Ana[0].workoutId, sourceWorkout.id);
   const restored = restoreWorkout(storage, archived.library, archived.quarantine, sourceWorkout.id);
   assert.equal(restored.applied, true);
-  assert.deepEqual(restored.library[0], sourceWorkout);
+  assert.deepEqual(restored.library[0], removeWorkoutSourceLoads(sourceWorkout));
   assert.equal(restored.quarantine.length, 0);
 });
 

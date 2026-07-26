@@ -28,6 +28,7 @@ import {
   permanentlyDeleteWorkout,
   persistWorkoutLibrary,
   matchesPermanentDeleteConfirmation,
+  removeWorkoutSourceLoads,
   recoverPendingLibraryMutation,
   recoverPendingWorkoutCompletion,
   restoreWorkout,
@@ -197,12 +198,12 @@ function resolveStateUpdate<T>(update: StoredStateUpdate<T>, current: T) {
 }
 
 const exercises = [
-  { block: "A", name: "Levantamento terra", prescription: "4 × 6", load: "60 kg" },
-  { block: "A", name: "Stiff com halteres", prescription: "3 × 10", load: "16 kg" },
-  { block: "A", name: "Prancha frontal", prescription: "4 × 30s", load: "—" },
-  { block: "B", name: "Remada no TRX", prescription: "3 × 10", load: "Corpo" },
-  { block: "B", name: "Passada com suporte", prescription: "3 × 8", load: "12 kg" },
-  { block: "C", name: "Kettlebell swing", prescription: "5 × 15", load: "20 kg" },
+  { block: "A", name: "Levantamento terra", prescription: "4 × 6" },
+  { block: "A", name: "Stiff com halteres", prescription: "3 × 10" },
+  { block: "A", name: "Prancha frontal", prescription: "4 × 30s" },
+  { block: "B", name: "Remada no TRX", prescription: "3 × 10" },
+  { block: "B", name: "Passada com suporte", prescription: "3 × 8" },
+  { block: "C", name: "Kettlebell swing", prescription: "5 × 15" },
 ];
 
 const defaultMovementPatterns: Record<string, MovementPattern> = {
@@ -236,15 +237,15 @@ const defaultWorkoutLibrary: WorkoutTemplate[] = [
     tier: "escudeiro",
     blocks: [
       { id: "forja-principal", name: "Força principal", rounds: 4, exercises: [
-        { id: "forja-terra", name: "Levantamento terra", repetitions: "6 rep", defaultLoad: "60 kg" },
-        { id: "forja-prancha", name: "Prancha frontal", repetitions: "30s", defaultLoad: "—" },
+        { id: "forja-terra", name: "Levantamento terra", repetitions: "6 rep" },
+        { id: "forja-prancha", name: "Prancha frontal", repetitions: "30s" },
       ] },
       { id: "forja-auxiliar", name: "Força auxiliar", rounds: 3, exercises: [
-        { id: "forja-remada", name: "Remada no TRX", repetitions: "10 rep", defaultLoad: "Corpo" },
-        { id: "forja-passada", name: "Passada com suporte", repetitions: "8 cada", defaultLoad: "12 kg" },
+        { id: "forja-remada", name: "Remada no TRX", repetitions: "10 rep" },
+        { id: "forja-passada", name: "Passada com suporte", repetitions: "8 cada" },
       ] },
       { id: "forja-final", name: "Finalizador", rounds: 5, exercises: [
-        { id: "forja-swing", name: "Kettlebell swing", repetitions: "15 rep", defaultLoad: "20 kg" },
+        { id: "forja-swing", name: "Kettlebell swing", repetitions: "15 rep" },
       ] },
     ],
   },
@@ -256,12 +257,12 @@ const defaultWorkoutLibrary: WorkoutTemplate[] = [
     target: "Corredor",
     blocks: [
       { id: "corredor-estabilidade", name: "Estabilidade", rounds: 3, exercises: [
-        { id: "corredor-passada", name: "Passada com suporte", repetitions: "8 cada", defaultLoad: "12 kg" },
-        { id: "corredor-prancha", name: "Prancha frontal", repetitions: "35s", defaultLoad: "—" },
+        { id: "corredor-passada", name: "Passada com suporte", repetitions: "8 cada" },
+        { id: "corredor-prancha", name: "Prancha frontal", repetitions: "35s" },
       ] },
       { id: "corredor-puxada", name: "Puxada e quadril", rounds: 4, exercises: [
-        { id: "corredor-remada", name: "Remada no TRX", repetitions: "10 rep", defaultLoad: "Corpo" },
-        { id: "corredor-swing", name: "Kettlebell swing", repetitions: "12 rep", defaultLoad: "16 kg" },
+        { id: "corredor-remada", name: "Remada no TRX", repetitions: "10 rep" },
+        { id: "corredor-swing", name: "Kettlebell swing", repetitions: "12 rep" },
       ] },
     ],
   },
@@ -273,12 +274,12 @@ const defaultWorkoutLibrary: WorkoutTemplate[] = [
     target: "Sábio",
     blocks: [
       { id: "sabio-controle", name: "Controle corporal", rounds: 3, exercises: [
-        { id: "sabio-prancha", name: "Prancha frontal", repetitions: "40s", defaultLoad: "—" },
-        { id: "sabio-remada", name: "Remada no TRX", repetitions: "12 rep", defaultLoad: "Corpo" },
+        { id: "sabio-prancha", name: "Prancha frontal", repetitions: "40s" },
+        { id: "sabio-remada", name: "Remada no TRX", repetitions: "12 rep" },
       ] },
       { id: "sabio-forca", name: "Força consciente", rounds: 4, exercises: [
-        { id: "sabio-terra", name: "Levantamento terra", repetitions: "5 rep", defaultLoad: "50 kg" },
-        { id: "sabio-passada", name: "Passada com suporte", repetitions: "8 cada", defaultLoad: "10 kg" },
+        { id: "sabio-terra", name: "Levantamento terra", repetitions: "5 rep" },
+        { id: "sabio-passada", name: "Passada com suporte", repetitions: "8 cada" },
       ] },
     ],
   },
@@ -290,11 +291,11 @@ const defaultWorkoutLibrary: WorkoutTemplate[] = [
     target: "Todas",
     blocks: [
       { id: "ritmo-potencia", name: "Potência", rounds: 5, exercises: [
-        { id: "ritmo-swing", name: "Kettlebell swing", repetitions: "15 rep", defaultLoad: "20 kg" },
+        { id: "ritmo-swing", name: "Kettlebell swing", repetitions: "15 rep" },
       ] },
       { id: "ritmo-resistencia", name: "Resistência", rounds: 3, exercises: [
-        { id: "ritmo-remada", name: "Remada no TRX", repetitions: "12 rep", defaultLoad: "Corpo" },
-        { id: "ritmo-prancha", name: "Prancha frontal", repetitions: "45s", defaultLoad: "—" },
+        { id: "ritmo-remada", name: "Remada no TRX", repetitions: "12 rep" },
+        { id: "ritmo-prancha", name: "Prancha frontal", repetitions: "45s" },
       ] },
     ],
   },
@@ -348,7 +349,9 @@ function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
   return {
     totalCycles: Math.max(1, Number(plan?.totalCycles) || 6),
     workoutIds,
-    workoutSnapshots: plan?.workoutSnapshots && typeof plan.workoutSnapshots === "object" ? plan.workoutSnapshots : undefined,
+    workoutSnapshots: plan?.workoutSnapshots && typeof plan.workoutSnapshots === "object"
+      ? Object.fromEntries(Object.entries(plan.workoutSnapshots).map(([id, workout]) => [id, removeWorkoutSourceLoads(workout)]))
+      : undefined,
     completed: Array.isArray(plan?.completed) ? plan.completed as CycleCompletion[] : [],
     assignedAt: plan?.assignedAt || localIsoDate(),
     updatedAt: plan?.updatedAt || plan?.assignedAt || localIsoDate(),
@@ -364,11 +367,6 @@ function localIsoDate(date = new Date()) {
 
 function normalizeExerciseSearch(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
-function exerciseCatalogLoad(exerciseName: string) {
-  const normalizedName = normalizeExerciseSearch(exerciseName);
-  return exercises.find((item) => normalizeExerciseSearch(item.name) === normalizedName)?.load || "—";
 }
 
 function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, pendingLoads: Record<string, string> = {}): WorkoutHistoryBlock[] {
@@ -400,7 +398,6 @@ function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutions: Exe
           ...exercise,
           name: latest.replacementName,
           repetitions: latest.repetitions,
-          defaultLoad: latest.defaultLoad,
         } : exercise;
       }),
     })),
@@ -736,7 +733,7 @@ export default function Home() {
   const prescribedWorkoutId = studentCycle.workoutIds[nextWorkoutIndex];
   const archivedCurrentWorkout = workoutQuarantine.find(item => item.workout.id === prescribedWorkoutId)?.workout || workoutArchiveSnapshots[prescribedWorkoutId];
   const prescribedSnapshot = studentCycle.workoutSnapshots?.[prescribedWorkoutId];
-  const baseCurrentWorkout = prescribedSnapshot || workoutLibrary.find(workout => workout.id === prescribedWorkoutId) || archivedCurrentWorkout || workoutLibrary[0] || defaultWorkoutLibrary[0];
+  const baseCurrentWorkout = removeWorkoutSourceLoads(prescribedSnapshot || workoutLibrary.find(workout => workout.id === prescribedWorkoutId) || archivedCurrentWorkout || workoutLibrary[0] || defaultWorkoutLibrary[0]);
   const currentWorkoutArchived = Boolean(archivedCurrentWorkout && !workoutLibrary.some(workout => workout.id === prescribedWorkoutId));
   const currentWorkoutChanges = (exerciseSubstitutions[student.name] || []).filter(change => change.workoutId === baseCurrentWorkout.id);
   const currentWorkout = applyExerciseSubstitutions(baseCurrentWorkout, currentWorkoutChanges);
@@ -812,7 +809,7 @@ export default function Home() {
           const parsed = JSON.parse(stored) as Array<WorkoutTemplate & { tier?: WorkoutTier }>;
           if (Array.isArray(parsed)) {
             const normalized = parsed.map(workout => ({
-              ...workout,
+              ...removeWorkoutSourceLoads(workout),
               tier: normalizeWorkoutTier(workout.tier, defaultWorkoutLibrary.find(item => item.id === workout.id)?.tier || "escudeiro"),
             }));
             setWorkoutLibrary(normalized);
@@ -820,7 +817,10 @@ export default function Home() {
           }
           const storedQuarantine = window.localStorage.getItem(WORKOUT_QUARANTINE_KEY);
           const parsedQuarantine = storedQuarantine ? JSON.parse(storedQuarantine) as QuarantinedWorkout[] : [];
-          setWorkoutQuarantine(Array.isArray(parsedQuarantine) ? parsedQuarantine : []);
+          setWorkoutQuarantine(Array.isArray(parsedQuarantine) ? parsedQuarantine.map(entry => ({
+            ...entry,
+            workout: removeWorkoutSourceLoads(entry.workout),
+          })) : []);
           const storedSnapshots = window.localStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY);
           const parsedSnapshots = storedSnapshots ? JSON.parse(storedSnapshots) as Record<string, WorkoutTemplate> : {};
           setWorkoutArchiveSnapshots(parsedSnapshots && typeof parsedSnapshots === "object" ? parsedSnapshots : {});
@@ -1406,32 +1406,8 @@ export default function Home() {
     }
   }
 
-  function activePrescriptionExercises(exerciseName: string) {
-    const normalizedName = normalizeExerciseSearch(exerciseName);
-    const studentChanges = exerciseSubstitutions[student.name] || [];
-    return studentCycle.workoutIds.flatMap((workoutId) => {
-      const template = studentCycle.workoutSnapshots?.[workoutId]
-        || workoutLibrary.find((workout) => workout.id === workoutId)
-        || workoutQuarantine.find((item) => item.workout.id === workoutId)?.workout
-        || workoutArchiveSnapshots[workoutId]
-        || defaultWorkoutLibrary.find((workout) => workout.id === workoutId);
-      if (!template) return [];
-      const prescribedWorkout = applyExerciseSubstitutions(
-        template,
-        studentChanges.filter((change) => change.workoutId === workoutId)
-      );
-      return prescribedWorkout.blocks.flatMap((block) => block.exercises);
-    }).filter((exercise) => normalizeExerciseSearch(exercise.name) === normalizedName);
-  }
-
   function loadHistoryForExercise(exercise: WorkoutExercise) {
     return exerciseLoadHistory[studentMemoryId]?.[canonicalExerciseId(exercise)] || [];
-  }
-
-  function prescribedDefaultLoad(exerciseName: string) {
-    const sharedExercise = activePrescriptionExercises(exerciseName)
-      .find((exercise) => exercise.defaultLoad && exercise.defaultLoad !== "—");
-    return sharedExercise?.defaultLoad || exerciseCatalogLoad(exerciseName);
   }
 
   function preferredExerciseLoad(exercise: WorkoutExercise) {
@@ -1468,7 +1444,6 @@ export default function Home() {
         ...exerciseEdit.draft,
         name: value,
         repetitions: exact?.prescription || exerciseEdit.draft.repetitions,
-        defaultLoad: exact ? prescribedDefaultLoad(exact.name) : "—",
       },
     });
   }
@@ -1481,7 +1456,6 @@ export default function Home() {
         ...exerciseEdit.draft,
         name: item.name,
         repetitions: item.prescription || exerciseEdit.draft.repetitions,
-        defaultLoad: prescribedDefaultLoad(item.name),
       },
     });
   }
@@ -1499,7 +1473,6 @@ export default function Home() {
       previousName: exerciseEdit.original.name,
       replacementName,
       repetitions,
-      defaultLoad: exerciseEdit.draft.defaultLoad || "—",
       changedAt: new Date().toISOString(),
     };
     const next = {
@@ -1760,7 +1733,7 @@ export default function Home() {
   }
 
   function addExerciseToBlock(blockId: string) {
-    const exercise: WorkoutExercise = { id: createId("exercise"), name: "", repetitions: "", defaultLoad: "—" };
+    const exercise: WorkoutExercise = { id: createId("exercise"), name: "", repetitions: "" };
     setWorkoutDraft({ ...workoutDraft, blocks: workoutDraft.blocks.map(block => block.id === blockId ? { ...block, exercises: [...block.exercises, exercise] } : block) });
   }
 
@@ -2025,14 +1998,13 @@ export default function Home() {
                 <div className="block-exercises">{block.exercises.map((exercise,exerciseIndex) => {
                   const history=loadHistoryForExercise(exercise);
                   const current=preferredExerciseLoad(exercise);
-                  const prescribed=exercise.defaultLoad && exercise.defaultLoad !== "—" ? exercise.defaultLoad : prescribedDefaultLoad(exercise.name);
-                  const loadReference=current || prescribed;
-                  const loadParts=splitExerciseLoad(loadReference);
+                  const loadReference=current;
+                  const loadParts=splitExerciseLoad(current || "0 kg");
                   const loadValidation=validateExerciseLoadNumber(loadDraft);
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
                     <div className="exercise-name"><strong>{exercise.name}</strong><small>{exercise.repetitions}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
-                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} />{loadParts.reference && <b>{loadParts.reference}</b>}</span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!loadValidation.valid} onClick={() => saveExerciseLoad(exercise,loadReference)}>Registrar para esta execução</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button disabled={!loadParts.editable} title={loadParts.editable ? "Registrar a carga desta execução" : "Este exercício não usa carga numérica"} onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
+                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!loadValidation.valid} onClick={() => saveExerciseLoad(exercise,loadReference)}>Registrar para esta execução</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
                       {history.length > 0 && <span className="load-history-strip" aria-label={`Histórico de cargas de ${exercise.name}`}>{history.map((entry,historyIndex) => <span className="previous-load" key={`${entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === 0 ? "última execução" : `#${historyIndex+1}`}</em></span>)}</span>}
                     </span>
                   </div>
@@ -2104,7 +2076,7 @@ export default function Home() {
               <div className="block-builder-list">
                 {workoutDraft.blocks.map((block,blockIndex) => <section className="block-builder-card" key={block.id}>
                   <header><span>{String(blockIndex+1).padStart(2,"0")}</span><label>Nome do bloco<input value={block.name} onChange={e => updateWorkoutBlock(block.id,{name:e.target.value})} placeholder={`Bloco ${blockIndex+1}`} /></label><label className="rounds-field">Voltas<input type="number" min="1" max="20" value={block.rounds} onChange={e => updateWorkoutBlock(block.id,{rounds:Number(e.target.value)})} /></label>{workoutDraft.blocks.length > 1 && <button type="button" className="remove-button" onClick={() => removeWorkoutBlock(block.id)}>Remover bloco</button>}</header>
-                  <div className="builder-exercises">{block.exercises.map((exercise,index) => <div className="builder-exercise-row" key={exercise.id}><span>{index+1}</span><div className="builder-field"><span className="builder-field-label">Exercício</span><ExerciseAutocomplete exercise={exercise} catalog={adminExercises} onNameChange={(value) => { const exact=adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value)); updateBlockExercise(block.id,exercise.id,{name:value,catalogExerciseId:exact?.id,defaultLoad:exact ? exercises.find(item => item.name === exact.name)?.load || "—" : "—"}); }} onSelect={(item) => updateBlockExercise(block.id,exercise.id,{name:item.name,catalogExerciseId:item.id,repetitions:item.prescription || exercise.repetitions,defaultLoad:exercises.find(source => source.name === item.name)?.load || "—"})} /></div><label>Repetições<input value={exercise.repetitions} onChange={e => updateBlockExercise(block.id,exercise.id,{repetitions:e.target.value})} placeholder="Ex.: 8 cada ou 30s" /></label><button type="button" className="remove-button" onClick={() => removeBlockExercise(block.id,exercise.id)}>Remover</button></div>)}</div>
+                  <div className="builder-exercises">{block.exercises.map((exercise,index) => <div className="builder-exercise-row" key={exercise.id}><span>{index+1}</span><div className="builder-field"><span className="builder-field-label">Exercício</span><ExerciseAutocomplete exercise={exercise} catalog={adminExercises} onNameChange={(value) => { const exact=adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value)); updateBlockExercise(block.id,exercise.id,{name:value,catalogExerciseId:exact?.id}); }} onSelect={(item) => updateBlockExercise(block.id,exercise.id,{name:item.name,catalogExerciseId:item.id,repetitions:item.prescription || exercise.repetitions})} /></div><label>Repetições<input value={exercise.repetitions} onChange={e => updateBlockExercise(block.id,exercise.id,{repetitions:e.target.value})} placeholder="Ex.: 8 cada ou 30s" /></label><button type="button" className="remove-button" onClick={() => removeBlockExercise(block.id,exercise.id)}>Remover</button></div>)}</div>
                   <button type="button" className="add-exercise-button" onClick={() => addExerciseToBlock(block.id)}>+ Adicionar exercício ao bloco</button>
                 </section>)}
               </div>
@@ -2309,8 +2281,7 @@ export default function Home() {
                     <strong>{exercise.name}</strong>
                     <dl>
                       <div><dt>Repetições</dt><dd>{exercise.repetitions || "Não informado"}</dd></div>
-                      <div><dt>Carga</dt><dd>{exercise.defaultLoad && exercise.defaultLoad !== "—" ? exercise.defaultLoad : "Não informada"}</dd></div>
-                      {Object.entries(exercise).filter(([key, value]) => !["id","catalogExerciseId","name","repetitions","defaultLoad"].includes(key) && ["string","number"].includes(typeof value) && String(value).trim()).map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}
+                      {Object.entries(exercise).filter(([key, value]) => !["id","catalogExerciseId","name","repetitions","defaultLoad","load","weight","peso","carga","prescribedLoad","prescribedWeight","sourceLoad"].includes(key) && ["string","number"].includes(typeof value) && String(value).trim()).map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}
                     </dl>
                   </li>
                 ))}</ol>

@@ -12,9 +12,32 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+const sourceLoadKeys = new Set([
+  "defaultload",
+  "load",
+  "weight",
+  "peso",
+  "carga",
+  "prescribedload",
+  "prescribedweight",
+  "sourceload",
+]);
+
+export function removeWorkoutSourceLoads(workout) {
+  const normalized = clone(workout);
+  normalized.blocks = (normalized.blocks || []).map(block => ({
+    ...block,
+    exercises: (block.exercises || []).map(exercise => Object.fromEntries(
+      Object.entries(exercise).filter(([key]) => !sourceLoadKeys.has(key.toLowerCase()))
+    )),
+  }));
+  return normalized;
+}
+
 export function duplicateWorkoutTemplate(library, sourceId, makeId) {
-  const source = library.find(workout => workout.id === sourceId);
-  if (!source) return null;
+  const storedSource = library.find(workout => workout.id === sourceId);
+  if (!storedSource) return null;
+  const source = removeWorkoutSourceLoads(storedSource);
   const copy = {
     ...clone(source),
     id: makeId("workout"),
@@ -25,11 +48,11 @@ export function duplicateWorkoutTemplate(library, sourceId, makeId) {
       exercises: block.exercises.map(exercise => ({ ...clone(exercise), id: makeId("exercise") })),
     })),
   };
-  return { copy, library: [...library, copy] };
+  return { copy, library: [...library.map(removeWorkoutSourceLoads), copy] };
 }
 
 export function persistWorkoutLibrary(storage, library) {
-  const serialized = JSON.stringify(library);
+  const serialized = JSON.stringify(library.map(removeWorkoutSourceLoads));
   storage.setItem(WORKOUT_LIBRARY_KEY, serialized);
   if (storage.getItem(WORKOUT_LIBRARY_KEY) !== serialized) {
     throw new Error("workout-library-persistence-not-confirmed");
@@ -41,7 +64,7 @@ export function matchesPermanentDeleteConfirmation(value) {
 }
 
 export function normalizeUniversalWorkout(workout, makeId, preserveLegacy = false) {
-  const universal = clone(workout);
+  const universal = removeWorkoutSourceLoads(workout);
   if (!preserveLegacy) {
     delete universal.assignmentType;
     delete universal.target;
@@ -66,13 +89,14 @@ export function normalizeUniversalWorkout(workout, makeId, preserveLegacy = fals
 }
 
 export function saveWorkoutToLibrary(library, draft, makeId) {
-  const existingIndex = library.findIndex(item => item.id === draft.id);
+  const normalizedLibrary = library.map(removeWorkoutSourceLoads);
+  const existingIndex = normalizedLibrary.findIndex(item => item.id === draft.id);
   const workout = normalizeUniversalWorkout(draft, makeId, existingIndex >= 0);
   return {
     workout,
     library: existingIndex >= 0
-      ? library.map(item => item.id === workout.id ? workout : item)
-      : [...library, workout],
+      ? normalizedLibrary.map(item => item.id === workout.id ? workout : item)
+      : [...normalizedLibrary, workout],
   };
 }
 
@@ -111,7 +135,7 @@ export function sortWorkoutsForDisplay(library) {
 export function snapshotPrescriptionWorkouts(library, workoutIds) {
   return Object.fromEntries(workoutIds.map(id => {
     const workout = library.find(item => item.id === id);
-    return workout ? [id, clone(workout)] : null;
+    return workout ? [id, removeWorkoutSourceLoads(workout)] : null;
   }).filter(Boolean));
 }
 
@@ -147,12 +171,13 @@ export function recoverPendingLibraryMutation(storage) {
 }
 
 export function archiveWorkout(storage, library, quarantine, workoutId, essentialIds, archivedAt) {
-  const workout = library.find(item => item.id === workoutId);
-  if (!workout) return { applied: false, reason: "not-found", library, quarantine };
+  const storedWorkout = library.find(item => item.id === workoutId);
+  if (!storedWorkout) return { applied: false, reason: "not-found", library, quarantine };
+  const workout = removeWorkoutSourceLoads(storedWorkout);
   if (quarantine.some(item => item.workout.id === workoutId)) return { applied: false, reason: "already-archived", library, quarantine };
   const result = {
     applied: true,
-    library: library.filter(item => item.id !== workoutId),
+    library: library.filter(item => item.id !== workoutId).map(removeWorkoutSourceLoads),
     quarantine: [...quarantine, { workout: clone(workout), archivedAt, essential: essentialIds.includes(workoutId) }],
     snapshots: { ...readArchiveSnapshots(storage), [workoutId]: clone(workout) },
   };
@@ -166,7 +191,7 @@ export function restoreWorkout(storage, library, quarantine, workoutId) {
   if (library.some(item => item.id === workoutId)) return { applied: false, reason: "id-conflict", library, quarantine };
   const result = {
     applied: true,
-    library: [...library, clone(archived.workout)],
+    library: [...library.map(removeWorkoutSourceLoads), removeWorkoutSourceLoads(archived.workout)],
     quarantine: quarantine.filter(item => item.workout.id !== workoutId),
     snapshots: readArchiveSnapshots(storage),
   };

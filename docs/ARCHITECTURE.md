@@ -26,9 +26,9 @@ Os tipos cobrem treinos e blocos, histórico, ciclos de treino, cargas, substitu
 
 - Sequência A–D, prescrição e contagem de ciclos.
 - Normalização de níveis de treino e biblioteca legada.
-- Snapshot imutável do treino concluído, incluindo carga base e ajustada.
+- Snapshot imutável do treino concluído, incluindo somente a carga realmente executada naquela sessão.
 - Deduplicação/ordenação do histórico e merge entre cache e D1.
-- Memória de carga executada por ID estável de praticante e exercício, atualizada somente no commit coordenado da conclusão; carga prescrita permanece separada.
+- Memória de carga executada por ID estável de praticante e exercício, atualizada somente no commit coordenado da conclusão; modelos e prescrições não possuem carga de origem.
 - Substituição de exercício por praticante sem alterar o modelo original.
 - Biblioteca universal e quarentena persistente de treinos, com snapshots para prescrições antigas.
 - Edição de modelos por rota e ID estáveis; cada nova prescrição guarda seu próprio snapshot, e a Biblioteca é ordenada apenas na apresentação com locale `pt-BR`.
@@ -96,7 +96,7 @@ A transição recomendada é: definir contratos de repositório; exportar/valida
 
 - Normalização de bibliotecas, planos e histórico legado.
 - Merge/deduplicação local–remoto e modo offline.
-- Snapshot de treino e preservação da carga base.
+- Snapshot de treino sem carga de origem e preservação das cargas executadas no histórico individual.
 - Sequência A–D, ciclos, próximo treino e conclusão.
 - Substituição de exercícios e histórico de cargas com acentos.
 - XP, níveis, ranking mensal, conquistas e kudos.

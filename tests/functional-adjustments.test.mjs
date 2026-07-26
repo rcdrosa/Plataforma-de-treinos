@@ -23,6 +23,7 @@ test("separa o número e preserva referências de carga, duração e distância"
   assert.equal(replaceExerciseLoadNumber("30 segundos", "45"), "45 segundos");
   assert.equal(replaceExerciseLoadNumber("24 metros", "30,5"), "30,5 metros");
   assert.equal(replaceExerciseLoadNumber("12 repetições", "14"), "14 repetições");
+  assert.equal(replaceExerciseLoadNumber("", "20"), "20 kg");
 });
 
 test("mantém dados antigos legíveis e rejeita alterações inseguras", () => {

@@ -39,7 +39,7 @@ test("Treino de hoje oculta a apresentação prescrita sem apagar o dado do mode
   assert.doesNotMatch(css, /\.prescribed-load/);
   assert.match(page, /CARGA EXECUTADA/);
   assert.match(page, /updateBlockExercise/);
-  assert.equal(versionA.blocks[0].exercises[0].defaultLoad, "24 kg");
+  assert.equal("defaultLoad" in versionA.blocks[0].exercises[0], true, "fixture legado continua legível");
 });
 
 test("carga executada fica vazia sem histórico e recupera somente a memória do praticante", () => {
@@ -71,7 +71,7 @@ test("edição persiste por ID na fonte canônica e sobrevive a uma store totalm
   assert.equal(restartedStore[0].id, versionA.id);
   assert.equal(restartedStore[0].name, "Modelo B");
   assert.equal(restartedStore[0].blocks[0].rounds, 4);
-  assert.equal(restartedStore[0].blocks[0].exercises[0].defaultLoad, "24 kg");
+  assert.equal("defaultLoad" in restartedStore[0].blocks[0].exercises[0], false);
   assert.deepEqual(restartedStore[0].metadata, { legacy: true });
   assert.equal(oldPrescription[versionA.id].name, "Modelo A");
   assert.equal(snapshotPrescriptionWorkouts(restartedStore, [versionA.id])[versionA.id].name, "Modelo B");
