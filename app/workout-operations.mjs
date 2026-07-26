@@ -76,6 +76,29 @@ export function saveWorkoutToLibrary(library, draft, makeId) {
   };
 }
 
+export function saveWorkoutToStorage(storage, draft, makeId, fallbackLibrary = []) {
+  const raw = storage.getItem(WORKOUT_LIBRARY_KEY);
+  let library = fallbackLibrary;
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("invalid-workout-library");
+    library = parsed;
+  }
+  if (draft.id && !library.some(item => item.id === draft.id)) {
+    throw new Error("archived-or-missing-workout");
+  }
+  const result = saveWorkoutToLibrary(library, draft, makeId);
+  persistWorkoutLibrary(storage, result.library);
+  const persisted = JSON.parse(storage.getItem(WORKOUT_LIBRARY_KEY) || "null");
+  const persistedWorkout = Array.isArray(persisted)
+    ? persisted.find(item => item.id === result.workout.id)
+    : null;
+  if (!persistedWorkout || JSON.stringify(persistedWorkout) !== JSON.stringify(result.workout)) {
+    throw new Error("workout-update-not-confirmed");
+  }
+  return { ...result, library: persisted, workout: persistedWorkout };
+}
+
 const workoutNameCollator = new Intl.Collator("pt-BR", { sensitivity: "base", usage: "sort" });
 
 export function sortWorkoutsForDisplay(library) {

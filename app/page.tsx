@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import {
@@ -31,7 +31,7 @@ import {
   recoverPendingLibraryMutation,
   recoverPendingWorkoutCompletion,
   restoreWorkout,
-  saveWorkoutToLibrary,
+  saveWorkoutToStorage,
   snapshotPrescriptionWorkouts,
   sortWorkoutsForDisplay,
   WORKOUT_ARCHIVE_SNAPSHOTS_KEY,
@@ -578,6 +578,7 @@ export default function Home() {
     const practitionerName = params.get("praticante");
     return {
       trainerStandalone: params.get("area") === "treinador",
+      trainerWorkoutLibrary: params.get("area") === "treinador" && params.get("aba") === "treinos",
       workoutCreator: params.get("area") === "criador-treino",
       workoutEditId: params.get("treino"),
       practitioner: practitionerName ? {
@@ -609,7 +610,8 @@ export default function Home() {
   const workoutCreatorStandalone = route.workoutCreator;
   const showAdmin = showAdminOverride ?? trainerStandalone;
   const [showGrimoire, setShowGrimoire] = useState(false);
-  const [adminTab, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars">("exercises");
+  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | null>(null);
+  const adminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
   const [adminStudents, setAdminStudents] = useStoredJsonState(
     "rpg-terra-practitioners",
     defaultPractitionerProfiles,
@@ -651,6 +653,8 @@ export default function Home() {
   const [savingWorkout, setSavingWorkout] = useState(false);
   const [workoutSaveNotice, setWorkoutSaveNotice] = useState("");
   const [loadedWorkoutEditId, setLoadedWorkoutEditId] = useState<string | null>(null);
+  const [previewWorkout, setPreviewWorkout] = useState<WorkoutTemplate | null>(null);
+  const previewCloseRef = useRef<HTMLButtonElement>(null);
   const [workoutTierFilter, setWorkoutTierFilter] = useState<WorkoutTier | "all">("all");
   const [trainingLog, setTrainingLog] = useState<TrainingLog>({});
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutHistory>({});
@@ -1167,6 +1171,16 @@ export default function Home() {
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [workoutCreatorStandalone, workoutDraftDirty]);
+
+  useEffect(() => {
+    if (!previewWorkout) return;
+    previewCloseRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewWorkout(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [previewWorkout]);
 
   useEffect(() => {
     removeLegacyMenstrualData(window.localStorage);
@@ -1769,17 +1783,8 @@ export default function Home() {
     }
     setSavingWorkout(true);
     try {
-      const latestLibrary = readStoredJson(
-        window.localStorage.getItem("rpg-terra-workout-library"),
-        workoutLibrary,
-        value => Array.isArray(value) ? value as WorkoutTemplate[] : workoutLibrary,
-      );
       const editingExistingWorkout = Boolean(workoutDraft.id);
-      if (editingExistingWorkout && !latestLibrary.some(item => item.id === workoutDraft.id)) {
-        throw new Error("archived-or-missing-workout");
-      }
-      const result = saveWorkoutToLibrary(latestLibrary, workoutDraft, createId);
-      persistWorkoutLibrary(window.localStorage, result.library);
+      const result = saveWorkoutToStorage(window.localStorage, workoutDraft, createId, workoutLibrary);
       setWorkoutLibrary(result.library as WorkoutTemplate[]);
       setWorkoutTierFilter(result.workout.tier);
       setWorkoutDraft(result.workout as WorkoutTemplate);
@@ -1788,6 +1793,10 @@ export default function Home() {
         ? `${result.workout.name} foi atualizado. Prescrições existentes mantêm o snapshot anterior.`
         : `${result.workout.name} foi adicionado à Biblioteca e está disponível para prescrição.`);
       notifyTrainingSync({ type: "library", sentAt: Date.now() });
+      if (workoutCreatorStandalone) {
+        window.location.assign(`${window.location.pathname}?area=treinador&aba=treinos`);
+        return;
+      }
       if (!workoutCreatorStandalone) {
         setDuplicatingWorkoutName(null);
         setShowGrimoire(false);
@@ -2199,7 +2208,7 @@ export default function Home() {
                   })}
                   <p>{workoutTierFilter === "all" ? "Todos os níveis estão visíveis." : `Exibindo somente treinos ${workoutTierMeta(workoutTierFilter).label}. Clique novamente no nível ativo para ver todos.`}</p>
                 </div>
-                {visibleWorkoutLibrary.length ? <div className="workout-library-grid">{visibleWorkoutLibrary.map((workout,index) => { const tier=normalizeWorkoutTier(workout.tier); const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); const inUse=workoutInUse(workout.id); return <article key={workout.id}><header><span>{String(index+1).padStart(2,"0")}</span><div><strong>{workout.name}</strong><small>Treino universal{inUse ? " · em prescrição" : ""}</small></div><em className={`workout-tier-badge ${tier}`}>{workoutTierMeta(tier).label}</em></header><div className="template-stats"><span><b>{workout.blocks.length}</b> blocos</span><span><b>{exerciseCount}</b> exercícios</span></div><div className="template-blocks">{workout.blocks.map((block,blockIndex)=><p key={block.id}><b>{blockIndex+1}</b><span>{block.name}</span><small>{block.rounds}× · {block.exercises.length} exercícios</small></p>)}</div><footer><button className="secondary" onClick={()=>openWorkoutBuilder(workout)}>Editar</button><button className="duplicate-workout-button" aria-label={`Duplicar ${workout.name}`} onClick={()=>duplicateWorkout(workout)}>Duplicar</button><button className="remove-button" title="Enviar treino para a quarentena" onClick={()=>removeWorkout(workout.id)}>Remover treino</button></footer></article> })}</div> : <div className="workout-tier-empty"><span>◇</span><strong>Nenhum treino neste nível</strong><small>Crie um novo treino ou escolha outro selo da biblioteca.</small></div>}</>}
+                {visibleWorkoutLibrary.length ? <div className="workout-library-grid">{visibleWorkoutLibrary.map((workout,index) => { const tier=normalizeWorkoutTier(workout.tier); const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); const inUse=workoutInUse(workout.id); return <article key={workout.id}><header><span>{String(index+1).padStart(2,"0")}</span><div><strong>{workout.name}</strong><small>Treino universal{inUse ? " · em prescrição" : ""}</small></div><em className={`workout-tier-badge ${tier}`}>{workoutTierMeta(tier).label}</em></header><div className="template-stats"><span><b>{workout.blocks.length}</b> blocos</span><span><b>{exerciseCount}</b> exercícios</span></div><div className="template-blocks">{workout.blocks.map((block,blockIndex)=><p key={block.id}><b>{blockIndex+1}</b><span>{block.name}</span><small>{block.rounds}× · {block.exercises.length} exercícios</small></p>)}</div><footer><button type="button" className="secondary workout-preview-button" aria-label={`Visualizar ${workout.name}`} onClick={()=>setPreviewWorkout(workout)}>Visualizar</button><button type="button" className="secondary" onClick={()=>openWorkoutBuilder(workout)}>Editar</button><button type="button" className="duplicate-workout-button" aria-label={`Duplicar ${workout.name}`} onClick={()=>duplicateWorkout(workout)}>Duplicar</button><button type="button" className="remove-button" title="Enviar treino para a quarentena" onClick={()=>removeWorkout(workout.id)}>Remover treino</button></footer></article> })}</div> : <div className="workout-tier-empty"><span>◇</span><strong>Nenhum treino neste nível</strong><small>Crie um novo treino ou escolha outro selo da biblioteca.</small></div>}</>}
               </div>
             )}
 
@@ -2284,6 +2293,32 @@ export default function Home() {
       {pendingWorkoutRemoval && (() => { const workout=workoutLibrary.find(item=>item.id===pendingWorkoutRemoval.workoutId); return workout ? <div className="modal-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">{pendingWorkoutRemoval.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "SEGUNDA CONFIRMAÇÃO"}</p><h2>{pendingWorkoutRemoval.step === "initial" ? `Remover ${workout.name}?` : "Enviar treino para a quarentena?"}</h2><p>{pendingWorkoutRemoval.step === "initial" ? "O treino ainda não será alterado. Continue para revisar o destino." : "O modelo sairá da Biblioteca ativa, mas prescrições e históricos existentes serão preservados."}</p><div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingWorkoutRemoval(null)}>Cancelar</button>{pendingWorkoutRemoval.step === "initial" ? <button type="button" className="primary" onClick={() => setPendingWorkoutRemoval({...pendingWorkoutRemoval,step:"final"})}>Continuar</button> : <button type="button" className="remove-confirm-button" onClick={confirmWorkoutArchive}>Confirmar remoção</button>}</div></section></div> : null; })()}
 
       {pendingWorkoutPermanentDelete && (() => { const archived=workoutQuarantine.find(item=>item.workout.id===pendingWorkoutPermanentDelete); return archived ? <div className="modal-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">AÇÃO IRREVERSÍVEL</p><h2>Excluir {archived.workout.name} permanentemente?</h2><p>Somente este modelo será excluído. Prescrições e históricos existentes serão preservados.</p>{archived.essential ? <strong className="archived-model">Este treino é essencial e não pode ser excluído permanentemente.</strong> : <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={workoutDeleteConfirmation} onChange={event=>setWorkoutDeleteConfirmation(event.target.value)} /></label>}<div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => { setPendingWorkoutPermanentDelete(null); setWorkoutDeleteConfirmation(""); }}>Cancelar</button><button type="button" className="remove-confirm-button" disabled={archived.essential || !matchesPermanentDeleteConfirmation(workoutDeleteConfirmation)} onClick={confirmPermanentWorkoutDelete}>Excluir permanentemente</button></div></section></div> : null; })()}
+
+      {previewWorkout && (
+        <div className="modal-backdrop workout-preview-backdrop" onClick={() => setPreviewWorkout(null)}>
+          <section className="workout-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-preview-title" onClick={event => event.stopPropagation()}>
+            <button ref={previewCloseRef} type="button" className="modal-close" aria-label="Fechar visualização do treino" onClick={() => setPreviewWorkout(null)}>×</button>
+            <p className="eyebrow">VISUALIZAÇÃO DO TREINO</p>
+            <h2 id="workout-preview-title">{previewWorkout.name}</h2>
+            <small className="workout-preview-summary">{workoutTierMeta(normalizeWorkoutTier(previewWorkout.tier)).label} · {previewWorkout.blocks.length} {previewWorkout.blocks.length === 1 ? "bloco" : "blocos"}</small>
+            <div className="workout-preview-blocks">{previewWorkout.blocks.map((block, blockIndex) => (
+              <article key={block.id}>
+                <header><span>{String(blockIndex + 1).padStart(2, "0")}</span><div><strong>{block.name}</strong><small>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</small></div></header>
+                <ol>{block.exercises.map(exercise => (
+                  <li key={exercise.id}>
+                    <strong>{exercise.name}</strong>
+                    <dl>
+                      <div><dt>Repetições</dt><dd>{exercise.repetitions || "Não informado"}</dd></div>
+                      <div><dt>Carga</dt><dd>{exercise.defaultLoad && exercise.defaultLoad !== "—" ? exercise.defaultLoad : "Não informada"}</dd></div>
+                      {Object.entries(exercise).filter(([key, value]) => !["id","catalogExerciseId","name","repetitions","defaultLoad"].includes(key) && ["string","number"].includes(typeof value) && String(value).trim()).map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}
+                    </dl>
+                  </li>
+                ))}</ol>
+              </article>
+            ))}</div>
+          </section>
+        </div>
+      )}
 
       {editingAdminExercise && (
         <div className="modal-backdrop library-exercise-backdrop" onClick={() => setEditingAdminExercise(null)}>
