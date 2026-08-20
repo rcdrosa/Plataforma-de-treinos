@@ -13,7 +13,7 @@
     "start": "node scripts/run-tool.mjs vinext start",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run test:all",
-    "test:all": "node --test tests/rendered-html.test.mjs tests/profile-pin.test.mjs tests/functional-adjustments.test.mjs tests/workout-operations.test.mjs tests/corrections-10-12.test.mjs tests/corrections-13-15.test.mjs tests/workout-library-edit-preview.test.mjs tests/source-load-removal.test.mjs tests/latest-executed-load.test.mjs",
+    "test:all": "node --test tests/rendered-html.test.mjs tests/profile-pin.test.mjs tests/functional-adjustments.test.mjs tests/workout-operations.test.mjs tests/corrections-10-12.test.mjs tests/corrections-13-15.test.mjs tests/workout-library-edit-preview.test.mjs tests/source-load-removal.test.mjs tests/latest-executed-load.test.mjs tests/hall-stage-1-2.test.mjs",
     "validate:artifact": "node scripts/validate-artifact.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern .sites-runtime --ignore-pattern .wrangler",
     "validate": "node scripts/validate.mjs",

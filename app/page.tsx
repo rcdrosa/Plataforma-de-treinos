@@ -20,6 +20,16 @@ import {
   stageExecutedLoad,
 } from "./exercise-memory.mjs";
 import { createPractitionerWithLevel, DEFAULT_INITIAL_LEVEL, validateInitialLevel } from "./practitioner-level.mjs";
+import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
+import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
+import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
+import {
+  authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
+  createTeacherProfile, initialTeacherProfiles,
+  normalizeTeacherProfiles, permanentlyDeleteTeacher, quarantineTeacher, readAccessSession, resolveAdministrativeAuthPhase,
+  practitionerLinkLabel, restoreTeacher, shouldMountAdministrativePanel, TEACHERS_STORAGE_KEY, updateTeacherProfile,
+  workoutIsPrescribedForPractitioners, writeAccessSession,
+} from "./teacher-profiles.mjs";
 import { removeLegacyMenstrualData } from "./privacy-migrations.mjs";
 import {
   archiveWorkout,
@@ -112,6 +122,9 @@ function normalizeIdentityForId(value: string) {
 }
 
 type AdminStudent = ReturnType<typeof createDefaultPractitionerProfiles>[number];
+type HallProfile = AdminStudent & { role: "guild-master" | "counselor" | "practitioner"; roleLabel?: string; avatarSrc?: string };
+type RankedPractitioner = AdminStudent & { points: number };
+type TeacherProfile = (typeof initialTeacherProfiles)[number];
 type StoredStateUpdate<T> = T | ((current: T) => T);
 
 const defaultPractitionerProfiles = createDefaultPractitionerProfiles();
@@ -311,6 +324,7 @@ const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
 const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
 const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
+const workoutCreatorRoute = "?area=criador-treino";
 
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
@@ -581,11 +595,14 @@ export default function Home() {
   const route = useMemo(() => {
     const params = new URLSearchParams(locationSearch);
     const practitionerName = params.get("praticante");
+    const accessRole = params.get("papel");
     return {
       trainerStandalone: params.get("area") === "treinador",
       trainerWorkoutLibrary: params.get("area") === "treinador" && params.get("aba") === "treinos",
       workoutCreator: params.get("area") === "criador-treino",
       workoutEditId: params.get("treino"),
+      accessRole,
+      accessProfileId: params.get("perfil-admin"),
       practitioner: practitionerName ? {
         name: practitionerName,
         className: params.get("classe") || "Forjador",
@@ -597,10 +614,11 @@ export default function Home() {
     };
   }, [locationSearch]);
   const [screenOverride, setScreen] = useState<Screen | null>(null);
-  const screen = screenOverride ?? (route.practitioner ? "pin" : "select");
+  const screen = screenOverride ?? (route.practitioner || route.accessRole ? "pin" : "select");
   const isPractitionerTab = Boolean(route.practitioner);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState(false);
+  const [pinSubmitting, setPinSubmitting] = useState(false);
   const [workoutSession, setWorkoutSession] = useState<{
     signature: string;
     doneBlocks: string[];
@@ -612,23 +630,45 @@ export default function Home() {
   const [profileTab, setProfileTab] = useState<"achievements" | "training" | "history">("achievements");
   const [showAdminOverride, setShowAdmin] = useState<boolean | null>(null);
   const trainerStandalone = route.trainerStandalone;
+  const currentRole = route.accessRole || "practitioner";
   const workoutCreatorStandalone = route.workoutCreator;
-  const showAdmin = showAdminOverride ?? trainerStandalone;
   const [showGrimoire, setShowGrimoire] = useState(false);
-  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | null>(null);
-  const adminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
+  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | null>(null);
+  const requestedAdminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
+  const adminTab = safeTrainerTab(currentRole, requestedAdminTab);
   const [adminStudents, setAdminStudents] = useStoredJsonState(
     "rpg-terra-practitioners",
     defaultPractitionerProfiles,
     normalizePractitionerProfiles,
   );
-  const activeStudent = route.practitioner
+  const [teachers, setTeachers] = useStoredJsonState(
+    TEACHERS_STORAGE_KEY,
+    initialTeacherProfiles,
+    normalizeTeacherProfiles,
+  );
+  const routedAdministrativeProfile = route.accessRole === "guild-master"
+    ? guildMasterProfile
+    : teachers.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
+  const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, teachers) : null;
+  const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
+  const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const administrativeAuthPhase = resolveAdministrativeAuthPhase({
+    ready: clientReady,
+    profile: routedAdministrativeProfile,
+    session: accessSession,
+    role: currentRole,
+    profileId: expectedAdministrativeId,
+  });
+  const trainerAuthorized = administrativeAuthPhase === "authenticated" && can(currentRole, "trainer:open");
+  const showAdmin = showAdminOverride ?? Boolean(route.accessRole && trainerAuthorized);
+  const mountAdministrativePanel = shouldMountAdministrativePanel(administrativeAuthPhase, showAdmin && trainerAuthorized);
+  const activeStudent = routedAdministrativeProfile || (route.practitioner
     ? {
         ...route.practitioner,
         pin: adminStudents.find((profile) => profile.name === route.practitioner?.name)?.pin
           || INITIAL_PROFILE_PIN,
       }
-    : { ...students[0], avatarGender: "female" };
+    : { ...students[0], avatarGender: "female" });
   const [practitionerView, setPractitionerView] = useState<"current" | "quarantine">("current");
   const [pendingPractitionerRemoval, setPendingPractitionerRemoval] = useState<PractitionerRemovalState | null>(null);
   const [removingPractitioner, setRemovingPractitioner] = useState(false);
@@ -681,6 +721,12 @@ export default function Home() {
   );
   const [achievementForm, setAchievementForm] = useState({ student: "Ana", achievementId: "one-bar" });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
+  const [hallSearch, setHallSearch] = useState("");
+  const [teacherDraft, setTeacherDraft] = useState({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] as string[] });
+  const [teacherView, setTeacherView] = useState<"active" | "quarantine">("active");
+  const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
+  const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
+  const [teacherActionBusy, setTeacherActionBusy] = useState(false);
   const student = activeStudent;
   const studentMemoryId = practitionerMemoryId(adminStudents.find(item => item.name === student.name) || student);
   const studentAvatarStage = avatarStageForLevel(student.level);
@@ -689,8 +735,19 @@ export default function Home() {
   const quarantinedAdminStudents = useMemo(() => adminStudents.map((item,index) => ({ item, index })).filter(({item}) => item.quarantined), [adminStudents]);
   const quarantinedStudentNames = useMemo(() => new Set(quarantinedAdminStudents.map(({item}) => item.name)), [quarantinedAdminStudents]);
   const visibleAchievementAwards = useMemo(() => achievementAwards.filter(award => !quarantinedStudentNames.has(award.student)), [achievementAwards, quarantinedStudentNames]);
-  const sortedActiveStudents = useMemo(() => [...adminStudents].filter(item => item.active && !item.quarantined).sort((a,b) => b.level - a.level || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})), [adminStudents]);
-  const ranking = useMemo(() => adminStudents.filter(item => item.active && !item.quarantined).map(item => ({ ...item, points: new Set((trainingLog[item.name] || []).filter(date => date.startsWith(monthPrefix))).size })).sort((a,b) => b.points - a.points || a.name.localeCompare(b.name)), [adminStudents, trainingLog, monthPrefix]);
+  const sortedActiveStudents = useMemo(() => filterHallProfiles(sortHallProfiles([
+    ...administrativeProfiles,
+    ...teachers.filter(teacher => teacher.active && !teacher.quarantined),
+    ...adminStudents.filter(item => item.active && !item.quarantined).map(item => ({ ...item, role: "practitioner" })),
+  ]), hallSearch) as HallProfile[], [adminStudents, hallSearch, teachers]);
+  const accessibleAdminStudents = useMemo(() => authorizedPractitionersForSession(
+    adminStudents, currentRole, route.accessProfileId, teachers,
+  ) as typeof adminStudents,
+  [adminStudents, currentRole, route.accessProfileId, teachers]);
+  const activeTeachers = useMemo(() => teachers.filter(teacher => teacher.active && !teacher.quarantined), [teachers]);
+  const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
+  const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
+  const ranking = useMemo(() => practitionerMonthlyRanking(adminStudents, trainingLog) as RankedPractitioner[], [adminStudents, trainingLog]);
   const exerciseCategories = useMemo(() => [...new Set(adminExercises.map(item => item.category))].sort((a,b) => a.localeCompare(b,"pt-BR",{sensitivity:"base"})), [adminExercises]);
   const visibleAdminExercises = useMemo(() => adminExercises
     .filter(item => exerciseCategoryFilter === "Todas" || item.category === exerciseCategoryFilter)
@@ -750,12 +807,8 @@ export default function Home() {
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
   const initialLevelValidation = validateInitialLevel(newStudent.initialLevel);
-  const completedCyclePlans = Object.entries(cyclePlans).filter(([name,rawPlan]) => {
-    const practitioner = adminStudents.find(item => item.name === name);
-    if (!practitioner?.active || practitioner.quarantined) return false;
-    const plan = normalizeCyclePlan(rawPlan);
-    return plan.completed.length >= plan.totalCycles * plan.workoutIds.length;
-  });
+  const completedCyclePlans = completedCyclesForPractitioners(cyclePlans, accessibleAdminStudents, normalizeCyclePlan);
+  const profileCompletedCyclePlans = completedCyclesForPractitioners(cyclePlans, [student], normalizeCyclePlan);
   const pendingRemovalStudent = pendingPractitionerRemoval ? adminStudents[pendingPractitionerRemoval.index] : null;
   const pendingRemovalTrajectory = pendingRemovalStudent ? (() => {
     const name = pendingRemovalStudent.name;
@@ -1194,30 +1247,60 @@ export default function Home() {
     removeLegacyMenstrualData(window.localStorage);
   }, []);
 
-  function chooseStudent(item: typeof students[number]) {
+  function chooseStudent(item: typeof sortedActiveStudents[number]) {
+    if (profileRole(item) !== "practitioner") {
+      const params = new URLSearchParams({ papel: profileRole(item) });
+      if (profileRole(item) === "counselor") params.set("perfil-admin", item.id);
+      window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
+      return;
+    }
     const gender = "avatarGender" in item ? String(item.avatarGender) : "female";
     const params = new URLSearchParams({ praticante: item.name, classe: item.className, nivel: String(item.level), iniciais: item.initials, cor: item.color, genero: gender });
     window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
   }
 
   function enterDigit(digit: string) {
-    if (pin.length >= 4) return;
+    if (route.accessRole && !routedAdministrativeProfile) {
+      setPinError(true);
+      return;
+    }
+    if (pin.length >= 4 || pinSubmitting) return;
     const next = pin + digit;
     setPin(next);
-    if (next.length === 4) setTimeout(() => {
+    if (next.length === 4) {
+      setPinSubmitting(true);
+      setTimeout(() => {
       if (isProfilePinValid(next, student.pin)) {
         setPinError(false);
+        if (routedAdministrativeProfile) {
+          writeAccessSession(window.sessionStorage, routedAdministrativeProfile);
+          const params = new URLSearchParams({ area: "treinador", papel: routedAdministrativeProfile.role });
+          if (routedAdministrativeProfile.role === "counselor") {
+            params.set("perfil-admin", routedAdministrativeProfile.id);
+            params.set("aba", "treinos");
+          }
+          window.location.assign(`${window.location.pathname}?${params.toString()}`);
+          return;
+        }
         setProfileTab("achievements");
         setScreen("workout");
       } else {
         setPinError(true);
         setPin("");
+        setPinSubmitting(false);
       }
-    }, 180);
+      }, 180);
+    }
   }
 
   function exitSession() {
+    if (route.accessRole) {
+      clearAccessSession(window.sessionStorage);
+      window.location.assign(window.location.pathname);
+      return;
+    }
     if (isPractitionerTab || trainerStandalone) {
+      if (trainerStandalone) clearAccessSession(window.sessionStorage);
       window.close();
       return;
     }
@@ -1246,6 +1329,60 @@ export default function Home() {
     } as AdminStudent]);
     setNewStudent({ name: "", className: "Forjador", birthDate: "", avatarGender: "female", initialLevel: String(DEFAULT_INITIAL_LEVEL) });
     setShowNewPractitioner(false);
+  }
+
+  function toggleTeacherPractitioner(practitionerId: string) {
+    setTeacherDraft(current => ({
+      ...current,
+      practitionerIds: current.practitionerIds.includes(practitionerId)
+        ? current.practitionerIds.filter(id => id !== practitionerId)
+        : [...current.practitionerIds, practitionerId],
+    }));
+  }
+
+  function saveTeacher(event: React.FormEvent) {
+    event.preventDefault();
+    if (currentRole !== "guild-master" || !trainerAuthorized) return;
+    if (teacherDraft.id) {
+      setTeachers(updateTeacherProfile(teachers, teacherDraft.id, teacherDraft, currentRole));
+    } else {
+      const created = createTeacherProfile(teacherDraft, () => createId("counselor"), currentRole);
+      if (!created) return;
+      setTeachers([...teachers, created]);
+    }
+    setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] });
+  }
+
+  function editTeacher(teacher: TeacherProfile) {
+    if (currentRole !== "guild-master") return;
+    setTeacherDraft({ id: teacher.id, name: teacher.name, presentation: teacher.presentation, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
+  }
+
+  function requestTeacherAction(teacherId: string, action: "quarantine" | "restore" | "permanent") {
+    if (currentRole !== "guild-master" || !trainerAuthorized) return;
+    const teacher = teachers.find(item => item.id === teacherId);
+    if (!teacher || (action === "quarantine" ? teacher.quarantined : !teacher.quarantined)) return;
+    setTeacherDeleteConfirmation("");
+    setPendingTeacherAction({ id: teacherId, action, step: "initial" });
+  }
+
+  function confirmTeacherAction() {
+    if (!pendingTeacherAction || teacherActionBusy || currentRole !== "guild-master" || !trainerAuthorized) return;
+    setTeacherActionBusy(true);
+    try {
+      if (pendingTeacherAction.action === "quarantine") {
+        setTeachers(quarantineTeacher(teachers, pendingTeacherAction.id, currentRole, new Date().toISOString()));
+      } else if (pendingTeacherAction.action === "restore") {
+        setTeachers(restoreTeacher(teachers, pendingTeacherAction.id, currentRole));
+      } else {
+        setTeachers(permanentlyDeleteTeacher(teachers, pendingTeacherAction.id, teacherDeleteConfirmation, currentRole));
+      }
+      if (teacherDraft.id === pendingTeacherAction.id) setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] });
+      setPendingTeacherAction(null);
+      setTeacherDeleteConfirmation("");
+    } finally {
+      setTeacherActionBusy(false);
+    }
   }
 
   function addExercise(event: React.FormEvent) {
@@ -1278,14 +1415,6 @@ export default function Home() {
     setExerciseMovementFilter("Todos");
   }
 
-  function openTrainerArea() {
-    const trainerUrl = new URL(window.location.href);
-    trainerUrl.search = "";
-    trainerUrl.hash = "";
-    trainerUrl.searchParams.set("area", "treinador");
-    window.open(trainerUrl.toString(), "_blank", "noopener,noreferrer");
-  }
-
   function closeTrainerArea() {
     if (trainerStandalone) {
       window.close();
@@ -1303,9 +1432,9 @@ export default function Home() {
   }
 
   function openWorkoutAdminTab() {
-    const selectedStudent = adminStudents.some((item) => item.active && item.name === cyclePrescription.student)
+    const selectedStudent = accessibleAdminStudents.some((item) => item.name === cyclePrescription.student)
       ? cyclePrescription.student
-      : adminStudents.find((item) => item.active)?.name || cyclePrescription.student;
+      : accessibleAdminStudents[0]?.name || "";
     setAdminTab("workouts");
     selectPrescriptionStudent(selectedStudent);
   }
@@ -1502,6 +1631,11 @@ export default function Home() {
 
   function prescribeCycles(event: React.FormEvent) {
     event.preventDefault();
+    const target = accessibleAdminStudents.find(item => item.name === cyclePrescription.student);
+    if (!target || !canAccessPractitioner(currentRole, expectedAdministrativeId, target.id, teachers)) {
+      setPrescriptionNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
+      return;
+    }
     const workoutIds = [...new Set(cyclePrescription.workoutIds)].filter(id => workoutLibrary.some(workout => workout.id === id)).slice(0, 4);
     if (workoutIds.length === 0) return;
     const totalCycles = Math.max(1, Number(cyclePrescription.totalCycles));
@@ -1528,6 +1662,11 @@ export default function Home() {
   }
 
   function selectPrescriptionStudent(name: string) {
+    if (!accessibleAdminStudents.some(item => item.name === name)) {
+      setPrescriptionNotice("");
+      setCyclePrescription({ student: "", totalCycles: 6, workoutIds: [] });
+      return;
+    }
     const plan = cyclePlans[name] ? normalizeCyclePlan(cyclePlans[name]) : undefined;
     setPrescriptionNotice("");
     setCyclePrescription({ student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenceIds });
@@ -1676,7 +1815,10 @@ export default function Home() {
 
   function openWorkoutBuilder(workout?: WorkoutTemplate) {
     if (!workout) {
-      window.open(`${window.location.pathname}?area=criador-treino`, "_blank");
+      const creatorParams = new URLSearchParams(workoutCreatorRoute);
+      creatorParams.set("papel", currentRole);
+      if (currentRole === "counselor" && route.accessProfileId) creatorParams.set("perfil-admin", route.accessProfileId);
+      window.open(`${window.location.pathname}?${creatorParams.toString()}`, "_blank");
       return;
     }
     if (workoutQuarantine.some(item => item.workout.id === workout.id)) {
@@ -1687,6 +1829,8 @@ export default function Home() {
     editUrl.search = "";
     editUrl.hash = "";
     editUrl.searchParams.set("area", "criador-treino");
+    editUrl.searchParams.set("papel", currentRole);
+    if (currentRole === "counselor" && route.accessProfileId) editUrl.searchParams.set("perfil-admin", route.accessProfileId);
     editUrl.searchParams.set("treino", workout.id);
     window.open(editUrl.toString(), "_blank", "noopener,noreferrer");
   }
@@ -1801,15 +1945,17 @@ export default function Home() {
   }
 
   function workoutInUse(id: string) {
-    return Object.values(cyclePlans).some(plan => normalizeCyclePlan(plan).workoutIds.includes(id));
+    return workoutIsPrescribedForPractitioners(id, cyclePlans, accessibleAdminStudents, normalizeCyclePlan);
   }
 
   function removeWorkout(id: string) {
+    if (currentRole !== "guild-master") return;
     setPendingWorkoutRemoval({ workoutId: id, step: "initial" });
     setWorkoutLibraryNotice("");
   }
 
   function confirmWorkoutArchive() {
+    if (currentRole !== "guild-master") return;
     if (!pendingWorkoutRemoval) return;
     try {
       const result = archiveWorkout(
@@ -1834,6 +1980,7 @@ export default function Home() {
   }
 
   function restoreQuarantinedWorkout(id: string) {
+    if (currentRole !== "guild-master") return;
     try {
       const result = restoreWorkout(window.localStorage, workoutLibrary, workoutQuarantine, id);
       if (!result.applied) {
@@ -1851,6 +1998,7 @@ export default function Home() {
   }
 
   function confirmPermanentWorkoutDelete() {
+    if (currentRole !== "guild-master") return;
     if (!pendingWorkoutPermanentDelete) return;
     try {
       const result = permanentlyDeleteWorkout(window.localStorage, workoutLibrary, workoutQuarantine, pendingWorkoutPermanentDelete, workoutDeleteConfirmation);
@@ -1879,33 +2027,29 @@ export default function Home() {
           <button className="admin-link trainer-close-tab" onClick={closeWorkoutBuilder}>Fechar criador</button>
         ) : trainerStandalone ? (
           <button className="admin-link trainer-close-tab" onClick={closeTrainerArea}>Fechar aba</button>
-        ) : screen === "select" ? (
-          <div className="top-actions">
-            <button className="grimoire-top" onClick={() => openWorkoutBuilder()}><span aria-hidden="true">📖</span> Grimório</button>
-            <button className="new-practitioner-top" onClick={() => setShowNewPractitioner(true)}>+ Novo praticante</button>
-            <button className="admin-link" onClick={openTrainerArea}><span aria-hidden="true">↗</span> Acesso do treinador</button>
-          </div>
-        ) : (
+        ) : screen !== "select" && (!route.accessRole || administrativeAuthPhase === "authenticated") ? (
           <button className="admin-link" onClick={exitSession}>Encerrar sessão</button>
-        )}
+        ) : null}
       </header>
 
       {screen === "select" && !trainerStandalone && !workoutCreatorStandalone && (
         <section className="select-screen page-enter">
           <div className="eyebrow">RPG TERRA · ESTAÇÃO DE TREINO</div>
-          <h1>Quem vai treinar?</h1>
-          <p className="lead">Escolha seu praticante. Os perfis aparecem por nível e, nos empates, por ordem alfabética.</p>
+          <h1>Quem está cruzando os Portões da Força?</h1>
+          <p className="lead">Escolha um perfil para entrar no RPG TERRA.</p>
+          <label className="hall-search"><span>LOCALIZAR PERFIL</span><input type="search" value={hallSearch} onChange={event => setHallSearch(event.target.value)} placeholder="Digite um nome" /></label>
           <div className="student-grid">
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
-              <button className="student-card" key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
-                <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />
+              <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
+                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />}
                 <span className="card-badges" aria-label="Últimas insígnias conquistadas">{achievementAwards.filter(award => award.student === item.name).slice(0,4).map(award => <i key={award.id} title={achievementFor(award.achievementId).name}>{achievementFor(award.achievementId).icon}</i>)}</span>
-                <span className="student-footer"><span className="student-copy"><strong>{item.name}</strong><small>{item.className}</small></span><span className="student-stats"><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></span></span>
+                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
               </button>
             )})}
+            {!sortedActiveStudents.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
           </div>
           <div className="station-note"><span>●</span> Estação disponível</div>
-          {completedCyclePlans.length > 0 && <section className="completion-achievements" aria-label="Notificações de tarefas concluídas"><div className="completion-heading"><p className="eyebrow">FEITOS RECENTES</p><h2>Tarefas concluídas</h2></div><div className="completion-balloon-list">{completedCyclePlans.map(([name,rawPlan]) => { const practitioner=adminStudents.find(item=>item.name===name); const plan=normalizeCyclePlan(rawPlan); return <article className="completion-balloon" key={name}>{practitioner && <GameAvatar className={practitioner.className} gender={practitioner.avatarGender} level={practitioner.level} size="tiny" />}<span className="achievement-trophy">★</span><div><small>ACHIEVEMENT DESBLOQUEADO</small><strong>{name}</strong><p>Tarefas concluídas · {plan.totalCycles} ciclos {sequenceLabel(plan.workoutIds.length)} finalizados</p></div></article> })}</div></section>}
+          {profileCompletedCyclePlans.length > 0 && <section className="completion-achievements" aria-label="Notificações de tarefas concluídas"><div className="completion-heading"><p className="eyebrow">FEITOS RECENTES</p><h2>Tarefas concluídas</h2></div><div className="completion-balloon-list">{profileCompletedCyclePlans.map(([name,rawPlan]) => { const practitioner=adminStudents.find(item=>item.name===name); const plan=normalizeCyclePlan(rawPlan); return <article className="completion-balloon" key={name}>{practitioner && <GameAvatar className={practitioner.className} gender={practitioner.avatarGender} level={practitioner.level} size="tiny" />}<span className="achievement-trophy">★</span><div><small>CONQUISTA DESBLOQUEADA</small><strong>{name}</strong><p>Tarefas concluídas · {plan.totalCycles} ciclos {sequenceLabel(plan.workoutIds.length)} finalizados</p></div></article> })}</div></section>}
           <div className="home-summaries">
             <section className="loot-ranking"><div className="ranking-title"><div><p className="eyebrow">FREQUÊNCIA DO MÊS</p><h2>Dias treinados</h2></div><p>Zera no primeiro dia de cada mês.</p></div><div className="ranking-list">{ranking.map((item,index) => <div className={`ranking-row place-${index+1}`} key={item.name}><span className="rank-position">{index+1}</span><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="rank-name"><strong>{item.name}</strong><small>{item.className}</small></div><div className="loot-gems"><span>{Array.from({length:Math.min(item.points,8)}).map((_,pointIndex) => <i key={pointIndex}>◆</i>)}</span><b>{item.points}</b><small>dias</small></div></div>)}</div></section>
             <section className="home-badge-feed"><div className="ranking-title"><div><p className="eyebrow">INSÍGNIAS</p><h2>Conquistas recentes</h2></div><p>Últimas conquistas de todos.</p></div><div className="home-award-list">{visibleAchievementAwards.length ? visibleAchievementAwards.slice(0,8).map(award => { const badge=achievementFor(award.achievementId); const owner=adminStudents.find(item => item.name === award.student); return <article key={award.id}>{owner && <GameAvatar className={owner.className} gender={owner.avatarGender} level={owner.level} size="tiny" />}<span className="home-award-badge">{badge.icon}</span><div><strong>{award.student}</strong><small>conquistou <b>{badge.name}</b></small></div><time>{new Date(`${award.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</time></article> }) : <p className="empty-message">As novas insígnias aparecerão aqui.</p>}</div></section>
@@ -1913,10 +2057,14 @@ export default function Home() {
         </section>
       )}
 
-      {screen === "pin" && (
+      {route.accessRole && administrativeAuthPhase === "loading" && <section className="access-loading page-enter" aria-live="polite"><p className="eyebrow">VERIFICANDO ACESSO</p><h1>Validando sessão…</h1></section>}
+
+      {route.accessRole && administrativeAuthPhase === "denied" && <section className="access-denied page-enter" role="alert"><p className="eyebrow">ACESSO INVÁLIDO</p><h1>Perfil administrativo não encontrado</h1><p>O papel e o identificador do professor precisam corresponder a um perfil ativo.</p><button className="primary" onClick={() => window.location.assign(window.location.pathname)}>Voltar ao Hall</button></section>}
+
+      {screen === "pin" && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
         <section className="pin-screen page-enter">
           <button className="back" onClick={() => setScreen("select")}>← Voltar</button>
-          <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />
+          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.avatarSrc} alt={`Avatar de ${student.name}`} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
           <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
           <h1>Digite seu PIN</h1>
           <div className="pin-dots" aria-label={`${pin.length} números digitados`}>
@@ -1925,7 +2073,7 @@ export default function Home() {
           {pinError && <p className="pin-error">PIN incorreto. Tente novamente.</p>}
           <div className="keypad">
             {["1","2","3","4","5","6","7","8","9","", "0", "⌫"].map((key, i) =>
-              key ? <button key={i} onClick={() => key === "⌫" ? setPin(pin.slice(0, -1)) : enterDigit(key)}>{key}</button> : <span key={i} />
+              key ? <button key={i} disabled={pinSubmitting} onClick={() => key === "⌫" ? setPin(current => current.slice(0, -1)) : enterDigit(key)}>{key}</button> : <span key={i} />
             )}
           </div>
           <small className="prototype-hint">Digite o PIN definido pelo treinador.</small>
@@ -2079,7 +2227,7 @@ export default function Home() {
         </div>
       )}
 
-      {workoutBuilderVisible && (
+      {workoutBuilderVisible && (!workoutCreatorStandalone || trainerAuthorized) && (
         <div className={workoutCreatorStandalone ? "workout-creator-page page-enter" : "modal-backdrop"} onClick={workoutCreatorStandalone ? undefined : closeWorkoutBuilder}>
           <section className={workoutCreatorStandalone ? "grimoire-modal workout-creator-content" : "grimoire-modal"} onClick={e => e.stopPropagation()}>
             <button className="modal-close" onClick={closeWorkoutBuilder}>×</button>
@@ -2142,18 +2290,19 @@ export default function Home() {
         </div>
       )}
 
-      {showAdmin && (
+      {mountAdministrativePanel && (
         <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
-          <section className={`admin-modal ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
+          <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
             {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
             <p className="eyebrow">MODO TREINADOR</p>
             <h2>Painel do treinador</h2>
             <div className="admin-tabs">
-              <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>
-              <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>
-              <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>
-              <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Conquistas <b>{achievementAwards.length}</b></button>
-              <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>
+              {allowedTrainerTab(currentRole,"exercises") && <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>}
+              {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
+              {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
+              {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
+              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Conquistas <b>{achievementAwards.length}</b></button>}
+              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
 
             {adminTab === "exercises" && (
@@ -2179,14 +2328,14 @@ export default function Home() {
                 {completedCyclePlans.length > 0 && <div className="cycle-alert"><span>!</span><div><strong>Ciclos concluídos</strong><small>{completedCyclePlans.map(([name]) => name).join(", ")} aguardando novos treinos.</small></div></div>}
                 <form className="sequence-prescription" onSubmit={prescribeCycles}>
                   <div className="prescription-heading"><div><p className="eyebrow">PRESCRIÇÃO INDIVIDUAL</p><h3>Montar sequência de treinos</h3><small>Escolha de 1 a 4 treinos. A ordem selecionada define A, B, C e D.</small></div><div className="sequence-summary"><small>SEQUÊNCIA ATUAL</small><strong>{cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : "—"}</strong></div></div>
-                  <div className="prescription-fields"><label>Praticante<select value={cyclePrescription.student} onChange={e => selectPrescriptionStudent(e.target.value)}>{adminStudents.filter(item=>item.active).map(item=><option key={item.name}>{item.name}</option>)}</select></label><label>Número de ciclos<input type="number" min="1" max="20" value={cyclePrescription.totalCycles} onChange={e=>setCyclePrescription({...cyclePrescription,totalCycles:Number(e.target.value)})} /></label></div>
+                  {accessibleAdminStudents.length ? <><div className="prescription-fields"><label>Praticante<select value={cyclePrescription.student} onChange={e => selectPrescriptionStudent(e.target.value)}>{accessibleAdminStudents.map(item=><option key={item.name}>{item.name}</option>)}</select></label><label>Número de ciclos<input type="number" min="1" max="20" value={cyclePrescription.totalCycles} onChange={e=>setCyclePrescription({...cyclePrescription,totalCycles:Number(e.target.value)})} /></label></div>
                   <div className="workout-picker"><div className="list-heading"><strong>Selecione os treinos da sequência</strong><small>{cyclePrescription.workoutIds.length}/4 escolhidos</small></div><div className="workout-picker-grid">{sortedWorkoutLibrary.map(workout => { const selectedIndex=cyclePrescription.workoutIds.indexOf(workout.id); const selected=selectedIndex >= 0; const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); return <button type="button" className={selected ? "selected" : ""} key={workout.id} onClick={() => togglePrescriptionWorkout(workout.id)}><span>{selected ? workoutLetters[selectedIndex] : "+"}</span><div><strong>{workout.name}</strong><small>{workout.blocks.length} blocos · {exerciseCount} exercícios</small></div><b>{selected ? "Selecionado" : "Adicionar"}</b></button> })}</div></div>
                   {cyclePrescription.workoutIds.length > 0 && <div className="sequence-order"><small>ORDEM DA SEQUÊNCIA</small><div>{cyclePrescription.workoutIds.map((id,index) => { const workout=workoutLibrary.find(item=>item.id===id); return <span key={id}><b>{workoutLetters[index]}</b><em>{workout?.name || "Treino"}</em><i><button type="button" aria-label={`Mover ${workout?.name} para a esquerda`} disabled={index===0} onClick={()=>movePrescriptionWorkout(index,-1)}>←</button><button type="button" aria-label={`Mover ${workout?.name} para a direita`} disabled={index===cyclePrescription.workoutIds.length-1} onClick={()=>movePrescriptionWorkout(index,1)}>→</button></i></span> })}</div></div>}
-                  <div className="prescription-actions"><p>{cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button className="primary" type="submit" disabled={cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
-                  {prescriptionNotice && <div className="prescription-sync-confirmation" role="status" aria-live="polite"><span>✓</span><div><strong>Prescrição sincronizada</strong><small>{prescriptionNotice}</small></div></div>}
+                  <div className="prescription-actions"><p>{cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button className="primary" type="submit" disabled={!cyclePrescription.student || cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
+                  {prescriptionNotice && <div className="prescription-sync-confirmation" role="status" aria-live="polite"><span>✓</span><div><strong>Prescrição sincronizada</strong><small>{prescriptionNotice}</small></div></div>}</> : <div className="counselor-empty"><strong>Nenhum praticante vinculado</strong><small>O Mestre da Guilda precisa criar um vínculo antes que este professor possa consultar ou prescrever treinos. A Biblioteca geral permanece disponível abaixo.</small></div>}
                 </form>
-                <div className="student-cycle-list">{adminStudents.filter(item=>item.active).map(item=>{ const rawPlan=cyclePlans[item.name]; if(!rawPlan) return null; const plan=normalizeCyclePlan(rawPlan); const count=plan.workoutIds.length; const total=plan.totalCycles*count; const nextIndex=plan.completed.length%count; const nextId=plan.workoutIds[nextIndex]; const nextTemplate=plan.workoutSnapshots?.[nextId] || workoutLibrary.find(workout=>workout.id===nextId) || workoutQuarantine.find(entry=>entry.workout.id===nextId)?.workout || workoutArchiveSnapshots[nextId]; const archived=!workoutLibrary.some(workout=>workout.id===nextId) && Boolean(nextTemplate); return <div key={item.name}><strong>{item.name} · {sequenceLabel(count)}</strong><span>{Math.min(plan.completed.length,total)} / {total} treinos</span><progress max={total} value={plan.completed.length} /><small>{plan.completed.length >= total ? "Ciclo concluído · prescrever novos treinos" : `Próximo: ${workoutLetters[nextIndex]} · ${nextTemplate?.name || "Treino"}${archived ? " · MODELO ARQUIVADO" : ""}`}</small></div>})}</div>
-                <div className="section-toolbar"><div><strong>{workoutQuarantineView ? "Quarentena de treinos" : "Biblioteca de treinos"}</strong><small>{workoutQuarantineView ? "Restaure modelos ou exclua definitivamente os não essenciais" : "Crie modelos universais com blocos, voltas, exercícios e repetições"}</small></div><span className="workout-quarantine-toolbar"><button type="button" className="secondary" onClick={() => setWorkoutQuarantineView(!workoutQuarantineView)}>{workoutQuarantineView ? "Voltar à Biblioteca" : `Quarentena (${workoutQuarantine.length})`}</button>{!workoutQuarantineView && <button className="primary" onClick={() => openWorkoutBuilder()}>+ Novo treino</button>}</span></div>
+                <div className="student-cycle-list">{accessibleAdminStudents.map(item=>{ const rawPlan=cyclePlans[item.name]; if(!rawPlan) return null; const plan=normalizeCyclePlan(rawPlan); const count=plan.workoutIds.length; const total=plan.totalCycles*count; const nextIndex=plan.completed.length%count; const nextId=plan.workoutIds[nextIndex]; const nextTemplate=plan.workoutSnapshots?.[nextId] || workoutLibrary.find(workout=>workout.id===nextId) || workoutQuarantine.find(entry=>entry.workout.id===nextId)?.workout || workoutArchiveSnapshots[nextId]; const archived=!workoutLibrary.some(workout=>workout.id===nextId) && Boolean(nextTemplate); return <div key={item.name}><strong>{item.name} · {sequenceLabel(count)}</strong><span>{Math.min(plan.completed.length,total)} / {total} treinos</span><progress max={total} value={plan.completed.length} /><small>{plan.completed.length >= total ? "Ciclo concluído · prescrever novos treinos" : `Próximo: ${workoutLetters[nextIndex]} · ${nextTemplate?.name || "Treino"}${archived ? " · MODELO ARQUIVADO" : ""}`}</small></div>})}</div>
+                <div className="section-toolbar"><div><strong>{workoutQuarantineView ? "Quarentena de treinos" : "Biblioteca de treinos"}</strong><small>{workoutQuarantineView ? "Restaure modelos ou exclua definitivamente os não essenciais" : "Crie modelos universais com blocos, voltas, exercícios e repetições"}</small></div><span className="workout-quarantine-toolbar">{currentRole === "guild-master" && <button type="button" className="secondary" onClick={() => setWorkoutQuarantineView(!workoutQuarantineView)}>{workoutQuarantineView ? "Voltar à Biblioteca" : `Quarentena (${workoutQuarantine.length})`}</button>}{!workoutQuarantineView && <button className="primary" onClick={() => openWorkoutBuilder()}>+ Novo treino</button>}</span></div>
                 {workoutQuarantineView ? <div className="workout-quarantine-grid">{workoutQuarantine.length ? workoutQuarantine.map(entry => <article className="workout-quarantine-card" key={entry.workout.id}><header><div><small>ARQUIVADO EM {new Date(entry.archivedAt).toLocaleDateString("pt-BR")}</small><strong>{entry.workout.name}</strong></div><em className={`workout-tier-badge ${normalizeWorkoutTier(entry.workout.tier)}`}>{workoutTierMeta(normalizeWorkoutTier(entry.workout.tier)).label}</em></header><p>{entry.workout.blocks.length} blocos · {entry.workout.blocks.reduce((total,block)=>total+block.exercises.length,0)} exercícios · ID preservado</p>{entry.essential && <strong className="archived-model">TREINO ESSENCIAL · exclusão permanente protegida</strong>}<footer><button type="button" className="secondary" onClick={() => restoreQuarantinedWorkout(entry.workout.id)}>Restaurar treino</button><button type="button" className="remove-button" disabled={entry.essential} onClick={() => { setPendingWorkoutPermanentDelete(entry.workout.id); setWorkoutDeleteConfirmation(""); }}>Excluir permanentemente</button></footer></article>) : <div className="quarantine-empty"><strong>A quarentena está vazia</strong></div>}</div> : <>
                 <div className="workout-tier-filter" role="group" aria-label="Filtrar biblioteca por nível do treino">
                   {workoutTiers.map(tier => {
@@ -2197,6 +2346,21 @@ export default function Home() {
                   <p>{workoutTierFilter === "all" ? "Todos os níveis estão visíveis." : `Exibindo somente treinos ${workoutTierMeta(workoutTierFilter).label}. Clique novamente no nível ativo para ver todos.`}</p>
                 </div>
                 {visibleWorkoutLibrary.length ? <div className="workout-library-grid">{visibleWorkoutLibrary.map((workout,index) => { const tier=normalizeWorkoutTier(workout.tier); const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); const inUse=workoutInUse(workout.id); return <article key={workout.id}><header><span>{String(index+1).padStart(2,"0")}</span><div><strong>{workout.name}</strong><small>Treino universal{inUse ? " · em prescrição" : ""}</small></div><em className={`workout-tier-badge ${tier}`}>{workoutTierMeta(tier).label}</em></header><div className="template-stats"><span><b>{workout.blocks.length}</b> blocos</span><span><b>{exerciseCount}</b> exercícios</span></div><div className="template-blocks">{workout.blocks.map((block,blockIndex)=><p key={block.id}><b>{blockIndex+1}</b><span>{block.name}</span><small>{block.rounds}× · {block.exercises.length} exercícios</small></p>)}</div><footer><button type="button" className="secondary workout-preview-button" aria-label={`Visualizar ${workout.name}`} onClick={()=>setPreviewWorkout(workout)}>Visualizar</button><button type="button" className="secondary" onClick={()=>openWorkoutBuilder(workout)}>Editar</button><button type="button" className="duplicate-workout-button" aria-label={`Duplicar ${workout.name}`} onClick={()=>duplicateWorkout(workout)}>Duplicar</button><button type="button" className="remove-button" title="Enviar treino para a quarentena" onClick={()=>removeWorkout(workout.id)}>Remover treino</button></footer></article> })}</div> : <div className="workout-tier-empty"><span>◇</span><strong>Nenhum treino neste nível</strong><small>Crie um novo treino ou escolha outro selo da biblioteca.</small></div>}</>}
+              </div>
+            )}
+
+            {adminTab === "teachers" && currentRole === "guild-master" && (
+              <div className="teacher-section">
+                <header className="teacher-management-header"><div><p className="eyebrow">PROFESSORES DA GUILDA</p><h3>{teacherView === "active" ? "Professores ativos" : "Quarentena de professores"}</h3><small>{teacherView === "active" ? "Cadastre professores e administre seus vínculos." : "Perfis sem acesso, com dados e vínculos preservados."}</small></div><button type="button" className={`quarantine-view-button ${teacherView === "quarantine" ? "active" : ""}`} onClick={() => setTeacherView(teacherView === "active" ? "quarantine" : "active")}>{teacherView === "active" ? <>▣ Quarentena <b>{quarantinedTeachers.length}</b></> : <>← Voltar aos professores</>}</button></header>
+                {teacherView === "active" ? <div className="teacher-management"><form className="admin-form teacher-form" onSubmit={saveTeacher}>
+                  <div><p className="eyebrow">PROFESSORES DA GUILDA</p><h3>{teacherDraft.id ? "Editar professor" : "Cadastrar professor"}</h3><small>Todo perfil é criado com PIN inicial 0000.</small></div>
+                  <label>Nome<input value={teacherDraft.name} onChange={event => setTeacherDraft({...teacherDraft,name:event.target.value})} placeholder="Nome do professor" required /></label>
+                  <label>Forma de apresentação<select value={teacherDraft.presentation} onChange={event => setTeacherDraft({...teacherDraft,presentation:event.target.value})}><option>Conselheiro</option><option>Conselheira</option></select></label>
+                  <fieldset className="teacher-avatar-choice"><legend>Avatar</legend><button type="button" className={teacherDraft.avatarSrc === "/avatars/counselor.png" ? "selected" : ""} onClick={() => setTeacherDraft({...teacherDraft,avatarSrc:"/avatars/counselor.png"})}><img src="/avatars/counselor.png" alt="Avatar de orientadora" /><span>Orientadora</span></button><button type="button" className={teacherDraft.avatarSrc === "/avatars/guild-master.png" ? "selected" : ""} onClick={() => setTeacherDraft({...teacherDraft,avatarSrc:"/avatars/guild-master.png"})}><img src="/avatars/guild-master.png" alt="Avatar de orientador" /><span>Orientador</span></button></fieldset>
+                  <fieldset className="teacher-links"><legend>Praticantes vinculados</legend>{adminStudents.filter(item => item.active && !item.quarantined).map(item => <label key={item.id}><input type="checkbox" checked={teacherDraft.practitionerIds.includes(item.id)} onChange={() => toggleTeacherPractitioner(item.id)} /><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><span><strong>{item.name}</strong><small>{item.className} · nível {item.level}</small></span></label>)}</fieldset>
+                  <div className="form-actions">{teacherDraft.id && <button type="button" className="secondary" onClick={() => setTeacherDraft({ id:"",name:"",presentation:"Conselheira",avatarSrc:"/avatars/counselor.png",practitionerIds:[] })}>Cancelar</button>}<button className="primary" type="submit">{teacherDraft.id ? "Salvar professor" : "Cadastrar professor"}</button></div>
+                </form>
+                <div className="admin-list teacher-list"><div className="list-heading"><strong>Professores cadastrados</strong><small>Quarentena remove o acesso sem apagar registros</small></div>{activeTeachers.length ? activeTeachers.map(teacher => <article className="teacher-row" key={teacher.id}><img src={teacher.avatarSrc} alt="" /><div><strong>{teacher.name}</strong><small>{teacher.presentation}</small><span>{practitionerLinkLabel(teacher.practitionerIds.length)}</span></div><div><button type="button" className="secondary" onClick={() => editTeacher(teacher)}>Editar</button> <button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"quarantine")}>Quarentena</button></div></article>) : <div className="quarantine-empty"><strong>Nenhum professor ativo</strong><small>Cadastre um novo professor ou restaure um perfil da quarentena.</small></div>}</div></div> : <div className="teacher-quarantine-list">{quarantinedTeachers.length ? quarantinedTeachers.map(teacher => <article className="teacher-quarantine-card" key={teacher.id}><img src={teacher.avatarSrc} alt="" /><div><small>EM QUARENTENA{teacher.quarantinedAt ? ` DESDE ${new Date(teacher.quarantinedAt).toLocaleDateString("pt-BR")}` : ""}</small><strong>{teacher.name}</strong><span>{teacher.presentation} · {practitionerLinkLabel(teacher.practitionerIds.length,true)}</span></div><footer><button type="button" className="restore-practitioner-button" onClick={() => requestTeacherAction(teacher.id,"restore")}>Restaurar</button><button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"permanent")}>Excluir definitivamente</button></footer></article>) : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum professor está aguardando decisão.</small></div>}</div>}
               </div>
             )}
 
@@ -2241,6 +2405,19 @@ export default function Home() {
                 </section>)}
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {pendingTeacherAction && pendingTeacher && (
+        <div className="modal-backdrop" onClick={() => { if (!teacherActionBusy) setPendingTeacherAction(null); }}>
+          <section className="library-exercise-modal library-exercise-confirm teacher-action-modal" role="alertdialog" aria-modal="true" aria-labelledby="teacher-action-title" onClick={event => event.stopPropagation()}>
+            <p className="eyebrow">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "REVISÃO DA QUARENTENA" : pendingTeacherAction.action === "restore" ? "RESTAURAR ACESSO" : pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "AÇÃO IRREVERSÍVEL"}</p>
+            <h2 id="teacher-action-title">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? `Enviar ${pendingTeacher.name} para a quarentena?` : `Confirmar quarentena de ${pendingTeacher.name}?` : pendingTeacherAction.action === "restore" ? `Restaurar ${pendingTeacher.name}?` : pendingTeacherAction.step === "initial" ? `Excluir ${pendingTeacher.name} definitivamente?` : `Esta ação não poderá ser desfeita`}</h2>
+            <div className="teacher-action-identity"><img src={pendingTeacher.avatarSrc} alt="" /><div><strong>{pendingTeacher.name}</strong><small>{pendingTeacher.presentation}</small><span>{practitionerLinkLabel(pendingTeacher.practitionerIds.length)}</span></div></div>
+            <p>{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "Este perfil perderá o acesso imediatamente e sairá do Hall, mas poderá ser restaurado depois." : "Nome, apresentação, avatar, PIN, vínculos e referências históricas serão preservados." : pendingTeacherAction.action === "restore" ? "O cartão voltará ao Hall, os vínculos serão recuperados sem duplicação e o professor poderá autenticar novamente." : pendingTeacherAction.step === "initial" ? "A exclusão permanente só pode ser concluída aqui. Os vínculos do perfil serão eliminados, mas os históricos dos praticantes permanecerão intactos." : "O perfil e seu acesso não poderão ser restaurados. Históricos, treinos, prescrições, ciclos, cargas e frequência dos praticantes serão preservados."}</p>
+            {pendingTeacherAction.action === "permanent" && pendingTeacherAction.step === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={teacherDeleteConfirmation} onChange={event => setTeacherDeleteConfirmation(event.target.value)} /></label>}
+            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={teacherActionBusy} onClick={() => { setPendingTeacherAction(null); setTeacherDeleteConfirmation(""); }}>Cancelar</button>{pendingTeacherAction.action === "restore" ? <button type="button" className="primary" disabled={teacherActionBusy} onClick={confirmTeacherAction}>{teacherActionBusy ? "Restaurando…" : "Confirmar restauração"}</button> : pendingTeacherAction.step === "initial" ? <button type="button" className="primary" onClick={() => setPendingTeacherAction({...pendingTeacherAction,step:"final"})}>Continuar</button> : <button type="button" className="remove-confirm-button" disabled={teacherActionBusy || (pendingTeacherAction.action === "permanent" && !matchesPermanentDeleteConfirmation(teacherDeleteConfirmation))} onClick={confirmTeacherAction}>{teacherActionBusy ? "Processando…" : pendingTeacherAction.action === "quarantine" ? "Enviar para a quarentena" : "Excluir definitivamente"}</button>}</div>
           </section>
         </div>
       )}
