@@ -5,6 +5,8 @@ import {
   isValidExecutedLoad,
   latestExecutedLoadFromHistory,
   lastExecutedLoad,
+  mergeHistoricalExecutedLoads,
+  recordExecutedLoad,
   stageExecutedLoad,
 } from "../app/exercise-memory.mjs";
 
@@ -81,15 +83,51 @@ test("históricos de praticantes permanecem isolados e ausência de histórico c
   assert.equal(latestExecutedLoadFromHistory(histories.Caio, deadlift), "");
 });
 
-test("editar ou limpar permanece pendente e só a conclusão cria a nova memória", () => {
+test("cada confirmação cria memória imediata, cronológica e reidratável", () => {
   const originalMemory = {};
-  const edited = stageExecutedLoad({}, deadlift, "87,5 kg");
-  assert.equal(lastExecutedLoad(originalMemory, "ana-id", deadlift), "");
-  const completedMemory = commitExecutedLoads(originalMemory, "ana-id", edited, [deadlift], "2026-07-26");
-  assert.equal(lastExecutedLoad(completedMemory, "ana-id", deadlift), "87,5 kg");
+  const with83 = recordExecutedLoad(originalMemory, "ana-id", deadlift, "83 kg", "2026-07-28T10:00:00.000Z");
+  const with85 = recordExecutedLoad(with83, "ana-id", deadlift, "85 kg", "2026-07-28T10:01:00.000Z");
+  const with87 = recordExecutedLoad(with85, "ana-id", deadlift, "87 kg", "2026-07-28T10:02:00.000Z");
+  const entries = with87["ana-id"]["catalog-deadlift"];
+  assert.deepEqual(entries.map(entry => entry.load), ["87 kg", "85 kg", "83 kg"]);
+  assert.equal(lastExecutedLoad(JSON.parse(JSON.stringify(with87)), "ana-id", deadlift), "87 kg");
+
+  const completionCommit = commitExecutedLoads(with87, "ana-id", stageExecutedLoad({}, deadlift, "87 kg"), [deadlift], "2026-07-28");
+  assert.equal(completionCommit["ana-id"]["catalog-deadlift"].length, 3, "concluir não duplica a confirmação mais recente");
 
   const cleared = stageExecutedLoad({}, deadlift, "");
   assert.equal(Object.hasOwn(cleared, "catalog-deadlift"), true);
   assert.equal(cleared["catalog-deadlift"], "");
-  assert.deepEqual(commitExecutedLoads(completedMemory, "ana-id", cleared, [deadlift], "2026-07-27"), completedMemory);
+  assert.deepEqual(commitExecutedLoads(with87, "ana-id", cleared, [deadlift], "2026-07-29"), with87);
+});
+
+test("confirmações validam unidades e permanecem isoladas por praticante e exercício", () => {
+  let memory = {};
+  memory = recordExecutedLoad(memory, "ana-id", deadlift, "85 kg", "2026-07-28T10:00:00.000Z");
+  memory = recordExecutedLoad(memory, "ana-id", squat, "40 s", "2026-07-28T10:01:00.000Z");
+  memory = recordExecutedLoad(memory, "bia-id", deadlift, "120 m", "2026-07-28T10:02:00.000Z");
+  assert.equal(lastExecutedLoad(memory, "ana-id", deadlift), "85 kg");
+  assert.equal(lastExecutedLoad(memory, "ana-id", squat), "40 s");
+  assert.equal(lastExecutedLoad(memory, "bia-id", deadlift), "120 m");
+  assert.equal(recordExecutedLoad(memory, "ana-id", deadlift, "inválido", "2026-07-28T10:03:00.000Z"), memory);
+  assert.equal(recordExecutedLoad(memory, "ana-id", deadlift, "0 kg", "2026-07-28T10:04:00.000Z"), memory);
+});
+
+test("compatibilidade incorpora 83 kg do snapshot antes de 85 e 87 sem duplicar releituras", () => {
+  const snapshot83 = completion({ id: "snapshot-83", completedAt: "2026-07-28T09:00:00.000Z", load: "83 kg" });
+  let memory = recordExecutedLoad({}, "ana-id", deadlift, "85 kg", "2026-07-28T10:00:00.000Z");
+  memory = recordExecutedLoad(memory, "ana-id", deadlift, "87 kg", "2026-07-28T11:00:00.000Z");
+  const merged = mergeHistoricalExecutedLoads(memory, "ana-id", [snapshot83], [deadlift]);
+  assert.deepEqual([...merged["ana-id"]["catalog-deadlift"]].reverse().map(entry => entry.load), ["83 kg", "85 kg", "87 kg"]);
+  const reloaded = JSON.parse(JSON.stringify(merged));
+  assert.deepEqual(mergeHistoricalExecutedLoads(reloaded, "ana-id", [snapshot83], [deadlift]), reloaded);
+  assert.equal(lastExecutedLoad(reloaded, "ana-id", deadlift), "87 kg");
+});
+
+test("mesma carga em execuções temporais distintas permanece duas vezes", () => {
+  const first = completion({ id: "same-1", completedAt: "2026-07-28T09:00:00.000Z", load: "83 kg" });
+  const second = completion({ id: "same-2", completedAt: "2026-07-29T09:00:00.000Z", load: "83 kg" });
+  const merged = mergeHistoricalExecutedLoads({}, "ana-id", [first, second], [deadlift]);
+  assert.deepEqual(merged["ana-id"]["catalog-deadlift"].map(entry => entry.load), ["83 kg", "83 kg"]);
+  assert.notEqual(merged["ana-id"]["catalog-deadlift"][0].recordedAt, merged["ana-id"]["catalog-deadlift"][1].recordedAt);
 });

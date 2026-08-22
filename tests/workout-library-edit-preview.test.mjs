@@ -81,11 +81,12 @@ test("edição de ID ausente é recusada sem criar uma cópia", () => {
 test("interface retorna à Biblioteca somente após confirmação e preserva formulário na falha", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const saveCall = page.indexOf("saveWorkoutToStorage(window.localStorage");
-  const returnCall = page.indexOf('window.location.assign(`${window.location.pathname}?area=treinador&aba=treinos`)');
+  const returnCall = page.indexOf('window.location.assign(trainerReturnRoute(', saveCall);
   const catchCall = page.indexOf('setWorkoutSaveNotice("Não foi possível salvar.');
   assert.ok(saveCall >= 0);
   assert.ok(returnCall > saveCall);
   assert.ok(catchCall > returnCall);
+  assert.match(page, /trainerReturnRoute\(\{ role: currentRole/);
   assert.match(page, /setWorkoutDraftInitial\(JSON\.stringify\(result\.workout\)\)/);
   assert.match(page, /O formulário foi preservado para uma nova tentativa/);
   assert.match(page, /trainerWorkoutLibrary: params\.get\("area"\) === "treinador" && params\.get\("aba"\) === "treinos"/);

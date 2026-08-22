@@ -16,10 +16,14 @@ export type MovementPattern =
   | "Isométrico";
 export type AchievementAward = { id: string; student: string; achievementId: string; date: string; kudos: string[] };
 export type WorkoutLetter = "A" | "B" | "C" | "D";
-export type WorkoutExercise = { id: string; name: string; repetitions: string; catalogExerciseId?: string };
+export type ExerciseLaterality = "bilateral" | "unilateral";
+export type PrescriptionMode = "exact" | "range";
+export type PrescriptionUnit = "rep" | "s" | "m";
+export type ExercisePrescriptionFields = { laterality?: ExerciseLaterality; prescriptionMode?: PrescriptionMode; prescriptionUnit?: PrescriptionUnit; exactValue?: number; rangeMin?: number; rangeMax?: number };
+export type WorkoutExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; catalogExerciseId?: string };
 export type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
 export type ExerciseMovementPattern = MovementPattern | "";
-export type AdminExercise = { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
+export type AdminExercise = ExercisePrescriptionFields & { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
 export type WorkoutTier = "escudeiro" | "aventureiro" | "lendario";
 export type WorkoutTemplate = {
   id: string;
@@ -33,7 +37,7 @@ export type QuarantinedWorkout = { workout: WorkoutTemplate; archivedAt: string;
 export type CycleCompletion = { workout: WorkoutLetter; workoutId?: string; workoutName?: string; date: string; historyEntryId?: string };
 export type CyclePlan = { totalCycles: number; workoutIds: string[]; workoutSnapshots?: Record<string, WorkoutTemplate>; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string };
 export type CyclePlans = Record<string, CyclePlan>;
-export type LoadEntry = { load: string; date: string };
+export type LoadEntry = { load: string; date: string; recordedAt?: string };
 export type ExerciseLoadHistory = Record<string, Record<string, LoadEntry[]>>;
 export type ExerciseSubstitution = {
   id: string;
@@ -42,18 +46,26 @@ export type ExerciseSubstitution = {
   exerciseId: string;
   previousName: string;
   replacementName: string;
+  replacementCatalogExerciseId?: string;
   repetitions: string;
+  laterality?: ExerciseLaterality;
+  prescriptionMode?: PrescriptionMode;
+  prescriptionUnit?: PrescriptionUnit;
+  exactValue?: number;
+  rangeMin?: number;
+  rangeMax?: number;
   changedAt: string;
+  prescriptionId?: string;
 };
 export type ExerciseSubstitutions = Record<string, ExerciseSubstitution[]>;
 export type ExerciseEditState = {
-  step: "first-confirmation" | "selection" | "final-confirmation";
+  step: "first-confirmation" | "master-pin" | "selection" | "final-confirmation";
   workoutId: string;
   blockId: string;
   original: WorkoutExercise;
   draft: WorkoutExercise;
 };
-export type WorkoutHistoryExercise = { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string };
+export type WorkoutHistoryExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string };
 export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;

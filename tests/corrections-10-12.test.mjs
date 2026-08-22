@@ -127,8 +127,8 @@ test("ordenação pt-BR é imutável, determinística e preserva nomes repetidos
 
 test("interface conecta edição em nova aba, snapshots, memória pendente e lista ordenada", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /searchParams\.set\("treino", workout\.id\)/);
-  assert.match(page, /window\.open\(editUrl\.toString\(\), "_blank"/);
+  assert.match(page, /workoutId: workout\?\.id \|\| null/);
+  assert.match(page, /openWorkoutCreator\(window/);
   assert.match(page, /route\.workoutEditId/);
   assert.match(page, /snapshotPrescriptionWorkouts\(workoutLibrary, workoutIds\)/);
   assert.match(page, /setPendingLoads\(current => stageExecutedLoad/);

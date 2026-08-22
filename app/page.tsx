@@ -10,19 +10,25 @@ import {
   withInitialProfilePin,
 } from "./profile-pin.mjs";
 import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
+import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, normalizeStructuredPrescription, prescriptionFieldsFromCatalog, prescriptionMode, prescriptionUnit, validateExercisePrescription } from "./exercise-prescription.mjs";
 import {
   canonicalExerciseId,
   commitExecutedLoads,
   latestExecutedLoadFromHistory,
   lastExecutedLoad,
+  mergeHistoricalExecutedLoads,
   migrateLegacyExerciseLoads,
   practitionerMemoryId,
+  recordExecutedLoad,
   stageExecutedLoad,
 } from "./exercise-memory.mjs";
 import { createPractitionerWithLevel, DEFAULT_INITIAL_LEVEL, validateInitialLevel } from "./practitioner-level.mjs";
 import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
+import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
+import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
+import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import {
   authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
   createTeacherProfile, initialTeacherProfiles,
@@ -229,22 +235,41 @@ const defaultMovementPatterns: Record<string, MovementPattern> = {
   "Kettlebell swing": "Dominante de quadril",
 };
 
+const defaultAdminExercises: AdminExercise[] = exercises.map((item,index) => ({
+  id: `catalog-exercise-${index}`,
+  name: item.name,
+  category: item.block === "A" ? "Força" : item.block === "B" ? "Auxiliar" : "Metabólico",
+  movementPattern: defaultMovementPatterns[item.name] || "",
+  prescription: item.prescription,
+  laterality: "bilateral",
+}));
+
+function normalizeAdminExercises(value: unknown): AdminExercise[] {
+  if (!Array.isArray(value)) return defaultAdminExercises;
+  return value.map((item, index) => ({
+    ...item,
+    id: String(item?.id || `catalog-exercise-legacy-${index}`),
+    name: String(item?.name || "Exercício"),
+    category: String(item?.category || "Força"),
+    movementPattern: item?.movementPattern || "",
+    prescription: String(item?.prescription || ""),
+    laterality: exerciseLaterality(item),
+  })) as AdminExercise[];
+}
+
+const defaultCatalogExerciseIds: Record<string, string> = {
+  "Levantamento terra": "catalog-exercise-0",
+  "Stiff com halteres": "catalog-exercise-1",
+  "Prancha frontal": "catalog-exercise-2",
+  "Remada no TRX": "catalog-exercise-3",
+  "Passada com suporte": "catalog-exercise-4",
+  "Kettlebell swing": "catalog-exercise-5",
+};
+
 const workoutLetters: WorkoutLetter[] = ["A", "B", "C", "D"];
-const workoutTiers: { value: WorkoutTier; label: string; description: string }[] = [
-  { value: "escudeiro", label: "Escudeiro", description: "Fundamentos, adaptação e domínio inicial" },
-  { value: "aventureiro", label: "Aventureiro", description: "Progressão, volume e novos desafios" },
-  { value: "lendario", label: "Lendário", description: "Alta exigência e domínio avançado" },
-];
+const workoutTiers = WORKOUT_TIERS as { value: WorkoutTier; label: string; description: string }[];
 
-function workoutTierMeta(tier: WorkoutTier) {
-  return workoutTiers.find(option => option.value === tier) || workoutTiers[0];
-}
-
-function normalizeWorkoutTier(value: unknown, fallback: WorkoutTier = "escudeiro"): WorkoutTier {
-  return workoutTiers.some(option => option.value === value) ? value as WorkoutTier : fallback;
-}
-
-const defaultWorkoutLibrary: WorkoutTemplate[] = [
+const rawDefaultWorkoutLibrary: WorkoutTemplate[] = [
   {
     id: "workout-forja",
     name: "Fundamentos da Forja",
@@ -315,6 +340,18 @@ const defaultWorkoutLibrary: WorkoutTemplate[] = [
   },
 ];
 
+const defaultWorkoutLibrary: WorkoutTemplate[] = rawDefaultWorkoutLibrary.map(workout => ({
+  ...workout,
+  blocks: workout.blocks.map(block => ({
+    ...block,
+    exercises: block.exercises.map(exercise => ({
+      ...exercise,
+      catalogExerciseId: defaultCatalogExerciseIds[exercise.name],
+      laterality: "bilateral",
+    })),
+  })),
+}));
+
 const defaultSequenceIds = defaultWorkoutLibrary.slice(0, 3).map(workout => workout.id);
 const demoSequenceLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
 const demoSequenceMigrationKey = "rpg-terra-demo-sequences-v22";
@@ -324,8 +361,6 @@ const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
 const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
 const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
-const workoutCreatorRoute = "?area=criador-treino";
-
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
   window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
@@ -400,7 +435,13 @@ function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string,
         id: exercise.id,
         ...(exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
         name: exercise.name,
-        repetitions: exercise.repetitions,
+        repetitions: formatExercisePrescription(exercise),
+        laterality: exerciseLaterality(exercise),
+        prescriptionMode: prescriptionMode(exercise),
+        prescriptionUnit: prescriptionUnit(exercise),
+        ...(exercise.exactValue != null ? { exactValue: exercise.exactValue } : {}),
+        ...(exercise.rangeMin != null ? { rangeMin: exercise.rangeMin } : {}),
+        ...(exercise.rangeMax != null ? { rangeMax: exercise.rangeMax } : {}),
         load: baseLoad,
       };
     }),
@@ -417,8 +458,15 @@ function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutions: Exe
         const latest = [...substitutions].reverse().find((change) => change.blockId === block.id && change.exerciseId === exercise.id);
         return latest ? {
           ...exercise,
+          catalogExerciseId: latest.replacementCatalogExerciseId,
           name: latest.replacementName,
           repetitions: latest.repetitions,
+          laterality: latest.laterality,
+          prescriptionMode: latest.prescriptionMode,
+          prescriptionUnit: latest.prescriptionUnit,
+          exactValue: latest.exactValue,
+          rangeMin: latest.rangeMin,
+          rangeMax: latest.rangeMax,
         } : exercise;
       }),
     })),
@@ -461,6 +509,12 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
             ...(typeof exercise.catalogExerciseId === "string" && exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
             name: exercise.name || "Exercício",
             repetitions: exercise.repetitions || "—",
+            ...(exercise.laterality ? { laterality: exercise.laterality } : {}),
+            ...(exercise.prescriptionMode ? { prescriptionMode: exercise.prescriptionMode } : {}),
+            ...(exercise.prescriptionUnit ? { prescriptionUnit: exercise.prescriptionUnit } : {}),
+            ...(exercise.exactValue != null ? { exactValue: exercise.exactValue } : {}),
+            ...(exercise.rangeMin != null ? { rangeMin: exercise.rangeMin } : {}),
+            ...(exercise.rangeMax != null ? { rangeMax: exercise.rangeMax } : {}),
             load: exercise.load || "—",
           })) : [],
         }))
@@ -474,7 +528,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
       completedAt,
       workoutId,
       workoutName: typeof entry.workoutName === "string" && entry.workoutName ? entry.workoutName : template?.name || "Treino arquivado",
-      ...(workoutTiers.some(tier => tier.value === entry.workoutTier) ? { workoutTier: entry.workoutTier as WorkoutTier } : {}),
+      workoutTier: historicalWorkoutTier(entry, template ? [template] : library) as WorkoutTier,
       letter,
       sequence: typeof entry.sequence === "string" && entry.sequence ? entry.sequence : sequenceLabel(Math.max(1, defaultSequenceIds.indexOf(workoutId) + 1)),
       cycleNumber: Math.max(1, Number(entry.cycleNumber) || Math.floor(index / Math.max(1, defaultSequenceIds.length)) + 1),
@@ -590,17 +644,36 @@ function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoF
   </div>;
 }
 
+function ExercisePrescriptionEditor({ exercise, onChange, showValidation = false }: { exercise: WorkoutExercise; onChange: (exercise: WorkoutExercise) => void; showValidation?: boolean }) {
+  const [touched, setTouched] = useState(false);
+  const mode = prescriptionMode(exercise);
+  const unit = prescriptionUnit(exercise);
+  const validation = validateExercisePrescription(exercise);
+  const update = (changes: Partial<WorkoutExercise>) => onChange(normalizeStructuredPrescription({ ...exercise, ...changes }) as WorkoutExercise);
+  return <fieldset className="prescription-editor">
+    <legend>Tipo de prescrição</legend>
+    <label><input type="radio" checked={mode === "exact"} onChange={() => update({ prescriptionMode: "exact", rangeMin: undefined, rangeMax: undefined })} /> Número exato</label>
+    <label><input type="radio" checked={mode === "range"} onChange={() => update({ prescriptionMode: "range", prescriptionUnit: "rep", exactValue: undefined })} /> Faixa de repetições</label>
+    <label>Unidade<select value={unit} onChange={event => update({ prescriptionUnit: event.target.value as WorkoutExercise["prescriptionUnit"], ...(event.target.value !== "rep" ? { prescriptionMode: "exact", rangeMin: undefined, rangeMax: undefined } : {}) })}><option value="rep">Repetições</option><option value="s">Segundos</option><option value="m">Metros</option></select></label>
+    {mode === "exact" ? <label>Quantidade<input type="number" min="1" step="1" value={exercise.exactValue || ""} onBlur={() => setTouched(true)} onChange={event => update({ exactValue: Number(event.target.value) || undefined })} /></label> : <><label>Mínimo<input type="number" min="1" step="1" value={exercise.rangeMin || ""} onBlur={() => setTouched(true)} onChange={event => update({ rangeMin: Number(event.target.value) || undefined })} /></label><label>Máximo<input type="number" min="1" step="1" value={exercise.rangeMax || ""} onBlur={() => setTouched(true)} onChange={event => update({ rangeMax: Number(event.target.value) || undefined })} /></label></>}
+    <span className="prescription-preview"><small>PRÉVIA</small><strong>{formatExercisePrescription(exercise) || "Defina a prescrição"}</strong>{exerciseLaterality(exercise) === "unilateral" && <em>UNILATERAL</em>}</span>
+    {(touched || showValidation) && !validation.valid && <small className="field-error">{validation.message}</small>}
+  </fieldset>;
+}
+
 export default function Home() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
   const route = useMemo(() => {
     const params = new URLSearchParams(locationSearch);
+    const creatorRoute = readWorkoutCreatorRoute(params);
     const practitionerName = params.get("praticante");
     const accessRole = params.get("papel");
     return {
       trainerStandalone: params.get("area") === "treinador",
       trainerWorkoutLibrary: params.get("area") === "treinador" && params.get("aba") === "treinos",
-      workoutCreator: params.get("area") === "criador-treino",
-      workoutEditId: params.get("treino"),
+      workoutCreator: creatorRoute.standalone,
+      workoutEditId: creatorRoute.workoutId,
+      workoutReturnTier: creatorRoute.returnTier as WorkoutTier | "all",
       accessRole,
       accessProfileId: params.get("perfil-admin"),
       practitioner: practitionerName ? {
@@ -674,13 +747,13 @@ export default function Home() {
   const [removingPractitioner, setRemovingPractitioner] = useState(false);
   const [practitionerDeleteConfirmation, setPractitionerDeleteConfirmation] = useState("");
   const [practitionerRemovalError, setPractitionerRemovalError] = useState("");
-  const [adminExercises, setAdminExercises] = useState<AdminExercise[]>(exercises.map((item,index) => ({ id: `catalog-exercise-${index}`, name: item.name, category: item.block === "A" ? "Força" : item.block === "B" ? "Auxiliar" : "Metabólico", movementPattern: defaultMovementPatterns[item.name] || "", prescription: item.prescription })));
+  const [adminExercises, setAdminExercises] = useStoredJsonState<AdminExercise[]>("rpg-terra-exercise-catalog", defaultAdminExercises, normalizeAdminExercises);
   const [exerciseSortMode, setExerciseSortMode] = useState<"alphabetical" | "category">("alphabetical");
   const [exerciseCategoryFilter, setExerciseCategoryFilter] = useState("Todas");
   const [exerciseMovementFilter, setExerciseMovementFilter] = useState("Todos");
   const [showNewPractitioner, setShowNewPractitioner] = useState(false);
   const [newStudent, setNewStudent] = useState({ name: "", className: "Forjador", birthDate: "", avatarGender: "female", initialLevel: String(DEFAULT_INITIAL_LEVEL) });
-  const [newExercise, setNewExercise] = useState<Omit<AdminExercise, "id">>({ name: "", category: "Força", movementPattern: "", prescription: "" });
+  const [newExercise, setNewExercise] = useState<Omit<AdminExercise, "id">>({ name: "", category: "Força", movementPattern: "", prescription: "", laterality: "bilateral" });
   const [editingAdminExercise, setEditingAdminExercise] = useState<AdminExercise | null>(null);
   const [pendingExerciseRemoval, setPendingExerciseRemoval] = useState<AdminExercise | null>(null);
   const [workoutDraft, setWorkoutDraft] = useState<WorkoutTemplate>(() => blankWorkout());
@@ -697,14 +770,18 @@ export default function Home() {
   const [workoutCreatorExitConfirmation, setWorkoutCreatorExitConfirmation] = useState(false);
   const [savingWorkout, setSavingWorkout] = useState(false);
   const [workoutSaveNotice, setWorkoutSaveNotice] = useState("");
+  const [workoutSaveAttempted, setWorkoutSaveAttempted] = useState(false);
   const [loadedWorkoutEditId, setLoadedWorkoutEditId] = useState<string | null>(null);
   const [previewWorkout, setPreviewWorkout] = useState<WorkoutTemplate | null>(null);
   const previewCloseRef = useRef<HTMLButtonElement>(null);
-  const [workoutTierFilter, setWorkoutTierFilter] = useState<WorkoutTier | "all">("all");
+  const [workoutTierFilter, setWorkoutTierFilter] = useState<WorkoutTier | "all">(() => route.workoutReturnTier || "all");
   const [trainingLog, setTrainingLog] = useState<TrainingLog>({});
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutHistory>({});
   const [historyStorage, setHistoryStorage] = useState<"loading" | "synced" | "local">("loading");
   const [pendingHistoryDelete, setPendingHistoryDelete] = useState<string | null>(null);
+  const [historyDeleteStep, setHistoryDeleteStep] = useState<"initial" | "final">("initial");
+  const [historyDeleteConfirmation, setHistoryDeleteConfirmation] = useState("");
+  const [historyDeleteBusy, setHistoryDeleteBusy] = useState(false);
   const [highlightedHistoryId, setHighlightedHistoryId] = useState<string | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
   const [completionNotice, setCompletionNotice] = useState("");
@@ -712,7 +789,11 @@ export default function Home() {
   const [cyclePrescription, setCyclePrescription] = useState({ student: "Ana", totalCycles: 6, workoutIds: defaultSequenceIds });
   const [prescriptionNotice, setPrescriptionNotice] = useState("");
   const [exerciseLoadHistory, setExerciseLoadHistory] = useState<ExerciseLoadHistory>({});
+  const loadHistoryStrips = useRef<Record<string, HTMLSpanElement | null>>({});
   const [exerciseSubstitutions, setExerciseSubstitutions] = useState<ExerciseSubstitutions>({});
+  const [exerciseMasterPin, setExerciseMasterPin] = useState("");
+  const [exerciseMasterPinError, setExerciseMasterPinError] = useState(false);
+  const [exerciseMasterAuthorized, setExerciseMasterAuthorized] = useState(false);
   const defaultAchievementAwards = useMemo(() => createDefaultAchievementAwards(), []);
   const [achievementAwards, setAchievementAwards] = useStoredJsonState(
     "rpg-terra-achievements",
@@ -767,6 +848,7 @@ export default function Home() {
   const studentAwards = achievementAwards.filter(award => award.student === student.name);
   const receivedKudos = studentAwards.flatMap(award => award.kudos.map(sender => ({ sender, awardId: award.id, achievementId: award.achievementId })));
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
   const recentWorkouts = studentWorkoutHistory.slice(0, 2);
   const studentCycle = normalizeCyclePlan(cyclePlans[student.name]);
   const studentPrescriptionSignature = `${student.name}|${studentCycle.updatedAt}|${studentCycle.totalCycles}|${studentCycle.workoutIds.join("|")}`;
@@ -800,7 +882,7 @@ export default function Home() {
   const prescribedSnapshot = studentCycle.workoutSnapshots?.[prescribedWorkoutId];
   const baseCurrentWorkout = removeWorkoutSourceLoads(prescribedSnapshot || workoutLibrary.find(workout => workout.id === prescribedWorkoutId) || archivedCurrentWorkout || workoutLibrary[0] || defaultWorkoutLibrary[0]);
   const currentWorkoutArchived = Boolean(archivedCurrentWorkout && !workoutLibrary.some(workout => workout.id === prescribedWorkoutId));
-  const currentWorkoutChanges = (exerciseSubstitutions[student.name] || []).filter(change => change.workoutId === baseCurrentWorkout.id);
+  const currentWorkoutChanges = substitutionsForPrescription(exerciseSubstitutions[student.name], baseCurrentWorkout.id, studentPrescriptionSignature) as ExerciseSubstitution[];
   const currentWorkout = applyExerciseSubstitutions(baseCurrentWorkout, currentWorkoutChanges);
   const currentWorkoutTier = normalizeWorkoutTier(currentWorkout.tier);
   const currentBlocks = currentWorkout.blocks;
@@ -1107,8 +1189,8 @@ export default function Home() {
 
       const storedHistory = window.localStorage.getItem("rpg-terra-workout-history");
       const historySeed = { Ana: [
-        { date: localIsoDate(new Date(Date.now()-4*86400000)), workoutId: defaultSequenceIds[0], workoutName: defaultWorkoutLibrary[0].name, letter: "A", sequence: "ABC", cycleNumber: 1 },
-        { date: localIsoDate(new Date(Date.now()-2*86400000)), workoutId: defaultSequenceIds[1], workoutName: defaultWorkoutLibrary[1].name, letter: "B", sequence: "ABC", cycleNumber: 1 },
+        { date: "2026-07-26", completedAt: "2026-07-26T10:00:00.000Z", workoutId: defaultSequenceIds[0], workoutName: defaultWorkoutLibrary[0].name, workoutTier: defaultWorkoutLibrary[0].tier, letter: "A", sequence: "ABC", cycleNumber: 1 },
+        { date: "2026-07-26", completedAt: "2026-07-26T11:30:00.000Z", workoutId: defaultSequenceIds[1], workoutName: defaultWorkoutLibrary[1].name, workoutTier: defaultWorkoutLibrary[1].tier, letter: "B", sequence: "ABC", cycleNumber: 1 },
       ] };
       let cachedHistory: WorkoutHistory;
       try {
@@ -1185,6 +1267,7 @@ export default function Home() {
 
   const workoutDraftDirty = Boolean(workoutDraftInitial) && JSON.stringify(workoutDraft) !== workoutDraftInitial;
   const workoutBuilderVisible = showGrimoire || workoutCreatorStandalone;
+  const workoutEditLoading = Boolean(workoutCreatorStandalone && route.workoutEditId && loadedWorkoutEditId !== route.workoutEditId);
 
   useEffect(() => {
     if (!workoutCreatorStandalone || !route.workoutEditId || loadedWorkoutEditId === route.workoutEditId) return;
@@ -1210,6 +1293,7 @@ export default function Home() {
         setWorkoutDraftInitial(JSON.stringify(draft));
         setDuplicatingWorkoutName(null);
         setWorkoutSaveNotice("");
+        setWorkoutSaveAttempted(false);
       } else {
         const blockedDraft = { ...blankWorkout(), id: editId };
         setWorkoutDraft(blockedDraft);
@@ -1246,6 +1330,20 @@ export default function Home() {
   useEffect(() => {
     removeLegacyMenstrualData(window.localStorage);
   }, []);
+
+  useEffect(() => {
+    if (screen !== "workout" || profileRole(student) !== "practitioner") return;
+    const merged = mergeHistoricalExecutedLoads(
+      exerciseLoadHistory,
+      studentMemoryId,
+      workoutHistory[student.name] || [],
+      currentWorkout.blocks.flatMap(block => block.exercises),
+    ) as ExerciseLoadHistory;
+    if (merged === exerciseLoadHistory) return;
+    window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(merged));
+    const updateState = window.setTimeout(() => setExerciseLoadHistory(merged), 0);
+    return () => window.clearTimeout(updateState);
+  }, [currentWorkout, exerciseLoadHistory, screen, student, studentMemoryId, workoutHistory]);
 
   function chooseStudent(item: typeof sortedActiveStudents[number]) {
     if (profileRole(item) !== "practitioner") {
@@ -1389,7 +1487,7 @@ export default function Home() {
     event.preventDefault();
     if (!newExercise.name.trim() || !newExercise.prescription.trim()) return;
     setAdminExercises([...adminExercises, { id: createId("catalog-exercise"), ...newExercise, name: newExercise.name.trim(), prescription: newExercise.prescription.trim() }]);
-    setNewExercise({ name: "", category: "Força", movementPattern: "", prescription: "" });
+    setNewExercise({ name: "", category: "Força", movementPattern: "", prescription: "", laterality: "bilateral" });
   }
 
   function saveAdminExerciseEdit(event: React.FormEvent) {
@@ -1526,7 +1624,9 @@ export default function Home() {
   }
 
   async function deleteWorkoutHistoryEntry(entry: WorkoutHistoryEntry) {
+    if (historyDeleteBusy || pendingHistoryDelete !== entry.id || historyDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)) return;
     setHistoryNotice("");
+    setHistoryDeleteBusy(true);
     try {
       const response = await fetch(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error("delete failed");
@@ -1535,11 +1635,15 @@ export default function Home() {
       setWorkoutHistory(nextHistory);
       window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextHistory));
       setPendingHistoryDelete(null);
+      setHistoryDeleteStep("initial");
+      setHistoryDeleteConfirmation("");
       if (highlightedHistoryId === entry.id) setHighlightedHistoryId(null);
       setHistoryNotice("Registro excluído. A prescrição atual e o XP não foram alterados.");
       setHistoryStorage("synced");
     } catch {
       setHistoryNotice("Não foi possível excluir agora. O registro continua preservado.");
+    } finally {
+      setHistoryDeleteBusy(false);
     }
   }
 
@@ -1550,8 +1654,8 @@ export default function Home() {
   function preferredExerciseLoad(exercise: WorkoutExercise) {
     const exerciseId = canonicalExerciseId(exercise);
     if (Object.hasOwn(pendingLoads, exerciseId)) return pendingLoads[exerciseId];
-    return latestExecutedLoadFromHistory(studentWorkoutHistory, exercise)
-      || lastExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise);
+    return lastExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise)
+      || latestExecutedLoadFromHistory(studentWorkoutHistory, exercise);
   }
 
   function saveExerciseLoad(exercise: WorkoutExercise, loadReference: string) {
@@ -1562,14 +1666,24 @@ export default function Home() {
     }
     const value = replaceExerciseLoadNumber(loadReference, loadDraft);
     if (!value) return;
+    const nextLoadHistory = recordExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise, value) as ExerciseLoadHistory;
+    window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
+    setExerciseLoadHistory(nextLoadHistory);
     setPendingLoads(current => stageExecutedLoad(current, exercise, value));
     setEditingLoad(null);
     setLoadDraft("");
+    window.requestAnimationFrame(() => {
+      const strip = loadHistoryStrips.current[canonicalExerciseId(exercise)];
+      strip?.scrollTo({ left: strip.scrollWidth, behavior: "smooth" });
+    });
   }
 
   function openExerciseEditor(blockId: string, exercise: WorkoutExercise) {
     setEditingLoad(null);
     setLoadDraft("");
+    setExerciseMasterPin("");
+    setExerciseMasterPinError(false);
+    setExerciseMasterAuthorized(false);
     setExerciseEdit({
       step: "first-confirmation",
       workoutId: currentWorkout.id,
@@ -1579,6 +1693,19 @@ export default function Home() {
     });
   }
 
+  function verifyExerciseMasterPin() {
+    if (!exerciseEdit) return;
+    if (!isProfilePinValid(exerciseMasterPin, guildMasterProfile.pin)) {
+      setExerciseMasterPinError(true);
+      setExerciseMasterPin("");
+      return;
+    }
+    setExerciseMasterPinError(false);
+    setExerciseMasterPin("");
+    setExerciseMasterAuthorized(true);
+    setExerciseEdit({ ...exerciseEdit, step: "selection" });
+  }
+
   function updateExerciseEditName(value: string) {
     if (!exerciseEdit) return;
     const exact = adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value));
@@ -1586,8 +1713,7 @@ export default function Home() {
       ...exerciseEdit,
       draft: {
         ...exerciseEdit.draft,
-        name: value,
-        repetitions: exact?.prescription || exerciseEdit.draft.repetitions,
+        ...(exact ? prescriptionFieldsFromCatalog(exact, exerciseEdit.draft) : { name: value, catalogExerciseId: undefined }),
       },
     });
   }
@@ -1598,27 +1724,34 @@ export default function Home() {
       ...exerciseEdit,
       draft: {
         ...exerciseEdit.draft,
-        name: item.name,
-        repetitions: item.prescription || exerciseEdit.draft.repetitions,
+        ...prescriptionFieldsFromCatalog(item, exerciseEdit.draft),
       },
     });
   }
 
   function confirmExerciseReplacement() {
-    if (!exerciseEdit) return;
+    if (!exerciseEdit || !exerciseMasterAuthorized) return;
     const replacementName = exerciseEdit.draft.name.trim();
-    const repetitions = exerciseEdit.draft.repetitions.trim();
-    if (!replacementName || !repetitions || normalizeExerciseSearch(replacementName) === normalizeExerciseSearch(exerciseEdit.original.name)) return;
-    const change: ExerciseSubstitution = {
+    const normalizedDraft = normalizeStructuredPrescription(exerciseEdit.draft) as WorkoutExercise;
+    const repetitions = formatExercisePrescription(normalizedDraft);
+    if (!replacementName || !validateExercisePrescription(normalizedDraft).valid || normalizeExerciseSearch(replacementName) === normalizeExerciseSearch(exerciseEdit.original.name)) return;
+    const change = createPrescriptionSubstitution({
       id: createId("exercise-change"),
       workoutId: exerciseEdit.workoutId,
       blockId: exerciseEdit.blockId,
       exerciseId: exerciseEdit.original.id,
       previousName: exerciseEdit.original.name,
       replacementName,
+      replacementCatalogExerciseId: normalizedDraft.catalogExerciseId,
       repetitions,
+      laterality: exerciseLaterality(normalizedDraft),
+      prescriptionMode: prescriptionMode(normalizedDraft),
+      prescriptionUnit: prescriptionUnit(normalizedDraft),
+      exactValue: normalizedDraft.exactValue,
+      rangeMin: normalizedDraft.rangeMin,
+      rangeMax: normalizedDraft.rangeMax,
       changedAt: new Date().toISOString(),
-    };
+    }, studentPrescriptionSignature) as ExerciseSubstitution;
     const next = {
       ...exerciseSubstitutions,
       [student.name]: [...(exerciseSubstitutions[student.name] || []), change],
@@ -1627,6 +1760,7 @@ export default function Home() {
     window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(next));
     setDoneBlocks(current => current.filter(blockId => blockId !== exerciseEdit.blockId));
     setExerciseEdit(null);
+    setExerciseMasterAuthorized(false);
   }
 
   function prescribeCycles(event: React.FormEvent) {
@@ -1814,25 +1948,19 @@ export default function Home() {
   }
 
   function openWorkoutBuilder(workout?: WorkoutTemplate) {
-    if (!workout) {
-      const creatorParams = new URLSearchParams(workoutCreatorRoute);
-      creatorParams.set("papel", currentRole);
-      if (currentRole === "counselor" && route.accessProfileId) creatorParams.set("perfil-admin", route.accessProfileId);
-      window.open(`${window.location.pathname}?${creatorParams.toString()}`, "_blank");
-      return;
-    }
-    if (workoutQuarantine.some(item => item.workout.id === workout.id)) {
+    if (workout && workoutQuarantine.some(item => item.workout.id === workout.id)) {
       setWorkoutLibraryNotice("Restaure o treino antes de editá-lo.");
       return;
     }
-    const editUrl = new URL(window.location.href);
-    editUrl.search = "";
-    editUrl.hash = "";
-    editUrl.searchParams.set("area", "criador-treino");
-    editUrl.searchParams.set("papel", currentRole);
-    if (currentRole === "counselor" && route.accessProfileId) editUrl.searchParams.set("perfil-admin", route.accessProfileId);
-    editUrl.searchParams.set("treino", workout.id);
-    window.open(editUrl.toString(), "_blank", "noopener,noreferrer");
+    setWorkoutSaveAttempted(false);
+    const navigation = {
+      role: currentRole,
+      profileId: currentRole === "counselor" ? route.accessProfileId : null,
+      workoutId: workout?.id || null,
+      returnTier: workoutTierFilter,
+    };
+    if (workout) editWorkoutInCurrentTab(window, navigation);
+    else openWorkoutCreator(window, navigation);
   }
 
   function duplicateWorkout(workout: WorkoutTemplate) {
@@ -1845,7 +1973,6 @@ export default function Home() {
     try {
       persistWorkoutLibrary(window.localStorage, result.library);
       setWorkoutLibrary(result.library as WorkoutTemplate[]);
-      setWorkoutTierFilter(normalizeWorkoutTier(workout.tier));
       setWorkoutLibraryNotice(`${result.copy.name} foi adicionada à Biblioteca.`);
       notifyTrainingSync({ type: "library", sentAt: Date.now() });
     } catch {
@@ -1866,6 +1993,10 @@ export default function Home() {
     setShowGrimoire(false);
     setWorkoutCreatorExitConfirmation(false);
     if (workoutCreatorStandalone) {
+      if (route.workoutEditId) {
+        window.location.assign(trainerReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }, window.location.pathname));
+        return;
+      }
       window.close();
       window.location.assign(`${window.location.pathname}?area=treinador`);
       return;
@@ -1892,7 +2023,7 @@ export default function Home() {
   }
 
   function addExerciseToBlock(blockId: string) {
-    const exercise: WorkoutExercise = { id: createId("exercise"), name: "", repetitions: "" };
+    const exercise: WorkoutExercise = { id: createId("exercise"), name: "", repetitions: "", laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "rep" };
     setWorkoutDraft({ ...workoutDraft, blocks: workoutDraft.blocks.map(block => block.id === blockId ? { ...block, exercises: [...block.exercises, exercise] } : block) });
   }
 
@@ -1907,8 +2038,9 @@ export default function Home() {
   function saveGrimoireWorkout(event: React.FormEvent) {
     event.preventDefault();
     if (savingWorkout) return;
+    setWorkoutSaveAttempted(true);
     setWorkoutSaveNotice("");
-    const validBlocks = workoutDraft.blocks.filter(block => block.name.trim() && block.exercises.length > 0 && block.exercises.every(exercise => exercise.name.trim() && exercise.repetitions.trim()));
+    const validBlocks = workoutDraft.blocks.filter(block => block.name.trim() && block.exercises.length > 0 && block.exercises.every(exercise => exercise.name.trim() && (exercise.exactValue != null || exercise.rangeMin != null || exercise.rangeMax != null ? validateExercisePrescription(exercise).valid : exercise.repetitions.trim())));
     if (!workoutDraft.name.trim() || validBlocks.length !== workoutDraft.blocks.length || validBlocks.length === 0) {
       setWorkoutSaveNotice("Preencha o nome e mantenha ao menos um bloco completo com exercícios.");
       return;
@@ -1918,7 +2050,6 @@ export default function Home() {
       const editingExistingWorkout = Boolean(workoutDraft.id);
       const result = saveWorkoutToStorage(window.localStorage, workoutDraft, createId, workoutLibrary);
       setWorkoutLibrary(result.library as WorkoutTemplate[]);
-      setWorkoutTierFilter(result.workout.tier);
       setWorkoutDraft(result.workout as WorkoutTemplate);
       setWorkoutDraftInitial(JSON.stringify(result.workout));
       setWorkoutSaveNotice(editingExistingWorkout
@@ -1926,7 +2057,7 @@ export default function Home() {
         : `${result.workout.name} foi adicionado à Biblioteca e está disponível para prescrição.`);
       notifyTrainingSync({ type: "library", sentAt: Date.now() });
       if (workoutCreatorStandalone) {
-        window.location.assign(`${window.location.pathname}?area=treinador&aba=treinos`);
+        window.location.assign(trainerReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }, window.location.pathname));
         return;
       }
       if (!workoutCreatorStandalone) {
@@ -2018,7 +2149,7 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${screen === "workout" && profileTab !== "training" ? "practitioner-neutral-shell" : ""}`}>
       <header className="topbar">
         <button className="brand" onClick={workoutCreatorStandalone ? closeWorkoutBuilder : exitSession} aria-label={workoutCreatorStandalone ? "Fechar criador de treino" : trainerStandalone ? "Fechar área do treinador" : "Voltar ao início"}>
           <img className="brand-logo" src="/terra-logo.png" alt="TERRA" />
@@ -2116,7 +2247,7 @@ export default function Home() {
                 </section>
                 <section className="received-kudos"><div className="kudos-heading"><div><p className="eyebrow">APOIO RECEBIDO</p><h2>Seus kudos</h2></div><strong>👏 {receivedKudos.length}</strong></div>{receivedKudos.length ? <div className="kudos-list">{receivedKudos.map((kudo,index) => { const sender=adminStudents.find(item => item.name === kudo.sender); const badge=achievementFor(kudo.achievementId); return <article key={`${kudo.awardId}-${kudo.sender}-${index}`}>{sender && <GameAvatar className={sender.className} gender={sender.avatarGender} level={sender.level} size="tiny" />}<div><strong>{kudo.sender} enviou kudos</strong><small>pela conquista {badge.name}</small></div><span>👏</span></article> })}</div> : <p className="empty-message">Quando um colega enviar kudos, o nome dele aparecerá aqui.</p>}</section>
                 <div className="profile-columns">
-                  <TrainingCalendar dates={studentTrainingDates} />
+                  <TrainingCalendar entries={studentWorkoutHistory} />
                   <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +200 XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
                 </div>
                 <section className="achievement-feed"><div className="feed-title"><div><p className="eyebrow">COMUNIDADE</p><h2>Conquistas dos colegas</h2></div><small>Envie kudos para celebrar</small></div>{visibleAchievementAwards.filter(award => award.student !== student.name).map(award => { const badge=achievementFor(award.achievementId); const colleague=adminStudents.find(item => item.name === award.student); const gaveKudos=award.kudos.includes(student.name); return <article className="feed-card" key={award.id}>{colleague && <GameAvatar className={colleague.className} gender={colleague.avatarGender} level={colleague.level} size="tiny" />}<span className="feed-badge">{badge.icon}</span><div><strong>{award.student} conquistou <b>{badge.name}</b></strong><small>{badge.description}</small></div><button className={gaveKudos ? "gave-kudos" : ""} onClick={() => toggleKudos(award.id)}>👏 {gaveKudos ? "Kudos enviado" : "Dar kudos"} <b>{award.kudos.length}</b></button></article>})}</section>
@@ -2131,16 +2262,16 @@ export default function Home() {
                 {historyNotice && <p className="history-notice" aria-live="polite">{historyNotice}</p>}
                 {studentWorkoutHistory.length ? <div className="workout-history-list">{studentWorkoutHistory.map((entry) => {
                   const exerciseTotal = entry.blocks.reduce((total, block) => total + block.exercises.length, 0);
-                  const confirmingDelete = pendingHistoryDelete === entry.id;
-                  return <article id={`history-record-${entry.id}`} className={`history-session-card ${highlightedHistoryId === entry.id ? "history-highlighted" : ""}`} key={entry.id}>
+                  const historyTier = normalizeWorkoutTier(entry.workoutTier);
+                  return <article id={`history-record-${entry.id}`} className={`history-session-card tier-${historyTier} ${highlightedHistoryId === entry.id ? "history-highlighted" : ""}`} key={entry.id}>
                     <header className="history-session-header">
                       <time dateTime={entry.date}><b>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit" })}</b><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(" de ", " ")}</span></time>
-                      <div className="history-session-title"><small>SEQUÊNCIA {entry.sequence} · CICLO {entry.cycleNumber}</small><h2>{entry.letter} · {entry.workoutName}</h2><p>{entry.blocks.length} {entry.blocks.length === 1 ? "bloco" : "blocos"} · {exerciseTotal} {exerciseTotal === 1 ? "exercício" : "exercícios"}</p></div>
-                      <div className="history-delete-area">{confirmingDelete ? <><small>Excluir definitivamente?</small><span><button type="button" className="secondary" onClick={() => setPendingHistoryDelete(null)}>Cancelar</button><button type="button" className="history-delete-confirm" onClick={() => void deleteWorkoutHistoryEntry(entry)}>Sim, excluir</button></span></> : <button type="button" className="history-delete-button" onClick={() => { setPendingHistoryDelete(entry.id); setHistoryNotice(""); }}>Excluir registro</button>}</div>
+                      <div className="history-session-title"><small>SEQUÊNCIA {entry.sequence} · CICLO {entry.cycleNumber}</small><h2>{entry.letter} · {entry.workoutName}</h2><p><em className={`workout-tier-badge ${historyTier}`}>{workoutTierMeta(historyTier).label}</em> · {entry.blocks.length} {entry.blocks.length === 1 ? "bloco" : "blocos"} · {exerciseTotal} {exerciseTotal === 1 ? "exercício" : "exercícios"}</p></div>
+                      <div className="history-delete-area"><button type="button" className="history-delete-button" onClick={() => { setPendingHistoryDelete(entry.id); setHistoryDeleteStep("initial"); setHistoryDeleteConfirmation(""); setHistoryNotice(""); }}>Excluir registro</button></div>
                     </header>
                     <div className="history-block-list">{entry.blocks.length ? entry.blocks.map((block, blockIndex) => <section className="history-block-card" key={`${entry.id}-${block.id}`}>
                       <header><span>{entry.letter}{blockIndex + 1}</span><div><small>BLOCO {blockIndex + 1}</small><strong>{block.name}</strong></div><b>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</b></header>
-                      <div>{block.exercises.map((exercise, exerciseIndex) => <div className="history-exercise-row" key={`${entry.id}-${block.id}-${exercise.id}`}><span>{exerciseIndex + 1}</span><div><strong>{exercise.name}</strong><small>{exercise.repetitions}</small></div><aside><small>CARGA REGISTRADA</small><b>{exercise.load}</b></aside></div>)}</div>
+                      <div>{block.exercises.map((exercise, exerciseIndex) => <div className="history-exercise-row" key={`${entry.id}-${block.id}-${exercise.id}`}><span>{exerciseIndex + 1}</span><div><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small></div><aside><small>CARGA REGISTRADA</small><b>{exercise.load}</b></aside></div>)}</div>
                     </section>) : <p className="history-legacy-note">Este registro antigo não possui detalhes de blocos e cargas.</p>}</div>
                     <footer><span>Prescrição iniciada em {new Date(`${entry.prescriptionAssignedAt}T12:00:00`).toLocaleDateString("pt-BR")}</span><b>Somente leitura</b></footer>
                   </article>;
@@ -2167,9 +2298,9 @@ export default function Home() {
                   const canConfirmLoad=!loadDraft.trim() || loadValidation.valid;
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
-                    <div className="exercise-name"><strong>{exercise.name}</strong><small>{exercise.repetitions}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
+                    <div className="exercise-name"><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
                     <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!canConfirmLoad} onClick={() => saveExerciseLoad(exercise,loadReference)}>{loadDraft.trim() ? "Registrar para esta execução" : "Limpar nesta execução"}</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
-                      {history.length > 0 && <span className="load-history-strip" aria-label={`Histórico de cargas de ${exercise.name}`}>{history.map((entry,historyIndex) => <span className="previous-load" key={`${entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === 0 ? "última execução" : `#${historyIndex+1}`}</em></span>)}</span>}
+                      {history.length > 0 && <span className="load-history-strip" ref={node => { loadHistoryStrips.current[canonicalExerciseId(exercise)] = node; }} aria-label={`Histórico de cargas de ${exercise.name}`}>{[...history].reverse().map((entry,historyIndex,chronologicalHistory) => <span className="previous-load" key={`${entry.recordedAt || entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === chronologicalHistory.length - 1 ? "última execução" : "execução anterior"}</em></span>)}</span>}
                     </span>
                   </div>
                 })}</div>
@@ -2199,26 +2330,45 @@ export default function Home() {
         </section>
       )}
 
+      {pendingHistoryEntry && (
+        <div className="modal-backdrop history-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !historyDeleteBusy) setPendingHistoryDelete(null); }}>
+          <section className="history-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="history-delete-title">
+            <p className="eyebrow">{historyDeleteStep === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "EXCLUSÃO PERMANENTE"}</p>
+            <h2 id="history-delete-title">{historyDeleteStep === "initial" ? "Excluir este registro?" : "Confirme a exclusão definitiva"}</h2>
+            <div className="history-delete-identity"><time dateTime={pendingHistoryEntry.date}>{new Date(`${pendingHistoryEntry.date}T12:00:00`).toLocaleDateString("pt-BR")}</time><strong>{pendingHistoryEntry.letter} · {pendingHistoryEntry.workoutName}</strong></div>
+            <p>{historyDeleteStep === "initial" ? "O snapshot desta sessão será excluído permanentemente. XP, frequência, ciclo, próximo treino e cargas consolidadas seguem a regra atual e não serão recalculados." : "Esta ação não possui quarentena e não poderá ser desfeita. Digite excluir para liberar o botão final."}</p>
+            {historyDeleteStep === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={historyDeleteConfirmation} onChange={event => setHistoryDeleteConfirmation(event.target.value)} /></label>}
+            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={historyDeleteBusy} onClick={() => { setPendingHistoryDelete(null); setHistoryDeleteConfirmation(""); }}>Cancelar</button>{historyDeleteStep === "initial" ? <button type="button" className="primary" onClick={() => setHistoryDeleteStep("final")}>Continuar</button> : <button type="button" className="history-delete-confirm" disabled={historyDeleteBusy || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)} onClick={() => void deleteWorkoutHistoryEntry(pendingHistoryEntry)}>{historyDeleteBusy ? "Excluindo…" : "Excluir definitivamente"}</button>}</div>
+          </section>
+        </div>
+      )}
+
       {exerciseEdit && (
         <div className="modal-backdrop exercise-edit-backdrop" onClick={() => setExerciseEdit(null)}>
           <section className="exercise-edit-modal" role="dialog" aria-modal="true" aria-labelledby="exercise-edit-title" onClick={event => event.stopPropagation()}>
             <button type="button" className="modal-close" aria-label="Fechar edição de exercício" onClick={() => setExerciseEdit(null)}>×</button>
             {exerciseEdit.step === "first-confirmation" ? <>
               <div className="exercise-edit-heading"><span aria-hidden="true">↻</span><div><p className="eyebrow">ALTERAÇÃO DE PRESCRIÇÃO · 1ª CONFIRMAÇÃO</p><h2 id="exercise-edit-title">Editar exercício?</h2></div></div>
-              <div className="exercise-current-card"><small>EXERCÍCIO PRESCRITO</small><strong>{exerciseEdit.original.name}</strong><span>{exerciseEdit.original.repetitions}</span></div>
+              <div className="exercise-current-card"><small>EXERCÍCIO PRESCRITO</small><strong>{exerciseEdit.original.name}</strong><span>{formatExercisePrescription(exerciseEdit.original)}</span></div>
               <p className="exercise-edit-copy">Esta ação abre a troca somente para a prescrição atual de <b>{student.name}</b>. Todos os treinos já registrados continuam intactos.</p>
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit(null)}>Cancelar</button><button type="button" className="primary" onClick={() => setExerciseEdit({...exerciseEdit,step:"selection"})}>Sim, editar exercício</button></div>
+              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit(null)}>Cancelar</button><button type="button" className="primary" onClick={() => setExerciseEdit({...exerciseEdit,step:"master-pin"})}>Continuar com o Mestre</button></div>
+            </> : exerciseEdit.step === "master-pin" ? <>
+              <div className="exercise-edit-heading"><span aria-hidden="true">⌾</span><div><p className="eyebrow">AUTORIZAÇÃO DO MESTRE</p><h2 id="exercise-edit-title">Digite o PIN do Mestre</h2></div></div>
+              <p className="exercise-edit-copy">O praticante pode solicitar a adaptação, mas somente o Mestre pode liberar a alteração desta prescrição.</p>
+              <label className="exercise-master-pin">PIN do Mestre<input autoFocus type="password" inputMode="numeric" maxLength={4} value={exerciseMasterPin} onChange={event => { setExerciseMasterPin(event.target.value.replace(/\D/g, "")); setExerciseMasterPinError(false); }} onKeyDown={event => { if (event.key === "Enter") verifyExerciseMasterPin(); }} /></label>
+              {exerciseMasterPinError && <p className="field-error" role="alert">PIN do Mestre incorreto. Tente novamente.</p>}
+              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={exerciseMasterPin.length !== 4} onClick={verifyExerciseMasterPin}>Autorizar edição</button></div>
             </> : exerciseEdit.step === "selection" ? <>
               <div className="exercise-edit-heading"><span aria-hidden="true">⌕</span><div><p className="eyebrow">ESCOLHA DO SUBSTITUTO</p><h2 id="exercise-edit-title">Buscar novo exercício</h2></div></div>
               <p className="exercise-edit-copy">Digite qualquer parte do nome. A lista será filtrada a cada letra.</p>
               <div className="exercise-replacement-form">
                 <div className="builder-field"><span className="builder-field-label">Novo exercício</span><ExerciseAutocomplete autoFocus exercise={exerciseEdit.draft} catalog={adminExercises} onNameChange={updateExerciseEditName} onSelect={selectExerciseReplacement} /></div>
-                <label>Repetições<input value={exerciseEdit.draft.repetitions} onChange={event => setExerciseEdit({...exerciseEdit,draft:{...exerciseEdit.draft,repetitions:event.target.value}})} placeholder="Ex.: 3 × 10" /></label>
+                <ExercisePrescriptionEditor exercise={exerciseEdit.draft} onChange={draft => setExerciseEdit({...exerciseEdit,draft})} />
               </div>
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={!exerciseEdit.draft.name.trim() || !exerciseEdit.draft.repetitions.trim() || normalizeExerciseSearch(exerciseEdit.draft.name) === normalizeExerciseSearch(exerciseEdit.original.name)} onClick={() => setExerciseEdit({...exerciseEdit,step:"final-confirmation"})}>Continuar</button></div>
+              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={!exerciseEdit.draft.name.trim() || !validateExercisePrescription(exerciseEdit.draft).valid || normalizeExerciseSearch(exerciseEdit.draft.name) === normalizeExerciseSearch(exerciseEdit.original.name)} onClick={() => setExerciseEdit({...exerciseEdit,step:"final-confirmation"})}>Continuar</button></div>
             </> : <>
               <div className="exercise-edit-heading"><span aria-hidden="true">!</span><div><p className="eyebrow">ALTERAÇÃO DE PRESCRIÇÃO · 2ª CONFIRMAÇÃO</p><h2 id="exercise-edit-title">Tem certeza?</h2></div></div>
-              <div className="exercise-change-preview"><div><small>EXERCÍCIO ATUAL</small><strong>{exerciseEdit.original.name}</strong><span>{exerciseEdit.original.repetitions}</span></div><b aria-hidden="true">→</b><div><small>NOVO EXERCÍCIO</small><strong>{exerciseEdit.draft.name.trim()}</strong><span>{exerciseEdit.draft.repetitions.trim()}</span></div></div>
+              <div className="exercise-change-preview"><div><small>EXERCÍCIO ATUAL</small><strong>{exerciseEdit.original.name}</strong><span>{formatExercisePrescription(exerciseEdit.original)}</span></div><b aria-hidden="true">→</b><div><small>NOVO EXERCÍCIO</small><strong>{exerciseEdit.draft.name.trim()}</strong><span>{formatExercisePrescription(exerciseEdit.draft)}</span></div></div>
               <p className="exercise-edit-copy">Ao confirmar, o bloco será reaberto caso já esteja concluído. A mudança ficará registrada abaixo dele como uma alteração feita pelo treinador.</p>
               <div className="history-safety-note"><span aria-hidden="true">◇</span><div><strong>O histórico está protegido</strong><small>Sessões anteriores com {exerciseEdit.original.name} não serão alteradas.</small></div></div>
               <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"selection"})}>Voltar</button><button type="button" className="primary" onClick={confirmExerciseReplacement}>Sim, confirmar alteração</button></div>
@@ -2227,7 +2377,9 @@ export default function Home() {
         </div>
       )}
 
-      {workoutBuilderVisible && (!workoutCreatorStandalone || trainerAuthorized) && (
+      {workoutEditLoading && <section className="workout-creator-page page-enter"><div className="workout-creator-content workout-creator-loading" role="status"><p className="eyebrow">CRIADOR DE TREINOS</p><h1>Carregando treino selecionado…</h1></div></section>}
+
+      {workoutBuilderVisible && !workoutEditLoading && (!workoutCreatorStandalone || trainerAuthorized) && (
         <div className={workoutCreatorStandalone ? "workout-creator-page page-enter" : "modal-backdrop"} onClick={workoutCreatorStandalone ? undefined : closeWorkoutBuilder}>
           <section className={workoutCreatorStandalone ? "grimoire-modal workout-creator-content" : "grimoire-modal"} onClick={e => e.stopPropagation()}>
             <button className="modal-close" onClick={closeWorkoutBuilder}>×</button>
@@ -2240,7 +2392,7 @@ export default function Home() {
               <div className="block-builder-list">
                 {workoutDraft.blocks.map((block,blockIndex) => <section className="block-builder-card" key={block.id}>
                   <header><span>{String(blockIndex+1).padStart(2,"0")}</span><label>Nome do bloco<input value={block.name} onChange={e => updateWorkoutBlock(block.id,{name:e.target.value})} placeholder={`Bloco ${blockIndex+1}`} /></label><label className="rounds-field">Voltas<input type="number" min="1" max="20" value={block.rounds} onChange={e => updateWorkoutBlock(block.id,{rounds:Number(e.target.value)})} /></label>{workoutDraft.blocks.length > 1 && <button type="button" className="remove-button" onClick={() => removeWorkoutBlock(block.id)}>Remover bloco</button>}</header>
-                  <div className="builder-exercises">{block.exercises.map((exercise,index) => <div className="builder-exercise-row" key={exercise.id}><span>{index+1}</span><div className="builder-field"><span className="builder-field-label">Exercício</span><ExerciseAutocomplete exercise={exercise} catalog={adminExercises} onNameChange={(value) => { const exact=adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value)); updateBlockExercise(block.id,exercise.id,{name:value,catalogExerciseId:exact?.id}); }} onSelect={(item) => updateBlockExercise(block.id,exercise.id,{name:item.name,catalogExerciseId:item.id,repetitions:item.prescription || exercise.repetitions})} /></div><label>Repetições<input value={exercise.repetitions} onChange={e => updateBlockExercise(block.id,exercise.id,{repetitions:e.target.value})} placeholder="Ex.: 8 cada ou 30s" /></label><button type="button" className="remove-button" onClick={() => removeBlockExercise(block.id,exercise.id)}>Remover</button></div>)}</div>
+                  <div className="builder-exercises">{block.exercises.map((exercise,index) => <div className="builder-exercise-row" key={exercise.id}><span>{index+1}</span><div className="builder-field"><span className="builder-field-label">Exercício</span><ExerciseAutocomplete exercise={exercise} catalog={adminExercises} onNameChange={(value) => { const exact=adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value)); updateBlockExercise(block.id,exercise.id,exact ? prescriptionFieldsFromCatalog(exact,exercise) : {name:value,catalogExerciseId:undefined}); }} onSelect={(item) => updateBlockExercise(block.id,exercise.id,prescriptionFieldsFromCatalog(item,exercise))} /></div><ExercisePrescriptionEditor exercise={exercise} showValidation={workoutSaveAttempted} onChange={next => updateBlockExercise(block.id,exercise.id,next)} /><button type="button" className="remove-button" onClick={() => removeBlockExercise(block.id,exercise.id)}>Remover</button></div>)}</div>
                   <button type="button" className="add-exercise-button" onClick={() => addExerciseToBlock(block.id)}>+ Adicionar exercício ao bloco</button>
                 </section>)}
               </div>
@@ -2290,7 +2442,7 @@ export default function Home() {
         </div>
       )}
 
-      {mountAdministrativePanel && (
+      {!workoutCreatorStandalone && mountAdministrativePanel && (
         <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
           <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
             {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
@@ -2312,12 +2464,13 @@ export default function Home() {
                   <label>Nome do exercício<input value={newExercise.name} onChange={e => setNewExercise({...newExercise, name:e.target.value})} placeholder="Ex.: Goblet squat" /></label>
                   <label>Categoria<select value={newExercise.category} onChange={e => setNewExercise({...newExercise, category:e.target.value})}><option>Força</option><option>Auxiliar</option><option>Mobilidade</option><option>Metabólico</option><option>Controle corporal</option></select></label>
                   <label>Padrão de movimento <small>(opcional)</small><select value={newExercise.movementPattern} onChange={e => setNewExercise({...newExercise, movementPattern:e.target.value as ExerciseMovementPattern})}><option value="">Sem padrão de movimento</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label>
+                  <label className="checkbox-field"><input type="checkbox" checked={exerciseLaterality(newExercise) === "unilateral"} onChange={event => setNewExercise({...newExercise,laterality:event.target.checked ? "unilateral" : "bilateral"})} /> Exercício unilateral</label>
                   <label>Prescrição padrão<input value={newExercise.prescription} onChange={e => setNewExercise({...newExercise, prescription:e.target.value})} placeholder="Ex.: 4 × 8" /></label>
                   <button className="primary" type="submit">Cadastrar exercício</button>
                 </form>
                 <div className="admin-list">
                   <div className="exercise-list-toolbar"><div><strong>Biblioteca de exercícios</strong><small>{visibleAdminExercises.length === adminExercises.length ? `${adminExercises.length} no total` : `${visibleAdminExercises.length} de ${adminExercises.length} exibidos`}</small></div><label>Organizar<select aria-label="Organizar exercícios" value={exerciseSortMode} onChange={event => setExerciseSortMode(event.target.value as "alphabetical" | "category")}><option value="alphabetical">Ordem alfabética</option><option value="category">Por categoria</option></select></label><label>Categoria<select aria-label="Filtrar exercícios por categoria" value={exerciseCategoryFilter} onChange={event => setExerciseCategoryFilter(event.target.value)}><option>Todas</option>{exerciseCategories.map(category => <option key={category}>{category}</option>)}</select></label><label>Padrão de movimento<select aria-label="Filtrar exercícios por padrão de movimento" value={exerciseMovementFilter} onChange={event => setExerciseMovementFilter(event.target.value)}><option>Todos</option><option value="Sem padrão">Sem padrão</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label></div>
-                  {visibleAdminExercises.length ? visibleAdminExercises.map((item, index) => <div className="admin-row exercise-admin-row" key={item.id}><span className="exercise-glyph">{String(index + 1).padStart(2,"0")}</span><div><strong>{item.name}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small><small>{item.prescription}</small></div><div className="exercise-row-actions"><button type="button" className="secondary" aria-label={`Editar ${item.name}`} onClick={() => setEditingAdminExercise({...item})}>Editar</button><button type="button" className="remove-button" aria-label={`Remover ${item.name}`} onClick={() => setPendingExerciseRemoval(item)}>Remover</button></div></div>) : <div className="exercise-filter-empty"><strong>Nenhum exercício com estes filtros</strong><small>Escolha outro padrão de movimento ou outra categoria.</small></div>}
+                  {visibleAdminExercises.length ? visibleAdminExercises.map((item, index) => <div className="admin-row exercise-admin-row" key={item.id}><span className="exercise-glyph">{String(index + 1).padStart(2,"0")}</span><div><strong>{item.name} {exerciseLaterality(item) === "unilateral" && <em className="unilateral-badge">UNILATERAL</em>}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small><small>{item.prescription}</small></div><div className="exercise-row-actions"><button type="button" className="secondary" aria-label={`Editar ${item.name}`} onClick={() => setEditingAdminExercise({...item,laterality:exerciseLaterality(item)})}>Editar</button><button type="button" className="remove-button" aria-label={`Remover ${item.name}`} onClick={() => setPendingExerciseRemoval(item)}>Remover</button></div></div>) : <div className="exercise-filter-empty"><strong>Nenhum exercício com estes filtros</strong><small>Escolha outro padrão de movimento ou outra categoria.</small></div>}
                 </div>
               </div>
             )}
@@ -2345,7 +2498,7 @@ export default function Home() {
                   })}
                   <p>{workoutTierFilter === "all" ? "Todos os níveis estão visíveis." : `Exibindo somente treinos ${workoutTierMeta(workoutTierFilter).label}. Clique novamente no nível ativo para ver todos.`}</p>
                 </div>
-                {visibleWorkoutLibrary.length ? <div className="workout-library-grid">{visibleWorkoutLibrary.map((workout,index) => { const tier=normalizeWorkoutTier(workout.tier); const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); const inUse=workoutInUse(workout.id); return <article key={workout.id}><header><span>{String(index+1).padStart(2,"0")}</span><div><strong>{workout.name}</strong><small>Treino universal{inUse ? " · em prescrição" : ""}</small></div><em className={`workout-tier-badge ${tier}`}>{workoutTierMeta(tier).label}</em></header><div className="template-stats"><span><b>{workout.blocks.length}</b> blocos</span><span><b>{exerciseCount}</b> exercícios</span></div><div className="template-blocks">{workout.blocks.map((block,blockIndex)=><p key={block.id}><b>{blockIndex+1}</b><span>{block.name}</span><small>{block.rounds}× · {block.exercises.length} exercícios</small></p>)}</div><footer><button type="button" className="secondary workout-preview-button" aria-label={`Visualizar ${workout.name}`} onClick={()=>setPreviewWorkout(workout)}>Visualizar</button><button type="button" className="secondary" onClick={()=>openWorkoutBuilder(workout)}>Editar</button><button type="button" className="duplicate-workout-button" aria-label={`Duplicar ${workout.name}`} onClick={()=>duplicateWorkout(workout)}>Duplicar</button><button type="button" className="remove-button" title="Enviar treino para a quarentena" onClick={()=>removeWorkout(workout.id)}>Remover treino</button></footer></article> })}</div> : <div className="workout-tier-empty"><span>◇</span><strong>Nenhum treino neste nível</strong><small>Crie um novo treino ou escolha outro selo da biblioteca.</small></div>}</>}
+                {visibleWorkoutLibrary.length ? <div className="workout-library-grid">{visibleWorkoutLibrary.map((workout,index) => { const tier=normalizeWorkoutTier(workout.tier); const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); const inUse=workoutInUse(workout.id); return <article className={`tier-${tier}`} key={workout.id}><header><span>{String(index+1).padStart(2,"0")}</span><div><strong>{workout.name}</strong><small>Treino universal{inUse ? " · em prescrição" : ""}</small></div><em className={`workout-tier-badge ${tier}`}>{workoutTierMeta(tier).label}</em></header><div className="template-stats"><span><b>{workout.blocks.length}</b> blocos</span><span><b>{exerciseCount}</b> exercícios</span></div><div className="template-blocks">{workout.blocks.map((block,blockIndex)=><p key={block.id}><b>{blockIndex+1}</b><span>{block.name}</span><small>{block.rounds}× · {block.exercises.length} exercícios</small></p>)}</div><footer><button type="button" className="secondary workout-preview-button" aria-label={`Visualizar ${workout.name}`} onClick={()=>setPreviewWorkout(workout)}>Visualizar</button><button type="button" className="secondary" onClick={()=>openWorkoutBuilder(workout)}>Editar</button><button type="button" className="duplicate-workout-button" aria-label={`Duplicar ${workout.name}`} onClick={()=>duplicateWorkout(workout)}>Duplicar</button><button type="button" className="remove-button" title="Enviar treino para a quarentena" onClick={()=>removeWorkout(workout.id)}>Remover treino</button></footer></article> })}</div> : <div className="workout-tier-empty"><span>◇</span><strong>Nenhum treino neste nível</strong><small>Crie um novo treino ou escolha outro selo da biblioteca.</small></div>}</>}
               </div>
             )}
 
@@ -2473,8 +2626,8 @@ export default function Home() {
                   <li key={exercise.id}>
                     <strong>{exercise.name}</strong>
                     <dl>
-                      <div><dt>Repetições</dt><dd>{exercise.repetitions || "Não informado"}</dd></div>
-                      {Object.entries(exercise).filter(([key, value]) => !["id","catalogExerciseId","name","repetitions","defaultLoad","load","weight","peso","carga","prescribedLoad","prescribedWeight","sourceLoad"].includes(key) && ["string","number"].includes(typeof value) && String(value).trim()).map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}
+                      <div><dt>Prescrição</dt><dd>{formatExercisePrescription(exercise) || "Não informado"}</dd></div>
+                      <div><dt>Configuração</dt><dd>{exercisePrescriptionSummary(exercise)}</dd></div>
                     </dl>
                   </li>
                 ))}</ol>
@@ -2495,6 +2648,7 @@ export default function Home() {
               <label>Nome do exercício<input autoFocus value={editingAdminExercise.name} onChange={event => setEditingAdminExercise({...editingAdminExercise,name:event.target.value})} /></label>
               <label>Categoria<select value={editingAdminExercise.category} onChange={event => setEditingAdminExercise({...editingAdminExercise,category:event.target.value})}><option>Força</option><option>Auxiliar</option><option>Mobilidade</option><option>Metabólico</option><option>Controle corporal</option></select></label>
               <label>Padrão de movimento <small>(opcional)</small><select value={editingAdminExercise.movementPattern} onChange={event => setEditingAdminExercise({...editingAdminExercise,movementPattern:event.target.value as ExerciseMovementPattern})}><option value="">Sem padrão de movimento</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label>
+              <label className="checkbox-field"><input type="checkbox" checked={exerciseLaterality(editingAdminExercise) === "unilateral"} onChange={event => setEditingAdminExercise({...editingAdminExercise,laterality:event.target.checked ? "unilateral" : "bilateral"})} /> Exercício unilateral</label>
               <label>Prescrição padrão<input value={editingAdminExercise.prescription} onChange={event => setEditingAdminExercise({...editingAdminExercise,prescription:event.target.value})} /></label>
               <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setEditingAdminExercise(null)}>Cancelar</button><button type="submit" className="primary">Salvar alterações</button></div>
             </form>

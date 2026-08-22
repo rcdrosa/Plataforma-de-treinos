@@ -219,7 +219,7 @@ test("exclusão permanente exige excluir e protege treino essencial no domínio"
 
 test("interface expõe rota real, proteção de saída, quarentena e confirmação excluir", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /\?area=criador-treino/);
+  assert.match(page, /openWorkoutCreator\(window/);
   assert.match(page, /workout-creator-page/);
   assert.match(page, /beforeunload/);
   assert.match(page, /Descartar alterações não salvas/);

@@ -23,6 +23,65 @@ export function lastExecutedLoad(memory, practitionerId, exercise) {
   return Array.isArray(entries) && entries[0]?.load ? String(entries[0].load) : "";
 }
 
+export function recordExecutedLoad(memory, practitionerId, exercise, load, recordedAt = new Date().toISOString()) {
+  const value = String(load || "").trim();
+  if (!practitionerId || !isValidExecutedLoad(value) || !Number.isFinite(Date.parse(recordedAt))) return memory;
+  const exerciseId = canonicalExerciseId(exercise);
+  const currentPractitioner = memory?.[practitionerId] || {};
+  const previous = Array.isArray(currentPractitioner[exerciseId]) ? currentPractitioner[exerciseId] : [];
+  const entry = { load: value, date: recordedAt.slice(0, 10), recordedAt };
+  return {
+    ...memory,
+    [practitionerId]: {
+      ...currentPractitioner,
+      [exerciseId]: [entry, ...previous],
+    },
+  };
+}
+
+export function mergeHistoricalExecutedLoads(memory, practitionerId, historyEntries, exercises) {
+  if (!practitionerId || !Array.isArray(historyEntries) || !Array.isArray(exercises)) return memory;
+  const exerciseByCatalogId = new Map(exercises.filter(item => item?.catalogExerciseId).map(item => [String(item.catalogExerciseId), item]));
+  const exerciseByName = new Map(exercises.map(item => [normalizeIdentity(item?.name), item]));
+  const candidates = historyEntries.flatMap(entry => {
+    const recordedAt = typeof entry?.completedAt === "string" && Number.isFinite(Date.parse(entry.completedAt)) ? entry.completedAt : null;
+    const date = typeof entry?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : recordedAt?.slice(0, 10);
+    if (!date) return [];
+    return (entry.blocks || []).flatMap(block => (block.exercises || []).flatMap(historyExercise => {
+      if (!isValidExecutedLoad(historyExercise?.load)) return [];
+      const target = historyExercise?.catalogExerciseId
+        ? exerciseByCatalogId.get(String(historyExercise.catalogExerciseId))
+        : exerciseByName.get(normalizeIdentity(historyExercise?.name));
+      if (!target) return [];
+      return [{ exerciseId: canonicalExerciseId(target), load: String(historyExercise.load).trim(), date, ...(recordedAt ? { recordedAt } : {}) }];
+    }));
+  }).sort((left, right) => `${left.recordedAt || left.date}`.localeCompare(`${right.recordedAt || right.date}`));
+  if (!candidates.length) return memory;
+
+  const currentPractitioner = memory?.[practitionerId] || {};
+  const nextPractitioner = { ...currentPractitioner };
+  let changed = false;
+  for (const [exerciseId, exerciseCandidates] of Object.entries(Object.groupBy(candidates, item => item.exerciseId))) {
+    const previous = Array.isArray(currentPractitioner[exerciseId]) ? currentPractitioner[exerciseId] : [];
+    const next = [...previous];
+    const consumedLegacy = new Set();
+    for (const candidate of exerciseCandidates || []) {
+      const exactExists = candidate.recordedAt && next.some(entry => entry.recordedAt === candidate.recordedAt && entry.load === candidate.load);
+      if (exactExists) continue;
+      const legacyIndex = next.findIndex((entry, index) => !entry.recordedAt && !consumedLegacy.has(index) && entry.date === candidate.date && entry.load === candidate.load);
+      if (legacyIndex >= 0) {
+        consumedLegacy.add(legacyIndex);
+        continue;
+      }
+      next.push(candidate);
+      changed = true;
+    }
+    next.sort((left, right) => `${right.recordedAt || `${right.date}T00:00:00`}`.localeCompare(`${left.recordedAt || `${left.date}T00:00:00`}`));
+    nextPractitioner[exerciseId] = next;
+  }
+  return changed ? { ...memory, [practitionerId]: nextPractitioner } : memory;
+}
+
 export function isValidExecutedLoad(load) {
   const match = String(load || "").trim().match(/^(\d+(?:[.,]\d+)?)(?:\s+\S.*)?$/);
   if (!match) return false;
