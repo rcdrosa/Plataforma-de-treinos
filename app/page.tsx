@@ -27,6 +27,7 @@ import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profile
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
+import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import {
@@ -791,6 +792,9 @@ export default function Home() {
   const [exerciseLoadHistory, setExerciseLoadHistory] = useState<ExerciseLoadHistory>({});
   const loadHistoryStrips = useRef<Record<string, HTMLSpanElement | null>>({});
   const [exerciseSubstitutions, setExerciseSubstitutions] = useState<ExerciseSubstitutions>({});
+  const [exerciseNotes, setExerciseNotes] = useStoredJsonState<Record<string, string>>(EXERCISE_NOTES_STORAGE_KEY, {}, normalizeExerciseNotes);
+  const [editingExerciseNotes, setEditingExerciseNotes] = useState<string[]>([]);
+  const [exerciseNoteDrafts, setExerciseNoteDrafts] = useState<Record<string, string>>({});
   const [exerciseMasterPin, setExerciseMasterPin] = useState("");
   const [exerciseMasterPinError, setExerciseMasterPinError] = useState(false);
   const [exerciseMasterAuthorized, setExerciseMasterAuthorized] = useState(false);
@@ -886,6 +890,7 @@ export default function Home() {
   const currentWorkout = applyExerciseSubstitutions(baseCurrentWorkout, currentWorkoutChanges);
   const currentWorkoutTier = normalizeWorkoutTier(currentWorkout.tier);
   const currentBlocks = currentWorkout.blocks;
+  const hasUnsavedExerciseNote = editingExerciseNotes.some(noteKey => (exerciseNoteDrafts[noteKey] ?? exerciseNoteFor(exerciseNotes, noteKey)) !== exerciseNoteFor(exerciseNotes, noteKey));
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
   const initialLevelValidation = validateInitialLevel(newStudent.initialLevel);
@@ -1332,6 +1337,16 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (!hasUnsavedExerciseNote) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [hasUnsavedExerciseNote]);
+
+  useEffect(() => {
     if (screen !== "workout" || profileRole(student) !== "practitioner") return;
     const merged = mergeHistoricalExecutedLoads(
       exerciseLoadHistory,
@@ -1691,6 +1706,42 @@ export default function Home() {
       original: { ...exercise },
       draft: { ...exercise },
     });
+  }
+
+  function noteKeyFor(blockId: string, exerciseId: string) {
+    return exerciseNoteKey({
+      practitionerId: studentMemoryId,
+      prescriptionId: studentPrescriptionSignature,
+      workoutId: baseCurrentWorkout.id,
+      blockId,
+      exerciseSlotId: exerciseId,
+    });
+  }
+
+  function openExerciseNote(noteKey: string) {
+    setExerciseNoteDrafts(current => ({ ...current, [noteKey]: exerciseNoteFor(exerciseNotes, noteKey) }));
+    setEditingExerciseNotes(current => current.includes(noteKey) ? current : [...current, noteKey]);
+  }
+
+  function closeExerciseNote(noteKey: string) {
+    const saved = exerciseNoteFor(exerciseNotes, noteKey);
+    const draft = exerciseNoteDrafts[noteKey] ?? saved;
+    if (draft !== saved && !window.confirm("Descartar o texto ainda não salvo?")) return;
+    setEditingExerciseNotes(current => current.filter(key => key !== noteKey));
+    setExerciseNoteDrafts(current => { const next = { ...current }; delete next[noteKey]; return next; });
+  }
+
+  function persistExerciseNote(noteKey: string) {
+    setExerciseNotes(current => saveExerciseNote(current, noteKey, exerciseNoteDrafts[noteKey] || ""));
+    setEditingExerciseNotes(current => current.filter(key => key !== noteKey));
+    setExerciseNoteDrafts(current => { const next = { ...current }; delete next[noteKey]; return next; });
+  }
+
+  function deleteExerciseNote(noteKey: string) {
+    if (!window.confirm("Apagar esta observação?")) return;
+    setExerciseNotes(current => saveExerciseNote(current, noteKey, ""));
+    setEditingExerciseNotes(current => current.filter(key => key !== noteKey));
+    setExerciseNoteDrafts(current => { const next = { ...current }; delete next[noteKey]; return next; });
   }
 
   function verifyExerciseMasterPin() {
@@ -2296,12 +2347,25 @@ export default function Home() {
                   const loadParts=splitExerciseLoad(current || "0 kg");
                   const loadValidation=validateExerciseLoadNumber(loadDraft);
                   const canConfirmLoad=!loadDraft.trim() || loadValidation.valid;
+                  const exerciseNoteKeyValue=noteKeyFor(block.id,exercise.id);
+                  const savedExerciseNote=exerciseNoteFor(exerciseNotes,exerciseNoteKeyValue);
+                  const editingExerciseNote=editingExerciseNotes.includes(exerciseNoteKeyValue);
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
                     <div className="exercise-name"><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
                     <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!canConfirmLoad} onClick={() => saveExerciseLoad(exercise,loadReference)}>{loadDraft.trim() ? "Registrar para esta execução" : "Limpar nesta execução"}</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
                       {history.length > 0 && <span className="load-history-strip" ref={node => { loadHistoryStrips.current[canonicalExerciseId(exercise)] = node; }} aria-label={`Histórico de cargas de ${exercise.name}`}>{[...history].reverse().map((entry,historyIndex,chronologicalHistory) => <span className="previous-load" key={`${entry.recordedAt || entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === chronologicalHistory.length - 1 ? "última execução" : "execução anterior"}</em></span>)}</span>}
                     </span>
+                    <aside className={`exercise-note ${savedExerciseNote ? "has-note" : ""}`}>
+                      {editingExerciseNote ? <>
+                        <label htmlFor={`exercise-note-${block.id}-${exercise.id}`}>Observação pessoal</label>
+                        <textarea id={`exercise-note-${block.id}-${exercise.id}`} autoFocus maxLength={EXERCISE_NOTE_MAX_LENGTH} rows={3} value={exerciseNoteDrafts[exerciseNoteKeyValue] ?? savedExerciseNote} onChange={event => setExerciseNoteDrafts(current => ({ ...current, [exerciseNoteKeyValue]: event.target.value }))} />
+                        <small>{(exerciseNoteDrafts[exerciseNoteKeyValue] ?? savedExerciseNote).length}/{EXERCISE_NOTE_MAX_LENGTH}</small>
+                        <span><button type="button" className="secondary" onClick={() => closeExerciseNote(exerciseNoteKeyValue)}>Cancelar</button><button type="button" onClick={() => persistExerciseNote(exerciseNoteKeyValue)}>Salvar</button></span>
+                      </> : savedExerciseNote ? <>
+                        <small>OBSERVAÇÃO PESSOAL</small><p>{savedExerciseNote}</p><span><button type="button" className="secondary" onClick={() => openExerciseNote(exerciseNoteKeyValue)}>Editar</button><button type="button" className="exercise-note-delete" onClick={() => deleteExerciseNote(exerciseNoteKeyValue)}>Apagar</button></span>
+                      </> : <button type="button" className="exercise-note-add" onClick={() => openExerciseNote(exerciseNoteKeyValue)}>+ Observação</button>}
+                    </aside>
                   </div>
                 })}</div>
                 {blockChanges.length > 0 && <div className="block-change-log" aria-label={`Alterações do bloco ${blockIndex+1}`}>
