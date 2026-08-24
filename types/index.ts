@@ -23,7 +23,8 @@ export type ExercisePrescriptionFields = { laterality?: ExerciseLaterality; pres
 export type WorkoutExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; catalogExerciseId?: string };
 export type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
 export type ExerciseMovementPattern = MovementPattern | "";
-export type AdminExercise = ExercisePrescriptionFields & { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string };
+export type ExerciseMeasureType = "repetitions" | "time" | "distance";
+export type AdminExercise = ExercisePrescriptionFields & { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string; measureType?: ExerciseMeasureType; equipmentId?: string; movementPatternId?: string; categoryId?: string; instruction?: string; createdAt?: string; updatedAt?: string };
 export type WorkoutTier = "escudeiro" | "aventureiro" | "lendario";
 export type WorkoutTemplate = {
   id: string;

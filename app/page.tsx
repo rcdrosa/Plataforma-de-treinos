@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any -- interoperabilidade tipada com estruturas legadas persistidas */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
@@ -32,6 +33,7 @@ import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTier
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
+import { EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeCatalogExercise, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
 import {
   authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
   createTeacherProfile, initialTeacherProfiles,
@@ -60,7 +62,7 @@ import {
 } from "./workout-operations.mjs";
 import type {
   AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
-  ExerciseEditState, ExerciseLoadHistory, ExerciseMovementPattern,
+  ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType, ExerciseMovementPattern,
   ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
   PractitionerRemovalState, QuarantinedWorkout, Screen,
   TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
@@ -76,23 +78,6 @@ const achievementCatalog = [
   { id: "marathon", name: "Maratona", icon: "♜", description: "Uma prova lendária" },
   { id: "support", name: "Apoio", icon: "✦", description: "Fortaleceu um colega" },
 ];
-
-const movementPatterns = [
-  "Dominante de quadril",
-  "Dominante de quadril unilateral",
-  "Dominante de joelho",
-  "Dominante de joelho unilateral",
-  "Puxar vertical",
-  "Puxar horizontal",
-  "Empurrar vertical",
-  "Empurrar horizontal",
-  "Antiflexão lateral",
-  "Anti-hiperextensão",
-  "Carregar",
-  "Dominante de joelho base alternada",
-  "Abdominal",
-  "Isométrico",
-] as const;
 
 const trainingClasses = ["Forjador", "Sábio", "Aprendiz", "Corredor", "Lutador", "Calis", "Tank"] as const;
 const avatarStages = [
@@ -135,6 +120,11 @@ type HallProfile = AdminStudent & { role: "guild-master" | "counselor" | "practi
 type RankedPractitioner = AdminStudent & { points: number };
 type TeacherProfile = (typeof initialTeacherProfiles)[number];
 type StoredStateUpdate<T> = T | ((current: T) => T);
+type ExerciseFilterType = "equipment"|"movementPattern"|"category";
+type ExerciseFilterOption = {id:string;label:string;archived:boolean;builtIn?:boolean};
+type ExerciseFilterOptions = Record<ExerciseFilterType,ExerciseFilterOption[]>;
+type QuarantinedExercise = {exercise:AdminExercise;archivedAt:string};
+const exerciseFilterField = (type:ExerciseFilterType):"equipmentId"|"movementPatternId"|"categoryId" => `${type}Id` as "equipmentId"|"movementPatternId"|"categoryId";
 
 const defaultPractitionerProfiles = createDefaultPractitionerProfiles();
 const storedStateListeners = new Map<string, Set<() => void>>();
@@ -247,17 +237,11 @@ const defaultAdminExercises: AdminExercise[] = exercises.map((item,index) => ({
   laterality: "bilateral",
 }));
 
+const blankAdminExercise = (): Omit<AdminExercise,"id"> => ({ name:"", category:"", movementPattern:"", prescription:"", laterality:"bilateral", measureType:"repetitions", equipmentId:"", movementPatternId:"", categoryId:"", instruction:"" });
+
 function normalizeAdminExercises(value: unknown): AdminExercise[] {
   if (!Array.isArray(value)) return defaultAdminExercises;
-  return value.map((item, index) => ({
-    ...item,
-    id: String(item?.id || `catalog-exercise-legacy-${index}`),
-    name: String(item?.name || "Exercício"),
-    category: String(item?.category || "Força"),
-    movementPattern: item?.movementPattern || "",
-    prescription: String(item?.prescription || ""),
-    laterality: exerciseLaterality(item),
-  })) as AdminExercise[];
+  return value.map((item, index) => ({ ...normalizeCatalogExercise(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercise[];
 }
 
 const defaultCatalogExerciseIds: Record<string, string> = {
@@ -751,14 +735,20 @@ export default function Home() {
   const [practitionerDeleteConfirmation, setPractitionerDeleteConfirmation] = useState("");
   const [practitionerRemovalError, setPractitionerRemovalError] = useState("");
   const [adminExercises, setAdminExercises] = useStoredJsonState<AdminExercise[]>("rpg-terra-exercise-catalog", defaultAdminExercises, normalizeAdminExercises);
+  const [exerciseQuarantine, setExerciseQuarantine] = useStoredJsonState<QuarantinedExercise[]>(EXERCISE_QUARANTINE_KEY, [], value => Array.isArray(value) ? value as QuarantinedExercise[] : []);
+  const [exerciseFilterOptions, setExerciseFilterOptions] = useStoredJsonState<ExerciseFilterOptions>(EXERCISE_FILTER_OPTIONS_KEY, initialExerciseFilterOptions() as ExerciseFilterOptions, value => normalizeExerciseFilterOptions(value) as ExerciseFilterOptions);
   const [exerciseSortMode, setExerciseSortMode] = useState<"alphabetical" | "category">("alphabetical");
-  const [exerciseCategoryFilter, setExerciseCategoryFilter] = useState("Todas");
-  const [exerciseMovementFilter, setExerciseMovementFilter] = useState("Todos");
+  const [exerciseSearch, setExerciseSearch] = useState("");
+  const [exerciseFilters, setExerciseFilters] = useState({equipment:[] as string[],movementPattern:[] as string[],category:[] as string[]});
+  const [exerciseLibraryView, setExerciseLibraryView] = useState<"active"|"quarantine"|"filters">("active");
+  const [exerciseLibraryNotice, setExerciseLibraryNotice] = useState("");
   const [showNewPractitioner, setShowNewPractitioner] = useState(false);
   const [newStudent, setNewStudent] = useState({ name: "", className: "Forjador", birthDate: "", avatarGender: "female", initialLevel: String(DEFAULT_INITIAL_LEVEL) });
-  const [newExercise, setNewExercise] = useState<Omit<AdminExercise, "id">>({ name: "", category: "Força", movementPattern: "", prescription: "", laterality: "bilateral" });
+  const [newExercise, setNewExercise] = useState<Omit<AdminExercise, "id">>(blankAdminExercise);
   const [editingAdminExercise, setEditingAdminExercise] = useState<AdminExercise | null>(null);
   const [pendingExerciseRemoval, setPendingExerciseRemoval] = useState<AdminExercise | null>(null);
+  const [pendingExercisePermanentDelete, setPendingExercisePermanentDelete] = useState<string|null>(null);
+  const [exerciseDeleteConfirmation, setExerciseDeleteConfirmation] = useState("");
   const [workoutDraft, setWorkoutDraft] = useState<WorkoutTemplate>(() => blankWorkout());
   const [duplicatingWorkoutName, setDuplicatingWorkoutName] = useState<string | null>(null);
   const [workoutLibraryNotice, setWorkoutLibraryNotice] = useState("");
@@ -841,13 +831,9 @@ export default function Home() {
   const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
   const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
   const ranking = useMemo(() => practitionerMonthlyRanking(adminStudents, trainingLog) as RankedPractitioner[], [adminStudents, trainingLog]);
-  const exerciseCategories = useMemo(() => [...new Set(adminExercises.map(item => item.category))].sort((a,b) => a.localeCompare(b,"pt-BR",{sensitivity:"base"})), [adminExercises]);
-  const visibleAdminExercises = useMemo(() => adminExercises
-    .filter(item => exerciseCategoryFilter === "Todas" || item.category === exerciseCategoryFilter)
-    .filter(item => exerciseMovementFilter === "Todos" || (exerciseMovementFilter === "Sem padrão" ? !item.movementPattern : item.movementPattern === exerciseMovementFilter))
-    .sort((a,b) => exerciseSortMode === "category"
-      ? a.category.localeCompare(b.category,"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})
-      : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})), [adminExercises,exerciseCategoryFilter,exerciseMovementFilter,exerciseSortMode]);
+  const visibleAdminExercises = useMemo(() => filterCatalogExercises(adminExercises,{search:exerciseSearch,...exerciseFilters})
+    .sort((a:AdminExercise,b:AdminExercise) => exerciseSortMode === "category" ? String(a.categoryId||a.category).localeCompare(String(b.categoryId||b.category),"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}) : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})) as AdminExercise[], [adminExercises,exerciseFilters,exerciseSearch,exerciseSortMode]);
+  const legacyExerciseDuplicates = useMemo(() => legacyExerciseDuplicateGroups([...adminExercises,...exerciseQuarantine.map(entry=>entry.exercise)]),[adminExercises,exerciseQuarantine]);
   const sortedWorkoutLibrary = useMemo(() => sortWorkoutsForDisplay(workoutLibrary) as WorkoutTemplate[], [workoutLibrary]);
   const visibleWorkoutLibrary = useMemo(() => workoutTierFilter === "all"
     ? sortedWorkoutLibrary
@@ -1520,32 +1506,42 @@ export default function Home() {
 
   function addExercise(event: React.FormEvent) {
     event.preventDefault();
-    if (!newExercise.name.trim() || !newExercise.prescription.trim()) return;
-    setAdminExercises([...adminExercises, { id: createId("catalog-exercise"), ...newExercise, name: newExercise.name.trim(), prescription: newExercise.prescription.trim() }]);
-    setNewExercise({ name: "", category: "Força", movementPattern: "", prescription: "", laterality: "bilateral" });
+    const validation=validateCatalogExercise(newExercise,adminExercises,exerciseQuarantine);
+    if(!validation.valid){setExerciseLibraryNotice(validation.reason==="duplicate"?`Já existe o exercício ${validation.conflict.name}.`:"Preencha nome, lateralidade e tipo de medida corretamente.");return;}
+    const now=new Date().toISOString();
+    setAdminExercises([...adminExercises,{...newExercise,id:createId("catalog-exercise"),name:newExercise.name.trim().replace(/\s+/g," "),instruction:String(newExercise.instruction||"").trim(),prescriptionUnit:newExercise.measureType==="time"?"s":newExercise.measureType==="distance"?"m":"rep",createdAt:now,updatedAt:now} as AdminExercise]);
+    setNewExercise(blankAdminExercise()); setExerciseLibraryNotice("Exercício salvo na Biblioteca.");
   }
 
   function saveAdminExerciseEdit(event: React.FormEvent) {
     event.preventDefault();
-    if (!editingAdminExercise?.name.trim() || !editingAdminExercise.prescription.trim()) return;
+    if (!editingAdminExercise) return;
+    const validation=validateCatalogExercise(editingAdminExercise,adminExercises,exerciseQuarantine,editingAdminExercise.id);
+    if(!validation.valid){setExerciseLibraryNotice(validation.reason==="duplicate"?`Já existe o exercício ${validation.conflict.name}.`:"Revise os campos obrigatórios e a instrução.");return;}
     setAdminExercises(adminExercises.map(item => item.id === editingAdminExercise.id ? {
       ...editingAdminExercise,
-      name: editingAdminExercise.name.trim(),
-      prescription: editingAdminExercise.prescription.trim(),
+      name: editingAdminExercise.name.trim().replace(/\s+/g," "), instruction:String(editingAdminExercise.instruction||"").trim(), prescriptionUnit:editingAdminExercise.measureType==="time"?"s":editingAdminExercise.measureType==="distance"?"m":"rep", updatedAt:new Date().toISOString(),
     } : item));
-    setEditingAdminExercise(null);
+    setEditingAdminExercise(null); setExerciseLibraryNotice("Exercício atualizado.");
   }
 
   function confirmExerciseRemoval() {
     if (!pendingExerciseRemoval) return;
-    setAdminExercises(adminExercises.filter(item => item.id !== pendingExerciseRemoval.id));
+    const result=quarantineExercise(adminExercises,exerciseQuarantine,pendingExerciseRemoval.id,new Date().toISOString());
+    if(result.applied){setAdminExercises(result.active);setExerciseQuarantine(result.quarantine);setExerciseLibraryNotice("Exercício enviado para a quarentena; referências existentes foram preservadas.");}
     setPendingExerciseRemoval(null);
   }
 
+  function duplicateAdminExercise(exercise:AdminExercise){const copy=duplicateCatalogExercise(adminExercises,exercise,()=>createId("catalog-exercise"));setAdminExercises([...adminExercises,copy]);setExerciseLibraryNotice(`${copy.name} foi criado.`);}
+  function restoreAdminExercise(id:string){const result=restoreExercise(adminExercises,exerciseQuarantine,id);if(result.applied){setAdminExercises(result.active);setExerciseQuarantine(result.quarantine);setExerciseLibraryNotice("Exercício restaurado com o mesmo ID.");}else setExerciseLibraryNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
+  function exerciseReferences(id:string){return exerciseReferenceLocations(id,{"Biblioteca de Treinos":workoutLibrary,"Treinos em quarentena":workoutQuarantine,"Prescrições atuais":cyclePlans,"Adaptações individuais":exerciseSubstitutions,"Memória de cargas":exerciseLoadHistory,"Snapshots e histórico":workoutHistory});}
+  function deleteQuarantinedExercise(){if(!pendingExercisePermanentDelete)return;const refs=exerciseReferences(pendingExercisePermanentDelete);const result=permanentlyDeleteExercise(exerciseQuarantine,pendingExercisePermanentDelete,exerciseDeleteConfirmation,refs);if(result.applied){setExerciseQuarantine(result.quarantine);setExerciseLibraryNotice("Exercício excluído definitivamente.");setPendingExercisePermanentDelete(null);setExerciseDeleteConfirmation("");}else setExerciseLibraryNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}.`:"Digite excluir para confirmar.");}
+  function toggleExerciseFilter(type:keyof typeof exerciseFilters,id:string){setExerciseFilters(current=>({...current,[type]:current[type].includes(id)?current[type].filter(item=>item!==id):[...current[type],id]}));}
+  function manageExerciseFilter(type:ExerciseFilterType,action:"add"|"rename"|"archive"|"restore"|"delete",option?:ExerciseFilterOption){if(action==="delete"&&!window.confirm(`Excluir definitivamente a opção ${option?.label}?`))return;const label=action==="add"||action==="rename"?window.prompt(action==="add"?"Nome da nova opção":"Novo nome",option?.label||""):undefined;if((action==="add"||action==="rename")&&!label)return;const payload={id:option?.id||createId(`exercise-${type}`),label};const result=mutateFilterOption(exerciseFilterOptions,type,action,payload,adminExercises,exerciseQuarantine);if(result.applied){setExerciseFilterOptions(result.options as ExerciseFilterOptions);setExerciseLibraryNotice("Opções de filtro atualizadas.");}else setExerciseLibraryNotice(result.reason==="in-use"?`Exclusão bloqueada: ${result.usage} exercício(s) utilizam esta opção.`:result.reason==="duplicate"?"Já existe uma opção com nome equivalente.":"Não foi possível alterar a opção.");}
+
   function resetExerciseListView() {
     setExerciseSortMode("alphabetical");
-    setExerciseCategoryFilter("Todas");
-    setExerciseMovementFilter("Todos");
+    setExerciseSearch(""); setExerciseFilters({equipment:[],movementPattern:[],category:[]});
   }
 
   function closeTrainerArea() {
@@ -2593,16 +2589,18 @@ export default function Home() {
               <div className="admin-workspace">
                 <form className="admin-form" onSubmit={addExercise}>
                   <div><p className="eyebrow">BIBLIOTECA</p><h3>Cadastrar exercício</h3></div>
-                  <label>Nome do exercício<input value={newExercise.name} onChange={e => setNewExercise({...newExercise, name:e.target.value})} placeholder="Ex.: Goblet squat" /></label>
-                  <label>Categoria<select value={newExercise.category} onChange={e => setNewExercise({...newExercise, category:e.target.value})}><option>Força</option><option>Auxiliar</option><option>Mobilidade</option><option>Metabólico</option><option>Controle corporal</option></select></label>
-                  <label>Padrão de movimento <small>(opcional)</small><select value={newExercise.movementPattern} onChange={e => setNewExercise({...newExercise, movementPattern:e.target.value as ExerciseMovementPattern})}><option value="">Sem padrão de movimento</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label>
-                  <label className="checkbox-field"><input type="checkbox" checked={exerciseLaterality(newExercise) === "unilateral"} onChange={event => setNewExercise({...newExercise,laterality:event.target.checked ? "unilateral" : "bilateral"})} /> Exercício unilateral</label>
-                  <label>Prescrição padrão<input value={newExercise.prescription} onChange={e => setNewExercise({...newExercise, prescription:e.target.value})} placeholder="Ex.: 4 × 8" /></label>
-                  <button className="primary" type="submit">Cadastrar exercício</button>
+                  <label>Nome *<input value={newExercise.name} onChange={e=>setNewExercise({...newExercise,name:e.target.value})} placeholder="Ex.: Goblet squat" /></label>
+                  <label>Lateralidade *<select aria-label="Exercício unilateral ou bilateral" value={newExercise.laterality} onChange={e=>setNewExercise({...newExercise,laterality:e.target.value as "bilateral"|"unilateral"})}><option value="bilateral">Bilateral</option><option value="unilateral">Unilateral</option></select></label>
+                  <label>Tipo de medida *<select value={newExercise.measureType} onChange={e=>setNewExercise({...newExercise,measureType:e.target.value as ExerciseMeasureType})}><option value="repetitions">Repetições</option><option value="time">Tempo</option><option value="distance">Distância</option></select></label>
+                  <details className="exercise-optional-fields"><summary>Classificação e instrução</summary>{(["equipment","movementPattern","category"] as ExerciseFilterType[]).map(type=><label key={type}>{type==="equipment"?"Equipamento":type==="movementPattern"?"Padrão de movimento":"Categoria"}<select value={newExercise[exerciseFilterField(type)]||""} onChange={e=>setNewExercise({...newExercise,[exerciseFilterField(type)]:e.target.value})}><option value="">Sem classificação</option>{exerciseFilterOptions[type].filter(option=>!option.archived).map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>)}<label>Instrução <small>{String(newExercise.instruction||"").length}/{EXERCISE_INSTRUCTION_LIMIT}</small><textarea maxLength={EXERCISE_INSTRUCTION_LIMIT} value={newExercise.instruction||""} onChange={e=>setNewExercise({...newExercise,instruction:e.target.value})} /></label></details>
+                  <button className="primary" type="submit">Salvar</button>
                 </form>
                 <div className="admin-list">
-                  <div className="exercise-list-toolbar"><div><strong>Biblioteca de exercícios</strong><small>{visibleAdminExercises.length === adminExercises.length ? `${adminExercises.length} no total` : `${visibleAdminExercises.length} de ${adminExercises.length} exibidos`}</small></div><label>Organizar<select aria-label="Organizar exercícios" value={exerciseSortMode} onChange={event => setExerciseSortMode(event.target.value as "alphabetical" | "category")}><option value="alphabetical">Ordem alfabética</option><option value="category">Por categoria</option></select></label><label>Categoria<select aria-label="Filtrar exercícios por categoria" value={exerciseCategoryFilter} onChange={event => setExerciseCategoryFilter(event.target.value)}><option>Todas</option>{exerciseCategories.map(category => <option key={category}>{category}</option>)}</select></label><label>Padrão de movimento<select aria-label="Filtrar exercícios por padrão de movimento" value={exerciseMovementFilter} onChange={event => setExerciseMovementFilter(event.target.value)}><option>Todos</option><option value="Sem padrão">Sem padrão</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label></div>
-                  {visibleAdminExercises.length ? visibleAdminExercises.map((item, index) => <div className="admin-row exercise-admin-row" key={item.id}><span className="exercise-glyph">{String(index + 1).padStart(2,"0")}</span><div><strong>{item.name} {exerciseLaterality(item) === "unilateral" && <em className="unilateral-badge">UNILATERAL</em>}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small><small>{item.prescription}</small></div><div className="exercise-row-actions"><button type="button" className="secondary" aria-label={`Editar ${item.name}`} onClick={() => setEditingAdminExercise({...item,laterality:exerciseLaterality(item)})}>Editar</button><button type="button" className="remove-button" aria-label={`Remover ${item.name}`} onClick={() => setPendingExerciseRemoval(item)}>Remover</button></div></div>) : <div className="exercise-filter-empty"><strong>Nenhum exercício com estes filtros</strong><small>Escolha outro padrão de movimento ou outra categoria.</small></div>}
+                  {exerciseLibraryNotice&&<p className="history-notice" role="status">{exerciseLibraryNotice}</p>}{legacyExerciseDuplicates.length>0&&<p className="history-notice">Duplicidades legadas preservadas: {legacyExerciseDuplicates.map(group=>group.map((item:AdminExercise)=>item.name).join(" / ")).join(", ")}.</p>}
+                  <div className="exercise-library-nav"><button type="button" className={exerciseLibraryView==="active"?"active":""} onClick={()=>setExerciseLibraryView("active")}>Biblioteca ({adminExercises.length})</button><button type="button" className={exerciseLibraryView==="quarantine"?"active":""} onClick={()=>setExerciseLibraryView("quarantine")}>Quarentena ({exerciseQuarantine.length})</button><button type="button" className={exerciseLibraryView==="filters"?"active":""} onClick={()=>setExerciseLibraryView("filters")}>Gerenciar filtros</button></div>
+                  {exerciseLibraryView==="active"&&<><div className="exercise-list-toolbar"><div><strong>Biblioteca de exercícios</strong><small>{visibleAdminExercises.length} resultado(s)</small></div><label>Busca<input value={exerciseSearch} onChange={e=>setExerciseSearch(e.target.value)} placeholder="Buscar por nome" /></label><label>Organizar<select value={exerciseSortMode} onChange={e=>setExerciseSortMode(e.target.value as any)}><option value="alphabetical">Ordem alfabética</option><option value="category">Por categoria</option></select></label><button type="button" className="secondary" onClick={resetExerciseListView}>Limpar filtros</button></div><div className="exercise-filter-groups">{(["equipment","movementPattern","category"] as const).map(type=><fieldset key={type}><legend>{type==="equipment"?"Equipamento":type==="movementPattern"?"Padrão de movimento":"Categoria"}</legend>{exerciseFilterOptions[type].filter((o:any)=>!o.archived).map((o:any)=><label key={o.id}><input type="checkbox" checked={exerciseFilters[type].includes(o.id)} onChange={()=>toggleExerciseFilter(type,o.id)} />{o.label}</label>)}</fieldset>)}</div>{visibleAdminExercises.length?visibleAdminExercises.map((item,index)=><div className="admin-row exercise-admin-row" key={item.id}><span className="exercise-glyph">{String(index+1).padStart(2,"0")}</span><div><strong>{item.name} {exerciseLaterality(item)==="unilateral"&&<em className="unilateral-badge">UNILATERAL</em>}</strong><small>{item.measureType==="time"?"Tempo":item.measureType==="distance"?"Distância":"Repetições"}{item.instruction?" · com instrução":""}</small></div><div className="exercise-row-actions"><button type="button" className="secondary" onClick={()=>setEditingAdminExercise({...item,laterality:exerciseLaterality(item)})}>Editar</button><button type="button" className="secondary" onClick={()=>duplicateAdminExercise(item)}>Duplicar</button><button type="button" className="remove-button" onClick={()=>setPendingExerciseRemoval(item)}>Remover</button></div></div>):<div className="exercise-filter-empty"><strong>Nenhum exercício com estes filtros</strong></div>}</>}
+                  {exerciseLibraryView==="quarantine"&&<div className="exercise-quarantine-list">{exerciseQuarantine.length?exerciseQuarantine.map((entry:any)=><article key={entry.exercise.id}><div><small>EM QUARENTENA</small><strong>{entry.exercise.name}</strong><span>ID preservado</span></div><button type="button" className="secondary" onClick={()=>restoreAdminExercise(entry.exercise.id)}>Restaurar</button><button type="button" className="remove-button" onClick={()=>{setPendingExercisePermanentDelete(entry.exercise.id);setExerciseDeleteConfirmation("")}}>Excluir definitivamente</button></article>):<div className="exercise-filter-empty"><strong>A quarentena está vazia</strong></div>}</div>}
+                  {exerciseLibraryView==="filters"&&<div className="exercise-filter-manager"><p>As opções possuem IDs estáveis. Arquivadas permanecem nos exercícios existentes.</p>{(["equipment","movementPattern","category"] as const).map(type=><section key={type}><header><strong>{type==="equipment"?"Equipamento":type==="movementPattern"?"Padrão de movimento":"Categoria"}</strong><button type="button" className="secondary" onClick={()=>manageExerciseFilter(type,"add")}>Adicionar opção</button></header>{exerciseFilterOptions[type].map((option:any)=><div key={option.id}><span>{option.label}{option.archived&&<em> ARQUIVADA</em>}</span><button type="button" onClick={()=>manageExerciseFilter(type,"rename",option)}>Renomear</button><button type="button" onClick={()=>manageExerciseFilter(type,option.archived?"restore":"archive",option)}>{option.archived?"Restaurar":"Arquivar"}</button><button type="button" className="remove-button" onClick={()=>manageExerciseFilter(type,"delete",option)}>Excluir</button></div>)}</section>)}</div>}
                 </div>
               </div>
             )}
@@ -2778,10 +2776,10 @@ export default function Home() {
             <p className="library-exercise-note">A alteração vale para a biblioteca e para as próximas prescrições. Treinos já registrados permanecem como foram executados.</p>
             <form className="library-exercise-form" onSubmit={saveAdminExerciseEdit}>
               <label>Nome do exercício<input autoFocus value={editingAdminExercise.name} onChange={event => setEditingAdminExercise({...editingAdminExercise,name:event.target.value})} /></label>
-              <label>Categoria<select value={editingAdminExercise.category} onChange={event => setEditingAdminExercise({...editingAdminExercise,category:event.target.value})}><option>Força</option><option>Auxiliar</option><option>Mobilidade</option><option>Metabólico</option><option>Controle corporal</option></select></label>
-              <label>Padrão de movimento <small>(opcional)</small><select value={editingAdminExercise.movementPattern} onChange={event => setEditingAdminExercise({...editingAdminExercise,movementPattern:event.target.value as ExerciseMovementPattern})}><option value="">Sem padrão de movimento</option>{movementPatterns.map(pattern => <option key={pattern}>{pattern}</option>)}</select></label>
-              <label className="checkbox-field"><input type="checkbox" checked={exerciseLaterality(editingAdminExercise) === "unilateral"} onChange={event => setEditingAdminExercise({...editingAdminExercise,laterality:event.target.checked ? "unilateral" : "bilateral"})} /> Exercício unilateral</label>
-              <label>Prescrição padrão<input value={editingAdminExercise.prescription} onChange={event => setEditingAdminExercise({...editingAdminExercise,prescription:event.target.value})} /></label>
+              <label>Lateralidade<select value={exerciseLaterality(editingAdminExercise)} onChange={e=>setEditingAdminExercise({...editingAdminExercise,laterality:e.target.value as "bilateral"|"unilateral"})}><option value="bilateral">Bilateral</option><option value="unilateral">Unilateral</option></select></label>
+              <label>Tipo de medida<select value={editingAdminExercise.measureType||"repetitions"} onChange={e=>setEditingAdminExercise({...editingAdminExercise,measureType:e.target.value as ExerciseMeasureType})}><option value="repetitions">Repetições</option><option value="time">Tempo</option><option value="distance">Distância</option></select></label>
+              {(["equipment","movementPattern","category"] as const).map(type=><label key={type}>{type==="equipment"?"Equipamento":type==="movementPattern"?"Padrão de movimento":"Categoria"}<select value={(editingAdminExercise as any)[`${type}Id`]||""} onChange={e=>setEditingAdminExercise({...editingAdminExercise,[`${type}Id`]:e.target.value})}><option value="">Sem classificação</option>{exerciseFilterOptions[type].filter((option:any)=>!option.archived||(editingAdminExercise as any)[`${type}Id`]===option.id).map((option:any)=><option key={option.id} value={option.id}>{option.label}{option.archived?" · ARQUIVADA":""}</option>)}</select></label>)}
+              <label>Instrução <small>{String(editingAdminExercise.instruction||"").length}/{EXERCISE_INSTRUCTION_LIMIT}</small><textarea maxLength={EXERCISE_INSTRUCTION_LIMIT} value={editingAdminExercise.instruction||""} onChange={e=>setEditingAdminExercise({...editingAdminExercise,instruction:e.target.value})} /></label>
               <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setEditingAdminExercise(null)}>Cancelar</button><button type="submit" className="primary">Salvar alterações</button></div>
             </form>
           </section>
@@ -2794,12 +2792,14 @@ export default function Home() {
             <button type="button" className="modal-close" aria-label="Fechar confirmação" onClick={() => setPendingExerciseRemoval(null)}>×</button>
             <div className="library-confirm-icon" aria-hidden="true">!</div>
             <p className="eyebrow">CONFIRMAÇÃO NECESSÁRIA</p>
-            <h2 id="library-exercise-remove-title">Remover exercício?</h2>
-            <p>Você está prestes a remover <strong>{pendingExerciseRemoval.name}</strong> da biblioteca. Essa ação não altera o histórico dos treinos já concluídos.</p>
-            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingExerciseRemoval(null)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={confirmExerciseRemoval}>Sim, remover exercício</button></div>
+            <h2 id="library-exercise-remove-title">Enviar para a quarentena?</h2>
+            <p><strong>{pendingExerciseRemoval.name}</strong> deixará de aparecer para novas montagens. ID, dados, cargas, treinos e históricos existentes serão preservados.</p>
+            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingExerciseRemoval(null)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={confirmExerciseRemoval}>Enviar para a quarentena</button></div>
           </section>
         </div>
       )}
+
+      {pendingExercisePermanentDelete&&<div className="modal-backdrop library-exercise-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">AÇÃO IRREVERSÍVEL</p><h2>Excluir exercício definitivamente?</h2><p>{exerciseReferences(pendingExercisePermanentDelete).length?`Bloqueado: este exercício é usado em ${exerciseReferences(pendingExercisePermanentDelete).join(", ")}.`:"A exclusão só é permitida quando não existe nenhuma referência. Digite excluir para confirmar."}</p>{!exerciseReferences(pendingExercisePermanentDelete).length&&<label className="confirmation-word">Confirmação<input value={exerciseDeleteConfirmation} onChange={e=>setExerciseDeleteConfirmation(e.target.value)} placeholder="excluir" /></label>}<div className="library-exercise-actions"><button type="button" className="secondary" onClick={()=>setPendingExercisePermanentDelete(null)}>Cancelar</button><button type="button" className="remove-confirm-button" disabled={exerciseReferences(pendingExercisePermanentDelete).length>0||exerciseDeleteConfirmation.trim()!=="excluir"} onClick={deleteQuarantinedExercise}>Excluir definitivamente</button></div></section></div>}
     </main>
   );
 }
