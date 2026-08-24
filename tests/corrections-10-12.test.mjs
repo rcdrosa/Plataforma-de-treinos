@@ -130,7 +130,7 @@ test("interface conecta edição em nova aba, snapshots, memória pendente e lis
   assert.match(page, /workoutId: workout\?\.id \|\| null/);
   assert.match(page, /openWorkoutCreator\(window/);
   assert.match(page, /route\.workoutEditId/);
-  assert.match(page, /snapshotPrescriptionWorkouts\(workoutLibrary, workoutIds\)/);
+  assert.match(page, /snapshotPrescriptionWorkouts\(confirmation\.workouts, workoutIds\)/);
   assert.match(page, /setPendingLoads\(current => stageExecutedLoad/);
   assert.match(page, /commitWorkoutCompletion\(window\.localStorage, result, nextLoadHistory\)/);
   assert.match(page, /sortedWorkoutLibrary\.map\(workout/);

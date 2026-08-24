@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { buildPrescriptionConfirmation, prescriptionCountLabel, prescriptionWorkoutNames } from "../app/prescription-confirmation.mjs";
+import { canAccessPractitioner, initialTeacherProfiles } from "../app/teacher-profiles.mjs";
+import { closeOnDirectBackdrop } from "../app/modal-interactions.mjs";
+
+const library = [{ id: "a", name: "Força A", blocks: [] }, { id: "b", name: "Mobilidade", blocks: [] }, { id: "c", name: "Força A", blocks: [] }];
+const valid = overrides => buildPrescriptionConfirmation({ studentName: "Ana", totalCycles: 3, workoutIds: ["a", "b"], workoutLibrary: library, ...overrides });
+
+test("primeiro clique prepara retrato sem persistir prescrição", () => { const result=valid({}); assert.equal(result.studentName,"Ana"); assert.equal("cyclePlans" in result,false); });
+test("sequência válida abre dados de confirmação", () => assert.ok(valid({})));
+test("nome correto do praticante é preservado", () => assert.equal(valid({studentName:"Davi"}).studentName,"Davi"));
+test("quantidade correta usa plural", () => assert.equal(prescriptionCountLabel(valid({}).workoutIds.length),"2 treinos"));
+test("nomes preservam a ordem definida", () => assert.deepEqual(prescriptionWorkoutNames(valid({workoutIds:["b","a"]})),["Mobilidade","Força A"]));
+test("um treino também exige confirmação", () => { const result=valid({workoutIds:["a"]}); assert.ok(result); assert.equal(prescriptionCountLabel(1),"1 treino"); });
+test("nomes repetidos permanecem em posições distintas", () => assert.deepEqual(prescriptionWorkoutNames(valid({workoutIds:["a","c"]})),["Força A","Força A"]));
+test("quantidade de ciclos é preservada", () => assert.equal(valid({totalCycles:7}).totalCycles,7));
+test("cancelamento não transforma o retrato em plano", () => { const result=valid({}); assert.equal(result.workouts.length,2); assert.equal(result.completed,undefined); });
+test("clique direto no backdrop fecha", () => { let closed=0; const backdrop={}; assert.equal(closeOnDirectBackdrop({target:backdrop,currentTarget:backdrop},()=>closed++),true); assert.equal(closed,1); });
+test("clique dentro não fecha", () => { let closed=0; const backdrop={}; assert.equal(closeOnDirectBackdrop({target:{},currentTarget:backdrop},()=>closed++),false); assert.equal(closed,0); });
+test("sequência confirmada é congelada contra mudanças posteriores", () => { const result=valid({}); library[0].name="Alterado depois"; assert.deepEqual(prescriptionWorkoutNames(result),["Força A","Mobilidade"]); library[0].name="Força A"; });
+test("IDs prescritos são exatamente os IDs exibidos", () => { const result=valid({workoutIds:["c","b","a"]}); assert.deepEqual(result.workoutIds,result.workouts.map(item=>item.id)); });
+test("sequência inválida sem praticante não abre confirmação", () => assert.equal(valid({studentName:""}),null));
+test("sequência inválida sem treino não abre confirmação", () => assert.equal(valid({workoutIds:[]}),null));
+test("treino inexistente torna o retrato inválido", () => assert.equal(valid({workoutIds:["ausente"]}),null));
+test("ciclos inválidos não abrem confirmação", () => { assert.equal(valid({totalCycles:0}),null); assert.equal(valid({totalCycles:21}),null); });
+test("permissão atual do Conselheiro vinculado permanece válida", () => { const teacher={...initialTeacherProfiles[0],id:"prof",practitionerIds:["ana-id"]}; assert.equal(canAccessPractitioner("counselor","prof","ana-id",[teacher]),true); });
+test("Conselheiro sem vínculo continua bloqueado", () => assert.equal(canAccessPractitioner("counselor","prof","ana-id",[]),false));
+test("interface oferece fechamento, bloqueio, responsividade e mantém observações isoladas", async () => { const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]); assert.match(page,/event\.key === "Escape"/); assert.match(page,/prescriptionConfirmationLock\.current/); assert.match(page,/Prescrevendo…/); assert.match(page,/Confirmar prescrição/); assert.match(page,/closeOnDirectBackdrop\(event, closePrescriptionConfirmation\)/); assert.match(css,/@media\(max-width:560px\)/); assert.match(css,/overflow-x:hidden/); assert.match(page,/EXERCISE_NOTES_STORAGE_KEY/); });
+test("Cancelar e X usam fechamento sem prescrever", async () => { const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"); const modal=page.slice(page.indexOf("pendingPrescriptionConfirmation &&"),page.indexOf("!workoutCreatorStandalone && mountAdministrativePanel")); assert.match(modal,/aria-label="Fechar confirmação de prescrição"[\s\S]*onClick=\{closePrescriptionConfirmation\}/); assert.match(modal,/>Cancelar<\/button>/); });
+test("Escape fecha pelo mesmo estado sem persistir", async () => { const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"); const effect=page.slice(page.indexOf("if (!pendingPrescriptionConfirmation) return"),page.indexOf("function chooseStudent")); assert.match(effect,/event\.key === "Escape"[\s\S]*setPendingPrescriptionConfirmation\(null\)/); assert.doesNotMatch(effect,/localStorage\.setItem\("rpg-terra-cycle-plans"/); });
+test("confirmação persiste o retrato e mantém trava contra duplo clique", async () => { const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"); const handler=page.slice(page.indexOf("function confirmCyclePrescription"),page.indexOf("function selectPrescriptionStudent")); assert.match(handler,/if \(!confirmation \|\| prescriptionConfirmationLock\.current\) return/); assert.match(handler,/prescriptionConfirmationLock\.current = true/); assert.match(handler,/snapshotPrescriptionWorkouts\(confirmation\.workouts, workoutIds\)/); assert.match(handler,/completed = true;[\s\S]*setPendingPrescriptionConfirmation\(null\)/); });
+test("falha restaura controles e não apresenta sucesso", async () => { const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"); const handler=page.slice(page.indexOf("function confirmCyclePrescription"),page.indexOf("function selectPrescriptionStudent")); const failure=handler.slice(handler.indexOf("} catch {")); assert.match(failure,/setPrescriptionConfirmationError/); assert.match(failure,/if \(!completed\) prescriptionConfirmationLock\.current = false/); assert.doesNotMatch(failure,/recebeu a sequência/); });

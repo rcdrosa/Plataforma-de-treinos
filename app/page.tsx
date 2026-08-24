@@ -30,6 +30,8 @@ import { createPrescriptionSubstitution, substitutionsForPrescription } from "./
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
+import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
+import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import {
   authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
   createTeacherProfile, initialTeacherProfiles,
@@ -788,6 +790,12 @@ export default function Home() {
   const [completionNotice, setCompletionNotice] = useState("");
   const [cyclePlans, setCyclePlans] = useState<CyclePlans>({});
   const [cyclePrescription, setCyclePrescription] = useState({ student: "Ana", totalCycles: 6, workoutIds: defaultSequenceIds });
+  const [pendingPrescriptionConfirmation, setPendingPrescriptionConfirmation] = useState<{ studentName: string; totalCycles: number; workoutIds: string[]; workouts: WorkoutTemplate[] } | null>(null);
+  const [prescriptionConfirmationBusy, setPrescriptionConfirmationBusy] = useState(false);
+  const [prescriptionConfirmationError, setPrescriptionConfirmationError] = useState("");
+  const prescriptionConfirmationLock = useRef(false);
+  const prescriptionSubmitRef = useRef<HTMLButtonElement>(null);
+  const prescriptionCancelRef = useRef<HTMLButtonElement>(null);
   const [prescriptionNotice, setPrescriptionNotice] = useState("");
   const [exerciseLoadHistory, setExerciseLoadHistory] = useState<ExerciseLoadHistory>({});
   const loadHistoryStrips = useRef<Record<string, HTMLSpanElement | null>>({});
@@ -1347,6 +1355,18 @@ export default function Home() {
   }, [hasUnsavedExerciseNote]);
 
   useEffect(() => {
+    if (!pendingPrescriptionConfirmation) return;
+    prescriptionCancelRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !prescriptionConfirmationLock.current) {
+        closeDialogAndRestoreFocus(() => setPendingPrescriptionConfirmation(null), prescriptionSubmitRef.current);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [pendingPrescriptionConfirmation]);
+
+  useEffect(() => {
     if (screen !== "workout" || profileRole(student) !== "practitioner") return;
     const merged = mergeHistoricalExecutedLoads(
       exerciseLoadHistory,
@@ -1821,29 +1841,61 @@ export default function Home() {
       setPrescriptionNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
       return;
     }
-    const workoutIds = [...new Set(cyclePrescription.workoutIds)].filter(id => workoutLibrary.some(workout => workout.id === id)).slice(0, 4);
-    if (workoutIds.length === 0) return;
-    const totalCycles = Math.max(1, Number(cyclePrescription.totalCycles));
+    const confirmation = buildPrescriptionConfirmation({ studentName: cyclePrescription.student, totalCycles: cyclePrescription.totalCycles, workoutIds: cyclePrescription.workoutIds, workoutLibrary }) as typeof pendingPrescriptionConfirmation;
+    if (!confirmation) return;
+    setPrescriptionNotice("");
+    setPrescriptionConfirmationError("");
+    prescriptionConfirmationLock.current = false;
+    setPrescriptionConfirmationBusy(false);
+    setPendingPrescriptionConfirmation(confirmation);
+  }
+
+  function closePrescriptionConfirmation() {
+    if (prescriptionConfirmationLock.current) return;
+    closeDialogAndRestoreFocus(() => setPendingPrescriptionConfirmation(null), prescriptionSubmitRef.current);
+  }
+
+  function confirmCyclePrescription() {
+    const confirmation = pendingPrescriptionConfirmation;
+    if (!confirmation || prescriptionConfirmationLock.current) return;
+    prescriptionConfirmationLock.current = true;
+    setPrescriptionConfirmationBusy(true);
+    const previousPlans = window.localStorage.getItem("rpg-terra-cycle-plans");
+    const previousSubstitutions = window.localStorage.getItem("rpg-terra-exercise-substitutions");
+    const totalCycles = confirmation.totalCycles;
+    const workoutIds = [...confirmation.workoutIds];
     const updatedAt = new Date().toISOString();
-    const next = { ...cyclePlans, [cyclePrescription.student]: {
+    const next = { ...cyclePlans, [confirmation.studentName]: {
       totalCycles,
       workoutIds,
-      workoutSnapshots: snapshotPrescriptionWorkouts(workoutLibrary, workoutIds) as Record<string, WorkoutTemplate>,
+      workoutSnapshots: snapshotPrescriptionWorkouts(confirmation.workouts, workoutIds) as Record<string, WorkoutTemplate>,
       completed: [],
       assignedAt: localIsoDate(),
       updatedAt,
     } };
-    setCyclePlans(next);
-    window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(next));
-    if (exerciseSubstitutions[cyclePrescription.student]?.length) {
-      const nextSubstitutions = { ...exerciseSubstitutions };
-      delete nextSubstitutions[cyclePrescription.student];
-      setExerciseSubstitutions(nextSubstitutions);
+    const nextSubstitutions = { ...exerciseSubstitutions };
+    delete nextSubstitutions[confirmation.studentName];
+    let completed = false;
+    try {
+      window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(next));
       window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
+      setCyclePlans(next);
+      if (exerciseSubstitutions[confirmation.studentName]?.length) setExerciseSubstitutions(nextSubstitutions);
+      setDoneBlocks([]);
+      setPrescriptionNotice(`${confirmation.studentName} recebeu a sequência ${sequenceLabel(workoutIds.length)} · ${totalCycles * workoutIds.length} sessões enviadas para a ficha.`);
+      notifyTrainingSync({ type: "prescription", student: confirmation.studentName, sentAt: Date.now() });
+      completed = true;
+      setPendingPrescriptionConfirmation(null);
+    } catch {
+      if (previousPlans === null) window.localStorage.removeItem("rpg-terra-cycle-plans");
+      else window.localStorage.setItem("rpg-terra-cycle-plans", previousPlans);
+      if (previousSubstitutions === null) window.localStorage.removeItem("rpg-terra-exercise-substitutions");
+      else window.localStorage.setItem("rpg-terra-exercise-substitutions", previousSubstitutions);
+      setPrescriptionConfirmationError("Não foi possível concluir a prescrição. Nenhuma confirmação foi concluída; tente novamente.");
+    } finally {
+      if (!completed) prescriptionConfirmationLock.current = false;
+      setPrescriptionConfirmationBusy(false);
     }
-    setDoneBlocks([]);
-    setPrescriptionNotice(`${cyclePrescription.student} recebeu a sequência ${sequenceLabel(workoutIds.length)} · ${totalCycles * workoutIds.length} sessões enviadas para a ficha.`);
-    notifyTrainingSync({ type: "prescription", student: cyclePrescription.student, sentAt: Date.now() });
   }
 
   function selectPrescriptionStudent(name: string) {
@@ -2506,6 +2558,22 @@ export default function Home() {
         </div>
       )}
 
+      {pendingPrescriptionConfirmation && (
+        <div className="modal-backdrop prescription-confirmation-backdrop" onMouseDown={event => closeOnDirectBackdrop(event, closePrescriptionConfirmation)}>
+          <section className="prescription-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="prescription-confirmation-title">
+            <button type="button" className="modal-close" aria-label="Fechar confirmação de prescrição" disabled={prescriptionConfirmationBusy} onClick={closePrescriptionConfirmation}>×</button>
+            <p className="eyebrow">CONFIRMAR PRESCRIÇÃO</p>
+            <h2 id="prescription-confirmation-title">Revisar sequência</h2>
+            <p>Você está prestes a prescrever esta sequência para <strong>{pendingPrescriptionConfirmation.studentName}</strong>.</p>
+            <div className="prescription-confirmation-summary"><span><small>QUANTIDADE</small><strong>{prescriptionCountLabel(pendingPrescriptionConfirmation.workoutIds.length)}</strong></span><span><small>CICLOS</small><strong>{pendingPrescriptionConfirmation.totalCycles}</strong></span></div>
+            <div className="prescription-confirmation-list" aria-label="Treinos na ordem da prescrição"><small>NESTA ORDEM</small><ol>{pendingPrescriptionConfirmation.workouts.map((workout,index) => <li key={`${workout.id}-${index}`}><b>{index+1}</b><span>{workout.name}</span></li>)}</ol></div>
+            <p className="prescription-confirmation-warning">Confirme se estes são os treinos e a ordem correta.</p>
+            {prescriptionConfirmationError && <p className="history-notice" role="alert">{prescriptionConfirmationError}</p>}
+            <div className="prescription-confirmation-actions"><button ref={prescriptionCancelRef} type="button" className="secondary" disabled={prescriptionConfirmationBusy} onClick={closePrescriptionConfirmation}>Cancelar</button><button type="button" className="primary" disabled={prescriptionConfirmationBusy} onClick={confirmCyclePrescription}>{prescriptionConfirmationBusy ? "Prescrevendo…" : "Confirmar prescrição"}</button></div>
+          </section>
+        </div>
+      )}
+
       {!workoutCreatorStandalone && mountAdministrativePanel && (
         <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
           <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
@@ -2548,7 +2616,7 @@ export default function Home() {
                   {accessibleAdminStudents.length ? <><div className="prescription-fields"><label>Praticante<select value={cyclePrescription.student} onChange={e => selectPrescriptionStudent(e.target.value)}>{accessibleAdminStudents.map(item=><option key={item.name}>{item.name}</option>)}</select></label><label>Número de ciclos<input type="number" min="1" max="20" value={cyclePrescription.totalCycles} onChange={e=>setCyclePrescription({...cyclePrescription,totalCycles:Number(e.target.value)})} /></label></div>
                   <div className="workout-picker"><div className="list-heading"><strong>Selecione os treinos da sequência</strong><small>{cyclePrescription.workoutIds.length}/4 escolhidos</small></div><div className="workout-picker-grid">{sortedWorkoutLibrary.map(workout => { const selectedIndex=cyclePrescription.workoutIds.indexOf(workout.id); const selected=selectedIndex >= 0; const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); return <button type="button" className={selected ? "selected" : ""} key={workout.id} onClick={() => togglePrescriptionWorkout(workout.id)}><span>{selected ? workoutLetters[selectedIndex] : "+"}</span><div><strong>{workout.name}</strong><small>{workout.blocks.length} blocos · {exerciseCount} exercícios</small></div><b>{selected ? "Selecionado" : "Adicionar"}</b></button> })}</div></div>
                   {cyclePrescription.workoutIds.length > 0 && <div className="sequence-order"><small>ORDEM DA SEQUÊNCIA</small><div>{cyclePrescription.workoutIds.map((id,index) => { const workout=workoutLibrary.find(item=>item.id===id); return <span key={id}><b>{workoutLetters[index]}</b><em>{workout?.name || "Treino"}</em><i><button type="button" aria-label={`Mover ${workout?.name} para a esquerda`} disabled={index===0} onClick={()=>movePrescriptionWorkout(index,-1)}>←</button><button type="button" aria-label={`Mover ${workout?.name} para a direita`} disabled={index===cyclePrescription.workoutIds.length-1} onClick={()=>movePrescriptionWorkout(index,1)}>→</button></i></span> })}</div></div>}
-                  <div className="prescription-actions"><p>{cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button className="primary" type="submit" disabled={!cyclePrescription.student || cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
+                  <div className="prescription-actions"><p>{cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button ref={prescriptionSubmitRef} className="primary" type="submit" disabled={!cyclePrescription.student || cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
                   {prescriptionNotice && <div className="prescription-sync-confirmation" role="status" aria-live="polite"><span>✓</span><div><strong>Prescrição sincronizada</strong><small>{prescriptionNotice}</small></div></div>}</> : <div className="counselor-empty"><strong>Nenhum praticante vinculado</strong><small>O Mestre da Guilda precisa criar um vínculo antes que este professor possa consultar ou prescrever treinos. A Biblioteca geral permanece disponível abaixo.</small></div>}
                 </form>
                 <div className="student-cycle-list">{accessibleAdminStudents.map(item=>{ const rawPlan=cyclePlans[item.name]; if(!rawPlan) return null; const plan=normalizeCyclePlan(rawPlan); const count=plan.workoutIds.length; const total=plan.totalCycles*count; const nextIndex=plan.completed.length%count; const nextId=plan.workoutIds[nextIndex]; const nextTemplate=plan.workoutSnapshots?.[nextId] || workoutLibrary.find(workout=>workout.id===nextId) || workoutQuarantine.find(entry=>entry.workout.id===nextId)?.workout || workoutArchiveSnapshots[nextId]; const archived=!workoutLibrary.some(workout=>workout.id===nextId) && Boolean(nextTemplate); return <div key={item.name}><strong>{item.name} · {sequenceLabel(count)}</strong><span>{Math.min(plan.completed.length,total)} / {total} treinos</span><progress max={total} value={plan.completed.length} /><small>{plan.completed.length >= total ? "Ciclo concluído · prescrever novos treinos" : `Próximo: ${workoutLetters[nextIndex]} · ${nextTemplate?.name || "Treino"}${archived ? " · MODELO ARQUIVADO" : ""}`}</small></div>})}</div>
