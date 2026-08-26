@@ -31,6 +31,7 @@ import { createPrescriptionSubstitution, substitutionsForPrescription } from "./
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
+import { ensureAchievementCatalog } from "./achievement-catalog.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -816,6 +817,10 @@ export default function Home() {
   const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
   const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
   const [teacherActionBusy, setTeacherActionBusy] = useState(false);
+  useEffect(() => {
+    ensureAchievementCatalog(window.localStorage);
+  }, []);
+
   useEffect(() => {
     hydrateAndSeedExerciseCatalog(window.localStorage, defaultAdminExercises);
     emitStoredState(EXERCISE_CATALOG_KEY);

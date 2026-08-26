@@ -26,6 +26,11 @@ export type ExerciseMovementPattern = MovementPattern | "";
 export type ExerciseMeasureType = "repetitions" | "time" | "distance";
 export type AdminExercise = ExercisePrescriptionFields & { id: string; name: string; category: string; movementPattern: ExerciseMovementPattern; prescription: string; measureType?: ExerciseMeasureType; equipmentId?: string; movementPatternId?: string; categoryId?: string; achievementFamilyIds?: string[]; isTestData?: boolean; instruction?: string; createdAt?: string; updatedAt?: string };
 export type PractitionerProfile = { id: string; name: string; className: string; level: number; initials: string; color: string; pin: string; birthDate: string; active: boolean; quarantined: boolean; avatarGender: "female" | "male"; isTestData?: boolean };
+export type AchievementDefinitionType = "continuous" | "streak";
+export type AchievementDefinitionStatus = "active" | "archived";
+export type AchievementMilestone = { id: string; value: number; presentationValue: number; order: number; label: string; levelKey: string; unit: string };
+export type AchievementDefinition = { id: string; name: string; description: string; type: AchievementDefinitionType; ruleKey: string; metricKey: string; storageUnit: string; presentationUnit: string; milestones: AchievementMilestone[]; displayOrder: number; status: AchievementDefinitionStatus; structuralVersion: number; familyId?: string; symbolKey: string; ruleConfig?: Record<string, unknown>; seasonal?: Record<string, unknown> };
+export type AchievementCatalog = { schemaVersion: number; evaluatorActivationDate: string | null; definitions: AchievementDefinition[] };
 export type WorkoutTier = "escudeiro" | "aventureiro" | "lendario";
 export type WorkoutTemplate = {
   id: string;

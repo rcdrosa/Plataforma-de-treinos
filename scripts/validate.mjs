@@ -51,6 +51,7 @@ const stages = [
       "tests/latest-executed-load.test.mjs",
       "tests/achievement-family-exercises.test.mjs",
       "tests/test-scenarios-stage-1-4-1.test.mjs",
+      "tests/achievement-catalog-stage-1-4-1.test.mjs",
     ]),
   },
 ];
