@@ -49,6 +49,7 @@ const stages = [
       "tests/workout-library-edit-preview.test.mjs",
       "tests/source-load-removal.test.mjs",
       "tests/latest-executed-load.test.mjs",
+      "tests/achievement-family-exercises.test.mjs",
     ]),
   },
 ];
