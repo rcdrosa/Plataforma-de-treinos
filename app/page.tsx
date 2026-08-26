@@ -30,6 +30,7 @@ import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
+import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -64,7 +65,7 @@ import type {
   AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType, ExerciseMovementPattern,
   ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
-  PractitionerRemovalState, QuarantinedWorkout, Screen,
+  PractitionerProfile, PractitionerRemovalState, QuarantinedWorkout, Screen,
   TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
@@ -107,7 +108,7 @@ function createDefaultPractitionerProfiles() {
     birthDate: "",
     active: true,
     quarantined: false,
-    avatarGender: index % 2 === 0 ? "female" : "male",
+    avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
   }));
 }
 
@@ -115,7 +116,7 @@ function normalizeIdentityForId(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-type AdminStudent = ReturnType<typeof createDefaultPractitionerProfiles>[number];
+type AdminStudent = PractitionerProfile;
 type HallProfile = AdminStudent & { role: "guild-master" | "counselor" | "practitioner"; roleLabel?: string; avatarSrc?: string };
 type RankedPractitioner = AdminStudent & { points: number };
 type TeacherProfile = (typeof initialTeacherProfiles)[number];
@@ -180,6 +181,7 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
     id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
     quarantined: Boolean(item.quarantined),
     avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
+    isTestData: item.isTestData === true,
   })) as AdminStudent[];
 }
 
@@ -710,6 +712,9 @@ export default function Home() {
   const routedAdministrativeProfile = route.accessRole === "guild-master"
     ? guildMasterProfile
     : teachers.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
+  const routedPractitionerProfile = route.practitioner
+    ? adminStudents.find(profile => profile.name === route.practitioner?.name) || null
+    : null;
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, teachers) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
   const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -723,7 +728,7 @@ export default function Home() {
   const trainerAuthorized = administrativeAuthPhase === "authenticated" && can(currentRole, "trainer:open");
   const showAdmin = showAdminOverride ?? Boolean(route.accessRole && trainerAuthorized);
   const mountAdministrativePanel = shouldMountAdministrativePanel(administrativeAuthPhase, showAdmin && trainerAuthorized);
-  const activeStudent = routedAdministrativeProfile || (route.practitioner
+  const activeStudent = routedAdministrativeProfile || routedPractitionerProfile || (route.practitioner
     ? {
         ...route.practitioner,
         pin: adminStudents.find((profile) => profile.name === route.practitioner?.name)?.pin
@@ -932,6 +937,7 @@ export default function Home() {
       nextProfiles = migrateDemoProfilePins(nextProfiles, students.map((profile) => profile.name));
       window.localStorage.setItem(defaultPinMigrationKey, "1");
     }
+    nextProfiles = seedTestProfiles(nextProfiles) as AdminStudent[];
     window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(nextProfiles));
     emitStoredState("rpg-terra-practitioners");
   }, []);
@@ -951,6 +957,15 @@ export default function Home() {
       } catch {
         setWorkoutLibraryNotice("Uma alteração pendente da Biblioteca não pôde ser recuperada.");
       }
+      const storedQuarantine = window.localStorage.getItem(WORKOUT_QUARANTINE_KEY);
+      let normalizedQuarantine: QuarantinedWorkout[] = [];
+      try {
+        const parsedQuarantine = storedQuarantine ? JSON.parse(storedQuarantine) as QuarantinedWorkout[] : [];
+        normalizedQuarantine = Array.isArray(parsedQuarantine) ? parsedQuarantine.map(entry => ({
+          ...entry,
+          workout: removeWorkoutSourceLoads(entry.workout),
+        })) : [];
+      } catch { /* mantém a quarentena vazia quando o valor persistido é inválido */ }
       const stored = window.localStorage.getItem("rpg-terra-workout-library");
       if (stored) {
         try {
@@ -960,15 +975,11 @@ export default function Home() {
               ...removeWorkoutSourceLoads(workout),
               tier: normalizeWorkoutTier(workout.tier, defaultWorkoutLibrary.find(item => item.id === workout.id)?.tier || "escudeiro"),
             }));
-            setWorkoutLibrary(normalized);
-            window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(normalized));
+            const seededLibrary = seedTestWorkouts(normalized, normalizedQuarantine) as WorkoutTemplate[];
+            setWorkoutLibrary(seededLibrary);
+            window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
           }
-          const storedQuarantine = window.localStorage.getItem(WORKOUT_QUARANTINE_KEY);
-          const parsedQuarantine = storedQuarantine ? JSON.parse(storedQuarantine) as QuarantinedWorkout[] : [];
-          setWorkoutQuarantine(Array.isArray(parsedQuarantine) ? parsedQuarantine.map(entry => ({
-            ...entry,
-            workout: removeWorkoutSourceLoads(entry.workout),
-          })) : []);
+          setWorkoutQuarantine(normalizedQuarantine);
           const storedSnapshots = window.localStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY);
           const parsedSnapshots = storedSnapshots ? JSON.parse(storedSnapshots) as Record<string, WorkoutTemplate> : {};
           setWorkoutArchiveSnapshots(parsedSnapshots && typeof parsedSnapshots === "object" ? parsedSnapshots : {});
@@ -977,11 +988,12 @@ export default function Home() {
           window.localStorage.removeItem("rpg-terra-workout-library");
         }
       }
-      window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(defaultWorkoutLibrary));
-      window.localStorage.setItem(WORKOUT_QUARANTINE_KEY, "[]");
+      const seededLibrary = seedTestWorkouts(defaultWorkoutLibrary, normalizedQuarantine) as WorkoutTemplate[];
+      window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
+      window.localStorage.setItem(WORKOUT_QUARANTINE_KEY, JSON.stringify(normalizedQuarantine));
       window.localStorage.setItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY, "{}");
-      setWorkoutLibrary(defaultWorkoutLibrary);
-      setWorkoutQuarantine([]);
+      setWorkoutLibrary(seededLibrary);
+      setWorkoutQuarantine(normalizedQuarantine);
       setWorkoutArchiveSnapshots({});
     }
     readWorkoutLibrary();
@@ -1072,6 +1084,7 @@ export default function Home() {
             window.localStorage.setItem(demoCycleMigrationKey, "1");
           }
           normalized = Object.fromEntries(Object.entries(normalized).map(([name, plan]) => [name, withPrescriptionSnapshots(plan)])) as CyclePlans;
+          normalized = seedTestCyclePlans(normalized, prescriptionSource) as CyclePlans;
           setCyclePlans(normalized);
           window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(normalized));
         } catch {
@@ -1085,7 +1098,10 @@ export default function Home() {
           Marcos: { totalCycles: 5, workoutIds: defaultSequenceIds, completed: [], assignedAt: localIsoDate() },
           ...demoPlans,
         };
-        const seededWithSnapshots = Object.fromEntries(Object.entries(seeded).map(([name, plan]) => [name, withPrescriptionSnapshots(normalizeCyclePlan(plan))])) as CyclePlans;
+        const seededWithSnapshots = seedTestCyclePlans(
+          Object.fromEntries(Object.entries(seeded).map(([name, plan]) => [name, withPrescriptionSnapshots(normalizeCyclePlan(plan))])) as CyclePlans,
+          prescriptionSource,
+        ) as CyclePlans;
         window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(seededWithSnapshots));
         window.localStorage.setItem(demoSequenceMigrationKey,"1");
         window.localStorage.setItem(demoCycleMigrationKey,"1");
@@ -2276,7 +2292,8 @@ export default function Home() {
           <label className="hall-search"><span>LOCALIZAR PERFIL</span><input type="search" value={hallSearch} onChange={event => setHallSearch(event.target.value)} placeholder="Digite um nome" /></label>
           <div className="student-grid">
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
-              <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
+              <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
+                {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
                 {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />}
                 <span className="card-badges" aria-label="Últimas insígnias conquistadas">{achievementAwards.filter(award => award.student === item.name).slice(0,4).map(award => <i key={award.id} title={achievementFor(award.achievementId).name}>{achievementFor(award.achievementId).icon}</i>)}</span>
                 <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>

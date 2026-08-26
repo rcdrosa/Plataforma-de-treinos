@@ -9,15 +9,16 @@ const defaults = { equipment: ["Peso corporal", "Kettlebell", "Halter", "Barra",
 export function normalizeLibraryName(value) { return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR"); }
 function stableOptionId(type, label) { return `${type}-${normalizeLibraryName(label).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`; }
 export const ACHIEVEMENT_FAMILY_IDS = Object.freeze({ squat: stableOptionId("achievementFamily", "Agachamento"), deadlift: stableOptionId("achievementFamily", "Levantamento terra"), swing: stableOptionId("achievementFamily", "Swing"), farmerWalk: stableOptionId("achievementFamily", "Caminhada do fazendeiro"), pullUp: stableOptionId("achievementFamily", "Barra fixa"), supports: stableOptionId("achievementFamily", "Apoios"), abdominals: stableOptionId("achievementFamily", "Abdominais") });
+export const TEST_EXERCISE_IDS = Object.freeze({ squat:"catalog-exercise-test-squat",deadlift:"catalog-exercise-test-deadlift",swing:"catalog-exercise-test-swing",farmerWalk:"catalog-exercise-test-farmer-walk",pullUp:"catalog-exercise-test-pull-up",support:"catalog-exercise-test-support",abdominal:"catalog-exercise-test-abdominal",isometricAbdominal:"catalog-exercise-test-isometric-abdominal" });
 export const INITIAL_TEST_EXERCISES = Object.freeze([
-  { id:"catalog-exercise-test-squat",name:"Teste de agachamento",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat] },
-  { id:"catalog-exercise-test-deadlift",name:"Teste de levantamento terra",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.deadlift] },
-  { id:"catalog-exercise-test-swing",name:"Teste de swing",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.swing] },
-  { id:"catalog-exercise-test-farmer-walk",name:"Teste de caminhada do fazendeiro",measureType:"distance",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.farmerWalk] },
-  { id:"catalog-exercise-test-pull-up",name:"Teste de barra fixa",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.pullUp] },
-  { id:"catalog-exercise-test-support",name:"Teste de apoio",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.supports] },
-  { id:"catalog-exercise-test-abdominal",name:"Teste de abdominal",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals] },
-  { id:"catalog-exercise-test-isometric-abdominal",name:"Teste de abdominal isométrico",measureType:"time",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals] },
+  { id:TEST_EXERCISE_IDS.squat,name:"Teste de agachamento",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat] },
+  { id:TEST_EXERCISE_IDS.deadlift,name:"Teste de levantamento terra",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.deadlift] },
+  { id:TEST_EXERCISE_IDS.swing,name:"Teste de swing",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.swing] },
+  { id:TEST_EXERCISE_IDS.farmerWalk,name:"Teste de caminhada do fazendeiro",measureType:"distance",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.farmerWalk] },
+  { id:TEST_EXERCISE_IDS.pullUp,name:"Teste de barra fixa",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.pullUp] },
+  { id:TEST_EXERCISE_IDS.support,name:"Teste de apoio",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.supports] },
+  { id:TEST_EXERCISE_IDS.abdominal,name:"Teste de abdominal",measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals] },
+  { id:TEST_EXERCISE_IDS.isometricAbdominal,name:"Teste de abdominal isométrico",measureType:"time",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals] },
 ].map(item=>Object.freeze({ ...item, achievementFamilyIds:Object.freeze([...item.achievementFamilyIds]), laterality:"bilateral", equipmentId:"", movementPatternId:"", categoryId:"", instruction:"", prescription:"", prescriptionUnit:item.measureType==="time"?"s":item.measureType==="distance"?"m":"rep", isTestData:true })));
 
 export function seedInitialTestExercises(active, unavailable=[]) { const occupied=[...active,...unavailable]; const ids=new Set(occupied.map(item=>item.id)); const names=new Set(occupied.map(item=>normalizeLibraryName(item.name))); const missing=INITIAL_TEST_EXERCISES.filter(item=>!ids.has(item.id)&&!names.has(normalizeLibraryName(item.name))).map(item=>normalizeCatalogExercise(item)); return missing.length?[...active,...missing]:active; }
