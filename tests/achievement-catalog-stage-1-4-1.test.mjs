@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import "./continuous-achievement-evaluator.test.mjs";
 import "./consecutive-weeks-evaluator.test.mjs";
+import "./seasonal-achievement-evaluator.test.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import {
   ACHIEVEMENT_CATALOG_SCHEMA_VERSION, ACHIEVEMENT_CATALOG_STORAGE_KEY,
@@ -33,6 +34,7 @@ test("sequência usa semana de segunda a domingo e um treino mínimo",()=>{const
 test("marcos de semanas consecutivas são exatos",()=>assert.deepEqual(values(ACHIEVEMENT_DEFINITION_IDS.consecutiveWeeks),[4,8,12,26,52]));
 test("congelamento de dezembro cobre 21 a 31 e retorna em primeiro de janeiro",()=>assert.deepEqual(byId(ACHIEVEMENT_DEFINITION_IDS.consecutiveWeeks).ruleConfig.decemberFreeze,{requiredThroughDay:20,freezeFromDay:21,freezeThroughDay:31,resumeMonth:1,resumeDay:1,behavior:"hold"}));
 test("templates usam meses completos do Hemisfério Sul",()=>{assert.deepEqual(byId(SEASON_TEMPLATE_IDS.summer).seasonal.months,[12,1,2]);assert.deepEqual(byId(SEASON_TEMPLATE_IDS.autumn).seasonal.months,[3,4,5]);assert.deepEqual(byId(SEASON_TEMPLATE_IDS.winter).seasonal.months,[6,7,8]);assert.deepEqual(byId(SEASON_TEMPLATE_IDS.spring).seasonal.months,[9,10,11])});
+test("Verão declara mínimo normal e exceção completa de dezembro",()=>assert.deepEqual(byId(SEASON_TEMPLATE_IDS.summer).seasonal,{months:[12,1,2],yearIdentity:"ending_year",minimumCompletedWorkoutsPerMonth:4,decemberMinimumCompletedWorkouts:2,decemberEligibleThroughDay:20,decemberFreeze:{fromDay:21,throughDay:31}}));
 test("Verão recebe o ano em que termina",()=>{const edition=createSeasonEdition(SEASON_TEMPLATE_IDS.summer,2026);assert.equal(edition.id,`${SEASON_TEMPLATE_IDS.summer}:2026`);assert.deepEqual(edition.months,[{year:2025,month:12},{year:2026,month:1},{year:2026,month:2}])});
 test("demais estações usam o ano civil",()=>assert.deepEqual(createSeasonEdition(SEASON_TEMPLATE_IDS.autumn,2026).months,[{year:2026,month:3},{year:2026,month:4},{year:2026,month:5}]));
 test("Quatro Estações depende das quatro edições do mesmo ano",()=>{const edition=createSeasonEdition(SEASON_TEMPLATE_IDS.fourSeasons,2026);assert.deepEqual(edition.requires,[SEASON_TEMPLATE_IDS.summer,SEASON_TEMPLATE_IDS.autumn,SEASON_TEMPLATE_IDS.winter,SEASON_TEMPLATE_IDS.spring].map(id=>`${id}:2026`));assert.equal(byId(SEASON_TEMPLATE_IDS.fourSeasons).seasonal.preserveIndividualAwards,true)});
