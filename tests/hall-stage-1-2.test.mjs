@@ -258,7 +258,8 @@ test("Tank permanece classe válida e a tradução vive na origem do cartão", a
   const page = await import("node:fs/promises").then(fs => fs.readFile(new URL("../app/page.tsx", import.meta.url), "utf8"));
   assert.match(page, /"Tank"/);
   assert.doesNotMatch(page, /ACHIEVEMENT DESBLOQUEADO/);
-  assert.match(page, /CONQUISTA DESBLOQUEADA/);
+  assert.doesNotMatch(page, /CONQUISTA DESBLOQUEADA/);
+  assert.match(page, /TAREFA CONCLUÍDA/);
   assert.match(page, /Quem está cruzando os Portões da Força\?/);
   assert.match(page, />ENTRAR</);
   assert.match(page, /pin-role-avatar/);

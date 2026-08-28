@@ -72,15 +72,6 @@ import type {
   WorkoutExercise,
 } from "../types";
 
-const achievementCatalog = [
-  { id: "one-bar", name: "1 Barra", icon: "▰", description: "Primeira marca de força" },
-  { id: "five-bars", name: "5 Barras", icon: "▰▰", description: "Cinco etapas conquistadas" },
-  { id: "10k", name: "10K", icon: "10K", description: "Dez quilômetros concluídos" },
-  { id: "20k", name: "20K", icon: "20K", description: "Vinte quilômetros concluídos" },
-  { id: "marathon", name: "Maratona", icon: "♜", description: "Uma prova lendária" },
-  { id: "support", name: "Apoio", icon: "✦", description: "Fortaleceu um colega" },
-];
-
 const trainingClasses = ["Forjador", "Sábio", "Aprendiz", "Corredor", "Lutador", "Calis", "Tank"] as const;
 const avatarStages = [
   { stage: 1, minLevel: 1, maxLevel: 6, name: "Base" },
@@ -351,6 +342,7 @@ const defaultPinMigrationKey = "rpg-terra-default-pin-v1";
 const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
 const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
 const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
+const legacyAchievementPresentationEnabled = false;
 const trainingSyncChannelName = "rpg-terra-training-sync";
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
@@ -691,7 +683,7 @@ export default function Home() {
     pendingLoads: Record<string, string>;
     exerciseEdit: ExerciseEditState | null;
   }>({ signature: "", doneBlocks: [], editingLoad: null, loadDraft: "", pendingLoads: {}, exerciseEdit: null });
-  const [profileTab, setProfileTab] = useState<"achievements" | "training" | "history">("achievements");
+  const [profileTab, setProfileTab] = useState<"profile" | "training" | "history">("profile");
   const [showAdminOverride, setShowAdmin] = useState<boolean | null>(null);
   const trainerStandalone = route.trainerStandalone;
   const currentRole = route.accessRole || "practitioner";
@@ -809,7 +801,6 @@ export default function Home() {
     defaultAchievementAwards,
     normalizeAchievementAwards,
   );
-  const [achievementForm, setAchievementForm] = useState({ student: "Ana", achievementId: "one-bar" });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
   const [hallSearch, setHallSearch] = useState("");
   const [teacherDraft, setTeacherDraft] = useState({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] as string[] });
@@ -832,8 +823,6 @@ export default function Home() {
   const monthPrefix = localIsoDate().slice(0, 7);
   const currentAdminStudents = useMemo(() => adminStudents.map((item,index) => ({ item, index })).filter(({item}) => !item.quarantined), [adminStudents]);
   const quarantinedAdminStudents = useMemo(() => adminStudents.map((item,index) => ({ item, index })).filter(({item}) => item.quarantined), [adminStudents]);
-  const quarantinedStudentNames = useMemo(() => new Set(quarantinedAdminStudents.map(({item}) => item.name)), [quarantinedAdminStudents]);
-  const visibleAchievementAwards = useMemo(() => achievementAwards.filter(award => !quarantinedStudentNames.has(award.student)), [achievementAwards, quarantinedStudentNames]);
   const sortedActiveStudents = useMemo(() => filterHallProfiles(sortHallProfiles([
     ...administrativeProfiles,
     ...teachers.filter(teacher => teacher.active && !teacher.quarantined),
@@ -859,8 +848,6 @@ export default function Home() {
   const totalXp = totalWorkouts * 200;
   const levelXpTarget = student.level * 1000;
   const xpProgress = Math.min(100, Math.round((totalXp / levelXpTarget) * 100));
-  const studentAwards = achievementAwards.filter(award => award.student === student.name);
-  const receivedKudos = studentAwards.flatMap(award => award.kudos.map(sender => ({ sender, awardId: award.id, achievementId: award.achievementId })));
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
   const recentWorkouts = studentWorkoutHistory.slice(0, 2);
@@ -911,14 +898,11 @@ export default function Home() {
     const name = pendingRemovalStudent.name;
     const trainingDates = trainingLog[name] || [];
     const historyEntries = workoutHistory[name] || [];
-    const awards = achievementAwards.filter(award => award.student === name);
     const plan = cyclePlans[name] ? normalizeCyclePlan(cyclePlans[name]) : null;
     const timelineDates = [...trainingDates, ...historyEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: trainingDates.length,
       xp: trainingDates.length * 200,
-      achievements: awards.length,
-      kudos: awards.reduce((total, award) => total + award.kudos.length, 0),
       records: historyEntries.length,
       completedSessions: plan?.completed.length || 0,
       prescribedSessions: plan ? plan.totalCycles * plan.workoutIds.length : 0,
@@ -1273,6 +1257,7 @@ export default function Home() {
   }, [monthPrefix]);
 
   useEffect(() => {
+    if (!legacyAchievementPresentationEnabled) return;
     const storedAwards = window.localStorage.getItem("rpg-terra-achievements");
     let nextAwards: AchievementAward[];
     try {
@@ -1428,7 +1413,7 @@ export default function Home() {
           window.location.assign(`${window.location.pathname}?${params.toString()}`);
           return;
         }
-        setProfileTab("achievements");
+        setProfileTab("profile");
         setScreen("workout");
       } else {
         setPinError(true);
@@ -1982,7 +1967,6 @@ export default function Home() {
       setAdminStudents(quarantinedStudents);
       window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(quarantinedStudents));
       if (cyclePrescription.student === name) setCyclePrescription({ ...cyclePrescription, student: nextActiveStudent?.name || "" });
-      if (achievementForm.student === name) setAchievementForm({ ...achievementForm, student: nextActiveStudent?.name || "" });
       setPendingPractitionerRemoval(null);
       setRemovingPractitioner(false);
       return;
@@ -2039,7 +2023,6 @@ export default function Home() {
 
     const nextActiveStudent = remainingStudents.find(item => item.active) || remainingStudents[0];
     if (cyclePrescription.student === name) setCyclePrescription({ ...cyclePrescription, student: nextActiveStudent?.name || "" });
-    if (achievementForm.student === name) setAchievementForm({ ...achievementForm, student: nextActiveStudent?.name || "" });
     setPendingPractitionerRemoval(null);
     setPractitionerDeleteConfirmation("");
     setPractitionerRemovalError("");
@@ -2053,24 +2036,6 @@ export default function Home() {
   function changePractitionerPin(index: number, pinValue: string) {
     const cleanPin = pinValue.replace(/\D/g, "").slice(0, 4);
     setAdminStudents(adminStudents.map((item, itemIndex) => itemIndex === index ? { ...item, pin: cleanPin } : item));
-  }
-
-  function awardAchievement(event: React.FormEvent) {
-    event.preventDefault();
-    const award: AchievementAward = { id: `award-${Date.now()}`, student: achievementForm.student, achievementId: achievementForm.achievementId, date: localIsoDate(), kudos: [] };
-    const next = [award, ...achievementAwards];
-    setAchievementAwards(next);
-    window.localStorage.setItem("rpg-terra-achievements", JSON.stringify(next));
-  }
-
-  function toggleKudos(awardId: string) {
-    const next = achievementAwards.map(award => award.id !== awardId ? award : { ...award, kudos: award.kudos.includes(student.name) ? award.kudos.filter(name => name !== student.name) : [...award.kudos, student.name] });
-    setAchievementAwards(next);
-    window.localStorage.setItem("rpg-terra-achievements", JSON.stringify(next));
-  }
-
-  function achievementFor(id: string) {
-    return achievementCatalog.find(item => item.id === id) || achievementCatalog[0];
   }
 
   function openWorkoutBuilder(workout?: WorkoutTemplate) {
@@ -2300,17 +2265,15 @@ export default function Home() {
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
                 {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />}
-                <span className="card-badges" aria-label="Últimas insígnias conquistadas">{achievementAwards.filter(award => award.student === item.name).slice(0,4).map(award => <i key={award.id} title={achievementFor(award.achievementId).name}>{achievementFor(award.achievementId).icon}</i>)}</span>
                 <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
               </button>
             )})}
             {!sortedActiveStudents.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
           </div>
           <div className="station-note"><span>●</span> Estação disponível</div>
-          {profileCompletedCyclePlans.length > 0 && <section className="completion-achievements" aria-label="Notificações de tarefas concluídas"><div className="completion-heading"><p className="eyebrow">FEITOS RECENTES</p><h2>Tarefas concluídas</h2></div><div className="completion-balloon-list">{profileCompletedCyclePlans.map(([name,rawPlan]) => { const practitioner=adminStudents.find(item=>item.name===name); const plan=normalizeCyclePlan(rawPlan); return <article className="completion-balloon" key={name}>{practitioner && <GameAvatar className={practitioner.className} gender={practitioner.avatarGender} level={practitioner.level} size="tiny" />}<span className="achievement-trophy">★</span><div><small>CONQUISTA DESBLOQUEADA</small><strong>{name}</strong><p>Tarefas concluídas · {plan.totalCycles} ciclos {sequenceLabel(plan.workoutIds.length)} finalizados</p></div></article> })}</div></section>}
+          {profileCompletedCyclePlans.length > 0 && <section className="completion-notices" aria-label="Notificações de tarefas concluídas"><div className="completion-heading"><p className="eyebrow">FEITOS RECENTES</p><h2>Tarefas concluídas</h2></div><div className="completion-balloon-list">{profileCompletedCyclePlans.map(([name,rawPlan]) => { const practitioner=adminStudents.find(item=>item.name===name); const plan=normalizeCyclePlan(rawPlan); return <article className="completion-balloon" key={name}>{practitioner && <GameAvatar className={practitioner.className} gender={practitioner.avatarGender} level={practitioner.level} size="tiny" />}<span className="completion-mark">✓</span><div><small>TAREFA CONCLUÍDA</small><strong>{name}</strong><p>{plan.totalCycles} ciclos {sequenceLabel(plan.workoutIds.length)} finalizados</p></div></article> })}</div></section>}
           <div className="home-summaries">
             <section className="loot-ranking"><div className="ranking-title"><div><p className="eyebrow">FREQUÊNCIA DO MÊS</p><h2>Dias treinados</h2></div><p>Zera no primeiro dia de cada mês.</p></div><div className="ranking-list">{ranking.map((item,index) => <div className={`ranking-row place-${index+1}`} key={item.name}><span className="rank-position">{index+1}</span><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="rank-name"><strong>{item.name}</strong><small>{item.className}</small></div><div className="loot-gems"><span>{Array.from({length:Math.min(item.points,8)}).map((_,pointIndex) => <i key={pointIndex}>◆</i>)}</span><b>{item.points}</b><small>dias</small></div></div>)}</div></section>
-            <section className="home-badge-feed"><div className="ranking-title"><div><p className="eyebrow">INSÍGNIAS</p><h2>Conquistas recentes</h2></div><p>Últimas conquistas de todos.</p></div><div className="home-award-list">{visibleAchievementAwards.length ? visibleAchievementAwards.slice(0,8).map(award => { const badge=achievementFor(award.achievementId); const owner=adminStudents.find(item => item.name === award.student); return <article key={award.id}>{owner && <GameAvatar className={owner.className} gender={owner.avatarGender} level={owner.level} size="tiny" />}<span className="home-award-badge">{badge.icon}</span><div><strong>{award.student}</strong><small>conquistou <b>{badge.name}</b></small></div><time>{new Date(`${award.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</time></article> }) : <p className="empty-message">As novas insígnias aparecerão aqui.</p>}</div></section>
           </div>
         </section>
       )}
@@ -2349,17 +2312,16 @@ export default function Home() {
             <div className="xp-label"><span>Experiência</span><b>{totalXp.toLocaleString("pt-BR")} / {levelXpTarget.toLocaleString("pt-BR")} XP</b></div>
             <div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>
             <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>200 XP por treino</small></div>
-            <section className="sidebar-achievements"><p className="eyebrow">SALÃO DE CONQUISTAS</p><div className="sidebar-badge-title"><strong>Insígnias</strong><small>{studentAwards.length} conquistadas</small></div><div className="sidebar-badges">{studentAwards.length ? studentAwards.slice(0,6).map(award => { const badge=achievementFor(award.achievementId); return <span key={award.id} title={badge.name}><i>{badge.icon}</i><small>{badge.name}</small></span> }) : <small className="no-badges">Nenhuma insígnia ainda.</small>}</div></section>
           </aside>
 
           <div className={`quest-panel ${profileTab === "training" ? `workout-tier-view ${currentWorkoutTier}` : ""}`}>
             <nav className="profile-tabs" aria-label="Perfil do praticante">
-              <button className={profileTab === "achievements" ? "active" : ""} onClick={() => { setProfileTab("achievements"); setHighlightedHistoryId(null); }}>Perfil</button>
+              <button className={profileTab === "profile" ? "active" : ""} onClick={() => { setProfileTab("profile"); setHighlightedHistoryId(null); }}>Perfil</button>
               <button className={profileTab === "training" ? "active" : ""} onClick={() => setProfileTab("training")}>Treino de hoje</button>
               <button className={profileTab === "history" ? "active" : ""} onClick={() => { setProfileTab("history"); setHighlightedHistoryId(null); setHistoryNotice(""); }}>Registro de treinos</button>
             </nav>
-            {profileTab === "achievements" ? (
-              <div className="achievements-home">
+            {profileTab === "profile" ? (
+              <div className="profile-home">
                 <section className="cycle-progress">
                   <div className="cycle-title"><div><p className="eyebrow">CICLO DE TREINO</p><h2>Sequência {studentSequence}</h2></div><strong>{Math.min(studentCycle.completed.length,totalCycleWorkouts)}<small> / {totalCycleWorkouts} treinos</small></strong></div>
                   <div className="cycle-grid" style={{"--cycle-count":studentWorkoutCount} as React.CSSProperties}>
@@ -2372,12 +2334,10 @@ export default function Home() {
                   </div>
                   {studentCycle.completed.length > 0 && <p className="cycle-history-hint">Clique em um treino concluído para abrir o registro completo da sessão.</p>}
                 </section>
-                <section className="received-kudos"><div className="kudos-heading"><div><p className="eyebrow">APOIO RECEBIDO</p><h2>Seus kudos</h2></div><strong>👏 {receivedKudos.length}</strong></div>{receivedKudos.length ? <div className="kudos-list">{receivedKudos.map((kudo,index) => { const sender=adminStudents.find(item => item.name === kudo.sender); const badge=achievementFor(kudo.achievementId); return <article key={`${kudo.awardId}-${kudo.sender}-${index}`}>{sender && <GameAvatar className={sender.className} gender={sender.avatarGender} level={sender.level} size="tiny" />}<div><strong>{kudo.sender} enviou kudos</strong><small>pela conquista {badge.name}</small></div><span>👏</span></article> })}</div> : <p className="empty-message">Quando um colega enviar kudos, o nome dele aparecerá aqui.</p>}</section>
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />
                   <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +200 XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
                 </div>
-                <section className="achievement-feed"><div className="feed-title"><div><p className="eyebrow">COMUNIDADE</p><h2>Conquistas dos colegas</h2></div><small>Envie kudos para celebrar</small></div>{visibleAchievementAwards.filter(award => award.student !== student.name).map(award => { const badge=achievementFor(award.achievementId); const colleague=adminStudents.find(item => item.name === award.student); const gaveKudos=award.kudos.includes(student.name); return <article className="feed-card" key={award.id}>{colleague && <GameAvatar className={colleague.className} gender={colleague.avatarGender} level={colleague.level} size="tiny" />}<span className="feed-badge">{badge.icon}</span><div><strong>{award.student} conquistou <b>{badge.name}</b></strong><small>{badge.description}</small></div><button className={gaveKudos ? "gave-kudos" : ""} onClick={() => toggleKudos(award.id)}>👏 {gaveKudos ? "Kudos enviado" : "Dar kudos"} <b>{award.kudos.length}</b></button></article>})}</section>
               </div>
             ) : profileTab === "history" ? (
               <section className="workout-history-view">
@@ -2609,7 +2569,6 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
               {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
               {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
-              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Conquistas <b>{achievementAwards.length}</b></button>}
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
 
@@ -2691,13 +2650,6 @@ export default function Home() {
               </div>
             )}
 
-            {adminTab === "achievements" && (
-              <div className="achievement-admin">
-                <form className="admin-form achievement-form" onSubmit={awardAchievement}><div><p className="eyebrow">INSÍGNIAS</p><h3>Lançar conquista</h3></div><label>Praticante<select value={achievementForm.student} onChange={e => setAchievementForm({...achievementForm,student:e.target.value})}>{adminStudents.filter(item => item.active).map(item => <option key={item.name}>{item.name}</option>)}</select></label><label>Conquista<select value={achievementForm.achievementId} onChange={e => setAchievementForm({...achievementForm,achievementId:e.target.value})}>{achievementCatalog.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><div className="award-preview"><span>{achievementFor(achievementForm.achievementId).icon}</span><div><strong>{achievementFor(achievementForm.achievementId).name}</strong><small>{achievementFor(achievementForm.achievementId).description}</small></div></div><button className="primary" type="submit">Conceder insígnia</button></form>
-                <div className="admin-list"><div className="list-heading"><strong>Conquistas lançadas</strong><small>{achievementAwards.length} no total</small></div>{achievementAwards.map(award => { const badge=achievementFor(award.achievementId); return <div className="admin-row award-admin-row" key={award.id}><span>{badge.icon}</span><div><strong>{award.student} · {badge.name}</strong><small>{new Date(`${award.date}T12:00:00`).toLocaleDateString("pt-BR")} · {award.kudos.length} kudos</small></div></div> })}</div>
-              </div>
-            )}
-
             {adminTab === "avatars" && (
               <div className="avatar-admin-gallery">
                 <header className="avatar-gallery-intro">
@@ -2752,13 +2704,11 @@ export default function Home() {
               <div className="trajectory-summary-grid">
                 <article><strong>{pendingRemovalTrajectory.workouts}</strong><small>treinos realizados</small></article>
                 <article><strong>{pendingRemovalTrajectory.xp.toLocaleString("pt-BR")}</strong><small>XP acumulado</small></article>
-                <article><strong>{pendingRemovalTrajectory.achievements}</strong><small>insígnias recebidas</small></article>
-                <article><strong>{pendingRemovalTrajectory.kudos}</strong><small>kudos recebidos</small></article>
                 <article><strong>{pendingRemovalTrajectory.records}</strong><small>registros salvos</small></article>
                 <article><strong>{pendingRemovalTrajectory.completedSessions}{pendingRemovalTrajectory.prescribedSessions ? `/${pendingRemovalTrajectory.prescribedSessions}` : ""}</strong><small>sessões do ciclo</small></article>
               </div>
               <div className="trajectory-period"><div><small>PRIMEIRO TREINO</small><strong>{pendingRemovalTrajectory.firstTraining ? new Date(`${pendingRemovalTrajectory.firstTraining}T12:00:00`).toLocaleDateString("pt-BR") : "Nenhum registro"}</strong></div><span>→</span><div><small>ÚLTIMO TREINO</small><strong>{pendingRemovalTrajectory.lastTraining ? new Date(`${pendingRemovalTrajectory.lastTraining}T12:00:00`).toLocaleDateString("pt-BR") : "Nenhum registro"}</strong></div></div>
-              <div className={`practitioner-removal-warning ${pendingPractitionerRemoval.action === "quarantine" ? "quarantine-preserve" : ""}`}><span>{pendingPractitionerRemoval.action === "quarantine" ? "▣" : "!"}</span><p>{pendingPractitionerRemoval.action === "quarantine" ? <><strong>Todos os dados serão preservados.</strong> O perfil ficará oculto da seleção, do ranking e das prescrições, mas poderá ser restaurado pela Quarentena.</> : <><strong>Esta ação não poderá ser desfeita.</strong> O perfil, PIN, treinos, cargas, ciclos, registros, conquistas, kudos e dados de acompanhamento serão apagados.</>}</p></div>
+              <div className={`practitioner-removal-warning ${pendingPractitionerRemoval.action === "quarantine" ? "quarantine-preserve" : ""}`}><span>{pendingPractitionerRemoval.action === "quarantine" ? "▣" : "!"}</span><p>{pendingPractitionerRemoval.action === "quarantine" ? <><strong>Todos os dados serão preservados.</strong> O perfil ficará oculto da seleção, do ranking e das prescrições, mas poderá ser restaurado pela Quarentena.</> : <><strong>Esta ação não poderá ser desfeita.</strong> O perfil e todos os seus dados associados serão apagados.</>}</p></div>
               {pendingPractitionerRemoval.action === "permanent" && <><label className="confirmation-word">Digite excluir para confirmar<input value={practitionerDeleteConfirmation} onChange={event=>{ setPractitionerDeleteConfirmation(event.target.value); setPractitionerRemovalError(""); }} /></label>{practitionerRemovalError && <p className="field-error" role="alert">{practitionerRemovalError}</p>}</>}
               <div className="practitioner-removal-actions"><button type="button" className="secondary" disabled={removingPractitioner} onClick={() => setPendingPractitionerRemoval({...pendingPractitionerRemoval, step:"initial"})}>Voltar</button><button type="button" className={pendingPractitionerRemoval.action === "quarantine" ? "quarantine-practitioner-final" : "remove-practitioner-final"} disabled={removingPractitioner || (pendingPractitionerRemoval.action === "permanent" && !matchesPermanentDeleteConfirmation(practitionerDeleteConfirmation))} onClick={() => void confirmPractitionerRemoval()}>{removingPractitioner ? pendingPractitionerRemoval.action === "quarantine" ? "Enviando…" : "Removendo dados…" : pendingPractitionerRemoval.action === "quarantine" ? "Enviar para a quarentena" : "Remover definitivamente"}</button></div>
             </>}
