@@ -215,7 +215,7 @@ test("persistência integra após o commit e a Galeria separada não cria notifi
   const [page,runtime,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/test-achievement-persistence.mjs",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   const commitIndex=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)");const achievementIndex=page.indexOf("processTestAchievementCompletion({");
   assert.ok(commitIndex>=0&&achievementIndex>commitIndex);assert.match(page,/if \(completedBlocks !== currentBlocks\.length \|\| currentBlocks\.length === 0\) return/);assert.match(page,/completionResult: result/);
-  assert.doesNotMatch(runtime,/supabase|fetch\(|<section|<button|toast|notification/i);assert.doesNotMatch(css,/test-achievement|achievement-inventory/);assert.match(page,/Galeria de Conquistas/);assert.doesNotMatch(page,/Biblioteca de Conquistas|conquista desbloqueada/i);
+  assert.doesNotMatch(runtime,/supabase|fetch\(|<section|<button|toast|notification/i);assert.doesNotMatch(css,/test-achievement|achievement-inventory/);assert.match(page,/Galeria de Conquistas/);assert.match(page,/Biblioteca de Conquistas/);assert.doesNotMatch(page,/conquista desbloqueada/i);
 });
 
 test("Café e Chá seguem sem itens e documentos ficam limitados aos IDs controlados",()=>{

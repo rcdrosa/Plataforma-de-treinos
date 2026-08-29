@@ -31,10 +31,12 @@ import { createPrescriptionSubstitution, substitutionsForPrescription } from "./
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
-import { ensureAchievementCatalog } from "./achievement-catalog.mjs";
+import { INITIAL_ACHIEVEMENT_CATALOG } from "./achievement-catalog.mjs";
+import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readAchievementCatalogForLibrary } from "./achievement-library.mjs";
 import { hydrateTestAchievementPersistence, isAuthorizedTestAchievementProfile, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
 import { buildPractitionerAchievementGallery } from "./achievement-gallery.mjs";
 import { PractitionerAchievementGallery, type AchievementGalleryModel } from "../components/achievements/PractitionerAchievementGallery";
+import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -806,6 +808,11 @@ export default function Home() {
     defaultAchievementAwards,
     normalizeAchievementAwards,
   );
+  const [masterAchievementCatalog,setMasterAchievementCatalog]=useState(() => {
+    if(typeof window==="undefined")return structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
+    const read=readAchievementCatalogForLibrary(window.localStorage);
+    return read.compatible?read.catalog:structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
+  });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
   const [hallSearch, setHallSearch] = useState("");
   const [teacherDraft, setTeacherDraft] = useState({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] as string[] });
@@ -813,10 +820,6 @@ export default function Home() {
   const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
   const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
   const [teacherActionBusy, setTeacherActionBusy] = useState(false);
-  useEffect(() => {
-    ensureAchievementCatalog(window.localStorage);
-  }, []);
-
   useEffect(() => {
     hydrateAndSeedExerciseCatalog(window.localStorage, defaultAdminExercises);
     emitStoredState(EXERCISE_CATALOG_KEY);
@@ -829,7 +832,7 @@ export default function Home() {
         storage: window.localStorage,
         profiles: adminStudents,
         history: workoutHistory,
-        catalog: ensureAchievementCatalog(window.localStorage),
+        catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
         exerciseCatalog: adminExercises,
       });
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
@@ -1606,6 +1609,22 @@ export default function Home() {
     selectPrescriptionStudent(selectedStudent);
   }
 
+  function changeMasterAchievementCatalog(request:{definitionId:string;action:"edit"|"milestones"|"archive"|"restore";changes?:Record<string,unknown>;confirmed?:boolean}) {
+    if(currentRole!=="guild-master"||!trainerAuthorized)return{ok:false,message:"Acesso negado: somente o Mestre pode administrar conquistas."};
+    const read=readAchievementCatalogForLibrary(window.localStorage);
+    if(!read.compatible)return{ok:false,message:"O catálogo armazenado é incompatível e foi preservado sem alterações."};
+    const change=prepareAchievementCatalogChange({role:currentRole,catalog:read.catalog,...request});
+    if(!change.applied){
+      const messages:Record<string,string>={"name-invalid":"Informe um nome válido.","description-invalid":"Informe uma descrição válida.","display-order-conflict":"Esta ordem já pertence a outra conquista.","milestones-invalid":"Os marcos devem ser positivos, únicos e estar em ordem crescente.","definition-invalid":"Revise os valores: os marcos devem ser positivos, únicos e crescentes.","catalog-invalid":"A alteração deixaria o catálogo inválido.","awaiting-protected":"Café e Chá permanecem bloqueados até existir uma fonte oficial.",unchanged:"Nenhuma alteração para salvar."};
+      return{ok:false,message:messages[change.reason||""]||"Não foi possível aplicar esta alteração."};
+    }
+    const persisted=persistAchievementCatalogChange(window.localStorage,read,change);
+    if(!persisted.written)return{ok:false,message:persisted.reason==="unchanged"?"Nenhuma alteração para salvar.":"O catálogo não pôde ser salvo e permaneceu intacto."};
+    setMasterAchievementCatalog(persisted.catalog);
+    const message=request.action==="archive"?"Conquista arquivada com o mesmo ID.":request.action==="restore"?"Conquista restaurada com o mesmo ID.":request.action==="milestones"?"Marcos atualizados no catálogo oficial.":"Conquista atualizada no catálogo oficial.";
+    return{ok:true,message};
+  }
+
   function historyForCompletion(completion: CycleCompletion, completionIndex: number) {
     if (completion.historyEntryId) {
       const exactEntry = studentWorkoutHistory.find((entry) => entry.id === completion.historyEntryId);
@@ -1691,7 +1710,7 @@ export default function Home() {
           profile: achievementProfile,
           completionResult: result,
           history: result.workoutHistory,
-          catalog: ensureAchievementCatalog(window.localStorage),
+          catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
           exerciseCatalog: adminExercises,
         });
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
@@ -2615,8 +2634,11 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
               {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
               {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
+              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
+
+            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} />}
 
             {adminTab === "exercises" && (
               <div className="admin-workspace">
