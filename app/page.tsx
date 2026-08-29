@@ -32,6 +32,7 @@ import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, 
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
 import { ensureAchievementCatalog } from "./achievement-catalog.mjs";
+import { hydrateTestAchievementPersistence, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -817,6 +818,18 @@ export default function Home() {
     emitStoredState(EXERCISE_CATALOG_KEY);
     emitStoredState(EXERCISE_QUARANTINE_KEY);
   }, []);
+  useEffect(() => {
+    if (historyStorage === "loading") return;
+    try {
+      hydrateTestAchievementPersistence({
+        storage: window.localStorage,
+        profiles: adminStudents,
+        history: workoutHistory,
+        catalog: ensureAchievementCatalog(window.localStorage),
+        exerciseCatalog: adminExercises,
+      });
+    } catch { /* falha técnica de conquistas não afeta a aplicação */ }
+  }, [adminExercises, adminStudents, historyStorage, workoutHistory]);
   const student = activeStudent;
   const studentMemoryId = practitionerMemoryId(adminStudents.find(item => item.name === student.name) || student);
   const studentAvatarStage = avatarStageForLevel(student.level);
@@ -1652,6 +1665,17 @@ export default function Home() {
         today,
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
+      try {
+        const achievementProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
+        processTestAchievementCompletion({
+          storage: window.localStorage,
+          profile: achievementProfile,
+          completionResult: result,
+          history: result.workoutHistory,
+          catalog: ensureAchievementCatalog(window.localStorage),
+          exerciseCatalog: adminExercises,
+        });
+      } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
       setTrainingLog(result.trainingLog);
       setWorkoutHistory(result.workoutHistory as WorkoutHistory);
       setCyclePlans(result.cyclePlans as CyclePlans);

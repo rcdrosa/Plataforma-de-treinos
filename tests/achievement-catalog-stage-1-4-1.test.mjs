@@ -7,6 +7,7 @@ import "./seasonal-achievement-evaluator.test.mjs";
 import "./legacy-achievements-visual-removal.test.mjs";
 import "./achievement-inventory.test.mjs";
 import "./achievement-engine.test.mjs";
+import "./test-achievement-persistence.test.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import {
   ACHIEVEMENT_CATALOG_SCHEMA_VERSION, ACHIEVEMENT_CATALOG_STORAGE_KEY,
