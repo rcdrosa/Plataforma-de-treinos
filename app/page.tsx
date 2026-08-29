@@ -32,7 +32,9 @@ import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, 
 import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
 import { ensureAchievementCatalog } from "./achievement-catalog.mjs";
-import { hydrateTestAchievementPersistence, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
+import { hydrateTestAchievementPersistence, isAuthorizedTestAchievementProfile, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
+import { buildPractitionerAchievementGallery } from "./achievement-gallery.mjs";
+import { PractitionerAchievementGallery, type AchievementGalleryModel } from "../components/achievements/PractitionerAchievementGallery";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -678,13 +680,15 @@ export default function Home() {
   const [pinSubmitting, setPinSubmitting] = useState(false);
   const [workoutSession, setWorkoutSession] = useState<{
     signature: string;
+    executionId: string;
     doneBlocks: string[];
     editingLoad: string | null;
     loadDraft: string;
     pendingLoads: Record<string, string>;
     exerciseEdit: ExerciseEditState | null;
-  }>({ signature: "", doneBlocks: [], editingLoad: null, loadDraft: "", pendingLoads: {}, exerciseEdit: null });
-  const [profileTab, setProfileTab] = useState<"profile" | "training" | "history">("profile");
+  }>(() => ({ signature: "", executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null }));
+  const completedWorkoutSessions = useRef(new Set<string>());
+  const [profileTab, setProfileTab] = useState<"profile" | "training" | "history" | "achievements">("profile");
   const [showAdminOverride, setShowAdmin] = useState<boolean | null>(null);
   const trainerStandalone = route.trainerStandalone;
   const currentRole = route.accessRole || "practitioner";
@@ -862,13 +866,22 @@ export default function Home() {
   const levelXpTarget = student.level * 1000;
   const xpProgress = Math.min(100, Math.round((totalXp / levelXpTarget) * 100));
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
+  const achievementGalleryModel = useMemo(() => buildPractitionerAchievementGallery({
+    profile:achievementGalleryProfile,
+    storage:typeof window === "undefined" ? undefined : window.localStorage,
+    history:workoutHistory,
+    exerciseCatalog:adminExercises,
+    getEvaluationDate:localIsoDate,
+  }) as AchievementGalleryModel, [achievementGalleryProfile, adminExercises, workoutHistory]);
+  const achievementGalleryVisible = achievementGalleryModel.visible;
   const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
   const recentWorkouts = studentWorkoutHistory.slice(0, 2);
   const studentCycle = normalizeCyclePlan(cyclePlans[student.name]);
   const studentPrescriptionSignature = `${student.name}|${studentCycle.updatedAt}|${studentCycle.totalCycles}|${studentCycle.workoutIds.join("|")}`;
   const currentWorkoutSession = workoutSession.signature === studentPrescriptionSignature
     ? workoutSession
-    : { signature: studentPrescriptionSignature, doneBlocks: [], editingLoad: null, loadDraft: "", pendingLoads: {}, exerciseEdit: null };
+    : { signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
   const { doneBlocks, editingLoad, loadDraft, pendingLoads, exerciseEdit } = currentWorkoutSession;
   const updateWorkoutSession = <Key extends keyof Omit<typeof currentWorkoutSession, "signature">>(
     key: Key,
@@ -877,7 +890,7 @@ export default function Home() {
     setWorkoutSession((storedSession) => {
       const session = storedSession.signature === studentPrescriptionSignature
         ? storedSession
-        : { signature: studentPrescriptionSignature, doneBlocks: [], editingLoad: null, loadDraft: "", pendingLoads: {}, exerciseEdit: null };
+        : { signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
       return { ...session, [key]: resolveStateUpdate(update, session[key]) };
     });
   };
@@ -1623,6 +1636,9 @@ export default function Home() {
 
   function completeWorkout() {
     if (completedBlocks !== currentBlocks.length || currentBlocks.length === 0) return;
+    const executionId = currentWorkoutSession.executionId;
+    if (completedWorkoutSessions.current.has(executionId)) return;
+    completedWorkoutSessions.current.add(executionId);
     setCompletionNotice("");
     const today = localIsoDate();
     const completedAt = new Date().toISOString();
@@ -1635,6 +1651,7 @@ export default function Home() {
       );
       const storedPlans = readStoredJson(window.localStorage.getItem("rpg-terra-cycle-plans"), cyclePlans, value => value && typeof value === "object" ? value as CyclePlans : {});
       const currentPlan = normalizeCyclePlan(storedPlans[student.name]);
+      const achievementProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
       const result = createWorkoutCompletion({
         studentName: student.name,
         workout: currentWorkout,
@@ -1648,8 +1665,11 @@ export default function Home() {
         trainingLog: storedLog,
         workoutHistory: storedHistory,
         cyclePlans: storedPlans,
+        executionId,
+        allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile(achievementProfile),
       });
       if (!result.applied) {
+        completedWorkoutSessions.current.delete(executionId);
         setCompletionNotice(result.reason === "cycle-complete"
           ? "Este ciclo já foi concluído."
           : result.reason === "stale-workout"
@@ -1666,7 +1686,6 @@ export default function Home() {
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
       try {
-        const achievementProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
         processTestAchievementCompletion({
           storage: window.localStorage,
           profile: achievementProfile,
@@ -1682,10 +1701,10 @@ export default function Home() {
       setExerciseLoadHistory(nextLoadHistory);
       void persistWorkoutHistory([result.entry as WorkoutHistoryEntry]).then(() => setHistoryStorage("synced")).catch(() => setHistoryStorage("local"));
       setLastCompletedWorkout(currentWorkout.name);
-      setDoneBlocks([]);
-      setPendingLoads({});
+      setWorkoutSession({signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
       setScreen("complete");
     } catch {
+      completedWorkoutSessions.current.delete(executionId);
       setCompletionNotice("Não foi possível salvar a conclusão. Nenhum progresso foi confirmado; tente novamente.");
     }
   }
@@ -2343,6 +2362,7 @@ export default function Home() {
               <button className={profileTab === "profile" ? "active" : ""} onClick={() => { setProfileTab("profile"); setHighlightedHistoryId(null); }}>Perfil</button>
               <button className={profileTab === "training" ? "active" : ""} onClick={() => setProfileTab("training")}>Treino de hoje</button>
               <button className={profileTab === "history" ? "active" : ""} onClick={() => { setProfileTab("history"); setHighlightedHistoryId(null); setHistoryNotice(""); }}>Registro de treinos</button>
+              {achievementGalleryVisible && <button className={profileTab === "achievements" ? "active" : ""} onClick={() => { setProfileTab("achievements"); setHighlightedHistoryId(null); }}>Galeria de Conquistas</button>}
             </nav>
             {profileTab === "profile" ? (
               <div className="profile-home">
@@ -2363,6 +2383,8 @@ export default function Home() {
                   <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +200 XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
                 </div>
               </div>
+            ) : profileTab === "achievements" ? (
+              <PractitionerAchievementGallery model={achievementGalleryModel} />
             ) : profileTab === "history" ? (
               <section className="workout-history-view">
                 <header className="workout-history-heading">

@@ -214,9 +214,10 @@ export function permanentlyDeleteWorkout(storage, library, quarantine, workoutId
   return result;
 }
 
-export function completionExecutionId(studentName, plan, workoutId) {
+export function completionExecutionId(studentName, plan, workoutId, executionId) {
   const student = studentName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   const prescription = plan.updatedAt || plan.assignedAt;
+  if (typeof executionId === "string" && executionId.trim()) return `completion-${student}-${encodeURIComponent(prescription)}-${workoutId}-${encodeURIComponent(executionId.trim())}`;
   return `completion-${student}-${encodeURIComponent(prescription)}-${plan.completed.length}-${workoutId}`;
 }
 
@@ -233,13 +234,15 @@ export function createWorkoutCompletion({
   trainingLog,
   workoutHistory,
   cyclePlans,
+  executionId,
+  allowCompletedCycleRepeat = false,
 }) {
-  const id = completionExecutionId(studentName, plan, workout.id);
+  const id = completionExecutionId(studentName, plan, workout.id, executionId);
   const existingEntries = workoutHistory[studentName] || [];
   if (existingEntries.some(entry => entry.id === id)) {
     return { applied: false, id, trainingLog, workoutHistory, cyclePlans };
   }
-  if (plan.completed.length >= plan.totalCycles * plan.workoutIds.length) {
+  if (!allowCompletedCycleRepeat && plan.completed.length >= plan.totalCycles * plan.workoutIds.length) {
     return { applied: false, id, reason: "cycle-complete", trainingLog, workoutHistory, cyclePlans };
   }
   const expectedWorkoutId = plan.workoutIds[plan.completed.length % Math.max(1, plan.workoutIds.length)];
@@ -248,6 +251,7 @@ export function createWorkoutCompletion({
   }
   const entry = {
     id,
+    executionId:typeof executionId === "string" && executionId.trim() ? executionId.trim() : undefined,
     studentId: studentName,
     studentName,
     date,

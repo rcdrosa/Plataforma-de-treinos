@@ -77,6 +77,7 @@ export type WorkoutHistoryExercise = ExercisePrescriptionFields & { id: string; 
 export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;
+  executionId?: string;
   studentId?: string;
   studentName: string;
   date: string;
