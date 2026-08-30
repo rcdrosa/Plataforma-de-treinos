@@ -12,6 +12,7 @@ import {
 } from "./achievement-catalog.mjs";
 import { ACHIEVEMENT_FAMILY_IDS, normalizeLibraryName } from "./exercise-library.mjs";
 import { formatGalleryCivilDate, formatGalleryCivilMonth, formatGalleryCivilPeriod } from "./achievement-gallery.mjs";
+import { achievementEmblemSupportsDynamicMilestones, resolveAchievementEmblems } from "./achievement-emblems.mjs";
 
 export const ACHIEVEMENT_LIBRARY_NAME_LIMIT = 80;
 export const ACHIEVEMENT_LIBRARY_DESCRIPTION_LIMIT = 300;
@@ -78,6 +79,7 @@ function seasonPreview(definition, referenceYear) {
 
 function cardFromDefinition(definition, referenceYear) {
   const family=achievementLibraryFamily(definition),type=achievementLibraryType(definition),status=achievementLibraryStatus(definition);
+  const emblems=resolveAchievementEmblems(definition).map(emblem=>({...emblem,visualState:status==="archived"?"archived":"current"}));
   return {
     id:definition.id,name:definition.name,description:definition.description,displayOrder:definition.displayOrder,
     familyId:family.id,familyLabel:family.label,type,typeLabel:typeLabel(type),status,statusLabel:statusLabel(status),
@@ -86,7 +88,7 @@ function cardFromDefinition(definition, referenceYear) {
     milestones:(definition.milestones || []).map(item=>({id:item.id,value:item.value,label:item.label,unit:item.unit,order:item.order})),
     seasonal:clone(definition.seasonal || null),seasonPreview:seasonPreview(definition,referenceYear),
     awaitingReason:status === "awaiting_data_source" ? "Ainda não existe uma fonte oficial para registrar esta medida." : null,
-    editable:status !== "awaiting_data_source",technical:clone(definition),
+    editable:status !== "awaiting_data_source",visualMilestonesEditable:achievementEmblemSupportsDynamicMilestones(definition.id),emblems,technical:clone(definition),
   };
 }
 
@@ -143,6 +145,7 @@ export function prepareAchievementCatalogChange({role,catalog,definitionId,chang
   if (Object.keys(changes).some(key=>!allowed.has(key)) && action !== "milestones") return {applied:false,reason:"protected-field",catalog};
   if (action === "milestones") {
     if (awaiting) return {applied:false,reason:"awaiting-protected",catalog};
+    if (!achievementEmblemSupportsDynamicMilestones(current.id)) return {applied:false,reason:"embedded-visual-protected",catalog};
     if (!Array.isArray(changes.values) || changes.values.length !== current.milestones.length) return {applied:false,reason:"milestones-invalid",catalog};
     nextDefinition.milestones=current.milestones.map((item,index)=>milestoneWithValue(item,current,Number(changes.values[index])));
   } else {

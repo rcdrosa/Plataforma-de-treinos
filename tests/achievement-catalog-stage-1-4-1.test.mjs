@@ -11,6 +11,8 @@ import "./test-achievement-persistence.test.mjs";
 import "./practitioner-achievement-gallery.test.mjs";
 import "./repeated-test-workout-completion.test.mjs";
 import "./master-achievement-library.test.mjs";
+import "./achievement-emblems.test.mjs";
+import "./practitioner-earned-emblems.test.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import {
   ACHIEVEMENT_CATALOG_SCHEMA_VERSION, ACHIEVEMENT_CATALOG_STORAGE_KEY,

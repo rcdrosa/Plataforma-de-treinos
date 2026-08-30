@@ -36,6 +36,8 @@ import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readA
 import { hydrateTestAchievementPersistence, isAuthorizedTestAchievementProfile, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
 import { buildPractitionerAchievementGallery } from "./achievement-gallery.mjs";
 import { PractitionerAchievementGallery, type AchievementGalleryModel } from "../components/achievements/PractitionerAchievementGallery";
+import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs";
+import { PractitionerEarnedEmblems, type AchievementShowcaseModel } from "../components/achievements/PractitionerEarnedEmblems";
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
@@ -878,6 +880,7 @@ export default function Home() {
     getEvaluationDate:localIsoDate,
   }) as AchievementGalleryModel, [achievementGalleryProfile, adminExercises, workoutHistory]);
   const achievementGalleryVisible = achievementGalleryModel.visible;
+  const achievementShowcaseModel = useMemo(() => buildPractitionerAchievementShowcase(achievementGalleryModel) as AchievementShowcaseModel, [achievementGalleryModel]);
   const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
   const recentWorkouts = studentWorkoutHistory.slice(0, 2);
   const studentCycle = normalizeCyclePlan(cyclePlans[student.name]);
@@ -2374,6 +2377,7 @@ export default function Home() {
             <div className="xp-label"><span>Experiência</span><b>{totalXp.toLocaleString("pt-BR")} / {levelXpTarget.toLocaleString("pt-BR")} XP</b></div>
             <div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>
             <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>200 XP por treino</small></div>
+            <PractitionerEarnedEmblems model={achievementShowcaseModel} />
           </aside>
 
           <div className={`quest-panel ${profileTab === "training" ? `workout-tier-view ${currentWorkoutTier}` : ""}`}>

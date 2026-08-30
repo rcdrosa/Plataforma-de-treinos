@@ -1,6 +1,7 @@
 "use client";
 
 import { formatGalleryCivilDate } from "../../app/achievement-gallery.mjs";
+import { AchievementEmblem, AchievementEmblemCollection, type AchievementEmblemModel } from "./AchievementEmblem";
 
 type GalleryItem = { id:string; label:string; earnedAt?:string; earnedAtLabel?:string | null };
 type GalleryMonth = { id:string; label:string | null; completed:boolean; count:number; required:number };
@@ -21,6 +22,7 @@ type GalleryCard = {
   earnedItems:GalleryItem[];
   futureItems:GalleryItem[];
   months?:GalleryMonth[];
+  emblems:AchievementEmblemModel[];
 };
 
 export type AchievementGalleryModel =
@@ -38,10 +40,12 @@ export type AchievementGalleryModel =
     };
 
 function GalleryCardView({ card }:{ card:GalleryCard }) {
+  const earnedEmblems=card.emblems.filter(item=>item.visualState==="earned");
+  const primaryEmblem=earnedEmblems.at(-1);
   return (
     <article className={`achievement-gallery-card is-${card.status}`} title={card.description}>
       <header>
-        <span className="achievement-gallery-symbol" aria-hidden="true">◇</span>
+        {primaryEmblem?<AchievementEmblem emblem={primaryEmblem} size="thumb"/>:<span className="achievement-gallery-source-pending" aria-label="Ainda não conquistada">◇</span>}
         <div><h3>{card.name}</h3><p>{card.description}</p></div>
         <strong className="achievement-gallery-status">{card.statusLabel}</strong>
       </header>
@@ -72,6 +76,7 @@ function GalleryCardView({ card }:{ card:GalleryCard }) {
           <small>Marcos futuros</small>
           <div>{card.futureItems.map(item => <span key={item.id}>{item.label}</span>)}</div>
         </div>}
+        <AchievementEmblemCollection emblems={earnedEmblems} label="Emblemas conquistados" />
       </>}
     </article>
   );

@@ -13,6 +13,7 @@ import {
   TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,
   isAuthorizedTestAchievementProfile,
 } from "./test-achievement-persistence.mjs";
+import { resolveAchievementEmblems } from "./achievement-emblems.mjs";
 
 const clone = value => structuredClone(value);
 const civilDate = value => {
@@ -98,6 +99,11 @@ function continuousCard(definition, line, inventory) {
   const earnedItems = earnedForDefinition(inventory, definition.id);
   const earnedTargets = new Set(earnedItems.map(item => item.targetId));
   const milestones = Array.isArray(definition.milestones) ? definition.milestones : [];
+  const emblems=resolveAchievementEmblems(definition).map(emblem=>{
+    const earned=earnedItems.find(item=>item.targetId===emblem.milestoneId);
+    const current=line?.nextMilestone?.id===emblem.milestoneId;
+    return {...emblem,visualState:earned?"earned":current?"current":"locked",earnedAt:earned?.earnedAt||null,earnedAtLabel:earned?formatGalleryCivilDate(earned.earnedAt):null};
+  });
   return {
     id:definition.id,
     definitionId:definition.id,
@@ -110,6 +116,7 @@ function continuousCard(definition, line, inventory) {
     progressPercent:percentage(line?.progressPercentage),
     earnedItems:earnedItems.map(item => ({ id:item.id,label:milestones.find(milestone=>milestone.id===item.targetId)?.label||item.targetId,earnedAt:item.earnedAt,earnedAtLabel:formatGalleryCivilDate(item.earnedAt) })),
     futureItems:milestones.filter(item => !earnedTargets.has(item.id)).map(item => ({ id:item.id, label:item.label })),
+    emblems,
   };
 }
 
@@ -117,7 +124,7 @@ function waitingCard(definition) {
   return {
     id:definition.id, definitionId:definition.id, name:definition.name, description:definition.description,
     status:"waiting", statusLabel:"Aguardando fonte de dados", currentLabel:null, nextLabel:null,
-    progressPercent:0, earnedItems:[], futureItems:[],
+    progressPercent:0, earnedItems:[], futureItems:[], emblems:[],
   };
 }
 
@@ -142,6 +149,7 @@ function seasonCard(definition, edition, inventory, annual = false) {
   const earned = earnedForDefinition(inventory, definition.id).filter(item => item.targetId === edition.editionId);
   const completed = annual ? edition.completedSeasonIds?.length || 0 : edition.completedMonths?.length || 0;
   const required = annual ? edition.requiredEditionIds?.length || 4 : edition.months?.length || 3;
+  const emblems=resolveAchievementEmblems(definition,{years:[edition.year]}).map(emblem=>({...emblem,visualState:earned.length?"earned":edition.state==="upcoming"?"locked":"current",earnedAt:earned[0]?.earnedAt||null,earnedAtLabel:earned[0]?formatGalleryCivilDate(earned[0].earnedAt):null}));
   return {
     id:edition.editionId,
     definitionId:definition.id,
@@ -156,6 +164,7 @@ function seasonCard(definition, edition, inventory, annual = false) {
     futureItems:[],
     periodLabel:annual ? `Ano ${edition.year}` : formatGalleryCivilPeriod(edition.startDate, edition.endDate),
     months:annual ? [] : (edition.months || []).map(month => ({ id:month.id,label:formatGalleryCivilMonth(month.id),completed:month.completed,count:month.eligibleWorkoutCount,required:month.requiredWorkoutCount })),
+    emblems,
   };
 }
 

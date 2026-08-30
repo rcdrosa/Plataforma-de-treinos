@@ -85,18 +85,18 @@ test("inventário persistido é a autoridade para adquirido, data civil e primei
   const practitioner=profile("initial"),definition=INITIAL_ACHIEVEMENT_CATALOG.definitions.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts),item=earnedItem(definition.id,definition.milestones[0].id,"2026-02-03");
   const inventory={schemaVersion:1,inventories:[{schemaVersion:1,practitionerId:practitioner.id,items:[item],firstEarnedAt:"2026-02-03"}]};
   const model=build({practitioner,storage:activeStorage(practitioner,inventory)}).model,workouts=card(model,definition.id);
-  assert.equal(model.earnedCount,1);assert.equal(model.firstEarnedAt,"2026-02-03");assert.equal(workouts.status,"earned");assert.deepEqual(workouts.earnedItems.map(mark=>mark.earnedAt),["2026-02-03"]);assert.equal(workouts.earnedItems[0].label,definition.milestones[0].label);
+  assert.equal(model.earnedCount,1);assert.equal(model.firstEarnedAt,"2026-02-03");assert.equal(workouts.status,"earned");assert.deepEqual(workouts.earnedItems.map(mark=>mark.earnedAt),["2026-02-03"]);assert.equal(workouts.earnedItems[0].label,definition.milestones[0].label);assert.equal(workouts.emblems[0].visualState,"earned");assert.equal(workouts.emblems[0].earnedAtLabel,"03/02/2026");assert.equal(workouts.emblems[1].visualState,"locked");
 });
 
 test("candidatos apenas calculados não aparecem como conquistas adquiridas",()=>{
   const practitioner=profile("initial"),entries=Array.from({length:10},(_,index)=>entry(`w-${index}`,`2026-01-${String(index+1).padStart(2,"0")}`,practitioner)),{model,storage}=build({practitioner,entries,date:"2026-01-10"});
   const workouts=card(model,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts);
-  assert.equal(workouts.currentLabel,"10 treinos");assert.equal(workouts.status,"progress");assert.equal(workouts.earnedItems.length,0);assert.equal(model.earnedCount,0);assert.deepEqual(storage.writes,[]);
+  assert.equal(workouts.currentLabel,"10 treinos");assert.equal(workouts.status,"progress");assert.equal(workouts.earnedItems.length,0);assert.equal(model.earnedCount,0);assert.equal(workouts.emblems[0].visualState,"locked");assert.equal(workouts.emblems[1].visualState,"current");assert.deepEqual(storage.writes,[]);
 });
 
 test("progresso contínuo reflete imediatamente o histórico recém-concluído sem duplicar escrita",()=>{
   const practitioner=profile("initial"),storage=activeStorage(practitioner),before=build({practitioner,storage,entries:[],date:"2026-01-05"}).model,after=build({practitioner,storage,entries:[entry("new","2026-01-05",practitioner)],date:"2026-01-05"}).model;
-  assert.equal(card(before,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).currentLabel,"0 treinos");assert.equal(card(after,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).currentLabel,"1 treinos");assert.deepEqual(storage.writes,[]);
+  assert.equal(card(before,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).currentLabel,"0 treinos");assert.equal(card(after,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).currentLabel,"1 treinos");assert.equal(card(after,ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).emblems[0].visualState,"current");assert.deepEqual(storage.writes,[]);
 });
 
 test("ordem, nomes, descrições, marcos e unidade visual vêm do catálogo vigente",()=>{
@@ -138,9 +138,9 @@ test("integração da aba é restrita por modelo técnico e continua disponível
   assert.match(page,/achievementGalleryVisible && <button/);assert.match(page,/Galeria de Conquistas/);assert.doesNotMatch(page,/currentRole\s*===\s*["']practitioner["'].*achievementGalleryVisible/);assert.match(component,/Galeria de Conquistas/);assert.match(component,/marcos conquistados/);
 });
 
-test("UI é estrutural, responsiva, sem imagens, badges definitivos ou ações de escrita",async()=>{
+test("UI usa emblemas oficiais de forma responsiva e continua sem ações de escrita",async()=>{
   const component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),adapter=await readFile(new URL("../app/achievement-gallery.mjs",import.meta.url),"utf8");
-  assert.doesNotMatch(component,/<img|Image|localStorage|setItem|removeItem|incorporateAchievementCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestAchievementPersistence|processTestAchievementCompletion/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/carv|#151515|#1b1b1b/i);assert.match(css,/ferrugem|#ba5e31|#cd6736/i);
+  assert.match(component,/AchievementEmblem/);assert.doesNotMatch(component,/<img|localStorage|setItem|removeItem|incorporateAchievementCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestAchievementPersistence|processTestAchievementCompletion/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/carv|#151515|#1b1b1b/i);assert.match(css,/ferrugem|#ba5e31|#cd6736/i);
 });
 
 test("microetapa não cria Biblioteca Mestra, notificação, ativação real ou concessão visual",async()=>{

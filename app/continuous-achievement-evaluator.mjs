@@ -1,4 +1,6 @@
 import { ACHIEVEMENT_DEFINITION_IDS } from "./achievement-catalog.mjs";
+import { splitExerciseLoad } from "./exercise-load.mjs";
+import { ACHIEVEMENT_FAMILY_IDS } from "./exercise-library.mjs";
 
 export const CONTINUOUS_EVALUATION_STATES = Object.freeze({ evaluated:"evaluated", awaitingDataSource:"awaiting_data_source", ignoredByOtherEvaluator:"ignored_by_other_evaluator", disabled:"disabled" });
 const MEASURE_BY_UNIT = Object.freeze({ rep:"repetitions", s:"time", m:"distance" });
@@ -7,7 +9,7 @@ const OTHER_EVALUATOR_RULES = new Set(["weekly_streak","southern_season_active_m
 const diagnostic = (code, context={}) => ({ code, ...context });
 const finiteNumber = value => { if(value===null||value===undefined||value==="")return null;const number=typeof value==="number"?value:Number(String(value).trim().replace(",","."));return Number.isFinite(number)?number:null; };
 const positiveInteger = value => { const number=finiteNumber(value);return Number.isInteger(number)&&number>0?number:null; };
-const nonNegativeLoad = value => { if(value==="—"||value==="-")return{value:0,valid:true};const number=finiteNumber(value);return number===null||number<0?{value:0,valid:false}:{value:number,valid:true}; };
+const nonNegativeLoad = value => { if(value==="—"||value==="-")return{value:0,valid:true};const parts=splitExerciseLoad(typeof value==="string"?value:String(value??""));const number=finiteNumber(parts.editable?parts.number:value);return number===null||number<0?{value:0,valid:false}:{value:number,valid:true}; };
 const validDatePart = value => typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:null;
 const completionDate = record => validDatePart(record?.date)||(typeof record?.completedAt==="string"?validDatePart(record.completedAt.slice(0,10)):null);
 const flattenRecords = records => Array.isArray(records)?records:records&&typeof records==="object"?Object.entries(records).flatMap(([studentName,entries])=>Array.isArray(entries)?entries.map(entry=>({studentName,...entry})):[]):[];
@@ -54,7 +56,7 @@ export function workoutContribution(record,exerciseCatalog=[]){
     if(!families.length){diagnostics.push(diagnostic("exercise_without_relevant_family",context));continue;}
     const measure=catalogExercise?.measureType,expectedMeasure=MEASURE_BY_UNIT[exercise.prescriptionUnit];if(!measure||measure!==expectedMeasure){diagnostics.push(diagnostic("measure_incompatible",context));continue;}
     const amount=series*value;for(const familyId of families){if(measure==="repetitions")addFamily(totals,"family_repetitions",familyId,amount);if(measure==="distance")addFamily(totals,"family_distance",familyId,amount);if(measure==="time")addFamily(totals,"family_isometry",familyId,amount);}
-    const tonnageFamilies=families.filter(familyId=>familyId==="achievementFamily-agachamento"||familyId==="achievementFamily-levantamento-terra");
+    const tonnageFamilies=families.filter(familyId=>familyId===ACHIEVEMENT_FAMILY_IDS.squat||familyId===ACHIEVEMENT_FAMILY_IDS.deadlift);
     if(measure==="repetitions"&&tonnageFamilies.length){const load=nonNegativeLoad(exercise.load);if(!load.valid)diagnostics.push(diagnostic("load_invalid",context));for(const familyId of tonnageFamilies)addFamily(totals,"family_tonnage",familyId,amount*load.value);}
   }
   return{totals,diagnostics};

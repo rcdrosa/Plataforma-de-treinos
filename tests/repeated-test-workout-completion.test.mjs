@@ -4,7 +4,7 @@ import test from "node:test";
 import { ACHIEVEMENT_CATALOG_STORAGE_KEY, ACHIEVEMENT_DEFINITION_IDS, INITIAL_ACHIEVEMENT_CATALOG } from "../app/achievement-catalog.mjs";
 import { buildPractitionerAchievementGallery } from "../app/achievement-gallery.mjs";
 import { ACHIEVEMENT_INVENTORY_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { INITIAL_TEST_EXERCISES } from "../app/exercise-library.mjs";
+import { INITIAL_TEST_EXERCISES, TEST_EXERCISE_IDS } from "../app/exercise-library.mjs";
 import { processTestAchievementCompletion } from "../app/test-achievement-persistence.mjs";
 import { INITIAL_TEST_PROFILES, INITIAL_TEST_WORKOUTS, TEST_PROFILE_IDS, TEST_WORKOUT_IDS, seedTestCyclePlans } from "../app/test-scenarios.mjs";
 import { EXERCISE_LOADS_KEY, commitWorkoutCompletion, createWorkoutCompletion } from "../app/workout-operations.mjs";
@@ -39,6 +39,18 @@ function runProfile(key) {
   return {profile,workout,storage,first,repeated,second,third,firstAchievements,secondAchievements,gallery};
 }
 
+const galleryCard=(gallery,definitionId)=>gallery.sections.flatMap(section=>section.cards).find(item=>item.definitionId===definitionId);
+function runTonnageFlow({key,exerciseId,definitionId,firstLoad,secondLoad}) {
+  const profile=structuredClone(INITIAL_TEST_PROFILES.find(item=>item.id===TEST_PROFILE_IDS[key])),workoutId=TEST_WORKOUT_IDS[key],baseWorkout=structuredClone(INITIAL_TEST_WORKOUTS.find(item=>item.id===workoutId)),plans=seedTestCyclePlans({},INITIAL_TEST_WORKOUTS),storage=memoryStorage();
+  const withLoad=load=>{const workout=structuredClone(baseWorkout),exercise=workout.blocks.flatMap(block=>block.exercises).find(item=>item.catalogExerciseId===exerciseId);exercise.load=load;return workout};
+  const firstWorkout=withLoad(firstLoad),initial={trainingLog:{[profile.name]:[]},workoutHistory:{[profile.name]:[]},cyclePlans:plans},first=createWorkoutCompletion(completionInput({profile,workout:firstWorkout,plan:plans[profile.name],...initial,executionId:`${profile.id}-tonnage-1`,completedAt:"2026-08-29T10:00:00-03:00"}));
+  commitWorkoutCompletion(storage,first);const firstAchievements=processTestAchievementCompletion({storage,profile,completionResult:first,history:first.workoutHistory,catalog:INITIAL_ACHIEVEMENT_CATALOG,exerciseCatalog:INITIAL_TEST_EXERCISES});
+  const immediate=buildPractitionerAchievementGallery({profile,storage,history:first.workoutHistory,exerciseCatalog:INITIAL_TEST_EXERCISES,getEvaluationDate:()=>"2026-08-29"}),reloadedHistory=JSON.parse(storage.getItem("rpg-terra-workout-history")),reloaded=buildPractitionerAchievementGallery({profile,storage,history:reloadedHistory,exerciseCatalog:INITIAL_TEST_EXERCISES,getEvaluationDate:()=>"2026-08-29"});
+  const secondWorkout=withLoad(secondLoad),second=createWorkoutCompletion(completionInput({profile,workout:secondWorkout,plan:first.cyclePlans[profile.name],trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:first.cyclePlans,executionId:`${profile.id}-tonnage-2`,completedAt:"2026-08-29T11:00:00-03:00"}));
+  commitWorkoutCompletion(storage,second);const secondAchievements=processTestAchievementCompletion({storage,profile,completionResult:second,history:second.workoutHistory,catalog:INITIAL_ACHIEVEMENT_CATALOG,exerciseCatalog:INITIAL_TEST_EXERCISES}),afterSecond=buildPractitionerAchievementGallery({profile,storage,history:second.workoutHistory,exerciseCatalog:INITIAL_TEST_EXERCISES,getEvaluationDate:()=>"2026-08-29"});
+  return{profile,storage,first,second,firstAchievements,secondAchievements,immediate:galleryCard(immediate,definitionId),reloaded:galleryCard(reloaded,definitionId),afterSecond:galleryCard(afterSecond,definitionId)};
+}
+
 for(const key of ["initial","advanced"])test(`${key === "initial" ? "Teste Inicial" : "Teste Avançado"} conclui duas sessões do mesmo treino no mesmo dia`,()=>{
   const result=runProfile(key),entries=result.second.workoutHistory[result.profile.name],xp=entries.reduce((total,item)=>total+(item.xpGranted||0),0),workoutCard=result.gallery.sections.flatMap(item=>item.cards).find(item=>item.definitionId===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts);
   assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.notEqual(entries[0].executionId,entries[1].executionId);assert.equal(xp,400);assert.equal(result.second.trainingLog[result.profile.name].length,2);assert.equal(result.second.cyclePlans[result.profile.name].completed.length,2);assert.deepEqual(JSON.parse(result.storage.getItem(EXERCISE_LOADS_KEY))[result.profile.id][result.workout.id],{supino:"22"});assert.equal(workoutCard.currentLabel,"2 treinos");assert.equal(result.third.applied,true);
@@ -47,6 +59,16 @@ for(const key of ["initial","advanced"])test(`${key === "initial" ? "Teste Inici
 test("mesma sessão continua idempotente apesar do plano já avançado",()=>{
   const {first,repeated,second}=runProfile("initial");
   assert.equal(repeated.applied,false);assert.equal(repeated.id,first.id);assert.equal(repeated.workoutHistory["Teste Inicial"].length,1);assert.equal(repeated.trainingLog["Teste Inicial"].length,1);assert.equal(second.workoutHistory["Teste Inicial"].length,2);
+});
+
+test("Teste Avançado soma levantamento terra imediatamente, após recarga e em segunda execução legítima",()=>{
+  const result=runTonnageFlow({key:"advanced",exerciseId:TEST_EXERCISE_IDS.deadlift,definitionId:ACHIEVEMENT_DEFINITION_IDS.deadlift,firstLoad:"60 kg",secondLoad:"70 kg"});
+  assert.equal(result.first.entry.blocks[0].exercises[0].catalogExerciseId,TEST_EXERCISE_IDS.deadlift);assert.equal(result.first.entry.blocks[0].exercises[0].load,"60 kg");assert.equal(result.immediate.currentLabel,"0,3 t");assert.equal(result.immediate.progressPercent,30);assert.equal(result.reloaded.currentLabel,"0,3 t");assert.equal(result.afterSecond.currentLabel,"0,65 t");assert.equal(result.afterSecond.progressPercent,65);assert.equal(result.second.workoutHistory[result.profile.name].length,2);assert.equal(result.second.trainingLog[result.profile.name].length,2);assert.equal(result.second.workoutHistory[result.profile.name].reduce((sum,item)=>sum+item.xpGranted,0),400);assert.equal(result.firstAchievements.activation.sourceHistoryEntryId,result.first.entry.id);assert.equal(result.firstAchievements.diagnostics.some(item=>item.code==="load_invalid"),false);assert.equal(result.secondAchievements.diagnostics.some(item=>item.code==="load_invalid"),false);
+});
+
+test("Teste Inicial mantém o mesmo progresso por ID estável no Agachamento",()=>{
+  const result=runTonnageFlow({key:"initial",exerciseId:TEST_EXERCISE_IDS.squat,definitionId:ACHIEVEMENT_DEFINITION_IDS.squat,firstLoad:"40 kg",secondLoad:"50 kg"});
+  assert.equal(result.immediate.currentLabel,"0,2 t");assert.equal(result.immediate.progressPercent,20);assert.equal(result.reloaded.currentLabel,"0,2 t");assert.equal(result.afterSecond.currentLabel,"0,45 t");assert.equal(result.afterSecond.progressPercent,45);assert.equal(result.second.workoutHistory[result.profile.name].length,2);assert.equal(result.second.workoutHistory[result.profile.name].reduce((sum,item)=>sum+item.xpGranted,0),400);
 });
 
 test("reavaliação não duplica inventário nem altera primeira data",()=>{
