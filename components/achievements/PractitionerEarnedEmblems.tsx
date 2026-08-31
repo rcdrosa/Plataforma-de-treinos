@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AchievementEmblem, type AchievementEmblemModel } from "./AchievementEmblem";
+import { SpecialAchievementBlobImage } from "./SpecialAchievementBlobImage";
 
 export type AchievementShowcaseItem = {
   id:string;
@@ -9,7 +10,9 @@ export type AchievementShowcaseItem = {
   title:string;
   earnedAt:string;
   earnedAtLabel:string | null;
-  emblem:AchievementEmblemModel;
+  emblem:AchievementEmblemModel | null;
+  imageBlob?:Blob;
+  edition?:string;
   currentLabel:string | null;
   nextLabel:string | null;
   progressPercent:number | null;
@@ -47,13 +50,14 @@ export function PractitionerEarnedEmblems({model}:{model:AchievementShowcaseMode
         const open=selectedId===item.id,panelId=`earned-emblem-panel-${item.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`;
         return <li key={item.id} className={`is-${item.category}`}>
           <button type="button" className="practitioner-earned-emblem-button" aria-label={`Ver detalhes de ${item.title}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} onClick={()=>setSelectedId(open?null:item.id)} ref={node=>{if(node)triggerRefs.current.set(item.id,node);else triggerRefs.current.delete(item.id);}}>
-            <AchievementEmblem emblem={item.emblem} size="card" />
+            {item.category==="special"&&item.imageBlob?<SpecialAchievementBlobImage blob={item.imageBlob} alt={`Emblema de ${item.title}`} sizes="108px"/>:item.emblem?<AchievementEmblem emblem={item.emblem} size="card" />:null}
           </button>
           {open&&selected&&<div className="practitioner-earned-emblem-panel" id={panelId} role="dialog" aria-modal="false" aria-labelledby={`${panelId}-title`}>
             <button type="button" className="practitioner-earned-emblem-close" aria-label="Fechar detalhes do emblema" onClick={()=>close(true)}>×</button>
             <strong id={`${panelId}-title`}>{selected.title}</strong>
+            {selected.category==="special"&&<p>Edição {selected.edition}</p>}
             <p>Conquistado em <time dateTime={selected.earnedAt}>{selected.earnedAtLabel}</time></p>
-            {selected.completedEdition?<p>Edição concluída</p>:selected.category==="progressive"?<>
+            {selected.category==="special"?<p>Conquista especial concedida pelo Mestre</p>:selected.completedEdition?<p>Edição concluída</p>:selected.category==="progressive"?<>
               <p>Progresso atual: {selected.currentLabel}</p>
               {selected.maximum?<p>Nível máximo conquistado.</p>:<>
                 <p>Próximo nível: {selected.nextLabel}</p>

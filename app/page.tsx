@@ -39,6 +39,7 @@ import { PractitionerAchievementGallery, type AchievementGalleryModel } from "..
 import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs";
 import { PractitionerEarnedEmblems, type AchievementShowcaseModel } from "../components/achievements/PractitionerEarnedEmblems";
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
+import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
@@ -706,6 +707,7 @@ export default function Home() {
     defaultPractitionerProfiles,
     normalizePractitionerProfiles,
   );
+  const controlledAchievementProfiles = useMemo(() => adminStudents.filter(isAuthorizedTestAchievementProfile), [adminStudents]);
   const [teachers, setTeachers] = useStoredJsonState(
     TEACHERS_STORAGE_KEY,
     initialTeacherProfiles,
@@ -872,13 +874,24 @@ export default function Home() {
   const xpProgress = Math.min(100, Math.round((totalXp / levelXpTarget) * 100));
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
+  const specialGrantRepository = useMemo(() => createSpecialAchievementGrantRepository(), []);
+  const [specialAchievements,setSpecialAchievements] = useState<any[]>([]);
+  useEffect(()=>{
+    let mounted=true;
+    const load=async()=>{if(!isAuthorizedTestAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const result=await specialGrantRepository.forProfile({profile:achievementGalleryProfile});if(mounted)setSpecialAchievements(result.items);}catch{if(mounted)setSpecialAchievements([]);}};
+    const refresh=()=>void load();
+    queueMicrotask(refresh);
+    window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
+    return()=>{mounted=false;window.removeEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);};
+  },[achievementGalleryProfile,specialGrantRepository]);
   const achievementGalleryModel = useMemo(() => buildPractitionerAchievementGallery({
     profile:achievementGalleryProfile,
     storage:typeof window === "undefined" ? undefined : window.localStorage,
     history:workoutHistory,
     exerciseCatalog:adminExercises,
     getEvaluationDate:localIsoDate,
-  }) as AchievementGalleryModel, [achievementGalleryProfile, adminExercises, workoutHistory]);
+    specialAchievements,
+  }) as AchievementGalleryModel, [achievementGalleryProfile, adminExercises, specialAchievements, workoutHistory]);
   const achievementGalleryVisible = achievementGalleryModel.visible;
   const achievementShowcaseModel = useMemo(() => buildPractitionerAchievementShowcase(achievementGalleryModel) as AchievementShowcaseModel, [achievementGalleryModel]);
   const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
@@ -2642,7 +2655,7 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
 
-            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} />}
+            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={controlledAchievementProfiles} />}
 
             {adminTab === "exercises" && (
               <div className="admin-workspace">

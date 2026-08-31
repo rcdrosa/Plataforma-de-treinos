@@ -170,14 +170,18 @@ function seasonCard(definition, edition, inventory, annual = false) {
 
 export const HIDDEN_ACHIEVEMENT_GALLERY = Object.freeze({ visible:false, state:"hidden" });
 
-export function buildPractitionerAchievementGallery({ profile, storage, history, exerciseCatalog, getEvaluationDate } = {}) {
+const normalizedSpecialAchievements=(items,practitionerId)=>(Array.isArray(items)?items:[]).filter(item=>item?.practitionerId===practitionerId&&typeof item?.id==="string"&&typeof item?.name==="string"&&typeof item?.edition==="string"&&typeof item?.description==="string"&&civilDate(item?.grantedCivilDate)&&typeof Blob!=="undefined"&&item.imageBlob instanceof Blob).map(item=>({...item,grantedCivilDateLabel:formatGalleryCivilDate(item.grantedCivilDate)})).sort((left,right)=>right.grantedCivilDate.localeCompare(left.grantedCivilDate)||left.id.localeCompare(right.id));
+
+export function buildPractitionerAchievementGallery({ profile, storage, history, exerciseCatalog, getEvaluationDate, specialAchievements } = {}) {
   if (!isAuthorizedTestAchievementProfile(profile)) return HIDDEN_ACHIEVEMENT_GALLERY;
+  const special=normalizedSpecialAchievements(specialAchievements,profile.id);
 
   const activation = activationForProfile(storage, profile.id);
   if (!activation) return {
     visible:true,
     state:"inactive",
     practitionerId:profile.id,
+    specialAchievements:special,
     message:"A Galeria será liberada depois do primeiro treino concluído com as conquistas ativas.",
   };
 
@@ -203,7 +207,7 @@ export function buildPractitionerAchievementGallery({ profile, storage, history,
   const weekly = weeklyDefinition ? [weeklyCard(weeklyDefinition, practitioner?.progress.consecutiveWeeks, inventory)] : [];
   const seasons = (practitioner?.progress.seasons || []).filter(edition => byId.has(edition.definitionId)).map(edition => seasonCard(byId.get(edition.definitionId), edition, inventory));
   const annual = (practitioner?.progress.annualEditions || []).filter(edition => byId.has(edition.definitionId)).map(edition => seasonCard(byId.get(edition.definitionId), edition, inventory, true));
-  const firstEarnedAt = inventory.items.map(item => civilDate(item?.earnedAt)).filter(Boolean).sort()[0] || null;
+  const firstEarnedAt = [...inventory.items.map(item => civilDate(item?.earnedAt)).filter(Boolean),...special.map(item=>item.grantedCivilDate)].sort()[0] || null;
 
   return {
     visible:true,
@@ -211,8 +215,9 @@ export function buildPractitionerAchievementGallery({ profile, storage, history,
     practitionerId:profile.id,
     activationDate:activation.activatedAt,
     evaluationDate,
-    earnedCount:inventory.items.filter(item => item?.state === "earned").length,
+    earnedCount:inventory.items.filter(item => item?.state === "earned").length+special.length,
     firstEarnedAt,
+    specialAchievements:special,
     sections:[
       { id:"continuous", title:"Conquistas contínuas", cards:continuous },
       { id:"awaiting", title:"Aguardando fonte de dados", cards:awaiting },

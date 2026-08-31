@@ -57,7 +57,12 @@ export const HIDDEN_ACHIEVEMENT_SHOWCASE = Object.freeze({visible:false,items:[]
 
 export function buildPractitionerAchievementShowcase(galleryModel) {
   if(!galleryModel?.visible)return HIDDEN_ACHIEVEMENT_SHOWCASE;
-  if(galleryModel.state!=="active")return{visible:true,items:[]};
+  const specialItems=(galleryModel.specialAchievements||[]).map((item,index)=>({
+    id:`special:${item.id}`,category:ACHIEVEMENT_SHOWCASE_CATEGORIES.special,stableOrder:index,title:item.name,edition:item.edition,
+    earnedAt:item.grantedCivilDate,earnedAtLabel:item.grantedCivilDateLabel,imageBlob:item.imageBlob,emblem:null,currentLabel:null,nextLabel:null,
+    progressPercent:null,maximum:false,completedEdition:false,
+  }));
+  if(galleryModel.state!=="active")return{visible:true,items:specialItems};
   const sources=[];
   let stableOrder=0;
   for(const section of galleryModel.sections||[]) {
@@ -65,5 +70,5 @@ export function buildPractitionerAchievementShowcase(galleryModel) {
     if(!category)continue;
     for(const card of section.cards||[])sources.push({category,card,stableOrder:stableOrder++});
   }
-  return {visible:true,items:projectAchievementShowcaseSources(sources)};
+  return {visible:true,items:[...specialItems,...projectAchievementShowcaseSources(sources)]};
 }

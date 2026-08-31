@@ -132,9 +132,9 @@ test("domínio especial não toca catálogo, inventários, concessões ou progre
   const source=await readFile(new URL("../app/special-achievements.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/rpg-terra-achievement-catalog-v1|rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|rpg-terra-achievements|grantAchievement|awardAchievement|processTestAchievementCompletion|evaluateAchievementEngine|evaluatorActivationDate|xpGranted|ranking|workoutHistory/i);
 });
 
-test("UI exige autorização composta, mantém divisões separadas e não concede",async()=>{
-  const [page,master,special]=await Promise.all(["../app/page.tsx","../components/achievements/MasterAchievementLibrary.tsx","../components/achievements/SpecialAchievementLibrary.tsx"].map(url=>readFile(new URL(url,import.meta.url),"utf8")));
-  assert.match(page,/currentRole === "guild-master" && trainerAuthorized && can\(currentRole,"achievements:manage"\)/);assert.match(master,/Automáticas/);assert.match(master,/Especiais/);assert.match(special,/Nova conquista especial/);assert.match(special,/URL\.revokeObjectURL/);assert.match(special,/event\.key==="Escape"/);assert.match(special,/aria-modal="true"/);assert.match(special,/disabled=\{busy\}/);assert.doesNotMatch(special,/practitioner|inventory|notification|toast|grantAchievement|awardAchievement|localStorage|sessionStorage|dangerouslySetInnerHTML/i);
+test("UI exige autorização composta, mantém divisões separadas e gerencia URLs com ciclo de vida",async()=>{
+  const [page,master,special,blobImage]=await Promise.all(["../app/page.tsx","../components/achievements/MasterAchievementLibrary.tsx","../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(url=>readFile(new URL(url,import.meta.url),"utf8")));
+  assert.match(page,/currentRole === "guild-master" && trainerAuthorized && can\(currentRole,"achievements:manage"\)/);assert.match(master,/Automáticas/);assert.match(master,/Especiais/);assert.match(special,/Nova conquista especial/);assert.match(blobImage,/URL\.revokeObjectURL/);assert.match(special,/event\.key==="Escape"/);assert.match(special,/aria-modal="true"/);assert.match(special,/disabled=\{busy\}/);assert.doesNotMatch(special,/inventory|notification|toast|grantAchievement|awardAchievement|localStorage|sessionStorage|dangerouslySetInnerHTML/i);
 });
 
 test("layout especial é responsivo e possui cartões, foco e controles legíveis",async()=>{
