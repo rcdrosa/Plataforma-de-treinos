@@ -4,12 +4,13 @@
 import { useMemo, useState } from "react";
 import { buildMasterAchievementLibrary } from "../../app/achievement-library.mjs";
 import { AchievementEmblem, type AchievementEmblemModel } from "./AchievementEmblem";
+import { SpecialAchievementLibrary } from "./SpecialAchievementLibrary";
 
 type Catalog = { schemaVersion:number;evaluatorActivationDate:string|null;definitions:readonly any[] };
 type ChangeRequest = {definitionId:string;action:"edit"|"milestones"|"archive"|"restore";changes?:Record<string,unknown>;confirmed?:boolean};
 type ChangeResponse = {ok:boolean;message:string};
 
-export function MasterAchievementLibrary({role,catalog,onChange}:{role:string;catalog:Catalog;onChange:(request:ChangeRequest)=>ChangeResponse}) {
+function AutomaticAchievementLibrary({role,catalog,onChange}:{role:string;catalog:Catalog;onChange:(request:ChangeRequest)=>ChangeResponse}) {
   const [search,setSearch]=useState(""),[family,setFamily]=useState(""),[type,setType]=useState(""),[status,setStatus]=useState(""),[unit,setUnit]=useState("");
   const [selectedId,setSelectedId]=useState<string|null>(null),[editing,setEditing]=useState(false),[notice,setNotice]=useState("");
   const [draft,setDraft]=useState({name:"",description:"",displayOrder:"",milestones:[] as string[]});
@@ -40,4 +41,12 @@ export function MasterAchievementLibrary({role,catalog,onChange}:{role:string;ca
     </section></div>}
     {pending&&selected&&<div className="modal-backdrop achievement-library-confirm"><section role="alertdialog" aria-modal="true"><h3>{pending.action==="milestones"?"Confirmar novos marcos":pending.action==="archive"?"Arquivar conquista":"Restaurar conquista"}</h3><p>{pending.action==="milestones"?"Alterar este marco poderá modificar o progresso calculado dos praticantes quando o sistema for ativado para os perfis reais.":pending.action==="archive"?"A conquista deixará de gerar candidatos futuros, mas IDs, regras e itens já obtidos serão preservados.":"A conquista voltará a permitir avaliação futura com o mesmo ID."}</p><div><button type="button" className="secondary" onClick={()=>setPending(null)}>Cancelar</button><button type="button" className="primary" onClick={()=>apply({definitionId:pending.definitionId,action:pending.action,changes:pending.action==="milestones"?{values:draft.milestones.map(Number)}:undefined,confirmed:true})}>Confirmar</button></div></section></div>}
   </section>;
+}
+
+type SpecialAccess={role:string;hasManagementPermission:boolean;authenticated:boolean;panelAuthorized:boolean};
+export function MasterAchievementLibrary({role,catalog,onChange,specialAccess}:{role:string;catalog:Catalog;onChange:(request:ChangeRequest)=>ChangeResponse;specialAccess:SpecialAccess}) {
+  const [division,setDivision]=useState<"automatic"|"special">("automatic");
+  const authorized=role==="guild-master"&&specialAccess.role==="guild-master"&&specialAccess.hasManagementPermission&&specialAccess.authenticated&&specialAccess.panelAuthorized;
+  if(!authorized)return <section className="achievement-library-denied"><h3>Acesso restrito</h3><p>A Biblioteca de Conquistas está disponível somente para o Mestre autenticado.</p></section>;
+  return <section className="achievement-library-shell" aria-label="Biblioteca de Conquistas"><header className="achievement-library-division-heading"><div><p className="eyebrow">BIBLIOTECA DE CONQUISTAS</p><h3>Regras e eventos oficiais</h3></div><nav aria-label="Divisões da Biblioteca"><button type="button" className={division==="automatic"?"active":""} onClick={()=>setDivision("automatic")}>Automáticas <b>{catalog.definitions.length}</b></button><button type="button" className={division==="special"?"active":""} onClick={()=>setDivision("special")}>Especiais</button></nav></header>{division==="automatic"?<AutomaticAchievementLibrary role={role} catalog={catalog} onChange={onChange}/>:<SpecialAchievementLibrary access={specialAccess}/>}</section>;
 }
