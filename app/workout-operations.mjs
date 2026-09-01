@@ -275,7 +275,7 @@ export function createWorkoutCompletion({
   const entry = {
     id,
     executionId:typeof executionId === "string" && executionId.trim() ? executionId.trim() : undefined,
-    studentId: studentName,
+    studentId: practitionerId || studentName,
     studentName,
     date,
     completedAt,

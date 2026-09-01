@@ -3,7 +3,7 @@ import {
   createIndexedDbSpecialAchievementBackend,
   validateSpecialAchievementRecord,
 } from "./special-achievements.mjs";
-import { isAuthorizedTestAchievementProfile } from "./test-achievement-persistence.mjs";
+import { hasStablePractitionerId,isEligibleAchievementProfile } from "./achievement-profile-access.mjs";
 import { TEST_PROFILE_IDS } from "./test-scenarios.mjs";
 
 export const SPECIAL_ACHIEVEMENT_GRANT_SCHEMA_VERSION=1;
@@ -13,7 +13,6 @@ export const SPECIAL_ACHIEVEMENT_CONTROLLED_PROFILES=Object.freeze([
   Object.freeze({id:TEST_PROFILE_IDS.advanced,label:"Teste Avançado"}),
 ]);
 
-const authorizedIds=new Set(SPECIAL_ACHIEVEMENT_CONTROLLED_PROFILES.map(item=>item.id));
 const validTimestamp=value=>typeof value==="string"&&!Number.isNaN(Date.parse(value));
 export const specialGrantCivilDate=value=>{
   if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
@@ -23,13 +22,21 @@ export const specialGrantCivilDate=value=>{
 export const formatSpecialGrantCivilDate=value=>{const valid=specialGrantCivilDate(value);return valid?valid.split("-").reverse().join("/"):null;};
 export const currentSpecialGrantCivilDate=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 export const specialAchievementGrantId=(achievementId,practitionerId)=>`special-grant:${encodeURIComponent(achievementId)}:${practitionerId}`;
-export const authorizedSpecialGrantProfiles=profiles=>SPECIAL_ACHIEVEMENT_CONTROLLED_PROFILES.flatMap(reference=>{const profile=(Array.isArray(profiles)?profiles:[]).find(item=>item?.id===reference.id&&item?.isTestData===true);return profile&&isAuthorizedTestAchievementProfile(profile)?[{id:reference.id,name:reference.label,isTestData:true}]:[];});
+export const isEligibleSpecialAchievementGrantProfile=profile=>isEligibleAchievementProfile(profile)&&profile.active===true&&profile.quarantined!==true;
+export const authorizedSpecialGrantProfiles=profiles=>(Array.isArray(profiles)?profiles:[]).filter(isEligibleSpecialAchievementGrantProfile).map(profile=>({
+  id:profile.id,
+  name:profile.name,
+  role:"practitioner",
+  active:profile.active,
+  quarantined:profile.quarantined,
+  ...(profile.isTestData===undefined?{}:{isTestData:profile.isTestData}),
+})).sort((left,right)=>Number(right.isTestData===true)-Number(left.isTestData===true)||left.name.localeCompare(right.name,"pt-BR",{sensitivity:"base"})||left.id.localeCompare(right.id));
 
 export function validateSpecialAchievementGrant(record) {
   const errors=[];
   if(record?.schemaVersion!==SPECIAL_ACHIEVEMENT_GRANT_SCHEMA_VERSION)errors.push("schema.unsupported");
   if(typeof record?.achievementId!=="string"||!record.achievementId.startsWith("special-achievement:"))errors.push("achievement.invalid");
-  if(!authorizedIds.has(record?.practitionerId))errors.push("practitioner.invalid");
+  if(!hasStablePractitionerId({id:record?.practitionerId}))errors.push("practitioner.invalid");
   if(record?.id!==specialAchievementGrantId(record?.achievementId,record?.practitionerId))errors.push("id.invalid");
   if(!["active","revoked"].includes(record?.status))errors.push("status.invalid");
   if(!specialGrantCivilDate(record?.grantedCivilDate))errors.push("date.invalid");
@@ -87,15 +94,15 @@ export function prepareSpecialAchievementGrantRevocation({access,grant,confirmed
 }
 
 export function projectSpecialAchievementsForProfile({profile,definitions=[],grants=[]}={}) {
-  if(!isAuthorizedTestAchievementProfile(profile))return[];
+  if(!isEligibleSpecialAchievementGrantProfile(profile))return[];
   const byId=new Map(definitions.filter(item=>validateSpecialAchievementRecord(item).length===0).map(item=>[item.id,item]));
   return grants.filter(item=>validateSpecialAchievementGrant(item).length===0&&item.status==="active"&&item.practitionerId===profile.id).flatMap(grant=>{const definition=byId.get(grant.achievementId);return definition?[{id:grant.id,practitionerId:grant.practitionerId,achievementId:definition.id,name:definition.name,edition:definition.edition,description:definition.description,grantedCivilDate:grant.grantedCivilDate,grantedCivilDateLabel:formatSpecialGrantCivilDate(grant.grantedCivilDate),imageBlob:definition.imageBlob,imageSha256:definition.imageSha256,status:definition.status}]:[];}).sort((left,right)=>right.grantedCivilDate.localeCompare(left.grantedCivilDate)||left.id.localeCompare(right.id));
 }
 
 export function createSpecialAchievementGrantRepository({backend=createIndexedDbSpecialAchievementBackend()}={}) {
   const listManagement=async({access,profiles}={})=>{if(!canManageSpecialAchievements(access))return{authorized:false,profiles:[],definitions:[],grants:[],incompatible:[]};const state=await backend.readState(),controlled=authorizedSpecialGrantProfiles(profiles),controlledIds=new Set(controlled.map(item=>item.id)),definitions=[],grants=[],incompatible=[];for(const item of state.definitions)(validateSpecialAchievementRecord(item).length?incompatible:definitions).push(item);for(const item of state.grants){if(validateSpecialAchievementGrant(item).length)incompatible.push(item);else if(controlledIds.has(item.practitionerId))grants.push(item);}return{authorized:true,profiles:controlled,definitions,grants,incompatible};};
-  const forProfile=async({profile}={})=>{if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,items:[]};const state=await backend.readState();return{authorized:true,items:projectSpecialAchievementsForProfile({profile,...state})};};
-  const notificationSourcesForProfile=async({profile}={})=>{if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,definitions:[],grants:[]};const state=await backend.readState();return{authorized:true,definitions:state.definitions.filter(item=>validateSpecialAchievementRecord(item).length===0),grants:state.grants.filter(item=>validateSpecialAchievementGrant(item).length===0&&item.practitionerId===profile.id)};};
+  const forProfile=async({profile}={})=>{if(!isEligibleSpecialAchievementGrantProfile(profile))return{authorized:false,items:[]};const state=await backend.readState();return{authorized:true,items:projectSpecialAchievementsForProfile({profile,...state})};};
+  const notificationSourcesForProfile=async({profile}={})=>{if(!isEligibleSpecialAchievementGrantProfile(profile))return{authorized:false,definitions:[],grants:[]};const state=await backend.readState();return{authorized:true,definitions:state.definitions.filter(item=>validateSpecialAchievementRecord(item).length===0),grants:state.grants.filter(item=>validateSpecialAchievementGrant(item).length===0&&item.practitionerId===profile.id)};};
   const grantBatch=async options=>{if(!canManageSpecialAchievements(options?.access))return{applied:false,reason:"forbidden"};if(!options?.confirmed)return{applied:false,reason:"confirmation-required"};return backend.mutateState(state=>{const prepared=prepareSpecialAchievementGrantBatch({...options,...state});return prepared.applied?{definitionPut:prepared.definitionPut,grantPuts:prepared.grantPuts,result:prepared.result}:{result:prepared};});};
   const correctDate=async options=>{if(!canManageSpecialAchievements(options?.access))return{applied:false,reason:"forbidden"};if(!options?.confirmed)return{applied:false,reason:"confirmation-required"};return backend.mutateState(state=>{const grant=state.grants.find(item=>item?.id===options.grantId),definition=state.definitions.find(item=>item?.id===grant?.achievementId);if(!definition||validateSpecialAchievementRecord(definition).length)return{result:{applied:false,reason:"definition-incompatible"}};const prepared=prepareSpecialAchievementGrantDateCorrection({...options,grant});return prepared.applied?{grantPuts:[prepared.grantPut],result:{applied:true}}:{result:prepared};});};
   const revoke=async options=>{if(!canManageSpecialAchievements(options?.access))return{applied:false,reason:"forbidden"};if(!options?.confirmed)return{applied:false,reason:"confirmation-required"};return backend.mutateState(state=>{const grant=state.grants.find(item=>item?.id===options.grantId),definition=state.definitions.find(item=>item?.id===grant?.achievementId);if(!definition||validateSpecialAchievementRecord(definition).length)return{result:{applied:false,reason:"definition-incompatible"}};const prepared=prepareSpecialAchievementGrantRevocation({...options,grant});return prepared.applied?{grantPuts:[prepared.grantPut],result:{applied:true}}:{result:prepared};});};

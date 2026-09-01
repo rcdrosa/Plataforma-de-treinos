@@ -34,6 +34,8 @@ import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-s
 import { INITIAL_ACHIEVEMENT_CATALOG } from "./achievement-catalog.mjs";
 import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readAchievementCatalogForLibrary } from "./achievement-library.mjs";
 import { hydrateTestAchievementPersistence, isAuthorizedTestAchievementProfile, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
+import { isEligibleAchievementProfile,isEligibleRealAchievementProfile } from "./achievement-profile-access.mjs";
+import { hydrateRealAchievementPersistence,processRealAchievementCompletion } from "./real-achievement-persistence.mjs";
 import { buildPractitionerAchievementGallery } from "./achievement-gallery.mjs";
 import { PractitionerAchievementGallery, type AchievementGalleryModel } from "../components/achievements/PractitionerAchievementGallery";
 import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs";
@@ -109,6 +111,7 @@ function createDefaultPractitionerProfiles() {
     ...item,
     id: `practitioner-${normalizeIdentityForId(item.name)}`,
     birthDate: "",
+    role: "practitioner" as const,
     active: true,
     quarantined: false,
     avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
@@ -182,6 +185,7 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
   return value.map((item, index) => ({
     ...item,
     id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
+    role: "practitioner",
     quarantined: Boolean(item.quarantined),
     avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
     isTestData: item.isTestData === true,
@@ -713,7 +717,7 @@ export default function Home() {
     defaultPractitionerProfiles,
     normalizePractitionerProfiles,
   );
-  const controlledAchievementProfiles = useMemo(() => adminStudents.filter(isAuthorizedTestAchievementProfile), [adminStudents]);
+  const specialAchievementProfiles = useMemo(() => adminStudents.filter(profile=>profile.active&& !profile.quarantined), [adminStudents]);
   const [teachers, setTeachers] = useStoredJsonState(
     TEACHERS_STORAGE_KEY,
     initialTeacherProfiles,
@@ -845,6 +849,13 @@ export default function Home() {
         catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
         exerciseCatalog: adminExercises,
       });
+      hydrateRealAchievementPersistence({
+        storage: window.localStorage,
+        profiles: adminStudents,
+        history: workoutHistory,
+        catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
+        exerciseCatalog: adminExercises,
+      });
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
   }, [adminExercises, adminStudents, historyStorage, workoutHistory]);
   const student = activeStudent;
@@ -888,15 +899,15 @@ export default function Home() {
   const achievementNotificationBusyRef=useRef(false);
   useEffect(()=>{
     let mounted=true;
-    const load=async()=>{if(!isAuthorizedTestAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const result=await specialGrantRepository.forProfile({profile:achievementGalleryProfile});if(mounted)setSpecialAchievements(result.items);}catch{if(mounted)setSpecialAchievements([]);}};
+    const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const result=await specialGrantRepository.forProfile({profile:achievementGalleryProfile});if(mounted)setSpecialAchievements(result.items);}catch{if(mounted)setSpecialAchievements([]);}};
     const refresh=()=>void load();
     queueMicrotask(refresh);
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
     return()=>{mounted=false;window.removeEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);};
   },[achievementGalleryProfile,specialGrantRepository]);
   const refreshAchievementNotifications=useCallback(async({present=true}:{present?:boolean}={})=>{
-    const ownControlledProfile=currentRole==="practitioner"&&isPractitionerTab&&screen==="workout"&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isAuthorizedTestAchievementProfile(achievementGalleryProfile);
-    if(!ownControlledProfile){if(present)setAchievementNotificationItems([]);return{pending:[]};}
+    const ownEligibleProfile=currentRole==="practitioner"&&isPractitionerTab&&screen==="workout"&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isEligibleAchievementProfile(achievementGalleryProfile);
+    if(!ownEligibleProfile){if(present)setAchievementNotificationItems([]);return{pending:[]};}
     try{
       const sources=await specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile});
       const inventoryRead=readAutomaticAchievementInventory(window.localStorage,achievementGalleryProfile);
@@ -1483,7 +1494,7 @@ export default function Home() {
 
   function confirmAchievementNotifications(openGallery=false){
     if(achievementNotificationBusyRef.current||!achievementNotificationItems.length)return;
-    const ownProfile=currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isAuthorizedTestAchievementProfile(achievementGalleryProfile);
+    const ownProfile=currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isEligibleAchievementProfile(achievementGalleryProfile);
     if(!ownProfile)return;
     achievementNotificationBusyRef.current=true;setAchievementNotificationBusy(true);
     try{
@@ -1815,15 +1826,29 @@ export default function Home() {
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
       try {
-        if (isAuthorizedTestAchievementProfile(achievementProfile)) {
+        if (isEligibleAchievementProfile(achievementProfile)) {
           let sources=specialNotificationSources;
           try{const loaded=await specialGrantRepository.notificationSourcesForProfile({profile:achievementProfile});if(loaded.authorized){sources={definitions:loaded.definitions,grants:loaded.grants};setSpecialNotificationSources(sources);}}catch{/* a linha de base automática ainda pode ser estabelecida */}
           const before=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
           initializeAchievementNotificationBaseline({storage:window.localStorage,profile:achievementProfile,inventory:before.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const catalog=(()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})();
-          processTestAchievementCompletion({
+          if(isAuthorizedTestAchievementProfile(achievementProfile))processTestAchievementCompletion({
             storage: window.localStorage,
             profile: achievementProfile,
+            completionResult: result,
+            history: result.workoutHistory,
+            catalog,
+            exerciseCatalog: adminExercises,
+          });
+          else if(isEligibleRealAchievementProfile(achievementProfile))processRealAchievementCompletion({
+            storage: window.localStorage,
+            profile: achievementProfile,
+            access: {
+              role: currentRole,
+              authenticated: screen === "workout" && routedPractitionerProfile?.id === achievementProfile?.id,
+              sessionPractitionerId: routedPractitionerProfile?.id,
+              targetPractitionerId: achievementProfile?.id,
+            },
             completionResult: result,
             history: result.workoutHistory,
             catalog,
@@ -2766,7 +2791,7 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
 
-            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={controlledAchievementProfiles} />}
+            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} />}
 
             {adminTab === "exercises" && (
               <div className="admin-workspace">

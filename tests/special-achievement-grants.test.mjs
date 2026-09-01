@@ -22,6 +22,7 @@ import { INITIAL_TEST_PROFILES,TEST_PROFILE_IDS } from "../app/test-scenarios.mj
 const access={role:"guild-master",hasManagementPermission:true,authenticated:true,panelAuthorized:true};
 const profiles=structuredClone(INITIAL_TEST_PROFILES);
 const profile=key=>profiles.find(item=>item.id===TEST_PROFILE_IDS[key]);
+const realProfile=(extra={})=>({id:"practitioner-real-ana",name:"Ana",role:"practitioner",active:true,quarantined:false,...extra});
 const timestamp="2026-08-30T12:00:00.000Z",today="2026-08-30";
 function definition(extra={}){const imageBlob=new Blob([new Uint8Array([1,2,3])],{type:"image/png"});return{schemaVersion:1,id:"special-achievement:event-2026",category:"special",name:"Evento especial",edition:"2026",description:"Conquista concedida pelo Mestre.",status:"active",imageBlob,imageFileName:"event.png",imageMime:"image/png",imageSize:imageBlob.size,imageWidth:1024,imageHeight:1024,imageSha256:"a".repeat(64),createdAt:timestamp,updatedAt:timestamp,everGranted:false,...extra};}
 const options=(extra={})=>({access,profiles,achievementId:definition().id,practitionerIds:[TEST_PROFILE_IDS.initial],grantedCivilDate:today,today,confirmed:true,now:()=>timestamp,...extra});
@@ -36,6 +37,17 @@ test("somente os dois IDs controlados com isTestData true são elegíveis",()=>{
   assert.deepEqual(SPECIAL_ACHIEVEMENT_CONTROLLED_PROFILES.map(item=>item.id),[TEST_PROFILE_IDS.initial,TEST_PROFILE_IDS.advanced]);
   const mixed=[profile("advanced"),{id:"real",name:"Teste Inicial",isTestData:false},{id:"similar",name:"Teste Avançado",isTestData:true},{...profile("initial"),isTestData:false}];
   assert.deepEqual(authorizedSpecialGrantProfiles(mixed).map(item=>item.id),[TEST_PROFILE_IDS.advanced]);
+});
+
+test("perfil real hidratado preserva elegibilidade entre listagem e transação",async()=>{
+  const absent=realProfile(),explicitFalse=realProfile({id:"practitioner-real-false",name:"Real False",isTestData:false}),backend=createMemorySpecialAchievementBackend([definition()]),repository=createSpecialAchievementGrantRepository({backend});
+  const management=await repository.listManagement({access,profiles:[absent,explicitFalse,...profiles]});
+  const listedAbsent=management.profiles.find(item=>item.id===absent.id),listedFalse=management.profiles.find(item=>item.id===explicitFalse.id);
+  assert.equal(listedAbsent.role,"practitioner");assert.equal(listedAbsent.active,true);assert.equal(listedAbsent.quarantined,false);assert.equal("isTestData" in listedAbsent,false);assert.equal(listedFalse.isTestData,false);
+  const result=await repository.grantBatch({access,profiles:management.profiles,achievementId:definition().id,practitionerIds:[absent.id],grantedCivilDate:"2026-08-30",today,confirmed:true,now:()=>timestamp});
+  assert.equal(result.applied,true);assert.equal(backend.grantSnapshot()[0].practitionerId,absent.id);assert.equal(backend.snapshot()[0].everGranted,true);assert.equal(backend.writes,1);
+  const reloaded=createSpecialAchievementGrantRepository({backend}),persisted=await reloaded.forProfile({profile:absent});assert.equal(persisted.items.length,1);
+  const grantId=backend.grantSnapshot()[0].id;assert.equal((await reloaded.revoke({access,grantId,confirmed:true,now:()=>"2026-08-31T12:00:00.000Z"})).applied,true);assert.equal((await reloaded.grantBatch({access,profiles:management.profiles,achievementId:definition().id,practitionerIds:[absent.id],grantedCivilDate:"2026-08-30",today,confirmed:true,now:()=>"2026-09-01T12:00:00.000Z"})).applied,true);assert.equal(backend.grantSnapshot()[0].regrantCount,1);
 });
 
 test("perfil real é rejeitado antes de consultar o adaptador",async()=>{
@@ -62,7 +74,7 @@ test("data civil atual e passada são aceitas, futura e calendário inválido s�
   assert.equal(prepareSpecialAchievementGrantBatch({...options(),definitions:[definition()],grants:[]}).applied,true);
   assert.equal(prepareSpecialAchievementGrantBatch({...options({grantedCivilDate:"2025-12-01"}),definitions:[definition()],grants:[]}).applied,true);
   assert.equal(prepareSpecialAchievementGrantBatch({...options({grantedCivilDate:"2026-08-31"}),definitions:[definition()],grants:[]}).reason,"date-invalid");
-  assert.equal(specialGrantCivilDate("2026-02-30"),null);assert.equal(formatSpecialGrantCivilDate("2025-12-01"),"01/12/2025");
+  assert.equal(specialGrantCivilDate("2026-02-30"),null);assert.equal(formatSpecialGrantCivilDate("2025-12-01"),"01/12/2025");assert.equal(formatSpecialGrantCivilDate("2026-09-01"),"01/09/2026");
 });
 
 test("definição arquivada, inválida e futura bloqueia nova concessão sem ser alterada",()=>{
@@ -123,6 +135,7 @@ test("banco evolui sem duplicar PNG e usa store e índice composto de concessõe
 
 test("UI lista somente perfis controlados, confirma ações e revoga object URLs",async()=>{
   const [library,gallery,showcase,image,css]=await Promise.all(["../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/PractitionerAchievementGallery.tsx","../components/achievements/PractitionerEarnedEmblems.tsx","../components/achievements/SpecialAchievementBlobImage.tsx","../app/globals.css"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
+  assert.match(library,/Praticantes elegíveis/);assert.match(library,/grantError&&<p className="special-achievement-error" role="alert">/);assert.match(library,/busy\?"Processando…":"Confirmar"/);assert.match(library,/setGrantError\(""\)/);
   assert.match(library,/Conceder/);assert.match(library,/Gerenciar concessões/);assert.match(library,/Teste Inicial|controlledProfiles/);assert.match(library,/type="date"/);assert.match(library,/role="alertdialog"/);assert.match(gallery,/Conquistas especiais[\s\S]*model\.sections/);assert.match(showcase,/Conquista especial concedida pelo Mestre/);assert.match(showcase,/selected\.category==="special"\?<p>Conquista especial concedida pelo Mestre<\/p>:selected\.completedEdition/);assert.match(image,/URL\.createObjectURL/);assert.match(image,/URL\.revokeObjectURL/);assert.match(css,/\.special-grant-modal/);assert.match(css,/@media\(max-width:680px\).*special-grant/s);
 });
 

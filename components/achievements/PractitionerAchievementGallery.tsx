@@ -29,6 +29,7 @@ type GalleryCard = {
 export type AchievementGalleryModel =
   | { visible:false; state:"hidden" }
   | { visible:true; state:"inactive"; practitionerId:string; message:string; specialAchievements:SpecialGalleryItem[] }
+  | { visible:true; state:"error"; practitionerId:string; message:string; specialAchievements:SpecialGalleryItem[] }
   | {
       visible:true;
       state:"active";
@@ -93,11 +94,11 @@ function GalleryCardView({ card }:{ card:GalleryCard }) {
 
 export function PractitionerAchievementGallery({ model }:{ model:AchievementGalleryModel }) {
   if (!model.visible) return null;
-  if (model.state === "inactive") return (
+  if (model.state === "inactive" || model.state === "error") return (
     <section className="achievement-gallery-view achievement-gallery-inactive" aria-labelledby="achievement-gallery-title">
       <header><p className="eyebrow">CONQUISTAS</p><h1 id="achievement-gallery-title">Galeria de Conquistas</h1></header>
       <SpecialAchievementSection items={model.specialAchievements}/>
-      <div><span aria-hidden="true">◇</span><h2>Galeria ainda não ativada</h2><p>{model.message}</p></div>
+      <div><span aria-hidden="true">◇</span><h2>{model.state === "inactive" ? "Galeria ainda não ativada" : "Galeria temporariamente indisponível"}</h2><p>{model.message}</p></div>
     </section>
   );
   return (

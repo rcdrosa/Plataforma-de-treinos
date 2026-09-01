@@ -3,7 +3,7 @@ import { resolveAchievementEmblems } from "./achievement-emblems.mjs";
 import { ACHIEVEMENT_INVENTORY_SCHEMA_VERSION,ACHIEVEMENT_INVENTORY_STORAGE_KEY,normalizeAchievementInventory,validateAchievementInventoryItem } from "./achievement-inventory.mjs";
 import { validateSpecialAchievementGrant } from "./special-achievement-grants.mjs";
 import { validateSpecialAchievementRecord } from "./special-achievements.mjs";
-import { isAuthorizedTestAchievementProfile } from "./test-achievement-persistence.mjs";
+import { isEligibleAchievementProfile } from "./achievement-profile-access.mjs";
 
 export const ACHIEVEMENT_NOTIFICATION_STORAGE_KEY="rpg-terra-achievement-notifications-v1";
 export const ACHIEVEMENT_NOTIFICATION_SCHEMA_VERSION=1;
@@ -49,7 +49,7 @@ function writeChanged(storage,document,raw){const serialized=stableJson(document
 function replaceProfile(document,profile){return{schemaVersion:ACHIEVEMENT_NOTIFICATION_SCHEMA_VERSION,profiles:[...document.profiles.filter(item=>item.practitionerId!==profile.practitionerId),profile].sort((a,b)=>a.practitionerId.localeCompare(b.practitionerId))};}
 
 export function readAutomaticAchievementInventory(storage,profile){
-  if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,compatible:false,inventory:null};
+  if(!isEligibleAchievementProfile(profile))return{authorized:false,compatible:false,inventory:null};
   let raw;try{raw=storage?.getItem?.(ACHIEVEMENT_INVENTORY_STORAGE_KEY)??null;}catch{return{authorized:true,compatible:false,inventory:null};}
   if(raw===null)return{authorized:true,compatible:true,inventory:null};
   let document;try{document=JSON.parse(raw);}catch{return{authorized:true,compatible:false,inventory:null};}
@@ -72,7 +72,7 @@ const currentSources=input=>[...automaticSources(input.profile,input.inventory),
 /** @param {any} input */
 export function initializeAchievementNotificationBaseline(input={}){
   const {storage,profile,inventory,specialDefinitions=[],specialGrants=[],now=()=>new Date().toISOString()}=input;
-  if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,written:false,reason:"profile-not-authorized"};
+  if(!isEligibleAchievementProfile(profile))return{authorized:false,written:false,reason:"profile-not-authorized"};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason};
   if(read.document.profiles.some(item=>item.practitionerId===profile.id))return{authorized:true,compatible:true,written:false,initialized:false};
   const timestamp=now();if(!validTimestamp(timestamp))return{authorized:true,compatible:true,written:false,reason:"timestamp-invalid"};
@@ -84,7 +84,7 @@ export function initializeAchievementNotificationBaseline(input={}){
 /** @param {any} input */
 export function reconcileAchievementNotifications(input={}){
   const {storage,profile,inventory,specialDefinitions=[],specialGrants=[],now=()=>new Date().toISOString()}=input;
-  if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,written:false,pending:[],reason:"profile-not-authorized"};
+  if(!isEligibleAchievementProfile(profile))return{authorized:false,written:false,pending:[],reason:"profile-not-authorized"};
   const baseline=initializeAchievementNotificationBaseline({storage,profile,inventory,specialDefinitions,specialGrants,now});
   if(!baseline.compatible||baseline.reason)return{...baseline,pending:[]};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,pending:[],reason:read.reason};
@@ -106,7 +106,7 @@ export function reconcileAchievementNotifications(input={}){
 /** @param {any} input */
 export function acknowledgeAchievementNotifications(input={}){
   const {storage,profile,eventIds=[],now=()=>new Date().toISOString()}=input;
-  if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,written:false,reason:"profile-not-authorized"};
+  if(!isEligibleAchievementProfile(profile))return{authorized:false,written:false,reason:"profile-not-authorized"};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason};
   const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,acknowledged:0};
   const selected=new Set(eventIds),timestamp=now();if(!validTimestamp(timestamp))return{authorized:true,compatible:true,written:false,reason:"timestamp-invalid"};
@@ -118,7 +118,7 @@ export function acknowledgeAchievementNotifications(input={}){
 /** @param {any} input */
 export function readPendingAchievementNotifications(input={}){
   const {storage,profile}=input;
-  if(!isAuthorizedTestAchievementProfile(profile))return{authorized:false,compatible:false,pending:[]};
+  if(!isEligibleAchievementProfile(profile))return{authorized:false,compatible:false,pending:[]};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,pending:[],reason:read.reason};
   const record=read.document.profiles.find(item=>item.practitionerId===profile.id);return{authorized:true,compatible:true,pending:(record?.events||[]).filter(item=>item.state==="pending"&&item.available).map(clone)};
 }
@@ -137,7 +137,7 @@ function specialPresentation(event,profile,definitions,grants){
 /** @param {any} input */
 export function buildAchievementNotificationQueue(input={}){
   const {profile,events=[],inventory,catalog=INITIAL_ACHIEVEMENT_CATALOG,specialDefinitions=[],specialGrants=[]}=input;
-  if(!isAuthorizedTestAchievementProfile(profile))return[];
+  if(!isEligibleAchievementProfile(profile))return[];
   const order=new Map((catalog?.definitions||[]).map(item=>[item.id,item.displayOrder]));
   return events.filter(item=>item?.state==="pending"&&item.available===true).flatMap(event=>{const presented=event.source==="automatic"?automaticPresentation(event,inventory,catalog):specialPresentation(event,profile,specialDefinitions,specialGrants);return presented?[presented]:[];}).sort((left,right)=>{
     if(left.source!==right.source)return left.source==="special"?-1:1;

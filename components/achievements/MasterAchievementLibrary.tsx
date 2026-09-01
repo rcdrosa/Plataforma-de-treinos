@@ -44,7 +44,7 @@ function AutomaticAchievementLibrary({role,catalog,onChange}:{role:string;catalo
 }
 
 type SpecialAccess={role:string;hasManagementPermission:boolean;authenticated:boolean;panelAuthorized:boolean};
-type ControlledProfile={id:string;name:string;isTestData?:boolean};
+type ControlledProfile={id:string;name:string;role:"practitioner";active:boolean;quarantined:boolean;isTestData?:boolean};
 export function MasterAchievementLibrary({role,catalog,onChange,specialAccess,controlledProfiles}:{role:string;catalog:Catalog;onChange:(request:ChangeRequest)=>ChangeResponse;specialAccess:SpecialAccess;controlledProfiles:ControlledProfile[]}) {
   const [division,setDivision]=useState<"automatic"|"special">("automatic");
   const authorized=role==="guild-master"&&specialAccess.role==="guild-master"&&specialAccess.hasManagementPermission&&specialAccess.authenticated&&specialAccess.panelAuthorized;

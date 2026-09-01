@@ -11,8 +11,9 @@ import {
 } from "./achievement-inventory.mjs";
 import {
   TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,
-  isAuthorizedTestAchievementProfile,
 } from "./test-achievement-persistence.mjs";
+import { isAuthorizedControlledAchievementProfile,isEligibleAchievementProfile,isEligibleRealAchievementProfile } from "./achievement-profile-access.mjs";
+import { readRealAchievementActivation,realAchievementRecordsFromAnchor } from "./real-achievement-persistence.mjs";
 import { resolveAchievementEmblems } from "./achievement-emblems.mjs";
 
 const clone = value => structuredClone(value);
@@ -58,11 +59,16 @@ function catalogForGallery(storage) {
     : INITIAL_ACHIEVEMENT_CATALOG;
 }
 
-function activationForProfile(storage, practitionerId) {
+function controlledActivationForProfile(storage, practitionerId) {
   const document = readJson(storage, TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY);
   if (document?.schemaVersion !== 1 || !Array.isArray(document.activations)) return null;
   const activation = document.activations.find(item => item?.practitionerId === practitionerId);
-  return activation && civilDate(activation.activatedAt) ? activation : null;
+  return activation && civilDate(activation.activatedAt) ? { activationCivilDate:activation.activatedAt,activationWorkoutEntryId:activation.sourceHistoryEntryId } : null;
+}
+
+function activationForProfile(storage, profile) {
+  if(isAuthorizedControlledAchievementProfile(profile))return{compatible:true,activation:controlledActivationForProfile(storage,profile.id)};
+  const read=readRealAchievementActivation(storage,profile.id);return{compatible:read.compatible,activation:read.activation};
 }
 
 function inventoryForProfile(storage, practitionerId) {
@@ -74,9 +80,10 @@ function inventoryForProfile(storage, practitionerId) {
   return normalized.compatible ? normalized.inventory : createEmptyAchievementInventory(practitionerId);
 }
 
-function recordsForProfile(profile, history) {
+function recordsForProfile(profile, history, activation) {
+  if(isEligibleRealAchievementProfile(profile))return realAchievementRecordsFromAnchor({profile,history,activation});
   const records = history && typeof history === "object" && Array.isArray(history[profile.name]) ? history[profile.name] : [];
-  return records.map(item => ({ ...clone(item), studentId:profile.id, studentName:profile.name }));
+  return{compatible:true,records:records.map(item => ({ ...clone(item), studentId:profile.id, studentName:profile.name })),diagnostics:[]};
 }
 
 function amountLabel(definition, value) {
@@ -173,10 +180,12 @@ export const HIDDEN_ACHIEVEMENT_GALLERY = Object.freeze({ visible:false, state:"
 const normalizedSpecialAchievements=(items,practitionerId)=>(Array.isArray(items)?items:[]).filter(item=>item?.practitionerId===practitionerId&&typeof item?.id==="string"&&typeof item?.name==="string"&&typeof item?.edition==="string"&&typeof item?.description==="string"&&civilDate(item?.grantedCivilDate)&&typeof Blob!=="undefined"&&item.imageBlob instanceof Blob).map(item=>({...item,grantedCivilDateLabel:formatGalleryCivilDate(item.grantedCivilDate)})).sort((left,right)=>right.grantedCivilDate.localeCompare(left.grantedCivilDate)||left.id.localeCompare(right.id));
 
 export function buildPractitionerAchievementGallery({ profile, storage, history, exerciseCatalog, getEvaluationDate, specialAchievements } = {}) {
-  if (!isAuthorizedTestAchievementProfile(profile)) return HIDDEN_ACHIEVEMENT_GALLERY;
+  if (!isEligibleAchievementProfile(profile)) return HIDDEN_ACHIEVEMENT_GALLERY;
   const special=normalizedSpecialAchievements(specialAchievements,profile.id);
 
-  const activation = activationForProfile(storage, profile.id);
+  const activationRead = activationForProfile(storage, profile);
+  if(!activationRead.compatible)return{visible:true,state:"error",practitionerId:profile.id,specialAchievements:special,message:"Não foi possível carregar a ativação das conquistas. Seus dados foram preservados."};
+  const activation = activationRead.activation;
   if (!activation) return {
     visible:true,
     state:"inactive",
@@ -185,13 +194,15 @@ export function buildPractitionerAchievementGallery({ profile, storage, history,
     message:"A Galeria será liberada depois do primeiro treino concluído com as conquistas ativas.",
   };
 
-  const evaluationDate = civilDate(typeof getEvaluationDate === "function" ? getEvaluationDate() : null) || activation.activatedAt;
+  const anchored=recordsForProfile(profile,history,activation);
+  if(!anchored.compatible)return{visible:true,state:"error",practitionerId:profile.id,specialAchievements:special,message:"A sessão que ativou as conquistas não foi localizada. O histórico foi preservado e nenhuma contagem foi ampliada."};
+  const evaluationDate = civilDate(typeof getEvaluationDate === "function" ? getEvaluationDate() : null) || activation.activationCivilDate;
   const catalog = catalogForGallery(storage);
   const inventory = inventoryForProfile(storage, profile.id);
-  const activeCatalog = { ...clone(catalog), evaluatorActivationDate:activation.activatedAt };
+  const activeCatalog = { ...clone(catalog), evaluatorActivationDate:activation.activationCivilDate };
   const result = evaluateAchievementEngine({
     catalog:activeCatalog,
-    records:recordsForProfile(profile, history),
+    records:anchored.records,
     exerciseCatalog:Array.isArray(exerciseCatalog) ? exerciseCatalog : [],
     evaluationDate,
     inventories:[inventory],
@@ -213,7 +224,7 @@ export function buildPractitionerAchievementGallery({ profile, storage, history,
     visible:true,
     state:"active",
     practitionerId:profile.id,
-    activationDate:activation.activatedAt,
+    activationDate:activation.activationCivilDate,
     evaluationDate,
     earnedCount:inventory.items.filter(item => item?.state === "earned").length+special.length,
     firstEarnedAt,

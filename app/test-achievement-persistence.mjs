@@ -6,6 +6,7 @@ import {
   normalizeAchievementInventory,
 } from "./achievement-inventory.mjs";
 import { TEST_PROFILE_IDS } from "./test-scenarios.mjs";
+import { hasStablePractitionerId, isAuthorizedControlledAchievementProfile } from "./achievement-profile-access.mjs";
 
 export const TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY = "rpg-terra-test-achievement-activations-v1";
 export const TEST_ACHIEVEMENT_ACTIVATIONS_SCHEMA_VERSION = 1;
@@ -69,7 +70,7 @@ function readInventories(storage) {
   const inventories = [], seen = new Set();
   for (const item of read.value.inventories) {
     const practitionerId = item?.practitionerId;
-    if (!AUTHORIZED_PROFILE_IDS.has(practitionerId) || seen.has(practitionerId) || !Number.isInteger(item?.schemaVersion)) return { ...read,compatible:false,document:null,diagnostics:[diagnostic("inventory_collection_item_invalid")] };
+    if (!hasStablePractitionerId({ id:practitionerId }) || seen.has(practitionerId) || !Number.isInteger(item?.schemaVersion)) return { ...read,compatible:false,document:null,diagnostics:[diagnostic("inventory_collection_item_invalid")] };
     if (item.schemaVersion === ACHIEVEMENT_INVENTORY_SCHEMA_VERSION && normalizeAchievementInventory(item, practitionerId).diagnostics.some(entry => entry.code === "inventory_practitioner_mismatch")) return { ...read,compatible:false,document:null,diagnostics:[diagnostic("inventory_collection_item_invalid")] };
     seen.add(practitionerId);
     inventories.push(clone(item));
@@ -86,7 +87,7 @@ function writeIfChanged(storage, key, document, previousRaw) {
 }
 
 export function isAuthorizedTestAchievementProfile(profile) {
-  return Boolean(profile && AUTHORIZED_PROFILE_IDS.has(profile.id) && profile.isTestData === true);
+  return isAuthorizedControlledAchievementProfile(profile);
 }
 
 function historyForAuthorizedProfile(profile, history) {
