@@ -43,7 +43,8 @@ export type WorkoutTemplate = {
 };
 export type QuarantinedWorkout = { workout: WorkoutTemplate; archivedAt: string; essential: boolean };
 export type CycleCompletion = { workout: WorkoutLetter; workoutId?: string; workoutName?: string; date: string; historyEntryId?: string };
-export type CyclePlan = { totalCycles: number; workoutIds: string[]; workoutSnapshots?: Record<string, WorkoutTemplate>; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string };
+export type FreeWorkoutSelection = { schemaVersion: number; practitionerId: string; prescriptionSignature: string; workoutId: string };
+export type CyclePlan = { totalCycles: number; workoutIds: string[]; workoutSnapshots?: Record<string, WorkoutTemplate>; completed: CycleCompletion[]; assignedAt: string; updatedAt?: string; nextWorkoutSelection?: FreeWorkoutSelection };
 export type CyclePlans = Record<string, CyclePlan>;
 export type LoadEntry = { load: string; date: string; recordedAt?: string };
 export type ExerciseLoadHistory = Record<string, Record<string, LoadEntry[]>>;

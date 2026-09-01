@@ -42,6 +42,7 @@ import { MasterAchievementLibrary } from "../components/achievements/MasterAchie
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
+import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeCatalogExercise, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
 import {
@@ -396,6 +397,9 @@ function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
     completed: Array.isArray(plan?.completed) ? plan.completed as CycleCompletion[] : [],
     assignedAt: plan?.assignedAt || localIsoDate(),
     updatedAt: plan?.updatedAt || plan?.assignedAt || localIsoDate(),
+    ...(plan?.nextWorkoutSelection && typeof plan.nextWorkoutSelection === "object"
+      ? { nextWorkoutSelection: plan.nextWorkoutSelection }
+      : {}),
   };
 }
 
@@ -897,19 +901,30 @@ export default function Home() {
   const pendingHistoryEntry = pendingHistoryDelete ? studentWorkoutHistory.find(entry => entry.id === pendingHistoryDelete) || null : null;
   const recentWorkouts = studentWorkoutHistory.slice(0, 2);
   const studentCycle = normalizeCyclePlan(cyclePlans[student.name]);
-  const studentPrescriptionSignature = `${student.name}|${studentCycle.updatedAt}|${studentCycle.totalCycles}|${studentCycle.workoutIds.join("|")}`;
-  const currentWorkoutSession = workoutSession.signature === studentPrescriptionSignature
+  const workoutSelectionProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
+  const studentPrescriptionSignature = workoutPrescriptionSignature(workoutSelectionProfile?.id, studentCycle)
+    || `${student.name}|${studentCycle.updatedAt}|${studentCycle.totalCycles}|${studentCycle.workoutIds.join("|")}`;
+  const cycleProjection = projectCycleChronology({ profile:workoutSelectionProfile, plan:studentCycle, history:studentWorkoutHistory });
+  const prescribedWorkoutId = cycleProjection.nextWorkoutId || studentCycle.workoutIds[0];
+  const canSelectProjectedWorkout = canChooseOwnWorkout({
+    role:currentRole,
+    authenticated:screen === "workout" && routedPractitionerProfile?.id === workoutSelectionProfile?.id,
+    sessionPractitionerId:routedPractitionerProfile?.id,
+    targetPractitionerId:workoutSelectionProfile?.id,
+  });
+  const workoutExecutionSignature = `${studentPrescriptionSignature}|${studentCycle.completed.length}|${prescribedWorkoutId}`;
+  const currentWorkoutSession = workoutSession.signature === workoutExecutionSignature
     ? workoutSession
-    : { signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
+    : { signature:workoutExecutionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
   const { doneBlocks, editingLoad, loadDraft, pendingLoads, exerciseEdit } = currentWorkoutSession;
   const updateWorkoutSession = <Key extends keyof Omit<typeof currentWorkoutSession, "signature">>(
     key: Key,
     update: StoredStateUpdate<(typeof currentWorkoutSession)[Key]>,
   ) => {
     setWorkoutSession((storedSession) => {
-      const session = storedSession.signature === studentPrescriptionSignature
+      const session = storedSession.signature === workoutExecutionSignature
         ? storedSession
-        : { signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
+        : { signature:workoutExecutionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null };
       return { ...session, [key]: resolveStateUpdate(update, session[key]) };
     });
   };
@@ -921,9 +936,7 @@ export default function Home() {
   const studentWorkoutCount = Math.max(1, studentCycle.workoutIds.length);
   const studentSequence = sequenceLabel(studentWorkoutCount);
   const totalCycleWorkouts = studentCycle.totalCycles * studentWorkoutCount;
-  const nextWorkoutIndex = studentCycle.completed.length % studentWorkoutCount;
-  const nextWorkoutLetter = workoutLetters[nextWorkoutIndex];
-  const prescribedWorkoutId = studentCycle.workoutIds[nextWorkoutIndex];
+  const nextWorkoutLetter = workoutLetterForId(studentCycle, prescribedWorkoutId);
   const archivedCurrentWorkout = workoutQuarantine.find(item => item.workout.id === prescribedWorkoutId)?.workout || workoutArchiveSnapshots[prescribedWorkoutId];
   const prescribedSnapshot = studentCycle.workoutSnapshots?.[prescribedWorkoutId];
   const baseCurrentWorkout = removeWorkoutSourceLoads(prescribedSnapshot || workoutLibrary.find(workout => workout.id === prescribedWorkoutId) || archivedCurrentWorkout || workoutLibrary[0] || defaultWorkoutLibrary[0]);
@@ -1669,6 +1682,38 @@ export default function Home() {
     setHistoryNotice(`Registro de ${new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR")} aberto a partir do ciclo de treino.`);
   }
 
+  function chooseProjectedWorkout(workoutId: string) {
+    if (!workoutSelectionProfile) return;
+    const access = {
+      role: currentRole,
+      authenticated: screen === "workout" && routedPractitionerProfile?.id === workoutSelectionProfile.id,
+      sessionPractitionerId: routedPractitionerProfile?.id,
+      targetPractitionerId: workoutSelectionProfile.id,
+    };
+    if (!canChooseOwnWorkout(access)) return;
+    try {
+      const storedPlans = readStoredJson(
+        window.localStorage.getItem("rpg-terra-cycle-plans"),
+        cyclePlans,
+        value => value && typeof value === "object" ? value as CyclePlans : {},
+      );
+      const storedPlan = normalizeCyclePlan(storedPlans[student.name]);
+      const result = prepareFreeWorkoutSelection({ access, profile:workoutSelectionProfile, plan:storedPlan, workoutId });
+      if (!result.applied) {
+        if (result.reason === "unchanged") setProfileTab("training");
+        else if (result.reason === "cycle-complete") setCompletionNotice("Este ciclo já foi concluído.");
+        return;
+      }
+      const nextPlans = { ...storedPlans, [student.name]:result.plan } as CyclePlans;
+      window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextPlans));
+      setCyclePlans(nextPlans);
+      setCompletionNotice("");
+      setProfileTab("training");
+    } catch {
+      setCompletionNotice("Não foi possível guardar a escolha. O ciclo permaneceu intacto.");
+    }
+  }
+
   function completeWorkout() {
     if (completedBlocks !== currentBlocks.length || currentBlocks.length === 0) return;
     const executionId = currentWorkoutSession.executionId;
@@ -1701,7 +1746,9 @@ export default function Home() {
         workoutHistory: storedHistory,
         cyclePlans: storedPlans,
         executionId,
-        allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile(achievementProfile),
+        practitionerId:achievementProfile?.id,
+        prescriptionSignature:workoutPrescriptionSignature(achievementProfile?.id,currentPlan),
+        expectedCompletedCount:studentCycle.completed.length,
       });
       if (!result.applied) {
         completedWorkoutSessions.current.delete(executionId);
@@ -1721,7 +1768,7 @@ export default function Home() {
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
       try {
-        processTestAchievementCompletion({
+        if (isAuthorizedTestAchievementProfile(achievementProfile)) processTestAchievementCompletion({
           storage: window.localStorage,
           profile: achievementProfile,
           completionResult: result,
@@ -1736,7 +1783,7 @@ export default function Home() {
       setExerciseLoadHistory(nextLoadHistory);
       void persistWorkoutHistory([result.entry as WorkoutHistoryEntry]).then(() => setHistoryStorage("synced")).catch(() => setHistoryStorage("local"));
       setLastCompletedWorkout(currentWorkout.name);
-      setWorkoutSession({signature:studentPrescriptionSignature,executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
+      setWorkoutSession({signature:"",executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
       setScreen("complete");
     } catch {
       completedWorkoutSessions.current.delete(executionId);
@@ -2405,14 +2452,15 @@ export default function Home() {
                 <section className="cycle-progress">
                   <div className="cycle-title"><div><p className="eyebrow">CICLO DE TREINO</p><h2>Sequência {studentSequence}</h2></div><strong>{Math.min(studentCycle.completed.length,totalCycleWorkouts)}<small> / {totalCycleWorkouts} treinos</small></strong></div>
                   <div className="cycle-grid" style={{"--cycle-count":studentWorkoutCount} as React.CSSProperties}>
-                    <div className="cycle-grid-head"><span>Volta</span>{workoutLetters.slice(0,studentWorkoutCount).map(letter => <b key={letter}>{letter}</b>)}</div>
-                    {Array.from({length:studentCycle.totalCycles},(_,cycleIndex) => <div className="cycle-row" key={cycleIndex}><span>{cycleIndex+1}</span>{workoutLetters.slice(0,studentWorkoutCount).map((letter,letterIndex) => {
-                      const completionIndex=cycleIndex*studentWorkoutCount+letterIndex;
-                      const completion=studentCycle.completed[completionIndex];
-                      return completion ? <button type="button" className="complete" key={letter} onClick={() => openCompletedWorkoutRecord(completion, completionIndex)} aria-label={`Abrir registro do treino ${letter} concluído em ${new Date(`${completion.date}T12:00:00`).toLocaleDateString("pt-BR")}`}><b>{letter}</b><small>{new Date(`${completion.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><em>↗</em></button> : <i className={studentCycle.completed.length === completionIndex ? "next" : ""} key={letter}><b>{letter}</b><small>—</small></i>;
+                    <div className="cycle-grid-head"><span>Ordem</span>{workoutLetters.slice(0,studentWorkoutCount).map((_,index) => <b key={index}>{index+1}</b>)}</div>
+                    {Array.from({length:studentCycle.totalCycles},(_,cycleIndex) => <div className="cycle-row" key={cycleIndex}><span>{cycleIndex+1}</span>{cycleProjection.items.slice(cycleIndex*studentWorkoutCount,(cycleIndex+1)*studentWorkoutCount).map((item:any,itemIndex:number) => {
+                      const projectionIndex=cycleIndex*studentWorkoutCount+itemIndex;
+                      if(item.kind==="completed")return <button type="button" className="complete" key={item.sessionId} onClick={() => openCompletedWorkoutRecord(item.completion, item.originalIndex)} aria-label={`Abrir registro do treino ${item.letter} concluído em ${new Date(`${item.date}T12:00:00`).toLocaleDateString("pt-BR")}`}><b>{item.letter}</b><small>{new Date(`${item.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><em>↗</em></button>;
+                      const label=item.selected?`Treino ${item.letter} escolhido como próximo`:`Escolher treino ${item.letter} como próximo`;
+                      return canSelectProjectedWorkout?<button type="button" className={`cycle-future ${item.recommended?"next":""} ${item.selected?"selected":""}`} key={`${item.workoutId}-${projectionIndex}`} onClick={()=>chooseProjectedWorkout(item.workoutId)} aria-label={label} aria-current={item.selected?"step":undefined}><b>{item.letter}</b><small>{item.selected?"escolhido":"disponível"}</small></button>:<i className={`cycle-future ${item.recommended?"next":""} ${item.selected?"selected":""}`} key={`${item.workoutId}-${projectionIndex}`}><b>{item.letter}</b><small>{item.selected?"escolhido":"disponível"}</small></i>;
                     })}</div>)}
                   </div>
-                  {studentCycle.completed.length > 0 && <p className="cycle-history-hint">Clique em um treino concluído para abrir o registro completo da sessão.</p>}
+                  <p className="cycle-history-hint">Treinos futuros podem ser escolhidos livremente. Concluídos abrem o registro original da sessão.</p>
                 </section>
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />

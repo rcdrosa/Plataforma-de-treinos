@@ -23,7 +23,7 @@ const catalogWithFirstWorkoutAtOne = () => {
 function completionInput({ profile,workout,plan,trainingLog,workoutHistory,cyclePlans,executionId,completedAt }) {
   return {
     studentName:profile.name,workout,workoutTier:workout.tier,plan,letter:"A",sequence:"A",date:"2026-08-29",completedAt,
-    blocks:structuredClone(workout.blocks),trainingLog,workoutHistory,cyclePlans,executionId,allowCompletedCycleRepeat:true,
+    blocks:structuredClone(workout.blocks),trainingLog,workoutHistory,cyclePlans,executionId,
   };
 }
 
@@ -53,7 +53,7 @@ function runTonnageFlow({key,exerciseId,definitionId,firstLoad,secondLoad}) {
 
 for(const key of ["initial","advanced"])test(`${key === "initial" ? "Teste Inicial" : "Teste Avançado"} conclui duas sessões do mesmo treino no mesmo dia`,()=>{
   const result=runProfile(key),entries=result.second.workoutHistory[result.profile.name],xp=entries.reduce((total,item)=>total+(item.xpGranted||0),0),workoutCard=result.gallery.sections.flatMap(item=>item.cards).find(item=>item.definitionId===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts);
-  assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.notEqual(entries[0].executionId,entries[1].executionId);assert.equal(xp,400);assert.equal(result.second.trainingLog[result.profile.name].length,2);assert.equal(result.second.cyclePlans[result.profile.name].completed.length,2);assert.deepEqual(JSON.parse(result.storage.getItem(EXERCISE_LOADS_KEY))[result.profile.id][result.workout.id],{supino:"22"});assert.equal(workoutCard.currentLabel,"2 treinos");assert.equal(result.third.applied,true);
+  assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.notEqual(entries[0].executionId,entries[1].executionId);assert.equal(xp,400);assert.equal(result.second.trainingLog[result.profile.name].length,2);assert.equal(result.second.cyclePlans[result.profile.name].completed.length,2);assert.deepEqual(JSON.parse(result.storage.getItem(EXERCISE_LOADS_KEY))[result.profile.id][result.workout.id],{supino:"22"});assert.equal(workoutCard.currentLabel,"2 treinos");assert.equal(result.third.applied,false);assert.equal(result.third.reason,"cycle-complete");
 });
 
 test("mesma sessão continua idempotente apesar do plano já avançado",()=>{
@@ -87,14 +87,14 @@ test("falha do adaptador de conquistas não desfaz histórico, XP ou ciclo",()=>
   assert.equal(achievements.processed,false);assert.equal(JSON.parse(storage.getItem("rpg-terra-workout-history"))[profile.name].length,1);assert.equal(JSON.parse(storage.getItem("rpg-terra-training-log"))[profile.name].length,1);assert.equal(JSON.parse(storage.getItem("rpg-terra-cycle-plans"))[profile.name].completed.length,1);
 });
 
-test("perfil real continua sujeito ao encerramento normal do ciclo",()=>{
-  const profile={id:"real",name:"Real",isTestData:false},workout=structuredClone(INITIAL_TEST_WORKOUTS[0]),plan={...seedTestCyclePlans({},INITIAL_TEST_WORKOUTS)["Teste Inicial"],completed:[{workout:"A",workoutId:workout.id,date:"2026-08-29"}]},result=createWorkoutCompletion(completionInput({profile,workout,plan,trainingLog:{Real:[]},workoutHistory:{Real:[]},cyclePlans:{Real:plan},executionId:"real-session",completedAt:"2026-08-29T16:00:00-03:00"}));
+test("nenhum perfil pode ultrapassar o total canônico do ciclo",()=>{
+  const profile={id:"real",name:"Real",isTestData:false},workout=structuredClone(INITIAL_TEST_WORKOUTS[0]),plan={...seedTestCyclePlans({},INITIAL_TEST_WORKOUTS)["Teste Inicial"],totalCycles:1,completed:[{workout:"A",workoutId:workout.id,date:"2026-08-29"}]},result=createWorkoutCompletion(completionInput({profile,workout,plan,trainingLog:{Real:[]},workoutHistory:{Real:[]},cyclePlans:{Real:plan},executionId:"real-session",completedAt:"2026-08-29T16:00:00-03:00"}));
   const guarded=createWorkoutCompletion({...completionInput({profile,workout,plan,trainingLog:{Real:[]},workoutHistory:{Real:[]},cyclePlans:{Real:plan},executionId:"real-session",completedAt:"2026-08-29T16:00:00-03:00"}),allowCompletedCycleRepeat:false});
-  assert.equal(result.applied,true);assert.equal(guarded.applied,false);assert.equal(guarded.reason,"cycle-complete");
+  assert.equal(result.applied,false);assert.equal(result.reason,"cycle-complete");assert.equal(guarded.applied,false);assert.equal(guarded.reason,"cycle-complete");
 });
 
 test("interface usa identidade de sessão e trava o callback antes de qualquer escrita",async()=>{
   const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");
   const guard=page.indexOf("completedWorkoutSessions.current.has(executionId)"),commit=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)");
-  assert.ok(guard>=0&&guard<commit);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile\(achievementProfile\)/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.doesNotMatch(operations,/test-scenarios|TEST_PROFILE_IDS/);
+  assert.ok(guard>=0&&guard<commit);assert.match(page,/expectedCompletedCount:studentCycle\.completed\.length/);assert.doesNotMatch(page,/allowCompletedCycleRepeat/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.match(operations,/plan\.completed\.length >= plan\.totalCycles \* plan\.workoutIds\.length/);assert.doesNotMatch(operations,/test-scenarios|TEST_PROFILE_IDS/);
 });

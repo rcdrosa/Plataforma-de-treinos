@@ -1,3 +1,11 @@
+import {
+  clearCompletedFreeWorkoutSelection,
+  recommendedWorkoutId,
+  selectedOrRecommendedWorkoutId,
+  workoutLetterForId,
+  workoutPrescriptionSignature,
+} from "./free-workout-selection.mjs";
+
 export const WORKOUT_LIBRARY_KEY = "rpg-terra-workout-library";
 export const WORKOUT_QUARANTINE_KEY = "rpg-terra-workout-quarantine-v1";
 export const WORKOUT_ARCHIVE_SNAPSHOTS_KEY = "rpg-terra-workout-archive-snapshots-v1";
@@ -235,20 +243,34 @@ export function createWorkoutCompletion({
   workoutHistory,
   cyclePlans,
   executionId,
-  allowCompletedCycleRepeat = false,
+  practitionerId,
+  prescriptionSignature,
+  expectedCompletedCount,
 }) {
   const id = completionExecutionId(studentName, plan, workout.id, executionId);
   const existingEntries = workoutHistory[studentName] || [];
   if (existingEntries.some(entry => entry.id === id)) {
     return { applied: false, id, trainingLog, workoutHistory, cyclePlans };
   }
-  if (!allowCompletedCycleRepeat && plan.completed.length >= plan.totalCycles * plan.workoutIds.length) {
+  if (plan.completed.length >= plan.totalCycles * plan.workoutIds.length) {
     return { applied: false, id, reason: "cycle-complete", trainingLog, workoutHistory, cyclePlans };
   }
-  const expectedWorkoutId = plan.workoutIds[plan.completed.length % Math.max(1, plan.workoutIds.length)];
+  if (Number.isInteger(expectedCompletedCount) && expectedCompletedCount !== plan.completed.length) {
+    return { applied: false, id, reason: "stale-workout", trainingLog, workoutHistory, cyclePlans };
+  }
+  if (!plan.workoutIds.includes(workout.id)) {
+    return { applied: false, id, reason: "workout-not-prescribed", trainingLog, workoutHistory, cyclePlans };
+  }
+  if (prescriptionSignature && workoutPrescriptionSignature(practitionerId, plan) !== prescriptionSignature) {
+    return { applied: false, id, reason: "stale-workout", trainingLog, workoutHistory, cyclePlans };
+  }
+  const expectedWorkoutId = practitionerId
+    ? selectedOrRecommendedWorkoutId({ id: practitionerId }, plan)
+    : recommendedWorkoutId(plan);
   if (expectedWorkoutId !== workout.id) {
     return { applied: false, id, reason: "stale-workout", trainingLog, workoutHistory, cyclePlans };
   }
+  const actualLetter = workoutLetterForId(plan, workout.id);
   const entry = {
     id,
     executionId:typeof executionId === "string" && executionId.trim() ? executionId.trim() : undefined,
@@ -259,7 +281,7 @@ export function createWorkoutCompletion({
     workoutId: workout.id,
     workoutName: workout.name,
     workoutTier,
-    letter,
+    letter: actualLetter === "?" ? letter : actualLetter,
     sequence,
     cycleNumber: Math.floor(plan.completed.length / Math.max(1, plan.workoutIds.length)) + 1,
     cyclePosition: plan.completed.length,
@@ -268,13 +290,16 @@ export function createWorkoutCompletion({
     blocks: clone(blocks),
   };
   const completion = {
-    workout: letter,
+    workout: actualLetter === "?" ? letter : actualLetter,
     workoutId: workout.id,
     workoutName: workout.name,
     date,
     historyEntryId: id,
   };
-  const nextPlan = { ...plan, completed: [...plan.completed, completion] };
+  const selectionClearedPlan = practitionerId
+    ? clearCompletedFreeWorkoutSelection({ id: practitionerId }, plan, workout.id)
+    : plan;
+  const nextPlan = { ...selectionClearedPlan, completed: [...plan.completed, completion] };
   return {
     applied: true,
     id,
@@ -293,12 +318,26 @@ export function commitWorkoutCompletion(storage, result, exerciseLoads) {
     cyclePlans: result.cyclePlans,
     ...(exerciseLoads ? { exerciseLoads } : {}),
   };
-  storage.setItem(PENDING_COMPLETION_KEY, JSON.stringify(journal));
-  storage.setItem(TRAINING_LOG_KEY, JSON.stringify(journal.trainingLog));
-  storage.setItem(WORKOUT_HISTORY_KEY, JSON.stringify(journal.workoutHistory));
-  storage.setItem(CYCLE_PLANS_KEY, JSON.stringify(journal.cyclePlans));
-  if (journal.exerciseLoads) storage.setItem(EXERCISE_LOADS_KEY, JSON.stringify(journal.exerciseLoads));
-  storage.removeItem(PENDING_COMPLETION_KEY);
+  const keys = [TRAINING_LOG_KEY, WORKOUT_HISTORY_KEY, CYCLE_PLANS_KEY, ...(journal.exerciseLoads ? [EXERCISE_LOADS_KEY] : [])];
+  const previous = typeof storage.getItem === "function"
+    ? new Map(keys.map(key => [key, storage.getItem(key)]))
+    : null;
+  try {
+    storage.setItem(PENDING_COMPLETION_KEY, JSON.stringify(journal));
+    storage.setItem(TRAINING_LOG_KEY, JSON.stringify(journal.trainingLog));
+    storage.setItem(WORKOUT_HISTORY_KEY, JSON.stringify(journal.workoutHistory));
+    storage.setItem(CYCLE_PLANS_KEY, JSON.stringify(journal.cyclePlans));
+    if (journal.exerciseLoads) storage.setItem(EXERCISE_LOADS_KEY, JSON.stringify(journal.exerciseLoads));
+    storage.removeItem(PENDING_COMPLETION_KEY);
+  } catch (error) {
+    if (previous) {
+      for (const [key, value] of previous) {
+        try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch { /* melhor esforço */ }
+      }
+      try { storage.removeItem(PENDING_COMPLETION_KEY); } catch { /* melhor esforço */ }
+    }
+    throw error;
+  }
   return true;
 }
 
