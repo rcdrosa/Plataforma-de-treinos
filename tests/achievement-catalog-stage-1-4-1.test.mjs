@@ -15,6 +15,7 @@ import "./achievement-emblems.test.mjs";
 import "./practitioner-earned-emblems.test.mjs";
 import "./special-achievements.test.mjs";
 import "./special-achievement-grants.test.mjs";
+import "./achievement-notifications.test.mjs";
 import "./free-workout-selection.test.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import {

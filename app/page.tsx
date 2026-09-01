@@ -40,6 +40,8 @@ import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs
 import { PractitionerEarnedEmblems, type AchievementShowcaseModel } from "../components/achievements/PractitionerEarnedEmblems";
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
+import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
+import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
@@ -880,6 +882,10 @@ export default function Home() {
   const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
   const specialGrantRepository = useMemo(() => createSpecialAchievementGrantRepository(), []);
   const [specialAchievements,setSpecialAchievements] = useState<any[]>([]);
+  const [specialNotificationSources,setSpecialNotificationSources]=useState<{definitions:any[];grants:any[]}>({definitions:[],grants:[]});
+  const [achievementNotificationItems,setAchievementNotificationItems]=useState<AchievementNotificationView[]>([]);
+  const [achievementNotificationBusy,setAchievementNotificationBusy]=useState(false);
+  const achievementNotificationBusyRef=useRef(false);
   useEffect(()=>{
     let mounted=true;
     const load=async()=>{if(!isAuthorizedTestAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const result=await specialGrantRepository.forProfile({profile:achievementGalleryProfile});if(mounted)setSpecialAchievements(result.items);}catch{if(mounted)setSpecialAchievements([]);}};
@@ -888,6 +894,28 @@ export default function Home() {
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
     return()=>{mounted=false;window.removeEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);};
   },[achievementGalleryProfile,specialGrantRepository]);
+  const refreshAchievementNotifications=useCallback(async({present=true}:{present?:boolean}={})=>{
+    const ownControlledProfile=currentRole==="practitioner"&&isPractitionerTab&&screen==="workout"&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isAuthorizedTestAchievementProfile(achievementGalleryProfile);
+    if(!ownControlledProfile){if(present)setAchievementNotificationItems([]);return{pending:[]};}
+    try{
+      const sources=await specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile});
+      const inventoryRead=readAutomaticAchievementInventory(window.localStorage,achievementGalleryProfile);
+      if(!sources.authorized||!inventoryRead.compatible)return{pending:[]};
+      setSpecialNotificationSources({definitions:sources.definitions,grants:sources.grants});
+      const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,inventory:inventoryRead.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+      const catalogRead=readAchievementCatalogForLibrary(window.localStorage),catalog=catalogRead.compatible?catalogRead.catalog:INITIAL_ACHIEVEMENT_CATALOG;
+      const queue=buildAchievementNotificationQueue({profile:achievementGalleryProfile,events:reconciled.pending,inventory:inventoryRead.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+      if(present)setAchievementNotificationItems(queue as AchievementNotificationView[]);
+      return{pending:queue,sources,inventory:inventoryRead.inventory};
+    }catch{return{pending:[]};}
+  },[achievementGalleryProfile,currentRole,isPractitionerTab,routedPractitionerProfile?.id,screen,specialGrantRepository]);
+  useEffect(()=>{
+    if(screen!=="workout"){if(screen!=="complete")queueMicrotask(()=>setAchievementNotificationItems([]));return;}
+    const refresh=()=>void refreshAchievementNotifications();queueMicrotask(refresh);
+    window.addEventListener(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,refresh);
+    window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
+    return()=>{window.removeEventListener(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,refresh);window.removeEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);};
+  },[refreshAchievementNotifications,screen]);
   const achievementGalleryModel = useMemo(() => buildPractitionerAchievementGallery({
     profile:achievementGalleryProfile,
     storage:typeof window === "undefined" ? undefined : window.localStorage,
@@ -1448,6 +1476,24 @@ export default function Home() {
     window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
   }
 
+  function deferAchievementNotifications(){
+    if(achievementNotificationBusyRef.current)return;
+    setAchievementNotificationItems([]);
+  }
+
+  function confirmAchievementNotifications(openGallery=false){
+    if(achievementNotificationBusyRef.current||!achievementNotificationItems.length)return;
+    const ownProfile=currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isAuthorizedTestAchievementProfile(achievementGalleryProfile);
+    if(!ownProfile)return;
+    achievementNotificationBusyRef.current=true;setAchievementNotificationBusy(true);
+    try{
+      const result=acknowledgeAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,eventIds:achievementNotificationItems.map(item=>item.eventId)});
+      if(!result.written&&result.acknowledged!==0)return;
+      setAchievementNotificationItems([]);window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
+      if(openGallery){setScreen("workout");setProfileTab("achievements");setHighlightedHistoryId(null);}
+    }finally{achievementNotificationBusyRef.current=false;setAchievementNotificationBusy(false);}
+  }
+
   function enterDigit(digit: string) {
     if (route.accessRole && !routedAdministrativeProfile) {
       setPinError(true);
@@ -1714,7 +1760,7 @@ export default function Home() {
     }
   }
 
-  function completeWorkout() {
+  async function completeWorkout() {
     if (completedBlocks !== currentBlocks.length || currentBlocks.length === 0) return;
     const executionId = currentWorkoutSession.executionId;
     if (completedWorkoutSessions.current.has(executionId)) return;
@@ -1747,6 +1793,7 @@ export default function Home() {
         cyclePlans: storedPlans,
         executionId,
         practitionerId:achievementProfile?.id,
+        allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile(achievementProfile),
         prescriptionSignature:workoutPrescriptionSignature(achievementProfile?.id,currentPlan),
         expectedCompletedCount:studentCycle.completed.length,
       });
@@ -1768,14 +1815,26 @@ export default function Home() {
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
       try {
-        if (isAuthorizedTestAchievementProfile(achievementProfile)) processTestAchievementCompletion({
-          storage: window.localStorage,
-          profile: achievementProfile,
-          completionResult: result,
-          history: result.workoutHistory,
-          catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
-          exerciseCatalog: adminExercises,
-        });
+        if (isAuthorizedTestAchievementProfile(achievementProfile)) {
+          let sources=specialNotificationSources;
+          try{const loaded=await specialGrantRepository.notificationSourcesForProfile({profile:achievementProfile});if(loaded.authorized){sources={definitions:loaded.definitions,grants:loaded.grants};setSpecialNotificationSources(sources);}}catch{/* a linha de base automática ainda pode ser estabelecida */}
+          const before=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
+          initializeAchievementNotificationBaseline({storage:window.localStorage,profile:achievementProfile,inventory:before.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+          const catalog=(()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})();
+          processTestAchievementCompletion({
+            storage: window.localStorage,
+            profile: achievementProfile,
+            completionResult: result,
+            history: result.workoutHistory,
+            catalog,
+            exerciseCatalog: adminExercises,
+          });
+          const after=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
+          const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementProfile,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+          const queue=buildAchievementNotificationQueue({profile:achievementProfile,events:reconciled.pending,inventory:after.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+          setAchievementNotificationItems(queue as AchievementNotificationView[]);
+          window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
+        }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
       setTrainingLog(result.trainingLog);
       setWorkoutHistory(result.workoutHistory as WorkoutHistory);
@@ -2558,6 +2617,10 @@ export default function Home() {
           <div className="reward"><small>RECOMPENSA</small><strong>+200 XP</strong><span>Treino registrado</span></div>
           <button className="primary" onClick={exitSession}>{isPractitionerTab ? "Fechar treino" : "Voltar à seleção de personagens"}</button>
         </section>
+      )}
+
+      {achievementNotificationItems.length>0&&currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&(
+        <AchievementNotificationDialog items={achievementNotificationItems} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={()=>confirmAchievementNotifications(false)} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
       )}
 
       {pendingHistoryEntry && (

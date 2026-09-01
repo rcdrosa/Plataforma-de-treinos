@@ -126,7 +126,8 @@ test("UI lista somente perfis controlados, confirma ações e revoga object URLs
   assert.match(library,/Conceder/);assert.match(library,/Gerenciar concessões/);assert.match(library,/Teste Inicial|controlledProfiles/);assert.match(library,/type="date"/);assert.match(library,/role="alertdialog"/);assert.match(gallery,/Conquistas especiais[\s\S]*model\.sections/);assert.match(showcase,/Conquista especial concedida pelo Mestre/);assert.match(showcase,/selected\.category==="special"\?<p>Conquista especial concedida pelo Mestre<\/p>:selected\.completedEdition/);assert.match(image,/URL\.createObjectURL/);assert.match(image,/URL\.revokeObjectURL/);assert.match(css,/\.special-grant-modal/);assert.match(css,/@media\(max-width:680px\).*special-grant/s);
 });
 
-test("microetapa não toca inventários automáticos, XP, ranking, histórico ou notificações",async()=>{
-  const source=(await Promise.all(["../app/special-achievement-grants.mjs","../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
-  assert.doesNotMatch(source,/rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|rpg-terra-achievements|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|notification|toast|Supabase|fetch\(|data:image|base64/i);
+test("concessões preservam inventários automáticos, XP, ranking e histórico",async()=>{
+  const domain=await readFile(new URL("../app/special-achievement-grants.mjs",import.meta.url),"utf8"),source=(await Promise.all(["../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
+  assert.doesNotMatch(domain,/rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|rpg-terra-achievements|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|toast|Supabase|fetch\(|data:image|base64/i);
+  assert.doesNotMatch(source,/xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|Supabase|fetch\(|data:image|base64/i);assert.match(source,/initializeAchievementNotificationBaseline/);assert.match(source,/reconcileAchievementNotifications/);
 });

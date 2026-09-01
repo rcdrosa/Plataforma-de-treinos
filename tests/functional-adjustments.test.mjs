@@ -36,6 +36,15 @@ test("mantém dados antigos legíveis e rejeita alterações inseguras", () => {
   assert.equal("20 kg", "20 kg"); // cancelar mantém o valor original
 });
 
+test("interpreta cargas inteiras, decimais e milhares no parser compartilhado", () => {
+  assert.equal(splitExerciseLoad("200 kg").number, "200");
+  assert.equal(splitExerciseLoad("800 kg").number, "800");
+  assert.equal(splitExerciseLoad("1.000 kg").number, "1000");
+  assert.equal(splitExerciseLoad("1.000,5 kg").number, "1000.5");
+  assert.equal(validateExerciseLoadNumber("1.000").number, 1000);
+  assert.equal(validateExerciseLoadNumber("12,5").number, 12.5);
+});
+
 test("aceita nível inicial zero ou positivo e rejeita negativo e decimal", () => {
   assert.equal(DEFAULT_INITIAL_LEVEL, 1);
   assert.deepEqual(validateInitialLevel("0"), { valid: true, level: 0 });

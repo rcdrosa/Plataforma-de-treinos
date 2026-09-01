@@ -244,6 +244,7 @@ export function createWorkoutCompletion({
   cyclePlans,
   executionId,
   practitionerId,
+  allowCompletedCycleRepeat = false,
   prescriptionSignature,
   expectedCompletedCount,
 }) {
@@ -252,7 +253,7 @@ export function createWorkoutCompletion({
   if (existingEntries.some(entry => entry.id === id)) {
     return { applied: false, id, trainingLog, workoutHistory, cyclePlans };
   }
-  if (plan.completed.length >= plan.totalCycles * plan.workoutIds.length) {
+  if (plan.completed.length >= plan.totalCycles * plan.workoutIds.length && allowCompletedCycleRepeat !== true) {
     return { applied: false, id, reason: "cycle-complete", trainingLog, workoutHistory, cyclePlans };
   }
   if (Number.isInteger(expectedCompletedCount) && expectedCompletedCount !== plan.completed.length) {
