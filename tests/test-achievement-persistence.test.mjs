@@ -160,8 +160,8 @@ test("segunda conquista é incorporada e progresso recalculável não é persist
   assert.equal(later.inventory.items.length,2);const serialized=storage.getItem(ACHIEVEMENT_INVENTORY_STORAGE_KEY);assert.doesNotMatch(serialized,/progress|candidates|currentStreak|bestStreak/);
 });
 
-test("chave antiga, catálogo, histórico, XP e ranking não são escritos pelo adaptador",()=>{
-  const initial={"rpg-terra-achievements":"legacy",[ACHIEVEMENT_CATALOG_STORAGE_KEY]:"catalog","rpg-terra-workout-history":"history","rpg-terra-training-log":"log","rpg-terra-practitioners":"profiles"},storage=memoryStorage(initial);
+test("catálogo, histórico, XP e ranking não são escritos pelo adaptador",()=>{
+  const initial={[ACHIEVEMENT_CATALOG_STORAGE_KEY]:"catalog","rpg-terra-workout-history":"history","rpg-terra-training-log":"log","rpg-terra-practitioners":"profiles"},storage=memoryStorage(initial);
   runCompletion({storage});
   for(const [key,value] of Object.entries(initial))assert.equal(storage.getItem(key),value);
   assert.deepEqual(new Set(storage.writes.map(([key])=>key)),new Set([TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,ACHIEVEMENT_INVENTORY_STORAGE_KEY]));
@@ -194,11 +194,11 @@ test("falha ao escrever inventário não desfaz conclusão e hidratação poster
 test("limpeza técnica remove somente o perfil escolhido",()=>{
   const storage=memoryStorage(),initial=profile("initial"),advanced=profile("advanced"),first=entry("i","2026-09-01",initial),second=entry("a","2026-09-02",advanced);
   runCompletion({storage,practitioner:initial,item:first});runCompletion({storage,practitioner:advanced,item:second});
-  storage.values.set("rpg-terra-workout-history","history");storage.values.set(ACHIEVEMENT_CATALOG_STORAGE_KEY,"catalog");storage.values.set("rpg-terra-achievements","legacy");storage.writes.length=0;
+  storage.values.set("rpg-terra-workout-history","history");storage.values.set(ACHIEVEMENT_CATALOG_STORAGE_KEY,"catalog");storage.writes.length=0;
   const cleared=clearTestAchievementPersistence(storage,initial.id);assert.equal(cleared.applied,true);
   assert.deepEqual(JSON.parse(storage.getItem(TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY)).activations.map(item=>item.practitionerId),[advanced.id]);
   assert.deepEqual(JSON.parse(storage.getItem(ACHIEVEMENT_INVENTORY_STORAGE_KEY)).inventories.map(item=>item.practitionerId),[advanced.id]);
-  assert.equal(storage.getItem("rpg-terra-workout-history"),"history");assert.equal(storage.getItem(ACHIEVEMENT_CATALOG_STORAGE_KEY),"catalog");assert.equal(storage.getItem("rpg-terra-achievements"),"legacy");
+  assert.equal(storage.getItem("rpg-terra-workout-history"),"history");assert.equal(storage.getItem(ACHIEVEMENT_CATALOG_STORAGE_KEY),"catalog");
 });
 
 test("limpeza do segundo perfil é independente e perfil real não pode ser limpo",()=>{

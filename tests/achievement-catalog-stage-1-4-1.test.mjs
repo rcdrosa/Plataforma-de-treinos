@@ -5,6 +5,7 @@ import "./continuous-achievement-evaluator.test.mjs";
 import "./consecutive-weeks-evaluator.test.mjs";
 import "./seasonal-achievement-evaluator.test.mjs";
 import "./legacy-achievements-visual-removal.test.mjs";
+import "./legacy-achievements-cleanup.test.mjs";
 import "./achievement-inventory.test.mjs";
 import "./achievement-engine.test.mjs";
 import "./test-achievement-persistence.test.mjs";
@@ -69,5 +70,5 @@ test("alterações estruturais são permitidas antes de concessões",()=>{const 
 test("alterações estruturais ficam bloqueadas depois de concessões",()=>{const source=byId(ACHIEVEMENT_DEFINITION_IDS.swing),next={...source,metricKey:"family_distance",storageUnit:"meter",presentationUnit:"meter"};assert.equal(validateAchievementDefinitionChange(source,next,true).allowed,false)});
 test("textos, chave visual e ordem continuam editáveis depois de concessões",()=>{const source=byId(ACHIEVEMENT_DEFINITION_IDS.swing),next={...source,name:"Novo nome",description:"Nova descrição",symbolKey:"future-symbol",displayOrder:999};assert.equal(validateAchievementDefinitionChange(source,next,true).allowed,true)});
 test("catálogo não contém fórmulas livres, código ou progresso",()=>{const keys=[];const visit=value=>{if(!value||typeof value!=="object")return;for(const [key,nested] of Object.entries(value)){keys.push(key);visit(nested)}};visit(INITIAL_ACHIEVEMENT_CATALOG);for(const forbidden of ["formula","expression","eval","function","progress","awards","kudos","xpGranted","trainingLog","workoutHistory"])assert.equal(keys.includes(forbidden),false)});
-test("persistência nova permanece isolada da chave e catálogo legados",async()=>{const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");assert.equal(ACHIEVEMENT_CATALOG_STORAGE_KEY,"rpg-terra-achievement-catalog-v1");assert.match(page,/"rpg-terra-achievements"/);assert.match(page,/readAchievementCatalogForLibrary\(window\.localStorage\)/);assert.doesNotMatch(await readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8"),/rpg-terra-achievements"/)});
+test("persistência nova permanece isolada e usa somente o catálogo atual",async()=>{const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");assert.equal(ACHIEVEMENT_CATALOG_STORAGE_KEY,"rpg-terra-achievement-catalog-v1");assert.match(page,/readAchievementCatalogForLibrary\(window\.localStorage\)/)});
 test("microetapa não altera CSS, cria tela ou integra o Criador",async()=>{const source=await readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/globals\.css|workout-creator|<section|<button/)});

@@ -37,15 +37,10 @@ test("estilos exclusivos do legado saíram e layout restante ocupa a largura",()
   assert.match(css,/\.home-summaries\{display:block/);assert.match(css,/\.profile-home>/);assert.match(css,/\.completion-notices/);
 });
 
-test("chave, dados, tipo, normalização e compatibilidade antiga permanecem",async()=>{
+test("dados, estado, migração e tipo exclusivos do legado foram removidos",async()=>{
   const types=await readFile(new URL("../types/index.ts",import.meta.url),"utf8");
-  assert.match(page,/createDefaultAchievementAwards/);assert.match(page,/achievementId: "five-bars"/);assert.match(page,/normalizeAchievementAwards/);assert.match(page,/"rpg-terra-achievements"/);assert.match(page,/demoAchievementMigrationKey/);assert.match(page,/setAchievementAwards\(nextAwards\)/);assert.match(types,/export type AchievementAward/);
-});
-
-test("efeito antigo permanece desativado e não calcula contadores removidos",()=>{
-  assert.match(page,/const legacyAchievementPresentationEnabled = false/);
-  assert.match(page,/if \(!legacyAchievementPresentationEnabled\) return;\s*const storedAwards/);
-  assert.doesNotMatch(page,/achievements: awards\.length|kudos: awards\.reduce/);
+  for(const marker of ["createDefaultAchievementAwards","normalizeAchievementAwards","demoAchievementMigrationKey","setAchievementAwards","legacyAchievementPresentationEnabled"])assert.doesNotMatch(page,new RegExp(marker));
+  assert.doesNotMatch(types,/export type AchievementAward/);
 });
 
 test("novo sistema continua desativado, isolado e sem inventário visual",async()=>{

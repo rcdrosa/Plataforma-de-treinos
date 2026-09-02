@@ -59,6 +59,7 @@ import {
   workoutIsPrescribedForPractitioners, writeAccessSession,
 } from "./teacher-profiles.mjs";
 import { removeLegacyMenstrualData } from "./privacy-migrations.mjs";
+import { removeLegacyAchievements } from "./legacy-achievements-cleanup.mjs";
 import {
   archiveWorkout,
   commitWorkoutCompletion,
@@ -78,7 +79,7 @@ import {
   WORKOUT_QUARANTINE_KEY,
 } from "./workout-operations.mjs";
 import type {
-  AchievementAward, AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
+  AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType, ExerciseMovementPattern,
   ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
   PractitionerProfile, PractitionerRemovalState, QuarantinedWorkout, Screen,
@@ -192,19 +193,6 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
     avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
     isTestData: item.isTestData === true,
   })) as AdminStudent[];
-}
-
-function createDefaultAchievementAwards(): AchievementAward[] {
-  const today = localIsoDate();
-  return [
-    { id: "award-ana-1", student: "Ana", achievementId: "five-bars", date: today, kudos: ["Luiza", "Carlos"] },
-    { id: "award-luiza-1", student: "Luiza", achievementId: "10k", date: today, kudos: ["Ana"] },
-    { id: "award-carlos-1", student: "Carlos", achievementId: "support", date: today, kudos: [] },
-  ];
-}
-
-function normalizeAchievementAwards(value: unknown): AchievementAward[] {
-  return Array.isArray(value) ? value as AchievementAward[] : [];
 }
 
 function subscribeLocation(listener: () => void) {
@@ -358,8 +346,6 @@ const demoPractitionerMigrationKey = "rpg-terra-demo-practitioners-v44";
 const defaultPinMigrationKey = "rpg-terra-default-pin-v1";
 const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
 const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
-const demoAchievementMigrationKey = "rpg-terra-demo-achievements-v44";
-const legacyAchievementPresentationEnabled = false;
 const trainingSyncChannelName = "rpg-terra-training-sync";
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
@@ -845,12 +831,6 @@ export default function Home() {
   const [exerciseMasterPin, setExerciseMasterPin] = useState("");
   const [exerciseMasterPinError, setExerciseMasterPinError] = useState(false);
   const [exerciseMasterAuthorized, setExerciseMasterAuthorized] = useState(false);
-  const defaultAchievementAwards = useMemo(() => createDefaultAchievementAwards(), []);
-  const [achievementAwards, setAchievementAwards] = useStoredJsonState(
-    "rpg-terra-achievements",
-    defaultAchievementAwards,
-    normalizeAchievementAwards,
-  );
   const [masterAchievementCatalog,setMasterAchievementCatalog]=useState(() => {
     if(typeof window==="undefined")return structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
     const read=readAchievementCatalogForLibrary(window.localStorage);
@@ -1400,26 +1380,6 @@ export default function Home() {
     return () => { window.removeEventListener("storage", readLog); window.removeEventListener("focus", readLog); };
   }, [monthPrefix]);
 
-  useEffect(() => {
-    if (!legacyAchievementPresentationEnabled) return;
-    const storedAwards = window.localStorage.getItem("rpg-terra-achievements");
-    let nextAwards: AchievementAward[];
-    try {
-      nextAwards = storedAwards
-        ? normalizeAchievementAwards(JSON.parse(storedAwards))
-        : createDefaultAchievementAwards();
-    } catch {
-      nextAwards = [];
-    }
-    if (!window.localStorage.getItem(demoAchievementMigrationKey)) {
-      if (!nextAwards.some((award) => award.id === "award-beatriz-demo")) nextAwards.push({ id: "award-beatriz-demo", student: "Beatriz", achievementId: "marathon", date: localIsoDate(new Date(Date.now() - 2 * 86400000)), kudos: ["Ana", "Luiza"] });
-      if (!nextAwards.some((award) => award.id === "award-davi-demo")) nextAwards.push({ id: "award-davi-demo", student: "Davi", achievementId: "one-bar", date: localIsoDate(new Date(Date.now() - 1 * 86400000)), kudos: ["Carlos"] });
-      window.localStorage.setItem(demoAchievementMigrationKey, "1");
-    }
-    window.localStorage.setItem("rpg-terra-achievements", JSON.stringify(nextAwards));
-    emitStoredState("rpg-terra-achievements");
-  }, []);
-
   const workoutDraftDirty = Boolean(workoutDraftInitial) && JSON.stringify(workoutDraft) !== workoutDraftInitial;
   const workoutBuilderVisible = showGrimoire || workoutCreatorStandalone;
   const workoutEditLoading = Boolean(workoutCreatorStandalone && route.workoutEditId && loadedWorkoutEditId !== route.workoutEditId);
@@ -1483,6 +1443,7 @@ export default function Home() {
   }, [previewWorkout]);
 
   useEffect(() => {
+    removeLegacyAchievements(window.localStorage);
     removeLegacyMenstrualData(window.localStorage);
   }, []);
 
@@ -2298,24 +2259,18 @@ export default function Home() {
     const nextLoadHistory = removeStudentKey(exerciseLoadHistory);
     delete nextLoadHistory[practitionerMemoryId(removedStudent)];
     const nextSubstitutions = removeStudentKey(exerciseSubstitutions);
-    const nextAwards = achievementAwards
-      .filter(award => award.student !== name)
-      .map(award => ({ ...award, kudos: award.kudos.filter(sender => sender !== name) }));
-
     setAdminStudents(remainingStudents);
     setTrainingLog(nextTrainingLog);
     setWorkoutHistory(nextWorkoutHistory);
     setCyclePlans(nextCyclePlans);
     setExerciseLoadHistory(nextLoadHistory);
     setExerciseSubstitutions(nextSubstitutions);
-    setAchievementAwards(nextAwards);
     window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(remainingStudents));
     window.localStorage.setItem("rpg-terra-training-log", JSON.stringify(nextTrainingLog));
     window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextWorkoutHistory));
     window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextCyclePlans));
     window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
     window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
-    window.localStorage.setItem("rpg-terra-achievements", JSON.stringify(nextAwards));
 
     const nextActiveStudent = remainingStudents.find(item => item.active) || remainingStudents[0];
     if (cyclePrescription.student === name) setCyclePrescription({ ...cyclePrescription, student: nextActiveStudent?.name || "" });

@@ -148,7 +148,7 @@ test("módulos permanecem puros, sem persistência, concessão real, React ou re
 
 test("chave técnica nova permanece isolada da chave antiga e de perfis",async()=>{
   const [engine,inventory,page]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs","page.tsx"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));
-  assert.match(inventory,/rpg-terra-achievement-inventory-v1/);assert.doesNotMatch(engine,/rpg-terra-achievements|rpg-terra-practitioners|Teste Inicial|Teste Avançado/);assert.match(page,/rpg-terra-achievements/);assert.doesNotMatch(page,/rpg-terra-achievement-inventory-v1/);
+  assert.match(inventory,/rpg-terra-achievement-inventory-v1/);assert.doesNotMatch(engine,/rpg-terra-practitioners|Teste Inicial|Teste Avançado/);assert.doesNotMatch(page,/rpg-terra-achievement-inventory-v1/);
 });
 
 test("XP, níveis, ranking, testes controlados e Família de conquista continuam fora do motor",async()=>{

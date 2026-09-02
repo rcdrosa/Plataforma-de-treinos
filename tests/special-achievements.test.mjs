@@ -129,7 +129,7 @@ test("documentos inválidos e versões futuras são isolados e preservados",asyn
 });
 
 test("domínio especial não toca catálogo, inventários, concessões ou progresso",async()=>{
-  const source=await readFile(new URL("../app/special-achievements.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/rpg-terra-achievement-catalog-v1|rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|rpg-terra-achievements|grantAchievement|awardAchievement|processTestAchievementCompletion|evaluateAchievementEngine|evaluatorActivationDate|xpGranted|ranking|workoutHistory/i);
+  const source=await readFile(new URL("../app/special-achievements.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/rpg-terra-achievement-catalog-v1|rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|grantAchievement|awardAchievement|processTestAchievementCompletion|evaluateAchievementEngine|evaluatorActivationDate|xpGranted|ranking|workoutHistory/i);
 });
 
 test("UI exige autorização composta, mantém divisões separadas e gerencia URLs com ciclo de vida",async()=>{

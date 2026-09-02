@@ -14,7 +14,6 @@ export type MovementPattern =
   | "Dominante de joelho base alternada"
   | "Abdominal"
   | "Isométrico";
-export type AchievementAward = { id: string; student: string; achievementId: string; date: string; kudos: string[] };
 export type WorkoutLetter = "A" | "B" | "C" | "D";
 export type ExerciseLaterality = "bilateral" | "unilateral";
 export type PrescriptionMode = "exact" | "range";

@@ -124,7 +124,7 @@ test("histórico não recebe campos de observação", async () => {
 
 test("catálogo de exercícios não recebe notas", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(page.slice(page.indexOf("function normalizeAdminExercises"), page.indexOf("function createDefaultAchievementAwards")), /note|observa/i);
+  assert.doesNotMatch(page.slice(page.indexOf("function normalizeAdminExercises"), page.indexOf("function subscribeLocation")), /note|observa/i);
 });
 
 test("Biblioteca de Treinos não recebe notas", () => {

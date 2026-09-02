@@ -118,5 +118,5 @@ test("integração mantém commit antes de ativação, inventário e notificaç�
 });
 
 test("legado, ranking, Café e Chá permanecem isolados",async()=>{
-  const [page,persistence]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/real-achievement-persistence.mjs",import.meta.url),"utf8")]);assert.match(page,/"rpg-terra-achievements"/);assert.doesNotMatch(persistence,/kudos|ranking|rpg-terra-achievements|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
+  const [page,persistence]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/real-achievement-persistence.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
 });

@@ -95,7 +95,7 @@ test("prescrição permanece imutável e abertura da projeção não produz escr
 });
 
 test("integração visual é acessível, responsiva, sem modal e isolada das conquistas",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),domain=await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8");assert.match(page,/chooseProjectedWorkout\(item\.workoutId\)/);assert.match(page,/aria-current=\{item\.selected\?"step":undefined\}/);assert.match(page,/setProfileTab\("training"\)/);assert.doesNotMatch(page,/Confirmar escolha|pendingWorkoutSelection/);assert.match(css,/cycle-future:focus-visible|cycle-row button:focus-visible/);assert.match(css,/@media\(max-width:650px\)/);assert.doesNotMatch(domain,/achievement|notification\b|toast|Supabase|indexedDB|rpg-terra-achievements|\bXP\b|ranking/i);
+  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),domain=await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8");assert.match(page,/chooseProjectedWorkout\(item\.workoutId\)/);assert.match(page,/aria-current=\{item\.selected\?"step":undefined\}/);assert.match(page,/setProfileTab\("training"\)/);assert.doesNotMatch(page,/Confirmar escolha|pendingWorkoutSelection/);assert.match(css,/cycle-future:focus-visible|cycle-row button:focus-visible/);assert.match(css,/@media\(max-width:650px\)/);assert.doesNotMatch(domain,/achievement|notification\b|toast|Supabase|indexedDB|\bXP\b|ranking/i);
 });
 
 test("integração conclui antes de avaliar conquistas e seleção livre permanece isolada",async()=>{
