@@ -166,7 +166,7 @@ export function incorporateAchievementCandidates(input, candidates = [], practit
   if (!normalized.compatible) return { ...normalized, addedCandidateIds: [] };
   const inventory = normalized.inventory;
   const diagnostics = [...normalized.diagnostics];
-  const existingIds = new Set(inventory.items.map(item => nonEmptyString(item?.id)).filter(Boolean));
+  const existingById = new Map(inventory.items.map(item => [nonEmptyString(item?.id),item]).filter(([id])=>id));
   const seenCandidates = new Set();
   const addedCandidateIds = [];
   const orderedCandidates = (Array.isArray(candidates) ? candidates : []).map(clone).sort((left, right) => String(left?.id || "").localeCompare(String(right?.id || "")) || String(left?.earnedAt || "").localeCompare(String(right?.earnedAt || "")));
@@ -176,9 +176,10 @@ export function incorporateAchievementCandidates(input, candidates = [], practit
     if (candidate.practitionerId !== inventory.practitionerId) { diagnostics.push(diagnostic("candidate_practitioner_mismatch", { candidateId: candidate.id })); continue; }
     if (seenCandidates.has(candidate.id)) { diagnostics.push(diagnostic("candidate_duplicate", { candidateId: candidate.id })); continue; }
     seenCandidates.add(candidate.id);
-    if (existingIds.has(candidate.id)) continue;
+    const existing=existingById.get(candidate.id);
+    if(existing){if(validItem(existing)&&candidate.earnedAt<existing.earnedAt){existing.earnedAt=candidate.earnedAt;existing.source=clone(candidate.trigger);diagnostics.push(diagnostic("inventory_item_date_corrected",{candidateId:candidate.id,earnedAt:candidate.earnedAt}));}continue;}
     inventory.items.push(itemFromCandidate(candidate));
-    existingIds.add(candidate.id);
+    existingById.set(candidate.id,inventory.items.at(-1));
     addedCandidateIds.push(candidate.id);
   }
   inventory.items.sort(compareItems);

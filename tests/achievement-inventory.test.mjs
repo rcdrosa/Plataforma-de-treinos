@@ -57,6 +57,8 @@ test("item existente e sua primeira data vencem reavaliação posterior",()=>{
   assert.equal(later.items[0].earnedAt,"2026-01-10");assert.equal(later.firstEarnedAt,"2026-01-10");
 });
 
+test("reavaliação corrige data anterior preservando ID e sem nova concessão",()=>{const stored=incorporateAchievementCandidates(null,[candidate("candidate-1",{earnedAt:"2026-02-20"})],"practitioner-1").inventory,result=incorporateAchievementCandidates(stored,[candidate()],"practitioner-1");assert.equal(result.inventory.items.length,1);assert.equal(result.inventory.items[0].id,"candidate-1");assert.equal(result.inventory.items[0].earnedAt,"2026-01-10");assert.deepEqual(result.addedCandidateIds,[]);assert.ok(result.diagnostics.some(item=>item.code==="inventory_item_date_corrected"))});
+
 test("ordenação e primeira concessão são determinísticas",()=>{
   const later=candidate("candidate-2",{targetId:"milestone-2",earnedAt:"2026-02-01",requiredValue:20});
   const result=incorporateAchievementCandidates(null,[later,candidate()],"practitioner-1").inventory;

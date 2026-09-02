@@ -86,7 +86,7 @@ function recordsForProfile(profile, history, activation) {
   return{compatible:true,records:records.map(item => ({ ...clone(item), studentId:profile.id, studentName:profile.name })),diagnostics:[]};
 }
 
-function amountLabel(definition, value) {
+export function formatGalleryAchievementAmount(definition, value) {
   const amount = definition.presentationUnit === "tonne" ? value / 1000 : value;
   const formatted = Number.isInteger(amount) ? String(amount) : amount.toLocaleString("pt-BR", { maximumFractionDigits:2 });
   const units = {
@@ -95,6 +95,7 @@ function amountLabel(definition, value) {
   };
   return `${formatted} ${units[definition.presentationUnit] || definition.presentationUnit}`;
 }
+const amountLabel=formatGalleryAchievementAmount;
 
 function earnedForDefinition(inventory, definitionId) {
   return inventory.items

@@ -81,6 +81,12 @@ export function initializeAchievementNotificationBaseline(input={}){
   try{return{authorized:true,compatible:true,initialized:true,written:writeChanged(storage,next,read.raw),profile:clone(profileDocument)};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed"};}
 }
 
+export function absorbAchievementNotificationBaseline(input={}){
+  const {storage,profile,inventory,baselineInventory=inventory,specialDefinitions=[],specialGrants=[],now=()=>new Date().toISOString()}=input;
+  const initialized=initializeAchievementNotificationBaseline({storage,profile,inventory:baselineInventory,specialDefinitions,specialGrants,now});if(!initialized.compatible||initialized.reason||initialized.initialized)return initialized;
+  const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason};const previous=read.document.profiles.find(item=>item.practitionerId===profile.id),known=new Set(previous.knownEventIds);for(const source of currentSources({profile,inventory,specialDefinitions,specialGrants}))known.add(source.eventId);const nextProfile={...previous,knownEventIds:[...known].sort()},next=replaceProfile(read.document,nextProfile);try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),profile:clone(nextProfile)};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed"};}
+}
+
 /** @param {any} input */
 export function reconcileAchievementNotifications(input={}){
   const {storage,profile,inventory,specialDefinitions=[],specialGrants=[],now=()=>new Date().toISOString()}=input;
@@ -122,6 +128,7 @@ export function readPendingAchievementNotifications(input={}){
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,pending:[],reason:read.reason};
   const record=read.document.profiles.find(item=>item.practitionerId===profile.id);return{authorized:true,compatible:true,pending:(record?.events||[]).filter(item=>item.state==="pending"&&item.available).map(clone)};
 }
+export function readAchievementNotificationBaseline(input={}){const{storage,profile}=input;if(!isEligibleAchievementProfile(profile))return{authorized:false,compatible:false,baselineInitializedAt:null};const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,baselineInitializedAt:null,reason:read.reason};return{authorized:true,compatible:true,baselineInitializedAt:read.document.profiles.find(item=>item.practitionerId===profile.id)?.baselineInitializedAt||null};}
 
 function automaticPresentation(event,inventory,catalog){
   const item=inventory?.items?.find(candidate=>candidate.id===event.sourceId&&candidate.state==="earned");if(!item)return null;

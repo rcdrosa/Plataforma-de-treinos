@@ -20,7 +20,7 @@ export type ExerciseLaterality = "bilateral" | "unilateral";
 export type PrescriptionMode = "exact" | "range";
 export type PrescriptionUnit = "rep" | "s" | "m";
 export type ExercisePrescriptionFields = { laterality?: ExerciseLaterality; prescriptionMode?: PrescriptionMode; prescriptionUnit?: PrescriptionUnit; exactValue?: number; rangeMin?: number; rangeMax?: number };
-export type WorkoutExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; catalogExerciseId?: string };
+export type WorkoutExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; catalogExerciseId?: string; exerciseId?: string; achievementFamilyId?: string; achievementFamilyIds?: string[]; measureType?: ExerciseMeasureType };
 export type WorkoutBlock = { id: string; name: string; rounds: number; exercises: WorkoutExercise[] };
 export type ExerciseMovementPattern = MovementPattern | "";
 export type ExerciseMeasureType = "repetitions" | "time" | "distance";
@@ -74,7 +74,7 @@ export type ExerciseEditState = {
   original: WorkoutExercise;
   draft: WorkoutExercise;
 };
-export type WorkoutHistoryExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string };
+export type WorkoutHistoryExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string; exerciseId?: string; achievementFamilyId?: string; achievementFamilyIds?: string[]; measureType?: ExerciseMeasureType };
 export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;

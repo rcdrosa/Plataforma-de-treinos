@@ -24,6 +24,7 @@ const exercise = overrides => normalizeCatalogExercise({ id:"exercise-real", nam
 const memoryStorage = entries => { const data=new Map(entries); return { getItem:key=>data.has(key)?data.get(key):null, setItem:(key,value)=>data.set(key,String(value)), removeItem:key=>data.delete(key) }; };
 
 test("normalização retrocompatível assume exercício real sem família",()=>{const result=normalizeCatalogExercise({id:"legacy",name:"Legado"});assert.deepEqual(result.achievementFamilyIds,[]);assert.equal(result.isTestData,false)});
+test("normalização compatibiliza achievementFamilyId singular legado por ID técnico",()=>{const result=normalizeCatalogExercise({id:"real-deadlift",name:"Nome editável",achievementFamilyId:ACHIEVEMENT_FAMILY_IDS.deadlift});assert.deepEqual(result.achievementFamilyIds,[ACHIEVEMENT_FAMILY_IDS.deadlift])});
 test("exercício pode ficar sem família",()=>assert.deepEqual(exercise({}).achievementFamilyIds,[]));
 test("exercício aceita uma família por ID",()=>assert.deepEqual(exercise({achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat]}).achievementFamilyIds,[ACHIEVEMENT_FAMILY_IDS.squat]));
 test("exercício aceita várias famílias e elimina IDs repetidos",()=>assert.deepEqual(exercise({achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat,ACHIEVEMENT_FAMILY_IDS.abdominals,ACHIEVEMENT_FAMILY_IDS.squat]}).achievementFamilyIds,[ACHIEVEMENT_FAMILY_IDS.squat,ACHIEVEMENT_FAMILY_IDS.abdominals]));

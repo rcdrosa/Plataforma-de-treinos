@@ -6,6 +6,7 @@ export const CONTINUOUS_EVALUATION_STATES = Object.freeze({ evaluated:"evaluated
 const MEASURE_BY_UNIT = Object.freeze({ rep:"repetitions", s:"time", m:"distance" });
 const DATA_SOURCE_PENDING = new Set(["coffee_workouts","tea_workouts"]);
 const OTHER_EVALUATOR_RULES = new Set(["weekly_streak","southern_season_active_months","annual_four_seasons"]);
+const VALID_EXERCISE_FAMILY_IDS=new Set(Object.values(ACHIEVEMENT_FAMILY_IDS));
 const diagnostic = (code, context={}) => ({ code, ...context });
 const finiteNumber = value => { if(value===null||value===undefined||value==="")return null;const number=typeof value==="number"?value:Number(String(value).trim().replace(",","."));return Number.isFinite(number)?number:null; };
 const positiveInteger = value => { const number=finiteNumber(value);return Number.isInteger(number)&&number>0?number:null; };
@@ -20,13 +21,19 @@ export function prescribedValue(exercise){
   return positiveInteger(exercise.exactValue);
 }
 
-function completedSeriesCount(block,exercise){
-  const prescribed=positiveInteger(block?.rounds);if(prescribed===null)return null;
-  if(Array.isArray(exercise.completedSets))return exercise.completedSets.slice(0,prescribed).filter(value=>value===true||value?.completed===true).length;
-  if(Number.isInteger(exercise.completedSeries))return Math.min(prescribed,Math.max(0,exercise.completedSeries));
-  if(exercise.completed===false||block.completed===false)return 0;
-  return prescribed;
+function expandedRoundOccurrence(block,exercise){return block?.roundsExpanded===true||block?.exerciseOccurrencesExpanded===true||positiveInteger(exercise?.roundIndex)!==null||positiveInteger(exercise?.roundNumber)!==null;}
+export function projectCompletedExerciseVolume({block,exercise}={}){
+  const value=prescribedValue(exercise);if(value===null)return{valid:false,multiplier:0,valuePerRound:null,amount:0,representation:"invalid",diagnostic:"prescription_invalid"};
+  if(exercise?.completed===false||block?.completed===false)return{valid:true,multiplier:0,valuePerRound:value,amount:0,representation:"incomplete",diagnostic:"exercise_not_completed"};
+  const expanded=expandedRoundOccurrence(block,exercise),roundsMissing=block?.rounds===undefined||block?.rounds===null||block?.rounds==="";
+  let prescribed=expanded?1:roundsMissing?1:positiveInteger(block?.rounds);
+  if(prescribed===null)return{valid:false,multiplier:0,valuePerRound:value,amount:0,representation:"invalid",diagnostic:"rounds_invalid"};
+  let multiplier=prescribed;
+  if(Array.isArray(exercise?.completedSets))multiplier=exercise.completedSets.slice(0,prescribed).filter(entry=>entry===true||entry?.completed===true).length;
+  else if(Number.isInteger(exercise?.completedSeries))multiplier=Math.min(prescribed,Math.max(0,exercise.completedSeries));
+  return{valid:true,multiplier,valuePerRound:value,amount:multiplier*value,representation:expanded?"expanded_per_round":roundsMissing?"legacy_single_round":"canonical_block_rounds",diagnostic:multiplier===0?"exercise_not_completed":roundsMissing?"rounds_missing_fallback":null};
 }
+export function resolveExerciseAchievementFamilies(exercise,exerciseCatalog=[]){const catalog=new Map((Array.isArray(exerciseCatalog)?exerciseCatalog:[]).filter(item=>item&&typeof item.id==="string").map(item=>[item.id,item])),stableIds=[exercise?.catalogExerciseId,exercise?.exerciseId,exercise?.id].filter(value=>typeof value==="string"&&value),catalogExercise=stableIds.map(id=>catalog.get(id)).find(Boolean),snapshotFamilies=Array.isArray(exercise?.achievementFamilyIds)?exercise.achievementFamilyIds:typeof exercise?.achievementFamilyId==="string"?[exercise.achievementFamilyId]:[],catalogFamilies=Array.isArray(catalogExercise?.achievementFamilyIds)?catalogExercise.achievementFamilyIds:typeof catalogExercise?.achievementFamilyId==="string"?[catalogExercise.achievementFamilyId]:[],families=[...new Set((snapshotFamilies.length?snapshotFamilies:catalogFamilies).filter(id=>VALID_EXERCISE_FAMILY_IDS.has(id)))];return{families,catalogExercise,source:snapshotFamilies.length?"snapshot":catalogExercise?"catalog":"unresolved"};}
 const emptyTotals=()=>({completed_workouts:0,active_months:0,family_tonnage:{},family_repetitions:{},family_distance:{},family_isometry:{}});
 function addFamily(total,metric,familyId,value){const next=total[metric][familyId]||0;total[metric][familyId]=Number.isFinite(next+value)?next+value:next;}
 
@@ -48,17 +55,18 @@ export function normalizeEligibleWorkoutRecords(records,activationDate){
 export function workoutContribution(record,exerciseCatalog=[]){
   const totals=emptyTotals();totals.completed_workouts=1;const diagnostics=[];
   const catalog=new Map((Array.isArray(exerciseCatalog)?exerciseCatalog:[]).filter(Boolean).map(exercise=>[exercise.id,exercise]));
-  for(const block of Array.isArray(record.blocks)?record.blocks:[])for(const exercise of Array.isArray(block?.exercises)?block.exercises:[]){
-    const context={recordId:record.id,exerciseId:exercise?.catalogExerciseId||exercise?.id};const series=completedSeriesCount(block,exercise);
-    if(series===null){diagnostics.push(diagnostic("prescription_invalid",context));continue;}if(series===0){diagnostics.push(diagnostic("exercise_not_completed",context));continue;}
-    const value=prescribedValue(exercise);if(value===null){diagnostics.push(diagnostic("prescription_invalid",context));continue;}
-    const catalogExercise=catalog.get(exercise.catalogExerciseId);const families=Array.isArray(catalogExercise?.achievementFamilyIds)?[...new Set(catalogExercise.achievementFamilyIds.filter(Boolean))]:[];
-    if(!families.length){diagnostics.push(diagnostic("exercise_without_relevant_family",context));continue;}
-    const measure=catalogExercise?.measureType,expectedMeasure=MEASURE_BY_UNIT[exercise.prescriptionUnit];if(!measure||measure!==expectedMeasure){diagnostics.push(diagnostic("measure_incompatible",context));continue;}
-    const amount=series*value;for(const familyId of families){if(measure==="repetitions")addFamily(totals,"family_repetitions",familyId,amount);if(measure==="distance")addFamily(totals,"family_distance",familyId,amount);if(measure==="time")addFamily(totals,"family_isometry",familyId,amount);}
+  if(!Array.isArray(record?.blocks)){diagnostics.push(diagnostic("history_snapshot_missing",{recordId:record?.id}));return{totals,diagnostics};}if(record.blocks.length===0)diagnostics.push(diagnostic("snapshot_without_blocks",{recordId:record?.id}));
+  for(const block of record.blocks){if(!Array.isArray(block?.exercises)||block.exercises.length===0){diagnostics.push(diagnostic("block_without_exercises",{recordId:record?.id,blockId:block?.id}));continue;}for(const exercise of block.exercises){
+    const context={recordId:record.id,blockId:block?.id,exerciseId:exercise?.catalogExerciseId||exercise?.id},projection=projectCompletedExerciseVolume({block,exercise});
+    if(typeof exercise?.catalogExerciseId!=="string"&&typeof exercise?.exerciseId!=="string"&&typeof exercise?.id!=="string"){diagnostics.push(diagnostic("exercise_identity_missing",context));continue;}
+    if(projection.diagnostic)diagnostics.push(diagnostic(projection.diagnostic,context));if(!projection.valid||projection.multiplier===0)continue;
+    const resolved=resolveExerciseAchievementFamilies(exercise,[...catalog.values()]),catalogExercise=resolved.catalogExercise,families=resolved.families;
+    if(!families.length){diagnostics.push(diagnostic(catalog.size===0?"exercise_catalog_unavailable":"exercise_without_relevant_family",context));continue;}
+    const expectedMeasure=MEASURE_BY_UNIT[exercise.prescriptionUnit],measure=exercise?.measureType||catalogExercise?.measureType||expectedMeasure;if(!measure||measure!==expectedMeasure){diagnostics.push(diagnostic("measure_incompatible",context));continue;}
+    const amount=projection.amount;for(const familyId of families){if(measure==="repetitions")addFamily(totals,"family_repetitions",familyId,amount);if(measure==="distance")addFamily(totals,"family_distance",familyId,amount);if(measure==="time")addFamily(totals,"family_isometry",familyId,amount);}
     const tonnageFamilies=families.filter(familyId=>familyId===ACHIEVEMENT_FAMILY_IDS.squat||familyId===ACHIEVEMENT_FAMILY_IDS.deadlift);
     if(measure==="repetitions"&&tonnageFamilies.length){const load=nonNegativeLoad(exercise.load);if(!load.valid)diagnostics.push(diagnostic("load_invalid",context));for(const familyId of tonnageFamilies)addFamily(totals,"family_tonnage",familyId,amount*load.value);}
-  }
+  }}
   return{totals,diagnostics};
 }
 function mergeTotals(target,source){target.completed_workouts+=source.completed_workouts;for(const metric of ["family_tonnage","family_repetitions","family_distance","family_isometry"])for(const [familyId,value]of Object.entries(source[metric]))addFamily(target,metric,familyId,value);}

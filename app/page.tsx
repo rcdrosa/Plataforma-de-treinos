@@ -11,6 +11,7 @@ import {
   withInitialProfilePin,
 } from "./profile-pin.mjs";
 import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
+import { resolveHistoricalExerciseTechnicalIdentity } from "./workout-history-achievement-compatibility.mjs";
 import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, normalizeStructuredPrescription, prescriptionFieldsFromCatalog, prescriptionMode, prescriptionUnit, validateExercisePrescription } from "./exercise-prescription.mjs";
 import {
   canonicalExerciseId,
@@ -42,10 +43,10 @@ import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs
 import { PractitionerEarnedEmblems, type AchievementShowcaseModel } from "../components/achievements/PractitionerEarnedEmblems";
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
-import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
+import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
 import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
 import { XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
-import { automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
+import { absorbXpRewardBaseline,automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
@@ -422,13 +423,14 @@ function normalizeExerciseSearch(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 }
 
-function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, completedHistory: WorkoutHistoryEntry[] = [], pendingLoads: Record<string, string> = {}): WorkoutHistoryBlock[] {
+function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, completedHistory: WorkoutHistoryEntry[] = [], pendingLoads: Record<string, string> = {}, exerciseCatalog: AdminExercise[] = []): WorkoutHistoryBlock[] {
   return workout.blocks.map((block) => ({
     id: block.id,
     name: block.name,
     rounds: block.rounds,
     exercises: block.exercises.map((exercise) => {
       const exerciseId = canonicalExerciseId(exercise);
+      const catalogExercise=exerciseCatalog.find(item=>item.id===exercise.catalogExerciseId||item.id===exercise.exerciseId||item.id===exercise.id);
       const baseLoad = Object.hasOwn(pendingLoads, exerciseId)
         ? pendingLoads[exerciseId] || "—"
         : latestExecutedLoadFromHistory(completedHistory, exercise)
@@ -437,6 +439,9 @@ function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string,
       return {
         id: exercise.id,
         ...(exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
+        ...(catalogExercise?.id?{exerciseId:catalogExercise.id}:{}),
+        ...(catalogExercise?.achievementFamilyIds?.length?{achievementFamilyIds:[...catalogExercise.achievementFamilyIds]}:{}),
+        ...(catalogExercise?.measureType?{measureType:catalogExercise.measureType}:{}),
         name: exercise.name,
         repetitions: formatExercisePrescription(exercise),
         laterality: exerciseLaterality(exercise),
@@ -507,9 +512,13 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
           id: block.id || `history-block-${blockIndex}`,
           name: block.name || `Bloco ${blockIndex + 1}`,
           rounds: Math.max(1, Number(block.rounds) || 1),
-          exercises: Array.isArray(block.exercises) ? block.exercises.map((exercise, exerciseIndex) => ({
+          exercises: Array.isArray(block.exercises) ? block.exercises.map((exercise, exerciseIndex) => {const technicalExercise=resolveHistoricalExerciseTechnicalIdentity({workoutId,blockId:block.id,exercise,library,stableLibrary:defaultWorkoutLibrary});return({
             id: exercise.id || `history-exercise-${exerciseIndex}`,
-            ...(typeof exercise.catalogExerciseId === "string" && exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
+            ...(technicalExercise.catalogExerciseId?{catalogExerciseId:technicalExercise.catalogExerciseId}:{}),
+            ...(technicalExercise.exerciseId?{exerciseId:technicalExercise.exerciseId}:{}),
+            ...(Array.isArray(exercise.achievementFamilyIds)&&exercise.achievementFamilyIds.length?{achievementFamilyIds:[...exercise.achievementFamilyIds]}:{}),
+            ...(typeof exercise.achievementFamilyId === "string"&&exercise.achievementFamilyId?{achievementFamilyId:exercise.achievementFamilyId}:{}),
+            ...(exercise.measureType?{measureType:exercise.measureType}:{}),
             name: exercise.name || "Exercício",
             repetitions: exercise.repetitions || "—",
             ...(exercise.laterality ? { laterality: exercise.laterality } : {}),
@@ -519,7 +528,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
             ...(exercise.rangeMin != null ? { rangeMin: exercise.rangeMin } : {}),
             ...(exercise.rangeMax != null ? { rangeMax: exercise.rangeMax } : {}),
             load: exercise.load || "—",
-          })) : [],
+          })}) : [],
         }))
       : template ? snapshotWorkoutBlocks(template, studentName, loadHistory) : [];
 
@@ -845,6 +854,7 @@ export default function Home() {
   useEffect(() => {
     if (historyStorage === "loading") return;
     try {
+      const inventoriesBefore=new Map(adminStudents.filter(isEligibleAchievementProfile).map(profile=>[profile.id,readAutomaticAchievementInventory(window.localStorage,profile).inventory]));
       hydrateTestAchievementPersistence({
         storage: window.localStorage,
         profiles: adminStudents,
@@ -862,6 +872,8 @@ export default function Home() {
       for(const profile of adminStudents){
         if(!isEligibleAchievementProfile(profile))continue;
         const inventory=readAutomaticAchievementInventory(window.localStorage,profile).inventory;
+        const knownBefore=new Set(inventoriesBefore.get(profile.id)?.items?.map((item:any)=>item.id)||[]),discoveredItems=inventory?.items?.filter((item:any)=>!knownBefore.has(item.id))||[],baselineAt=readAchievementNotificationBaseline({storage:window.localStorage,profile}).baselineInitializedAt,profileHistory=Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),silentHistoricalItems=discoveredItems.filter((item:any)=>{const recordId=item?.source?.recordId,entry=profileHistory.find((candidate:any)=>candidate?.id===recordId);return !baselineAt||!entry?.completedAt||Date.parse(entry.completedAt)<Date.parse(baselineAt);});
+        if(silentHistoricalItems.length){const historicalInventory={...inventory,items:silentHistoricalItems};absorbXpRewardBaseline({storage:window.localStorage,profile,baselineSources:{automatic:inventory?.items||[]},sources:{automatic:silentHistoricalItems}});absorbAchievementNotificationBaseline({storage:window.localStorage,profile,baselineInventory:inventory,inventory:historicalInventory});}
         const sources={workout:Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),automatic:inventory?.items||[]};
         const rewarded=reconcileXpRewards({storage:window.localStorage,profile,sources});
         if(rewarded.credited>0&&rewarded.profiles)setAdminStudents(rewarded.profiles as AdminStudent[]);
@@ -1814,7 +1826,7 @@ export default function Home() {
         sequence: sequenceLabel(currentPlan.workoutIds.length),
         date: today,
         completedAt,
-        blocks: snapshotWorkoutBlocks(currentWorkout, studentMemoryId, exerciseLoadHistory, storedHistory[student.name] || [], pendingLoads),
+        blocks: snapshotWorkoutBlocks(currentWorkout, studentMemoryId, exerciseLoadHistory, storedHistory[student.name] || [], pendingLoads,adminExercises),
         trainingLog: storedLog,
         workoutHistory: storedHistory,
         cyclePlans: storedPlans,

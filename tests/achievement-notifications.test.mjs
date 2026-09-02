@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {
   ACHIEVEMENT_NOTIFICATION_SCHEMA_VERSION,ACHIEVEMENT_NOTIFICATION_STORAGE_KEY,
-  acknowledgeAchievementNotifications,automaticAchievementNotificationEventId,buildAchievementNotificationQueue,
+  absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,automaticAchievementNotificationEventId,buildAchievementNotificationQueue,
   initializeAchievementNotificationBaseline,readAutomaticAchievementInventory,readPendingAchievementNotifications,
   reconcileAchievementNotifications,specialAchievementNotificationEventId,
 } from "../app/achievement-notifications.mjs";
@@ -33,6 +33,8 @@ test("primeira ativação cria linha de base silenciosa com conquistas antigas c
 test("linha de base é idempotente e não reescreve quando nada mudou",()=>{const storage=memory();baseline(storage);const writes=storage.writes.length,result=baseline(storage);assert.equal(result.written,false);assert.equal(storage.writes.length,writes);});
 
 test("nova conquista automática só vira evento após constar no inventário",()=>{const storage=memory();baseline(storage,initial,inventory());let result=reconcileAchievementNotifications({storage,profile:initial,inventory:inventory(),now});assert.equal(result.pending.length,0);result=reconcileAchievementNotifications({storage,profile:initial,inventory:inventory([automaticItem()]),now});assert.equal(result.pending.length,1);assert.equal(result.pending[0].source,"automatic");assert.equal(result.pending[0].sourceId,automaticItem().id);});
+
+test("conquista histórica descoberta é absorvida sem notificação e a próxima continua nova",()=>{const storage=memory(),historical=automaticItem("historical","2026-08-20"),fresh=automaticItem("fresh","2026-09-02");baseline(storage);absorbAchievementNotificationBaseline({storage,profile:initial,baselineInventory:inventory([historical]),inventory:inventory([historical]),now});assert.equal(reconcileAchievementNotifications({storage,profile:initial,inventory:inventory([historical]),now}).pending.length,0);const result=reconcileAchievementNotifications({storage,profile:initial,inventory:inventory([historical,fresh]),now});assert.equal(result.pending.length,1);assert.equal(result.pending[0].sourceId,fresh.id)});
 
 test("progresso, candidato calculado, abandono e falha sem inventário não criam evento",()=>{const storage=memory();baseline(storage);for(const irrelevant of [null,inventory(),{...inventory(),candidates:[automaticItem()]},{...inventory(),progress:{total:9}}])assert.equal(reconcileAchievementNotifications({storage,profile:initial,inventory:irrelevant,now}).pending.length,0);});
 
