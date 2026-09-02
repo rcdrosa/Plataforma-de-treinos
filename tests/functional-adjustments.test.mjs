@@ -45,18 +45,18 @@ test("interpreta cargas inteiras, decimais e milhares no parser compartilhado", 
   assert.equal(validateExerciseLoadNumber("12,5").number, 12.5);
 });
 
-test("aceita nível inicial zero ou positivo e rejeita negativo e decimal", () => {
+test("aceita nível inicial positivo e rejeita zero, negativo e decimal", () => {
   assert.equal(DEFAULT_INITIAL_LEVEL, 1);
-  assert.deepEqual(validateInitialLevel("0"), { valid: true, level: 0 });
+  assert.equal(validateInitialLevel("0").valid, false);
   assert.deepEqual(validateInitialLevel("14"), { valid: true, level: 14 });
   assert.equal(validateInitialLevel("-1").valid, false);
   assert.equal(validateInitialLevel("1.5").valid, false);
 });
 
-test("cria praticante no nível escolhido sem modificar perfis existentes", () => {
+test("novo praticante começa no nível 1 sem modificar perfis existentes", () => {
   const existing = { name: "Ana", level: 4 };
   const created = createPractitionerWithLevel({ name: "Nova" }, "9");
-  assert.deepEqual(created, { name: "Nova", level: 9 });
+  assert.deepEqual(created, { name: "Nova", level: 1 });
   assert.deepEqual(existing, { name: "Ana", level: 4 });
   assert.equal(Object.keys(created).some(key => /menstr/i.test(key)), false);
 });

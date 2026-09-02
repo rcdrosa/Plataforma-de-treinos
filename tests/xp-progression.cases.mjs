@@ -1,0 +1,12 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {applyXpAdjustment,applyXpProgression,totalXpToLevel,xpCostForLevel,XP_CURRENT_MAX_LEVEL,XP_LEVEL_CURVE,XP_REWARDS} from "../app/xp-progression.mjs";
+test("recompensas e limite atuais ficam centralizados",()=>{assert.deepEqual(XP_REWARDS,{workout:900,automaticAchievement:1500,specialAchievement:3000});assert.equal(XP_CURRENT_MAX_LEVEL,50);assert.equal(XP_LEVEL_CURVE.length,5);});
+test("custos oficiais nas fronteiras",()=>{for(const [level,cost] of [[1,2000],[9,2000],[10,3000],[19,3000],[20,4500],[29,4500],[30,6000],[39,6000],[40,8000],[49,8000]])assert.equal(xpCostForLevel(level),cost);});
+test("900 XP no nível 1 não evolui",()=>{const r=applyXpProgression({level:1,xp:0,amount:900});assert.equal(r.newLevel,1);assert.equal(r.newXp,900);});
+test("ganho seguinte evolui e carrega excedente",()=>{const r=applyXpProgression({level:1,xp:900,amount:1500});assert.equal(r.newLevel,2);assert.equal(r.newXp,400);});
+test("uma operação evolui vários níveis",()=>{const r=applyXpProgression({level:1,xp:0,amount:7000});assert.equal(r.newLevel,4);assert.equal(r.newXp,1000);});
+test("total até nível 50 é 233.000",()=>assert.equal(totalXpToLevel(50),233000));
+test("nível 50 preserva excedente e nunca vira 51",()=>{const r=applyXpProgression({level:50,xp:123,amount:3000});assert.equal(r.newLevel,50);assert.equal(r.newXp,3123);assert.equal(r.isMaxLevel,true);});
+test("ajuste negativo reduz nível, preserva o restante e respeita o piso",()=>{assert.deepEqual(((r)=>[r.newLevel,r.newXp])(applyXpAdjustment({level:3,xp:500,amount:-3000})),[1,1500]);assert.deepEqual(((r)=>[r.newLevel,r.newXp])(applyXpAdjustment({level:1,xp:900,amount:-3000})),[1,0]);});
+test("nível legado zero normaliza na operação",()=>{const r=applyXpProgression({level:0,xp:50,amount:900});assert.equal(r.previousLevel,1);assert.equal(r.newXp,950);});
+test("motor aceita faixa futura",()=>{const r=applyXpProgression({level:49,xp:0,amount:18000,curve:[...XP_LEVEL_CURVE,{fromLevel:50,toLevel:59,cost:10000}],maxLevel:60});assert.equal(r.newLevel,51);assert.equal(r.newXp,0);});

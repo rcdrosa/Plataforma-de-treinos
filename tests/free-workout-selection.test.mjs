@@ -67,7 +67,7 @@ test("falha do commit restaura dados e preserva a seleção anterior",()=>{
 
 test("sessões repetidas usam IDs, históricos, cargas e XP independentes; reentrada é idempotente",()=>{
   const first=finish(freshPlan(),"workout-a",undefined,"unique-1"),selected=choose(first.cyclePlans[profile.name],"workout-a"),state={trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:{[profile.name]:selected.plan}},second=finish(selected.plan,"workout-a",state,"unique-2","2026-09-03T12:00:00-03:00"),duplicate=finish(freshPlan(),"workout-a",{trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:first.cyclePlans},"unique-1");
-  const entries=second.workoutHistory[profile.name];assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.equal(entries.reduce((sum,item)=>sum+item.xpGranted,0),400);assert.notEqual(entries[0].blocks[0].exercises[0].load,undefined);assert.equal(duplicate.applied,false);
+  const entries=second.workoutHistory[profile.name];assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.equal(entries.reduce((sum,item)=>sum+item.xpGranted,0),1800);assert.notEqual(entries[0].blocks[0].exercises[0].load,undefined);assert.equal(duplicate.applied,false);
 });
 
 test("cartões concluídos mantêm cada historyEntryId e ordenam por conclusão real com desempate estável",()=>{

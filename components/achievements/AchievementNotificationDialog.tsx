@@ -7,7 +7,7 @@ import { SpecialAchievementBlobImage } from "./SpecialAchievementBlobImage";
 
 export type AchievementNotificationView={
   eventId:string;source:"automatic"|"special";name:string;description:string;detail:string;originLabel:string;
-  acquisitionCivilDate:string;emblem?:AchievementEmblemModel;imageBlob?:Blob;
+  acquisitionCivilDate:string;xpBonus?:number;emblem?:AchievementEmblemModel;imageBlob?:Blob;
 };
 
 export function AchievementNotificationDialog({items,busy=false,onAcknowledge,onOpenGallery,onDefer}:{items:AchievementNotificationView[];busy?:boolean;onAcknowledge:()=>void;onOpenGallery:()=>void;onDefer:()=>void}){
@@ -25,7 +25,7 @@ export function AchievementNotificationDialog({items,busy=false,onAcknowledge,on
       <button type="button" className="modal-close" aria-label="Fechar e deixar conquistas para depois" disabled={busy} onClick={onDefer}>×</button>
       <header><p className="eyebrow">NOVO MARCO REGISTRADO</p><h2 id="achievement-notification-title">Conquista desbloqueada</h2>{items.length>1&&<strong aria-label={`Conquista ${safeIndex+1} de ${items.length}`}>{safeIndex+1} de {items.length}</strong>}</header>
       <div className="achievement-notification-emblem">{item.source==="special"&&item.imageBlob?<SpecialAchievementBlobImage blob={item.imageBlob} alt={`Emblema de ${item.name}`} sizes="(max-width: 520px) 46vw, 220px"/>:item.emblem?<AchievementEmblem emblem={item.emblem} size="detail" priority/>:<span aria-label="Imagem temporariamente indisponível">◇</span>}</div>
-      <div className="achievement-notification-copy"><small>{item.detail}</small><h3>{item.name}</h3><p id="achievement-notification-description">{item.description}</p><time dateTime={item.acquisitionCivilDate}>{formatAchievementNotificationCivilDate(item.acquisitionCivilDate)}</time><em>{item.originLabel}</em></div>
+      <div className="achievement-notification-copy"><small>{item.detail}</small><h3>{item.name}</h3><p id="achievement-notification-description">{item.description}</p>{item.xpBonus?<strong>+{item.xpBonus.toLocaleString("pt-BR")} XP</strong>:null}<time dateTime={item.acquisitionCivilDate}>{formatAchievementNotificationCivilDate(item.acquisitionCivilDate)}</time><em>{item.originLabel}</em></div>
       {items.length>1&&<nav aria-label="Navegar pelas conquistas"><button type="button" className="secondary" disabled={safeIndex===0||busy} onClick={()=>setIndex(value=>Math.max(0,value-1))}>Anterior</button><span>{safeIndex+1} de {items.length}</span><button type="button" className="secondary" disabled={safeIndex===items.length-1||busy} onClick={()=>setIndex(value=>Math.min(items.length-1,value+1))}>Próxima</button></nav>}
       <footer><button type="button" className="secondary" disabled={busy} onClick={onOpenGallery}>Ver na Galeria</button><button type="button" className="primary" disabled={busy} onClick={onAcknowledge}>{busy?"Confirmando…":"Confirmar conquistas"}</button></footer>
     </section>

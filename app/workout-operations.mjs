@@ -287,7 +287,7 @@ export function createWorkoutCompletion({
     cycleNumber: Math.floor(plan.completed.length / Math.max(1, plan.workoutIds.length)) + 1,
     cyclePosition: plan.completed.length,
     prescriptionAssignedAt: plan.assignedAt,
-    xpGranted: 200,
+    xpGranted: 900,
     blocks: clone(blocks),
   };
   const completion = {

@@ -86,13 +86,13 @@ function completionInput(overrides = {}) {
   };
 }
 
-test("conclusão coordenada gera snapshot, 200 XP implícitos, contador e avanço AB", () => {
+test("conclusão coordenada gera snapshot, 900 XP, contador e avanço AB", () => {
   const result = createWorkoutCompletion(completionInput());
   assert.equal(result.applied, true);
   assert.equal(result.trainingLog.Ana.length, 1);
   assert.equal(result.workoutHistory.Ana.length, 1);
   assert.equal(result.entry.studentId, "Ana");
-  assert.equal(result.entry.xpGranted, 200);
+  assert.equal(result.entry.xpGranted, 900);
   assert.equal(result.entry.workoutTier, "aventureiro");
   assert.equal(result.entry.cyclePosition, 0);
   assert.equal(result.cyclePlans.Ana.completed.length, 1);

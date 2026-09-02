@@ -18,6 +18,8 @@ import "./special-achievement-grants.test.mjs";
 import "./achievement-notifications.test.mjs";
 import "./free-workout-selection.test.mjs";
 import "./real-achievement-activation.test.mjs";
+import "./xp-progression.cases.mjs";
+import "./xp-rewards.cases.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import {
   ACHIEVEMENT_CATALOG_SCHEMA_VERSION, ACHIEVEMENT_CATALOG_STORAGE_KEY,

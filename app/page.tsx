@@ -44,6 +44,8 @@ import { MasterAchievementLibrary } from "../components/achievements/MasterAchie
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
 import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
 import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
+import { XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
+import { automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
@@ -134,7 +136,7 @@ type QuarantinedExercise = {exercise:AdminExercise;archivedAt:string};
 type SingleExerciseFilterType = Exclude<ExerciseFilterType,"achievementFamily">;
 const exerciseFilterField = (type:SingleExerciseFilterType):"equipmentId"|"movementPatternId"|"categoryId" => `${type}Id` as "equipmentId"|"movementPatternId"|"categoryId";
 
-const defaultPractitionerProfiles = createDefaultPractitionerProfiles();
+const defaultPractitionerProfiles: PractitionerProfile[] = createDefaultPractitionerProfiles();
 const storedStateListeners = new Map<string, Set<() => void>>();
 
 function emitStoredState(key: string) {
@@ -828,6 +830,7 @@ export default function Home() {
     return read.compatible?read.catalog:structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
   });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
+  const [lastXpReward,setLastXpReward]=useState<{workout:number;achievements:number;total:number}>({workout:XP_REWARDS.workout,achievements:0,total:XP_REWARDS.workout});
   const [hallSearch, setHallSearch] = useState("");
   const [teacherDraft, setTeacherDraft] = useState({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] as string[] });
   const [teacherView, setTeacherView] = useState<"active" | "quarantine">("active");
@@ -856,8 +859,15 @@ export default function Home() {
         catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
         exerciseCatalog: adminExercises,
       });
+      for(const profile of adminStudents){
+        if(!isEligibleAchievementProfile(profile))continue;
+        const inventory=readAutomaticAchievementInventory(window.localStorage,profile).inventory;
+        const sources={workout:Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),automatic:inventory?.items||[]};
+        const rewarded=reconcileXpRewards({storage:window.localStorage,profile,sources});
+        if(rewarded.credited>0&&rewarded.profiles)setAdminStudents(rewarded.profiles as AdminStudent[]);
+      }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
-  }, [adminExercises, adminStudents, historyStorage, workoutHistory]);
+  }, [adminExercises, adminStudents, historyStorage, setAdminStudents, workoutHistory]);
   const student = activeStudent;
   const studentMemoryId = practitionerMemoryId(adminStudents.find(item => item.name === student.name) || student);
   const studentAvatarStage = avatarStageForLevel(student.level);
@@ -886,9 +896,8 @@ export default function Home() {
     : sortedWorkoutLibrary.filter(workout => normalizeWorkoutTier(workout.tier) === workoutTierFilter), [sortedWorkoutLibrary, workoutTierFilter]);
   const studentTrainingDates = trainingLog[student.name] || [];
   const totalWorkouts = studentTrainingDates.length;
-  const totalXp = totalWorkouts * 200;
-  const levelXpTarget = student.level * 1000;
-  const xpProgress = Math.min(100, Math.round((totalXp / levelXpTarget) * 100));
+  const xpView=xpProgressView(student.level,"xpBalance" in student?student.xpBalance:0);
+  const totalXp=xpView.xp,levelXpTarget=xpView.cost,xpProgress=xpView.percentage;
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
   const specialGrantRepository = useMemo(() => createSpecialAchievementGrantRepository(), []);
@@ -899,7 +908,7 @@ export default function Home() {
   const achievementNotificationBusyRef=useRef(false);
   useEffect(()=>{
     let mounted=true;
-    const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const result=await specialGrantRepository.forProfile({profile:achievementGalleryProfile});if(mounted)setSpecialAchievements(result.items);}catch{if(mounted)setSpecialAchievements([]);}};
+    const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const [result,sources]=await Promise.all([specialGrantRepository.forProfile({profile:achievementGalleryProfile}),specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile})]);if(mounted)setSpecialAchievements(result.items);if(sources.authorized){const rewardResult=reconcileXpRewards({storage:window.localStorage,profile:achievementGalleryProfile,sources:{special:sources.grants}});if(rewardResult.profiles)emitStoredState("rpg-terra-practitioners");}}catch{if(mounted)setSpecialAchievements([]);}};
     const refresh=()=>void load();
     queueMicrotask(refresh);
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
@@ -916,8 +925,10 @@ export default function Home() {
       const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,inventory:inventoryRead.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
       const catalogRead=readAchievementCatalogForLibrary(window.localStorage),catalog=catalogRead.compatible?catalogRead.catalog:INITIAL_ACHIEVEMENT_CATALOG;
       const queue=buildAchievementNotificationQueue({profile:achievementGalleryProfile,events:reconciled.pending,inventory:inventoryRead.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
-      if(present)setAchievementNotificationItems(queue as AchievementNotificationView[]);
-      return{pending:queue,sources,inventory:inventoryRead.inventory};
+      const rewardIds=new Set(achievementGalleryProfile!.xpRewardIds||[]),activeSpecialRewardIds=new Set(achievementGalleryProfile!.activeSpecialXpRewardIds||[]);
+      const withXp=queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementGalleryProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementGalleryProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0}));
+      if(present)setAchievementNotificationItems(withXp as AchievementNotificationView[]);
+      return{pending:withXp,sources,inventory:inventoryRead.inventory};
     }catch{return{pending:[]};}
   },[achievementGalleryProfile,currentRole,isPractitionerTab,routedPractitionerProfile?.id,screen,specialGrantRepository]);
   useEffect(()=>{
@@ -999,7 +1010,7 @@ export default function Home() {
     const timelineDates = [...trainingDates, ...historyEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: trainingDates.length,
-      xp: trainingDates.length * 200,
+      xp: Number(pendingRemovalStudent.xpBalance) || 0,
       records: historyEntries.length,
       completedSessions: plan?.completed.length || 0,
       prescribedSessions: plan ? plan.totalCycles * plan.workoutIds.length : 0,
@@ -1777,6 +1788,7 @@ export default function Home() {
     if (completedWorkoutSessions.current.has(executionId)) return;
     completedWorkoutSessions.current.add(executionId);
     setCompletionNotice("");
+    setLastXpReward({workout:0,achievements:0,total:0});
     const today = localIsoDate();
     const completedAt = new Date().toISOString();
     try {
@@ -1789,6 +1801,10 @@ export default function Home() {
       const storedPlans = readStoredJson(window.localStorage.getItem("rpg-terra-cycle-plans"), cyclePlans, value => value && typeof value === "object" ? value as CyclePlans : {});
       const currentPlan = normalizeCyclePlan(storedPlans[student.name]);
       const achievementProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
+      if(isEligibleAchievementProfile(achievementProfile)){
+        const inventory=readAutomaticAchievementInventory(window.localStorage,achievementProfile).inventory;
+        initializeXpRewardBaseline({storage:window.localStorage,profile:achievementProfile,sources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:inventory?.items||[]}});
+      }
       const result = createWorkoutCompletion({
         studentName: student.name,
         workout: currentWorkout,
@@ -1855,9 +1871,14 @@ export default function Home() {
             exerciseCatalog: adminExercises,
           });
           const after=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
+          const xpResult=reconcileXpRewardsFromBaseline({storage:window.localStorage,profile:achievementProfile,baselineSources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:before.inventory?.items||[]},sources:{workout:Object.values(result.workoutHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:after.inventory?.items||[]}});
+          if(xpResult.profiles)setAdminStudents(xpResult.profiles as AdminStudent[]);
+          const achievementXp=xpResult.bySource?.automatic||0,workoutXp=XP_REWARDS.workout;
+          setLastXpReward({workout:workoutXp,achievements:achievementXp,total:workoutXp+achievementXp});
           const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementProfile,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const queue=buildAchievementNotificationQueue({profile:achievementProfile,events:reconciled.pending,inventory:after.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
-          setAchievementNotificationItems(queue as AchievementNotificationView[]);
+          const rewardedProfile=xpResult.profiles?.find((item:any)=>item.id===achievementProfile!.id)||achievementProfile,rewardIds=new Set((rewardedProfile as any).xpRewardIds||[]),activeSpecialRewardIds=new Set((rewardedProfile as any).activeSpecialXpRewardIds||[]);
+          setAchievementNotificationItems(queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0})) as AchievementNotificationView[]);
           window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
         }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
@@ -2518,9 +2539,9 @@ export default function Home() {
             <h2>{student.name}</h2>
             <p className="class-name">{student.className} · Nível {student.level}</p>
             <span className="avatar-evolution-chip">Avatar {studentAvatarStage}/{avatarStages.length} · {studentAvatarStage < avatarStages.length ? `próxima evolução no nível ${studentAvatarStage * 6 + 1}` : "evolução máxima"}</span>
-            <div className="xp-label"><span>Experiência</span><b>{totalXp.toLocaleString("pt-BR")} / {levelXpTarget.toLocaleString("pt-BR")} XP</b></div>
+            <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · Nível máximo`:`${totalXp.toLocaleString("pt-BR")} / ${levelXpTarget?.toLocaleString("pt-BR")} XP`}</b></div>
             <div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>
-            <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>200 XP por treino</small></div>
+            <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>{XP_REWARDS.workout.toLocaleString("pt-BR")} XP por treino</small></div>
             <PractitionerEarnedEmblems model={achievementShowcaseModel} />
           </aside>
 
@@ -2548,7 +2569,7 @@ export default function Home() {
                 </section>
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />
-                  <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +200 XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
+                  <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
                 </div>
               </div>
             ) : profileTab === "achievements" ? (
@@ -2626,7 +2647,7 @@ export default function Home() {
 
             <footer className="quest-footer">
               <span>{completedBlocks} de {currentBlocks.length} blocos concluídos</span>
-              <button className="primary" disabled={completedBlocks !== currentBlocks.length || currentBlocks.length === 0} onClick={completeWorkout}>Finalizar treino <b>+200 XP</b></button>
+              <button className="primary" disabled={completedBlocks !== currentBlocks.length || currentBlocks.length === 0} onClick={completeWorkout}>Finalizar treino <b>+{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</b></button>
             </footer>
             </>)}
           </div>
@@ -2639,7 +2660,7 @@ export default function Home() {
           <p className="eyebrow">QUEST CONCLUÍDA</p>
           <h1>O trabalho foi feito.</h1>
           <p>{lastCompletedWorkout} foi concluído com sucesso.</p>
-          <div className="reward"><small>RECOMPENSA</small><strong>+200 XP</strong><span>Treino registrado</span></div>
+          <div className="reward"><small>RECOMPENSA</small><strong>+{lastXpReward.total.toLocaleString("pt-BR")} XP</strong><span>{lastXpReward.achievements>0?`Treino: +${lastXpReward.workout.toLocaleString("pt-BR")} XP · Conquistas: +${lastXpReward.achievements.toLocaleString("pt-BR")} XP`:`Treino concluído: +${lastXpReward.workout.toLocaleString("pt-BR")} XP`}</span></div>
           <button className="primary" onClick={exitSession}>{isPractitionerTab ? "Fechar treino" : "Voltar à seleção de personagens"}</button>
         </section>
       )}
@@ -2742,7 +2763,7 @@ export default function Home() {
                 </button>
               </fieldset>
               <label>Nome<input value={newStudent.name} onChange={e => setNewStudent({...newStudent, name:e.target.value})} placeholder="Nome completo" /></label>
-              <label>Nível inicial<input type="number" min="0" step="1" value={newStudent.initialLevel} onChange={e => setNewStudent({...newStudent, initialLevel:e.target.value})} aria-invalid={!initialLevelValidation.valid} />{!initialLevelValidation.valid && <small className="field-error">{initialLevelValidation.message}</small>}</label>
+              <label>Nível inicial<input type="number" min="1" step="1" value={DEFAULT_INITIAL_LEVEL} readOnly aria-label="Novos praticantes começam no nível 1" /></label>
               <label className="birth-date-label">Data de nascimento<input type="date" min="1900-01-01" max={localIsoDate()} value={newStudent.birthDate} onClick={event => event.currentTarget.showPicker?.()} onChange={e => setNewStudent({...newStudent, birthDate:e.target.value})} required /><small>Escolha o dia, o mês e o ano no calendário.</small></label>
               <div className="form-actions"><button type="button" className="secondary" onClick={() => setShowNewPractitioner(false)}>Cancelar</button><button className="primary" type="submit" disabled={!initialLevelValidation.valid}>Salvar praticante</button></div>
             </form>
@@ -2791,7 +2812,7 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
             </div>
 
-            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} />}
+            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("rpg-terra-practitioners")} />}
 
             {adminTab === "exercises" && (
               <div className="admin-workspace">
