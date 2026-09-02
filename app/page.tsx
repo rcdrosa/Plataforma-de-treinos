@@ -8,7 +8,6 @@ import {
   INITIAL_PROFILE_PIN,
   isProfilePinValid,
   migrateDemoProfilePins,
-  withInitialProfilePin,
 } from "./profile-pin.mjs";
 import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
 import { resolveHistoricalExerciseTechnicalIdentity } from "./workout-history-achievement-compatibility.mjs";
@@ -24,8 +23,8 @@ import {
   recordExecutedLoad,
   stageExecutedLoad,
 } from "./exercise-memory.mjs";
-import { createPractitionerWithLevel, DEFAULT_INITIAL_LEVEL, validateInitialLevel } from "./practitioner-level.mjs";
 import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
+import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
@@ -88,7 +87,7 @@ import type {
   WorkoutExercise,
 } from "../types";
 
-const trainingClasses = ["Forjador", "Sábio", "Aprendiz", "Corredor", "Lutador", "Calis", "Tank"] as const;
+const trainingClasses = TRAINING_CLASSES;
 const avatarStages = [
   { stage: 1, minLevel: 1, maxLevel: 6, name: "Base" },
   { stage: 2, minLevel: 7, maxLevel: 12, name: "Preparado" },
@@ -679,6 +678,7 @@ export default function Home() {
     const params = new URLSearchParams(locationSearch);
     const creatorRoute = readWorkoutCreatorRoute(params);
     const practitionerName = params.get("praticante");
+    const practitionerId = params.get("perfil");
     const accessRole = params.get("papel");
     return {
       trainerStandalone: params.get("area") === "treinador",
@@ -688,11 +688,12 @@ export default function Home() {
       workoutReturnTier: creatorRoute.returnTier as WorkoutTier | "all",
       accessRole,
       accessProfileId: params.get("perfil-admin"),
-      practitioner: practitionerName ? {
-        name: practitionerName,
+      practitioner: practitionerName || practitionerId ? {
+        id: practitionerId || "",
+        name: practitionerName || "",
         className: params.get("classe") || "Forjador",
         level: Number(params.get("nivel")) || 1,
-        initials: params.get("iniciais") || practitionerName.slice(0, 2).toUpperCase(),
+        initials: params.get("iniciais") || (practitionerName || "PR").slice(0, 2).toUpperCase(),
         color: params.get("cor") || "ember",
         avatarGender: params.get("genero") || "female",
       } : null,
@@ -738,7 +739,7 @@ export default function Home() {
     ? guildMasterProfile
     : teachers.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
   const routedPractitionerProfile = route.practitioner
-    ? adminStudents.find(profile => profile.name === route.practitioner?.name) || null
+    ? adminStudents.find(profile => route.practitioner?.id ? profile.id === route.practitioner.id : profile.name === route.practitioner?.name) || null
     : null;
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, teachers) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
@@ -753,6 +754,12 @@ export default function Home() {
   const trainerAuthorized = administrativeAuthPhase === "authenticated" && can(currentRole, "trainer:open");
   const showAdmin = showAdminOverride ?? Boolean(route.accessRole && trainerAuthorized);
   const mountAdministrativePanel = shouldMountAdministrativePanel(administrativeAuthPhase, showAdmin && trainerAuthorized);
+  const practitionerRegistrationAccess = {
+    role: currentRole,
+    authenticated: administrativeAuthPhase === "authenticated",
+    panelAuthorized: mountAdministrativePanel && adminTab === "practitioners",
+    hasManagementPermission: can(currentRole, "practitioners:manage"),
+  };
   const activeStudent = routedAdministrativeProfile || routedPractitionerProfile || (route.practitioner
     ? {
         ...route.practitioner,
@@ -774,7 +781,18 @@ export default function Home() {
   const [exerciseLibraryView, setExerciseLibraryView] = useState<"active"|"quarantine"|"filters">("active");
   const [exerciseLibraryNotice, setExerciseLibraryNotice] = useState("");
   const [showNewPractitioner, setShowNewPractitioner] = useState(false);
-  const [newStudent, setNewStudent] = useState({ name: "", className: "Forjador", birthDate: "", avatarGender: "female", initialLevel: String(DEFAULT_INITIAL_LEVEL) });
+  const [practitionerDraft, setPractitionerDraft] = useState(() => practitionerRegistrationDraft(null));
+  const [practitionerFormErrors, setPractitionerFormErrors] = useState<Record<string,string>>({});
+  const [practitionerSaving, setPractitionerSaving] = useState(false);
+  const practitionerSavingRef = useRef(false);
+  const practitionerModalOpener = useRef<HTMLButtonElement | null>(null);
+  const practitionerNameInput = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!showNewPractitioner) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") closePractitionerRegistration(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  });
   const [newExercise, setNewExercise] = useState<Omit<AdminExercise, "id">>(blankAdminExercise);
   const [editingAdminExercise, setEditingAdminExercise] = useState<AdminExercise | null>(null);
   const [pendingExerciseRemoval, setPendingExerciseRemoval] = useState<AdminExercise | null>(null);
@@ -884,16 +902,23 @@ export default function Home() {
   const studentMemoryId = practitionerMemoryId(adminStudents.find(item => item.name === student.name) || student);
   const studentAvatarStage = avatarStageForLevel(student.level);
   const monthPrefix = localIsoDate().slice(0, 7);
-  const currentAdminStudents = useMemo(() => adminStudents.map((item,index) => ({ item, index })).filter(({item}) => !item.quarantined), [adminStudents]);
-  const quarantinedAdminStudents = useMemo(() => adminStudents.map((item,index) => ({ item, index })).filter(({item}) => item.quarantined), [adminStudents]);
+  const currentAdminStudents = useMemo(() => {
+    const indexed = adminStudents.map((item,index) => ({ item, index })).filter(({item}) => !item.quarantined);
+    const alphabetical = (entries: typeof indexed) => [...entries].sort((left,right) => comparePractitionerProfiles(left.item,right.item));
+    return [...alphabetical(indexed.filter(({item})=>item.active)), ...alphabetical(indexed.filter(({item})=>!item.active))];
+  }, [adminStudents]);
+  const quarantinedAdminStudents = useMemo(() => {
+    const byId = new Map(adminStudents.map((item,index)=>[item.id,index]));
+    return sortPractitionerProfiles(adminStudents.filter(item=>item.quarantined)).map(item=>({item,index:byId.get(item.id)!}));
+  }, [adminStudents]);
   const sortedActiveStudents = useMemo(() => filterHallProfiles(sortHallProfiles([
     ...administrativeProfiles,
     ...teachers.filter(teacher => teacher.active && !teacher.quarantined),
     ...adminStudents.filter(item => item.active && !item.quarantined).map(item => ({ ...item, role: "practitioner" })),
   ]), hallSearch) as HallProfile[], [adminStudents, hallSearch, teachers]);
-  const accessibleAdminStudents = useMemo(() => authorizedPractitionersForSession(
+  const accessibleAdminStudents = useMemo(() => sortPractitionerProfiles(authorizedPractitionersForSession(
     adminStudents, currentRole, route.accessProfileId, teachers,
-  ) as typeof adminStudents,
+  ) as typeof adminStudents),
   [adminStudents, currentRole, route.accessProfileId, teachers]);
   const activeTeachers = useMemo(() => teachers.filter(teacher => teacher.active && !teacher.quarantined), [teachers]);
   const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
@@ -1010,7 +1035,6 @@ export default function Home() {
   const hasUnsavedExerciseNote = editingExerciseNotes.some(noteKey => (exerciseNoteDrafts[noteKey] ?? exerciseNoteFor(exerciseNotes, noteKey)) !== exerciseNoteFor(exerciseNotes, noteKey));
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
-  const initialLevelValidation = validateInitialLevel(newStudent.initialLevel);
   const completedCyclePlans = completedCyclesForPractitioners(cyclePlans, accessibleAdminStudents, normalizeCyclePlan);
   const profileCompletedCyclePlans = completedCyclesForPractitioners(cyclePlans, [student], normalizeCyclePlan);
   const pendingRemovalStudent = pendingPractitionerRemoval ? adminStudents[pendingPractitionerRemoval.index] : null;
@@ -1505,8 +1529,7 @@ export default function Home() {
       window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
       return;
     }
-    const gender = "avatarGender" in item ? String(item.avatarGender) : "female";
-    const params = new URLSearchParams({ praticante: item.name, classe: item.className, nivel: String(item.level), iniciais: item.initials, cor: item.color, genero: gender });
+    const params = new URLSearchParams({ perfil: item.id });
     window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
   }
 
@@ -1579,25 +1602,56 @@ export default function Home() {
     setScreen("select");
   }
 
+  function openPractitionerRegistration(profile?: AdminStudent) {
+    if (!canManagePractitionerRegistration(practitionerRegistrationAccess)) return;
+    setPractitionerDraft(practitionerRegistrationDraft(profile || null, teachers));
+    setPractitionerFormErrors({});
+    setShowNewPractitioner(true);
+    window.setTimeout(() => practitionerNameInput.current?.focus(), 0);
+  }
+
+  function closePractitionerRegistration() {
+    if (practitionerSavingRef.current) return;
+    setShowNewPractitioner(false);
+    setPractitionerFormErrors({});
+    window.setTimeout(() => practitionerModalOpener.current?.focus(), 0);
+  }
+
   function addStudent(event: React.FormEvent) {
     event.preventDefault();
-    const profile = createPractitionerWithLevel({
-      name: newStudent.name.trim(),
-      className: newStudent.className,
-      birthDate: newStudent.birthDate,
-      initials: newStudent.name.trim().split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase(),
-      color: "ember",
-      active: true,
-      quarantined: false,
-      avatarGender: newStudent.avatarGender,
-    }, newStudent.initialLevel);
-    if (!newStudent.name.trim() || !newStudent.birthDate || !profile) return;
-    setAdminStudents([...adminStudents, {
-      ...withInitialProfilePin(profile),
-      id: `practitioner-${normalizeIdentityForId(profile.name)}-${Date.now()}`,
-    } as AdminStudent]);
-    setNewStudent({ name: "", className: "Forjador", birthDate: "", avatarGender: "female", initialLevel: String(DEFAULT_INITIAL_LEVEL) });
-    setShowNewPractitioner(false);
+    if (practitionerSavingRef.current) return;
+    practitionerSavingRef.current = true;
+    setPractitionerSaving(true);
+    try {
+      const input = { access: practitionerRegistrationAccess, draft: practitionerDraft, profiles: adminStudents, teachers, today: civilToday() };
+      const result = practitionerDraft.id
+        ? preparePractitionerRegistrationEdit(input)
+        : preparePractitionerRegistration({ ...input, createId: () => createId("practitioner") });
+      if (!result.ok) { setPractitionerFormErrors(result.errors || { form: "Não foi possível salvar." }); return; }
+      if (result.changed === false) { setShowNewPractitioner(false); setPractitionerFormErrors({}); window.setTimeout(() => practitionerModalOpener.current?.focus(), 0); return; }
+      const profilesKey = "rpg-terra-practitioners";
+      const previousProfiles = window.localStorage.getItem(profilesKey);
+      const previousTeachers = window.localStorage.getItem(TEACHERS_STORAGE_KEY);
+      try {
+        window.localStorage.setItem(profilesKey, JSON.stringify(result.profiles));
+        if (result.teachersChanged) window.localStorage.setItem(TEACHERS_STORAGE_KEY, JSON.stringify(result.teachers));
+        if (!practitionerDraft.id && result.profile) {
+          const baseline = initializeXpRewardBaseline({ storage: window.localStorage, profile: result.profile, sources: { workout: [], automatic: [], special: [] } });
+          if (baseline.compatible !== true || baseline.written !== true) throw new Error("xp-baseline-write-failed");
+        }
+      } catch (error) {
+        if (previousProfiles === null) window.localStorage.removeItem(profilesKey); else window.localStorage.setItem(profilesKey, previousProfiles);
+        if (result.teachersChanged) { if (previousTeachers === null) window.localStorage.removeItem(TEACHERS_STORAGE_KEY); else window.localStorage.setItem(TEACHERS_STORAGE_KEY, previousTeachers); }
+        throw error;
+      }
+      emitStoredState(profilesKey);
+      if (result.teachersChanged) emitStoredState(TEACHERS_STORAGE_KEY);
+      setShowNewPractitioner(false);
+      setPractitionerFormErrors({});
+      window.setTimeout(() => practitionerModalOpener.current?.focus(), 0);
+    } catch {
+      setPractitionerFormErrors({ form: "Não foi possível persistir o perfil. Tente novamente." });
+    } finally { practitionerSavingRef.current = false; setPractitionerSaving(false); }
   }
 
   function toggleTeacherPractitioner(practitionerId: string) {
@@ -2275,11 +2329,6 @@ export default function Home() {
     setAdminStudents(adminStudents.map((item, itemIndex) => itemIndex === index ? { ...item, active: true, quarantined: false } : item));
   }
 
-  function changePractitionerPin(index: number, pinValue: string) {
-    const cleanPin = pinValue.replace(/\D/g, "").slice(0, 4);
-    setAdminStudents(adminStudents.map((item, itemIndex) => itemIndex === index ? { ...item, pin: cleanPin } : item));
-  }
-
   function openWorkoutBuilder(workout?: WorkoutTemplate) {
     if (workout && workoutQuarantine.some(item => item.workout.id === workout.id)) {
       setWorkoutLibraryNotice("Restaure o treino antes de editá-lo.");
@@ -2507,7 +2556,7 @@ export default function Home() {
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
                 {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />}
-                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
+                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
               </button>
             )})}
             {!sortedActiveStudents.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
@@ -2755,29 +2804,22 @@ export default function Home() {
         </div>
       )}
 
-      {showNewPractitioner && (
-        <div className="modal-backdrop" onClick={() => setShowNewPractitioner(false)}>
-          <section className="practitioner-modal" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowNewPractitioner(false)}>×</button>
-            <p className="eyebrow">NOVO PERSONAGEM</p>
-            <h2>Novo praticante</h2>
-            <form className="practitioner-form" onSubmit={addStudent}>
-              <label>Classe<select value={newStudent.className} onChange={e => setNewStudent({...newStudent, className:e.target.value})}>{trainingClasses.map(className => <option key={className}>{className}</option>)}</select></label>
-              <fieldset className="avatar-choice">
-                <legend>Escolha o avatar</legend>
-                <button type="button" className={newStudent.avatarGender === "female" ? "selected" : ""} aria-pressed={newStudent.avatarGender === "female"} onClick={() => setNewStudent({...newStudent, avatarGender:"female"})}>
-                  <span className="avatar-choice-visual"><GameAvatar className={newStudent.className} gender="female" size="small" /></span>
-                  <span className="avatar-choice-copy"><strong>Feminino</strong><small>{newStudent.className}</small></span>
-                </button>
-                <button type="button" className={newStudent.avatarGender === "male" ? "selected" : ""} aria-pressed={newStudent.avatarGender === "male"} onClick={() => setNewStudent({...newStudent, avatarGender:"male"})}>
-                  <span className="avatar-choice-visual"><GameAvatar className={newStudent.className} gender="male" size="small" /></span>
-                  <span className="avatar-choice-copy"><strong>Masculino</strong><small>{newStudent.className}</small></span>
-                </button>
-              </fieldset>
-              <label>Nome<input value={newStudent.name} onChange={e => setNewStudent({...newStudent, name:e.target.value})} placeholder="Nome completo" /></label>
-              <label>Nível inicial<input type="number" min="1" step="1" value={DEFAULT_INITIAL_LEVEL} readOnly aria-label="Novos praticantes começam no nível 1" /></label>
-              <label className="birth-date-label">Data de nascimento<input type="date" min="1900-01-01" max={localIsoDate()} value={newStudent.birthDate} onClick={event => event.currentTarget.showPicker?.()} onChange={e => setNewStudent({...newStudent, birthDate:e.target.value})} required /><small>Escolha o dia, o mês e o ano no calendário.</small></label>
-              <div className="form-actions"><button type="button" className="secondary" onClick={() => setShowNewPractitioner(false)}>Cancelar</button><button className="primary" type="submit" disabled={!initialLevelValidation.valid}>Salvar praticante</button></div>
+      {showNewPractitioner && canManagePractitionerRegistration(practitionerRegistrationAccess) && (
+        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePractitionerRegistration(); }}>
+          <section className="practitioner-modal" role="dialog" aria-modal="true" aria-labelledby="practitioner-form-title">
+            <button type="button" className="modal-close" aria-label="Fechar cadastro" disabled={practitionerSaving} onClick={closePractitionerRegistration}>×</button>
+            <p className="eyebrow">GESTÃO DE PERFIS</p>
+            <h2 id="practitioner-form-title">{practitionerDraft.id ? "Editar praticante" : "Novo praticante"}</h2>
+            <form className="practitioner-form" onSubmit={addStudent} noValidate>
+              <label>Nome completo *<input ref={practitionerNameInput} maxLength={120} value={practitionerDraft.name} onChange={e => setPractitionerDraft({...practitionerDraft,name:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.name)} />{practitionerFormErrors.name && <small className="field-error">{practitionerFormErrors.name}</small>}</label>
+              <label>Data de nascimento *<input type="date" max={civilToday()} value={practitionerDraft.birthDate} onClick={event=>event.currentTarget.showPicker?.()} onChange={e => setPractitionerDraft({...practitionerDraft,birthDate:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.birthDate)} />{practitionerFormErrors.birthDate && <small className="field-error">{practitionerFormErrors.birthDate}</small>}</label>
+              <label>Classe *<select value={practitionerDraft.className} onChange={e=>setPractitionerDraft({...practitionerDraft,className:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.className)}>{trainingClasses.map(className=><option key={className} value={className}>{className}</option>)}</select>{practitionerFormErrors.className && <small className="field-error">{practitionerFormErrors.className}</small>}</label>
+              <fieldset className="avatar-choice"><legend>Gênero *</legend>{(["female","male"] as const).map(gender => <button type="button" key={gender} className={practitionerDraft.avatarGender === gender ? "selected" : ""} aria-pressed={practitionerDraft.avatarGender === gender} onClick={() => setPractitionerDraft({...practitionerDraft,avatarGender:gender})}><span className="avatar-choice-visual"><GameAvatar className={practitionerDraft.className} gender={gender} level={practitionerDraft.id ? adminStudents.find(item=>item.id===practitionerDraft.id)?.level : 1} size="small" /></span><span className="avatar-choice-copy"><strong>{gender === "female" ? "Feminino" : "Masculino"}</strong><small>{practitionerDraft.className}</small></span></button>)}</fieldset>
+              <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={practitionerDraft.pin} onChange={e => setPractitionerDraft({...practitionerDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(practitionerFormErrors.pin)} />{practitionerFormErrors.pin && <small className="field-error">{practitionerFormErrors.pin}</small>}</label>
+              <label>Conselheiro vinculado<select value={practitionerDraft.counselorId} onChange={e => setPractitionerDraft({...practitionerDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validCounselors(teachers).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{practitionerFormErrors.counselorId && <small className="field-error">{practitionerFormErrors.counselorId}</small>}</label>
+              {!practitionerDraft.id && <p className="practitioner-initial-state">Início: Aprendiz · nível 1 · 0 XP · PIN 0000</p>}
+              {practitionerFormErrors.form && <p className="history-notice" role="alert">{practitionerFormErrors.form}</p>}
+              <div className="form-actions"><button type="button" className="secondary" disabled={practitionerSaving} onClick={closePractitionerRegistration}>Cancelar</button><button className="primary" type="submit" disabled={practitionerSaving}>{practitionerSaving ? "Salvando…" : "Salvar praticante"}</button></div>
             </form>
           </section>
         </div>
@@ -2892,11 +2934,11 @@ export default function Home() {
               <div className="practitioner-management">
                 <header className="practitioner-management-header">
                   <div><p className="eyebrow">GESTÃO DE PERFIS</p><h3>{practitionerView === "current" ? "Todos os praticantes" : "Quarentena"}</h3><small>{practitionerView === "current" ? `${currentAdminStudents.filter(({item}) => item.active).length} ativos · ${currentAdminStudents.filter(({item}) => !item.active).length} desativados` : "Perfis ocultos, com todos os dados preservados"}</small></div>
-                  <button type="button" className={`quarantine-view-button ${practitionerView === "quarantine" ? "active" : ""}`} onClick={() => setPractitionerView(practitionerView === "current" ? "quarantine" : "current")}>{practitionerView === "current" ? <><span aria-hidden="true">▣</span> Quarentena <b>{quarantinedAdminStudents.length}</b></> : <>← Voltar aos praticantes</>}</button>
+                  <div className="practitioner-header-actions">{practitionerView === "current" && canManagePractitionerRegistration(practitionerRegistrationAccess) && <button ref={practitionerModalOpener} type="button" className="primary" onClick={() => openPractitionerRegistration()}>+ Novo praticante</button>}<button type="button" className={`quarantine-view-button ${practitionerView === "quarantine" ? "active" : ""}`} onClick={() => setPractitionerView(practitionerView === "current" ? "quarantine" : "current")}>{practitionerView === "current" ? <><span aria-hidden="true">▣</span> Quarentena <b>{quarantinedAdminStudents.length}</b></> : <>← Voltar aos praticantes</>}</button></div>
                 </header>
                 {practitionerView === "current" ? <>
                   <div className="list-heading"><strong>Perfis cadastrados</strong><small>Remover envia para a quarentena</small></div>
-                  {currentAdminStudents.length ? currentAdminStudents.map(({item,index}) => <div className={`management-row ${item.active ? "" : "inactive"}`} key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div><strong>{item.name}</strong><small>{item.className} · Nível {item.level} · Avatar {avatarStageForLevel(item.level)}/{avatarStages.length}</small></div><label className="pin-manager">PIN<input aria-label={`PIN de ${item.name}`} inputMode="numeric" maxLength={4} value={item.pin} onChange={e => changePractitionerPin(index,e.target.value)} /></label><span className="status">{item.active ? "Ativo" : "Desativado"}</span><button className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button><button className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div>) : <div className="quarantine-empty"><span>◇</span><strong>Nenhum praticante cadastrado</strong></div>}
+                  {currentAdminStudents.length ? currentAdminStudents.map(({item,index}) => { const counselor=teachers.find(teacher=>teacher.practitionerIds.includes(item.id)); const age=practitionerAge(item.birthDate); return <div className={`management-row practitioner-detail-row ${item.active ? "" : "inactive"}`} key={item.id}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div><strong>{item.name}</strong><small>{item.birthDate ? `${formatCivilBirthDate(item.birthDate)} · ${age} anos` : "Nascimento: Não informada"}</small><small>{item.className} · Nível {item.level} · {(item.xpBalance || 0).toLocaleString("pt-BR")} XP · {counselor?.name || "Sem Conselheiro"}</small></div><span className="pin-readout"><small>PIN</small><b>{item.pin}</b></span><span className="status">{item.active ? "Ativo" : "Desativado"}</span><button type="button" className="secondary" onClick={() => openPractitionerRegistration(item)}>Editar</button><button className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button><button className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div> }) : <div className="quarantine-empty"><span>◇</span><strong>Nenhum praticante cadastrado</strong></div>}
                 </> : <>
                   <div className="quarantine-explainer"><span aria-hidden="true">▣</span><div><strong>Área de proteção</strong><small>Os praticantes daqui não aparecem na seleção, no ranking nem nas prescrições. Restaure o perfil ou faça a exclusão definitiva.</small></div></div>
                   {quarantinedAdminStudents.length ? <div className="quarantine-list">{quarantinedAdminStudents.map(({item,index}) => { const workouts=(trainingLog[item.name] || []).length; const records=(workoutHistory[item.name] || []).length; return <article className="quarantine-card" key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="quarantine-person"><span>EM QUARENTENA</span><strong>{item.name}</strong><small>{item.className} · Nível {item.level}</small></div><div className="quarantine-stats"><span><b>{workouts}</b> treinos</span><span><b>{(workouts*200).toLocaleString("pt-BR")}</b> XP</span><span><b>{records}</b> registros</span></div><div className="quarantine-actions"><button type="button" className="restore-practitioner-button" onClick={() => restorePractitioner(index)}>Restaurar perfil</button><button type="button" className="remove-button" aria-label={`Remover definitivamente ${item.name}`} onClick={() => requestPractitionerRemoval(index,"permanent")}>Remover definitivamente</button></div></article> })}</div> : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum perfil está aguardando decisão.</small></div>}

@@ -1,0 +1,25 @@
+import type { PractitionerProfile } from "../types";
+
+export type PractitionerDraft = { id?: string; name: string; birthDate: string; className: string; avatarGender: "female"|"male"; pin: string; counselorId: string };
+export type CounselorProfile = { id: string; name: string; role: string; active: boolean; quarantined: boolean; practitionerIds: string[]; [key: string]: unknown };
+export type RegistrationAccess = { role: string; authenticated: boolean; panelAuthorized: boolean; hasManagementPermission: boolean };
+export type RegistrationResult = { ok: boolean; authorized: boolean; errors?: Record<string,string>; changed?: boolean; teachersChanged?: boolean; profile?: PractitionerProfile; profiles?: PractitionerProfile[]; teachers?: CounselorProfile[] };
+export const PRACTITIONER_NAME_MAX_LENGTH: number;
+export const PRACTITIONER_INITIAL_CLASS: string;
+export const PRACTITIONER_INITIAL_PIN: string;
+export const TRAINING_CLASSES: readonly string[];
+export function normalizePractitionerName(value: unknown): string;
+export function normalizePractitionerSearch(value: unknown): string;
+export function practitionerFirstName(value: unknown): string;
+export function parseCivilBirthDate(value: unknown): string|null;
+export function formatCivilBirthDate(value: unknown): string;
+export function civilToday(date?: Date): string;
+export function practitionerAge(birthDate: unknown,today?: string): number|null;
+export function canManagePractitionerRegistration(access?: Partial<RegistrationAccess>): boolean;
+export function validCounselors<T extends CounselorProfile>(teachers?: T[]): T[];
+export function comparePractitionerProfiles(left:Partial<PractitionerProfile>,right:Partial<PractitionerProfile>): number;
+export function sortPractitionerProfiles<T extends PractitionerProfile>(profiles?:T[]): T[];
+export function practitionerRegistrationDraft(profile?: PractitionerProfile|null,teachers?: CounselorProfile[]): PractitionerDraft;
+export function validatePractitionerRegistration(input: {draft:PractitionerDraft;profiles?:PractitionerProfile[];teachers?:CounselorProfile[];today?:string;editingId?:string}): {valid:boolean;errors:Record<string,string>;normalized:PractitionerDraft};
+export function preparePractitionerRegistration(input: {access:RegistrationAccess;draft:PractitionerDraft;profiles:PractitionerProfile[];teachers:CounselorProfile[];createId:()=>string;today?:string}): RegistrationResult;
+export function preparePractitionerRegistrationEdit(input: {access:RegistrationAccess;draft:PractitionerDraft;profiles:PractitionerProfile[];teachers:CounselorProfile[];today?:string}): RegistrationResult;
