@@ -1,3 +1,4 @@
+import {CURRENT_SEASON} from "./season-config.mjs";
 export const PRACTITIONER_NAME_MAX_LENGTH = 120;
 export const PRACTITIONER_INITIAL_CLASS = "Aprendiz";
 export const PRACTITIONER_INITIAL_PIN = "0000";
@@ -121,7 +122,7 @@ export function preparePractitionerRegistration({ access, draft, profiles = [], 
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
   const id = typeof createId === "function" ? String(createId()) : "";
   if (!id || profiles.some(profile => profile.id === id)) return { ok: false, authorized: true, errors: { form: "Não foi possível gerar um ID único." } };
-  const profile = { id, name: validation.normalized.name, role: "practitioner", className: validation.normalized.className, level: 1, xpBalance: 0, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, birthDate: validation.normalized.birthDate, active: true, quarantined: false, avatarGender: validation.normalized.avatarGender, isTestData: false };
+  const profile = { id, name: validation.normalized.name, role: "practitioner", className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_SEASON.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, birthDate: validation.normalized.birthDate, active: true, quarantined: false, avatarGender: validation.normalized.avatarGender, isTestData: false };
   const nextTeachers = linkCounselor(teachers, id, validation.normalized.counselorId);
   return { ok: true, authorized: true, profile, profiles: [...profiles, profile], teachers: nextTeachers, teachersChanged: JSON.stringify(nextTeachers) !== JSON.stringify(teachers) };
 }

@@ -1,0 +1,3 @@
+import {CURRENT_SEASON} from "./season-config.mjs";
+export function seasonAvatarStageForLevel(level){const numeric=Number(level),safe=Number.isFinite(numeric)?Math.floor(numeric):CURRENT_SEASON.minLevel,clamped=Math.min(CURRENT_SEASON.maxLevel,Math.max(CURRENT_SEASON.minLevel,safe));return Math.min(CURRENT_SEASON.avatarStageCount,Math.floor((clamped-CURRENT_SEASON.minLevel)/CURRENT_SEASON.levelsPerAvatarStage)+1);}
+export function seasonAvatarIdentity({classId,gender,level}={}){return{seasonId:CURRENT_SEASON.id,classId:String(classId||""),gender:String(gender||""),stage:seasonAvatarStageForLevel(level)};}

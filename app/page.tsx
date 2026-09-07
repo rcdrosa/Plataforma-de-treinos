@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
+import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import {
   INITIAL_PROFILE_PIN,
@@ -44,7 +46,7 @@ import { MasterAchievementLibrary } from "../components/achievements/MasterAchie
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
 import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
 import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
-import { XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
+import { normalizeXpProfile,XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
 import { absorbXpRewardBaseline,automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
@@ -90,14 +92,10 @@ import type {
 
 const trainingClasses = TRAINING_CLASSES;
 const avatarStages = [
-  { stage: 1, minLevel: 1, maxLevel: 6, name: "Base" },
-  { stage: 2, minLevel: 7, maxLevel: 12, name: "Preparado" },
-  { stage: 3, minLevel: 13, maxLevel: 18, name: "Veterano" },
-  { stage: 4, minLevel: 19, maxLevel: 24, name: "Campeão" },
-  { stage: 5, minLevel: 25, maxLevel: 30, name: "Elite" },
-  { stage: 6, minLevel: 31, maxLevel: 36, name: "Lendário" },
-  { stage: 7, minLevel: 37, maxLevel: 42, name: "Ascendente" },
-  { stage: 8, minLevel: 43, maxLevel: null, name: "Mítico" },
+  { stage: 1, minLevel: 1, maxLevel: 6, name: "Base" },{ stage: 2, minLevel: 7, maxLevel: 12, name: "Preparado" },
+  { stage: 3, minLevel: 13, maxLevel: 18, name: "Veterano" },{ stage: 4, minLevel: 19, maxLevel: 24, name: "Campeão" },
+  { stage: 5, minLevel: 25, maxLevel: 30, name: "Elite" },{ stage: 6, minLevel: 31, maxLevel: 36, name: "Lendário" },
+  { stage: 7, minLevel: 37, maxLevel: 42, name: "Ascendente" },{ stage: 8, minLevel: 43, maxLevel: null, name: "Mítico" },
 ] as const;
 
 const students = [
@@ -118,6 +116,9 @@ function createDefaultPractitionerProfiles() {
     active: true,
     quarantined: false,
     avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
+    xpBalance: 0,
+    xpTotal: 0,
+    progressionSeasonId: CURRENT_SEASON.id,
   }));
 }
 
@@ -185,7 +186,7 @@ function useStoredJsonState<T>(
 
 function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
   if (!Array.isArray(value)) return defaultPractitionerProfiles;
-  return value.map((item, index) => ({
+  return value.map((item, index) => normalizeXpProfile({
     ...item,
     id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
     role: "practitioner",
@@ -880,7 +881,7 @@ export default function Home() {
   }, [adminExercises, adminStudents, historyStorage, setAdminStudents, workoutHistory]);
   const student = activeStudent;
   const studentMemoryId = practitionerMemoryId(adminStudents.find(item => item.name === student.name) || student);
-  const studentAvatarStage = avatarStageForLevel(student.level);
+  const studentAvatarStage = seasonAvatarStageForLevel(student.level);
   const monthPrefix = localIsoDate().slice(0, 7);
   const currentAdminStudents = useMemo(() => {
     const indexed = adminStudents.map((item,index) => ({ item, index })).filter(({item}) => !item.quarantined);
@@ -913,8 +914,8 @@ export default function Home() {
     : sortedWorkoutLibrary.filter(workout => normalizeWorkoutTier(workout.tier) === workoutTierFilter), [sortedWorkoutLibrary, workoutTierFilter]);
   const studentTrainingDates = trainingLog[student.name] || [];
   const totalWorkouts = studentTrainingDates.length;
-  const xpView=xpProgressView(student.level,"xpBalance" in student?student.xpBalance:0);
-  const totalXp=xpView.xp,levelXpTarget=xpView.cost,xpProgress=xpView.percentage;
+  const xpView=xpProgressView(student.level,"xpBalance" in student?student.xpBalance:0,{xpTotal:"xpTotal" in student?student.xpTotal:undefined});
+  const totalXp=xpView.totalXp,levelXpTarget=xpView.cost,xpProgress=xpView.percentage;
   const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
   const specialGrantRepository = useMemo(() => createSpecialAchievementGrantRepository(), []);
@@ -1026,7 +1027,7 @@ export default function Home() {
     const timelineDates = [...trainingDates, ...historyEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: trainingDates.length,
-      xp: Number(pendingRemovalStudent.xpBalance) || 0,
+      xp: Number(pendingRemovalStudent.xpTotal) || 0,
       records: historyEntries.length,
       completedSessions: plan?.completed.length || 0,
       prescribedSessions: plan ? plan.totalCycles * plan.workoutIds.length : 0,
@@ -2554,9 +2555,9 @@ export default function Home() {
             <p className="eyebrow">PRATICANTE</p>
             <h2>{student.name}</h2>
             <p className="class-name">{student.className} · Nível {student.level}</p>
-            <span className="avatar-evolution-chip">Avatar {studentAvatarStage}/{avatarStages.length} · {studentAvatarStage < avatarStages.length ? `próxima evolução no nível ${studentAvatarStage * 6 + 1}` : "evolução máxima"}</span>
-            <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · Nível máximo`:`${totalXp.toLocaleString("pt-BR")} / ${levelXpTarget?.toLocaleString("pt-BR")} XP`}</b></div>
-            <div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>
+            <span className="avatar-evolution-chip">Avatar {studentAvatarStage}/{CURRENT_SEASON.avatarStageCount} · {studentAvatarStage < CURRENT_SEASON.avatarStageCount ? `próxima evolução no nível ${studentAvatarStage * CURRENT_SEASON.levelsPerAvatarStage + 1}` : "evolução máxima"}</span>
+            <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · ${xpView.maxLevelLabel}`:`${xpView.xp.toLocaleString("pt-BR")} / ${levelXpTarget?.toLocaleString("pt-BR")} XP · ${totalXp.toLocaleString("pt-BR")} XP total`}</b></div>
+            {!xpView.isMaxLevel&&<div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>}
             <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>{XP_REWARDS.workout.toLocaleString("pt-BR")} XP por treino</small></div>
             <PractitionerEarnedEmblems model={achievementShowcaseModel} />
           </aside>
