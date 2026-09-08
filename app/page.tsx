@@ -2,8 +2,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- interoperabilidade tipada com estruturas legadas persistidas */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { GameAvatar, avatarClassSlug, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
+import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import {
@@ -91,12 +93,7 @@ import type {
 } from "../types";
 
 const trainingClasses = TRAINING_CLASSES;
-const avatarStages = [
-  { stage: 1, minLevel: 1, maxLevel: 6, name: "Base" },{ stage: 2, minLevel: 7, maxLevel: 12, name: "Preparado" },
-  { stage: 3, minLevel: 13, maxLevel: 18, name: "Veterano" },{ stage: 4, minLevel: 19, maxLevel: 24, name: "Campeão" },
-  { stage: 5, minLevel: 25, maxLevel: 30, name: "Elite" },{ stage: 6, minLevel: 31, maxLevel: 36, name: "Lendário" },
-  { stage: 7, minLevel: 37, maxLevel: 42, name: "Ascendente" },{ stage: 8, minLevel: 43, maxLevel: null, name: "Mítico" },
-] as const;
+const avatarStages = AVATAR_STAGES;
 
 const students = [
   { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember", pin: INITIAL_PROFILE_PIN },
@@ -2511,7 +2508,7 @@ export default function Home() {
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
-                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar className={item.className} gender={item.avatarGender} level={item.level} />}
+                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
                 <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
               </button>
             )})}
@@ -2551,7 +2548,7 @@ export default function Home() {
       {screen === "workout" && (
         <section className="workout-screen page-enter">
           <aside className="character-panel">
-            <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="hero" />
+            <GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} gender={student.avatarGender} level={student.level} size="hero" context="profile" />
             <p className="eyebrow">PRATICANTE</p>
             <h2>{student.name}</h2>
             <p className="class-name">{student.className} · Nível {student.level}</p>
@@ -2769,8 +2766,9 @@ export default function Home() {
             <form className="practitioner-form" onSubmit={addStudent} noValidate>
               <label>Nome completo *<input ref={practitionerNameInput} maxLength={120} value={practitionerDraft.name} onChange={e => setPractitionerDraft({...practitionerDraft,name:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.name)} />{practitionerFormErrors.name && <small className="field-error">{practitionerFormErrors.name}</small>}</label>
               <label>Data de nascimento *<input type="date" max={civilToday()} value={practitionerDraft.birthDate} onClick={event=>event.currentTarget.showPicker?.()} onChange={e => setPractitionerDraft({...practitionerDraft,birthDate:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.birthDate)} />{practitionerFormErrors.birthDate && <small className="field-error">{practitionerFormErrors.birthDate}</small>}</label>
-              <label>Classe *<select value={practitionerDraft.className} onChange={e=>setPractitionerDraft({...practitionerDraft,className:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.className)}>{trainingClasses.map(className=><option key={className} value={className}>{className}</option>)}</select>{practitionerFormErrors.className && <small className="field-error">{practitionerFormErrors.className}</small>}</label>
-              <fieldset className="avatar-choice"><legend>Gênero *</legend>{(["female","male"] as const).map(gender => <button type="button" key={gender} className={practitionerDraft.avatarGender === gender ? "selected" : ""} aria-pressed={practitionerDraft.avatarGender === gender} onClick={() => setPractitionerDraft({...practitionerDraft,avatarGender:gender})}><span className="avatar-choice-visual"><GameAvatar className={practitionerDraft.className} gender={gender} level={practitionerDraft.id ? adminStudents.find(item=>item.id===practitionerDraft.id)?.level : 1} size="small" /></span><span className="avatar-choice-copy"><strong>{gender === "female" ? "Feminino" : "Masculino"}</strong><small>{practitionerDraft.className}</small></span></button>)}</fieldset>
+              <label>Classe *<select value={practitionerDraft.className} onChange={e=>setPractitionerDraft({...practitionerDraft,className:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.className)}>{trainingClasses.map(className=>{const option=resolveAvatarClass(className)!;const incompatible=practitionerDraft.avatarGender==="male"&&!option.genders.includes("male");return <option key={option.id} value={className} disabled={incompatible}>{className}{incompatible ? " — somente feminino" : ""}</option>})}</select>{practitionerFormErrors.className && <small className="field-error">{practitionerFormErrors.className}</small>}</label>
+              <fieldset className="avatar-choice"><legend>Gênero *</legend>{(["female","male"] as const).map(gender => {const incompatible=!resolveAvatarClass(practitionerDraft.className)?.genders.includes(gender);return <button type="button" key={gender} disabled={incompatible} title={incompatible ? "Cunhã está disponível somente com o gênero feminino." : undefined} className={practitionerDraft.avatarGender === gender ? "selected" : ""} aria-pressed={practitionerDraft.avatarGender === gender} onClick={() => setPractitionerDraft({...practitionerDraft,avatarGender:gender})}><span className="avatar-choice-visual"><GameAvatar className={practitionerDraft.className} gender={gender} level={practitionerDraft.id ? adminStudents.find(item=>item.id===practitionerDraft.id)?.level : 1} size="small" /></span><span className="avatar-choice-copy"><strong>{gender === "female" ? "Feminino" : "Masculino"}</strong><small>{incompatible ? "Indisponível para esta classe" : practitionerDraft.className}</small></span></button>})}</fieldset>
+              {practitionerFormErrors.avatarGender && <p className="field-error" role="alert">{practitionerFormErrors.avatarGender}</p>}
               <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={practitionerDraft.pin} onChange={e => setPractitionerDraft({...practitionerDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(practitionerFormErrors.pin)} />{practitionerFormErrors.pin && <small className="field-error">{practitionerFormErrors.pin}</small>}</label>
               <label>Conselheiro vinculado<select value={practitionerDraft.counselorId} onChange={e => setPractitionerDraft({...practitionerDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validCounselors(teachers).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{practitionerFormErrors.counselorId && <small className="field-error">{practitionerFormErrors.counselorId}</small>}</label>
               {!practitionerDraft.id && <p className="practitioner-initial-state">Início: Aprendiz · nível 1 · 0 XP · PIN 0000</p>}
@@ -2819,7 +2817,7 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
               {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
               {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
-              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{trainingClasses.length * 2 * avatarStages.length}</b></button>}
+              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{AVATAR_SEASON.totalAvatars}</b></button>}
             </div>
 
             {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("rpg-terra-practitioners")} />}
@@ -2902,24 +2900,7 @@ export default function Home() {
               </div>
             )}
 
-            {adminTab === "avatars" && (
-              <div className="avatar-admin-gallery">
-                <header className="avatar-gallery-intro">
-                  <div><p className="eyebrow">GALERIA DE EVOLUÇÃO</p><h3>Avatares das classes</h3><p>O visual muda automaticamente a cada seis níveis. São oito evoluções com paletas próprias; o kettlebell do Tank e o halter do Forjador ganham energia e aura junto com o praticante.</p></div>
-                  <div className="avatar-gallery-stats"><span><b>{trainingClasses.length}</b> classes</span><span><b>{avatarStages.length * 2}</b> por classe</span><span><b>{trainingClasses.length * avatarStages.length * 2}</b> avatares</span></div>
-                </header>
-                {trainingClasses.map(className => <section className={`avatar-class-gallery ${avatarClassSlug(className)}`} key={className}>
-                  <header><div><small>CLASSE DE TREINAMENTO</small><h4>{className}</h4></div><span>{avatarStages.length} evoluções · masculino e feminino{className === "Tank" ? " · kettlebell evolutivo" : className === "Forjador" ? " · halter evolutivo" : ""}</span></header>
-                  <div className="avatar-stage-grid">{avatarStages.map(stage => <article className="avatar-stage-card" key={stage.stage}>
-                    <div className="avatar-stage-pair">
-                      <span><GameAvatar className={className} gender="male" level={stage.minLevel} size="gallery" /><small>Masculino</small></span>
-                      <span><GameAvatar className={className} gender="female" level={stage.minLevel} size="gallery" /><small>Feminino</small></span>
-                    </div>
-                    <footer><b>{stage.stage}. {stage.name}</b><small>{stage.maxLevel ? `Níveis ${stage.minLevel}–${stage.maxLevel}` : `Nível ${stage.minLevel}+`}</small></footer>
-                  </article>)}</div>
-                </section>)}
-              </div>
-            )}
+            {adminTab === "avatars" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"avatars:view") && <AvatarLibrary />}
           </section>
         </div>
       )}

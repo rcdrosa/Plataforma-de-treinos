@@ -8,6 +8,10 @@ import {
 
 const stages = [
   {
+    name: "official avatar asset integrity",
+    run: () => runNode(path.join(projectRoot, "scripts", "validate-avatar-assets.mjs")),
+  },
+  {
     name: "dependency installation",
     run: () => runNode(
       path.join(projectRoot, "scripts", "check-install.mjs"),
@@ -40,6 +44,8 @@ const stages = [
   {
     name: "automated tests",
     run: () => runNode("--test", [
+      "tests/avatar-assets.test.mjs",
+      "tests/avatar-catalog.test.mjs",
       "tests/rendered-html.test.mjs",
       "tests/profile-pin.test.mjs",
       "tests/functional-adjustments.test.mjs",

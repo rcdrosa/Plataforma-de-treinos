@@ -1,8 +1,9 @@
 import {CURRENT_SEASON} from "./season-config.mjs";
+import { avatarCombinationIsValid, resolveAvatarClass, TRAINING_CLASS_NAMES } from "./avatar-catalog.mjs";
 export const PRACTITIONER_NAME_MAX_LENGTH = 120;
 export const PRACTITIONER_INITIAL_CLASS = "Aprendiz";
 export const PRACTITIONER_INITIAL_PIN = "0000";
-export const TRAINING_CLASSES = ["Forjador", "Sábio", "Aprendiz", "Corredor", "Lutador", "Calis", "Tank"];
+export const TRAINING_CLASSES = TRAINING_CLASS_NAMES;
 
 export function normalizePractitionerName(value) {
   return String(value || "").trim().replace(/\s+/g, " ");
@@ -97,12 +98,14 @@ export function validatePractitionerRegistration({ draft, profiles = [], teacher
   if (!birthDate) errors.birthDate = "Informe uma data válida em dd/mm/aaaa.";
   else if (birthDate > today) errors.birthDate = "A data de nascimento não pode ser futura.";
   if (!/^(female|male)$/.test(String(draft?.avatarGender))) errors.avatarGender = "Escolha um gênero válido.";
-  if (!TRAINING_CLASSES.includes(String(draft?.className || ""))) errors.className = "Escolha uma classe válida.";
+  const avatarClass = resolveAvatarClass(draft?.className);
+  if (!avatarClass) errors.className = "Escolha uma classe válida.";
+  else if (!avatarCombinationIsValid(avatarClass.id, draft?.avatarGender)) errors.avatarGender = avatarClass.id === "cunha" ? "Cunhã está disponível somente com o gênero feminino." : "Esta combinação de classe e gênero não possui avatar oficial.";
   if (!/^\d{4}$/.test(String(draft?.pin || ""))) errors.pin = "O PIN deve ter exatamente quatro dígitos.";
   const counselorId = String(draft?.counselorId || "");
   if (counselorId && !validCounselors(teachers).some(item => item.id === counselorId)) errors.counselorId = "Escolha um Conselheiro ativo.";
   if (name && birthDate && profiles.some(profile => profile.id !== editingId && normalizePractitionerSearch(profile.name) === normalizePractitionerSearch(name) && profile.birthDate === birthDate)) errors.name = "Já existe um perfil com este nome completo e nascimento.";
-  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, birthDate, className: draft?.className, avatarGender: draft?.avatarGender, pin: String(draft?.pin || ""), counselorId } };
+  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, birthDate, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarGender: draft?.avatarGender, pin: String(draft?.pin || ""), counselorId } };
 }
 
 function initials(name) {
@@ -122,7 +125,7 @@ export function preparePractitionerRegistration({ access, draft, profiles = [], 
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
   const id = typeof createId === "function" ? String(createId()) : "";
   if (!id || profiles.some(profile => profile.id === id)) return { ok: false, authorized: true, errors: { form: "Não foi possível gerar um ID único." } };
-  const profile = { id, name: validation.normalized.name, role: "practitioner", className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_SEASON.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, birthDate: validation.normalized.birthDate, active: true, quarantined: false, avatarGender: validation.normalized.avatarGender, isTestData: false };
+  const profile = { id, name: validation.normalized.name, role: "practitioner", classId: validation.normalized.classId, className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_SEASON.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, birthDate: validation.normalized.birthDate, active: true, quarantined: false, avatarGender: validation.normalized.avatarGender, isTestData: false };
   const nextTeachers = linkCounselor(teachers, id, validation.normalized.counselorId);
   return { ok: true, authorized: true, profile, profiles: [...profiles, profile], teachers: nextTeachers, teachersChanged: JSON.stringify(nextTeachers) !== JSON.stringify(teachers) };
 }
@@ -133,7 +136,7 @@ export function preparePractitionerRegistrationEdit({ access, draft, profiles = 
   if (!current) return { ok: false, authorized: true, errors: { form: "Perfil não encontrado." } };
   const validation = validatePractitionerRegistration({ draft, profiles, teachers, today, editingId: current.id });
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
-  const profile = { ...current, name: validation.normalized.name, birthDate: validation.normalized.birthDate, className: validation.normalized.className, avatarGender: validation.normalized.avatarGender, pin: validation.normalized.pin, initials: initials(validation.normalized.name) };
+  const profile = { ...current, name: validation.normalized.name, birthDate: validation.normalized.birthDate, classId: validation.normalized.classId, className: validation.normalized.className, avatarGender: validation.normalized.avatarGender, pin: validation.normalized.pin, initials: initials(validation.normalized.name) };
   const nextTeachers = linkCounselor(teachers, current.id, validation.normalized.counselorId);
   const changed = JSON.stringify(profile) !== JSON.stringify(current) || JSON.stringify(nextTeachers) !== JSON.stringify(teachers);
   return { ok: true, authorized: true, changed, profile, profiles: changed ? profiles.map(item => item.id === current.id ? profile : item) : profiles, teachers: changed ? nextTeachers : teachers, teachersChanged: JSON.stringify(nextTeachers) !== JSON.stringify(teachers) };
