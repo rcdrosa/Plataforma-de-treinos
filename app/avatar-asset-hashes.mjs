@@ -1,4 +1,5 @@
 // Gerado do manifesto aprovado; não editar manualmente.
+export const AVATAR_ASSET_AGGREGATE_SHA256 = "81876a6612cbeeedf647968e04dd0ef675984694c07570d9a9ab3b9228875e42";
 export const AVATAR_ASSET_HASHES = Object.freeze({
   "acrobata/acrobata-feminino-01.png": "620871244ffeb05c895f6b9c51f0f70e9560872d9058db87a9048f3aed3f8270",
   "acrobata/acrobata-feminino-02.png": "8f0e96c98366fbdd2f2f394978e8f45655fe032bfc760b5d9d2614185ac64a22",

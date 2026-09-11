@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
+import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
 import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
@@ -705,7 +706,7 @@ export default function Home() {
   const currentRole = route.accessRole || "practitioner";
   const workoutCreatorStandalone = route.workoutCreator;
   const [showGrimoire, setShowGrimoire] = useState(false);
-  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | null>(null);
+  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | null>(null);
   const requestedAdminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
   const adminTab = safeTrainerTab(currentRole, requestedAdminTab);
   const [adminStudents, setAdminStudents] = useStoredJsonState(
@@ -2818,6 +2819,7 @@ export default function Home() {
               {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
               {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
               {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{AVATAR_SEASON.totalAvatars}</b></button>}
+              {allowedTrainerTab(currentRole,"security") && <button className={adminTab === "security" ? "active" : ""} onClick={() => setAdminTab("security")}>Segurança dos Dados</button>}
             </div>
 
             {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("rpg-terra-practitioners")} />}
@@ -2901,6 +2903,7 @@ export default function Home() {
             )}
 
             {adminTab === "avatars" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"avatars:view") && <AvatarLibrary />}
+            {adminTab === "security" && <DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>}
           </section>
         </div>
       )}

@@ -1,5 +1,5 @@
 export const ROLE_PERMISSIONS = {
-  "guild-master": new Set(["trainer:open", "exercises:manage", "workouts:manage", "practitioners:manage", "achievements:manage", "avatars:view", "teachers:manage", "attendance:manage"]),
+  "guild-master": new Set(["trainer:open", "exercises:manage", "workouts:manage", "practitioners:manage", "achievements:manage", "avatars:view", "teachers:manage", "data-security:export", "attendance:manage"]),
   counselor: new Set(["trainer:open", "workouts:manage", "attendance:manage", "history:view", "loads:view"]),
   practitioner: new Set(["profile:view", "workout:complete"]),
 };
@@ -16,6 +16,7 @@ export function allowedTrainerTab(role, tab) {
     achievements: "achievements:manage",
     avatars: "avatars:view",
     teachers: "teachers:manage",
+    security: "data-security:export",
   };
   return can(role, permissionByTab[tab]);
 }

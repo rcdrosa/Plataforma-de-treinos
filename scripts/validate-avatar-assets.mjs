@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { AVATAR_ASSET_AGGREGATE_SHA256 } from "../app/avatar-asset-hashes.mjs";
 import { AVATAR_ASSET_HASHES, AVATAR_CLASSES } from "../app/avatar-catalog.mjs";
 
-export const AVATAR_AGGREGATE_SHA256 = "81876a6612cbeeedf647968e04dd0ef675984694c07570d9a9ab3b9228875e42";
+export const AVATAR_AGGREGATE_SHA256 = AVATAR_ASSET_AGGREGATE_SHA256;
 export const avatarRoot = path.resolve("public/avatars/season-1");
 async function files(dir) { return (await Promise.all((await readdir(dir,{withFileTypes:true})).map(entry => entry.isDirectory() ? files(path.join(dir,entry.name)) : path.join(dir,entry.name)))).flat(); }
 export async function validateAvatarAssets() {

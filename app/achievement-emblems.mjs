@@ -5,6 +5,8 @@ import {
 } from "./achievement-catalog.mjs";
 
 export const ACHIEVEMENT_EMBLEM_BASE_PATH = "/achievements/v1";
+export const ACHIEVEMENT_EMBLEM_ASSET_COUNT = 73;
+export const ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256 = "d0f841e6d8425d10a86bd5e2f3dc4d7ba4a2e3776a9b70236e4eac3e8f0e8205";
 export const ACHIEVEMENT_EMBLEM_YEARS = Object.freeze([2026, 2027, 2028]);
 export const ACHIEVEMENT_EMBLEM_NUMBERING_MODES = Object.freeze({
   dynamicPlate:"dynamic_plate",

@@ -1,0 +1,18 @@
+import { AVATAR_ASSET_AGGREGATE_SHA256 } from "./avatar-asset-hashes.mjs";
+import { ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256, ACHIEVEMENT_EMBLEM_ASSET_COUNT } from "./achievement-emblems.mjs";
+
+export const BACKUP_FORMAT="rpg-terra-backup",BACKUP_FORMAT_VERSION=1;
+export const BACKUP_ENVELOPE_FORMAT="rpg-terra-encrypted-backup",BACKUP_ENVELOPE_VERSION=1;
+export const BACKUP_CANONICALIZATION="rpg-terra-canonical-json-v1";
+export const BACKUP_MIME="application/vnd.rpg-terra.backup+json";
+export const BACKUP_KDF=Object.freeze({name:"PBKDF2",hash:"SHA-256",iterations:600000,saltBytes:16});
+export const BACKUP_CIPHER=Object.freeze({name:"AES-GCM",keyBits:256,ivBytes:12});
+
+const include=["rpg-terra-practitioners","rpg-terra-teachers-v1","rpg-terra-exercise-catalog","rpg-terra-exercise-quarantine-v1","rpg-terra-exercise-filter-options-v1","rpg-terra-exercise-notes","rpg-terra-workout-library","rpg-terra-workout-quarantine-v1","rpg-terra-workout-archive-snapshots-v1","rpg-terra-cycle-plans","rpg-terra-training-log","rpg-terra-workout-history","rpg-terra-exercise-loads","rpg-terra-exercise-substitutions","rpg-terra-achievement-catalog-v1","rpg-terra-achievement-activations-v1","rpg-terra-test-achievement-activations-v1","rpg-terra-achievement-inventory-v1","rpg-terra-achievement-notifications-v1","rpg-terra-xp-reward-state-v1","rpg-terra-demo-practitioners-v44","rpg-terra-default-pin-v1","rpg-terra-demo-sequences-v22","rpg-terra-demo-cycles-v44","rpg-terra-demo-activities-v44","rpg-terra-demo-achievements-v44","rpg-terra-privacy-cleanup-v1"];
+const transient=["rpg-terra-pending-workout-library-mutation-v1","rpg-terra-pending-workout-completion-v1","rpg-terra-pending-exercise-catalog-transfer-v1"];
+const exclude=["rpg-terra-training-sync-pulse","rpg-terra-access-session-v1"];
+const forbidden=["rpg-terra-menstrual-settings","rpg-terra-demo-menstrual-v44","rpg-terra-achievements"];
+export const BACKUP_STORAGE_CATALOG=Object.freeze(Object.fromEntries([...include.map(key=>[key,"include"]),...transient.map(key=>[key,"transient-blocking"]),...exclude.map(key=>[key,"exclude"]),...forbidden.map(key=>[key,"forbidden-legacy"])]));
+export const BACKUP_INCLUDED_KEYS=Object.freeze(include);
+export const BACKUP_STORAGE_DESCRIPTORS=Object.freeze({"rpg-terra-demo-achievements-v44":Object.freeze({dataClass:"test-seed-marker",testData:true,legacy:true})});
+export const BACKUP_OFFICIAL_ASSETS=Object.freeze({avatars:{season:"season-1",catalogVersion:1,count:135,aggregateSha256:AVATAR_ASSET_AGGREGATE_SHA256,path:"public/avatars/season-1"},achievements:{version:"v1",count:ACHIEVEMENT_EMBLEM_ASSET_COUNT,aggregateSha256:ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256,path:"public/achievements/v1"}});
