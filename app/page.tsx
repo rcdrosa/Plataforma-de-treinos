@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
+import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
 import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
@@ -657,7 +658,7 @@ function ExercisePrescriptionEditor({ exercise, onChange, showValidation = false
   </fieldset>;
 }
 
-export default function Home() {
+function RPGTerraApplication() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
   const route = useMemo(() => {
     const params = new URLSearchParams(locationSearch);
@@ -3018,4 +3019,18 @@ export default function Home() {
       {pendingExercisePermanentDelete&&<div className="modal-backdrop library-exercise-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">AÇÃO IRREVERSÍVEL</p><h2>Excluir exercício definitivamente?</h2><p>{exerciseReferences(pendingExercisePermanentDelete).length?`Bloqueado: este exercício é usado em ${exerciseReferences(pendingExercisePermanentDelete).join(", ")}.`:"A exclusão só é permitida quando não existe nenhuma referência. Digite excluir para confirmar."}</p>{!exerciseReferences(pendingExercisePermanentDelete).length&&<label className="confirmation-word">Confirmação<input value={exerciseDeleteConfirmation} onChange={e=>setExerciseDeleteConfirmation(e.target.value)} placeholder="excluir" /></label>}<div className="library-exercise-actions"><button type="button" className="secondary" onClick={()=>setPendingExercisePermanentDelete(null)}>Cancelar</button><button type="button" className="remove-confirm-button" disabled={exerciseReferences(pendingExercisePermanentDelete).length>0||exerciseDeleteConfirmation.trim()!=="excluir"} onClick={deleteQuarantinedExercise}>Excluir definitivamente</button></div></section></div>}
     </main>
   );
+}
+
+export default function Home() {
+  const [gate,setGate]=useState<"checking"|"ready"|"blocked"|"peer-locked">("checking"),[gateMessage,setGateMessage]=useState("");
+  useEffect(()=>{
+    let mounted=true;sharedRestorationTabCoordinator();
+    const lock=()=>{if(mounted)setGate("peer-locked");};window.addEventListener("rpg-terra:restoration-lock",lock);
+    void recoverPendingRestoration({storage:window.localStorage,sessionStorage:window.sessionStorage,indexedDB:window.indexedDB}).then(result=>{if(!mounted)return;if(result.status==="blocked")setGate("blocked");else{if(result.status==="completed")setGateMessage("Restauração concluída e verificada. Será necessário entrar novamente.");if(result.status==="rolled-back"||window.location.hash==="#restoration-rolled-back"){setGateMessage("A restauração não pôde ser concluída. O estado anterior foi recuperado.");history.replaceState(null,"",location.pathname+location.search);}setGate("ready");}}).catch(()=>mounted&&setGate("blocked"));
+    return()=>{mounted=false;window.removeEventListener("rpg-terra:restoration-lock",lock);};
+  },[]);
+  if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p></main>;
+  if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
+  if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
+  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<RPGTerraApplication/></>;
 }
