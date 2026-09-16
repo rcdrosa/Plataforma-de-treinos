@@ -8,6 +8,7 @@ import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
 import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
 import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
+import { PinFields } from "../components/auth/PinFields";
 import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
 import { MASTER_CONSULTATION_GRANT, MASTER_CONSULTATION_READY, authorizeMasterConsultation, consultationRequest } from "./master-calendar-consultation.mjs";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
@@ -35,6 +36,7 @@ import {
   stageExecutedLoad,
 } from "./exercise-memory.mjs";
 import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
+import { assistedAccessContext, clearAssistedAttempts, isAssistedAccessActive, numericPin, readAssistedAttemptState, recordAssistedFailure } from "./assisted-profile-access.mjs";
 import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
@@ -699,6 +701,12 @@ function RPGTerraApplication() {
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState(false);
   const [pinSubmitting, setPinSubmitting] = useState(false);
+  const pinSubmittingRef=useRef(false);
+  const [masterPin,setMasterPin]=useState("");
+  const [masterPinMessage,setMasterPinMessage]=useState("");
+  const [masterPinSubmitting,setMasterPinSubmitting]=useState(false);
+  const masterPinSubmittingRef=useRef(false);
+  const [assistedAccess,setAssistedAccess]=useState<any>(null);
   const [workoutSession, setWorkoutSession] = useState<{
     signature: string;
     executionId: string;
@@ -736,16 +744,20 @@ function RPGTerraApplication() {
   const routedPractitionerProfile = route.practitioner
     ? adminStudents.find(profile => route.practitioner?.id ? profile.id === route.practitioner.id : profile.name === route.practitioner?.name) || null
     : null;
+  const assistedTargetProfile=routedPractitionerProfile||(route.accessRole==="counselor"?routedAdministrativeProfile:null);
+  const assistedAccessActive=isAssistedAccessActive(assistedAccess,{authorizer:guildMasterProfile,target:assistedTargetProfile});
+  const assistedAccessInvalid=Boolean(assistedAccess&&!assistedAccessActive);
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, teachers) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
   const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const administrativeAuthPhase = resolveAdministrativeAuthPhase({
+  const normalAdministrativeAuthPhase = resolveAdministrativeAuthPhase({
     ready: clientReady,
     profile: routedAdministrativeProfile,
     session: accessSession,
     role: currentRole,
     profileId: expectedAdministrativeId,
   });
+  const administrativeAuthPhase=assistedAccessActive&&currentRole==="counselor"?"authenticated":normalAdministrativeAuthPhase;
   const trainerAuthorized = administrativeAuthPhase === "authenticated" && can(currentRole, "trainer:open");
   const showAdmin = showAdminOverride ?? Boolean(route.accessRole && trainerAuthorized);
   const mountAdministrativePanel = shouldMountAdministrativePanel(administrativeAuthPhase, showAdmin && trainerAuthorized);
@@ -997,7 +1009,7 @@ function RPGTerraApplication() {
   const prescribedWorkoutId = cycleProjection.nextWorkoutId || studentCycle.workoutIds[0];
   const canSelectProjectedWorkout = canChooseOwnWorkout({
     role:currentRole,
-    authenticated:screen === "workout" && routedPractitionerProfile?.id === workoutSelectionProfile?.id,
+    authenticated:screen === "workout" && !assistedAccessInvalid && routedPractitionerProfile?.id === workoutSelectionProfile?.id,
     sessionPractitionerId:routedPractitionerProfile?.id,
     targetPractitionerId:workoutSelectionProfile?.id,
   });
@@ -1568,18 +1580,15 @@ function RPGTerraApplication() {
     }finally{achievementNotificationBusyRef.current=false;setAchievementNotificationBusy(false);}
   }
 
-  function enterDigit(digit: string) {
+  function submitProfilePin(candidate:string) {
     if (route.accessRole && !routedAdministrativeProfile) {
       setPinError(true);
       return;
     }
-    if (pin.length >= 4 || pinSubmitting) return;
-    const next = pin + digit;
-    setPin(next);
-    if (next.length === 4) {
-      setPinSubmitting(true);
-      setTimeout(() => {
-      if (isProfilePinValid(next, student.pin)) {
+    if(candidate.length!==4||pinSubmittingRef.current)return;
+    pinSubmittingRef.current=true;setPinSubmitting(true);
+    setTimeout(() => {
+      if (isProfilePinValid(candidate, student.pin)) {
         setPinError(false);
         if (routedAdministrativeProfile) {
           writeAccessSession(window.sessionStorage, routedAdministrativeProfile);
@@ -1594,15 +1603,45 @@ function RPGTerraApplication() {
         setProfileTab("profile");
         setScreen("workout");
       } else {
-        setPinError(true);
-        setPin("");
-        setPinSubmitting(false);
+        pinSubmittingRef.current=false;setPinError(true);setPin("");setPinSubmitting(false);
       }
-      }, 180);
-    }
+    },180);
+  }
+
+  function enterDigit(digit:string){
+    if(pin.length>=4||pinSubmittingRef.current)return;
+    const next=pin+digit;setPinError(false);setPin(next);
+    if(next.length===4)submitProfilePin(next);
+  }
+
+  function enterAssistedMode(candidate=masterPin){
+    if(masterPinSubmittingRef.current||candidate.length!==4||!assistedTargetProfile)return;
+    const attempt=readAssistedAttemptState(window.sessionStorage);
+    if(attempt.blocked){setMasterPin("");setMasterPinMessage("Aguarde alguns instantes antes de tentar novamente.");return;}
+    masterPinSubmittingRef.current=true;setMasterPinSubmitting(true);
+    window.setTimeout(()=>{
+      if(isProfilePinValid(candidate,guildMasterProfile.pin)){
+        const context=assistedAccessContext({authorizer:guildMasterProfile,target:assistedTargetProfile,validated:true});
+        clearAssistedAttempts(window.sessionStorage);
+        setMasterPin("");setMasterPinMessage("");setMasterPinSubmitting(false);setAssistedAccess(context);setProfileTab("profile");setShowAdmin(assistedTargetProfile.role==="counselor"?true:null);setScreen("workout");return;
+      }
+      const failed=recordAssistedFailure(window.sessionStorage);
+      masterPinSubmittingRef.current=false;setMasterPin("");setMasterPinSubmitting(false);setMasterPinMessage(failed.blocked?"Muitas tentativas. Aguarde alguns instantes e tente novamente.":"Não foi possível autorizar o acesso.");
+    },180);
+  }
+
+  function changeMasterPin(value:string){setMasterPin(numericPin(value));setMasterPinMessage("");}
+
+  function leavePinScreen(){
+    pinSubmittingRef.current=false;masterPinSubmittingRef.current=false;
+    setPin("");setPinError(false);setPinSubmitting(false);setMasterPin("");setMasterPinMessage("");setMasterPinSubmitting(false);setAssistedAccess(null);setScreen("select");
   }
 
   function exitSession() {
+    setAssistedAccess(null);
+    setMasterPin("");
+    setMasterPinMessage("");
+    pinSubmittingRef.current=false;masterPinSubmittingRef.current=false;
     if (route.accessRole) {
       clearAccessSession(window.sessionStorage);
       window.location.assign(window.location.pathname);
@@ -1837,7 +1876,7 @@ function RPGTerraApplication() {
     if (!workoutSelectionProfile) return;
     const access = {
       role: currentRole,
-      authenticated: screen === "workout" && routedPractitionerProfile?.id === workoutSelectionProfile.id,
+      authenticated: screen === "workout" && !assistedAccessInvalid && routedPractitionerProfile?.id === workoutSelectionProfile.id,
       sessionPractitionerId: routedPractitionerProfile?.id,
       targetPractitionerId: workoutSelectionProfile.id,
     };
@@ -1944,7 +1983,7 @@ function RPGTerraApplication() {
             profile: achievementProfile,
             access: {
               role: currentRole,
-              authenticated: screen === "workout" && routedPractitionerProfile?.id === achievementProfile?.id,
+              authenticated: screen === "workout" && !assistedAccessInvalid && routedPractitionerProfile?.id === achievementProfile?.id,
               sessionPractitionerId: routedPractitionerProfile?.id,
               targetPractitionerId: achievementProfile?.id,
             },
@@ -2556,6 +2595,8 @@ function RPGTerraApplication() {
         ) : null}
       </header>
 
+      {assistedAccessActive&&screen!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span><button type="button" onClick={exitSession}>Sair do modo Mestre</button></aside>}
+
       {screen === "select" && !trainerStandalone && !workoutCreatorStandalone && (
         <section className="select-screen page-enter">
           <div className="eyebrow">RPG TERRA · ESTAÇÃO DE TREINO</div>
@@ -2587,26 +2628,25 @@ function RPGTerraApplication() {
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && masterConsultation.authorized && <MasterReadOnlyConsultation consultation={masterConsultation} records={allWorkoutHistory.filter(entry=>entry.studentId===masterConsultation.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && !masterConsultation.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
 
-      {screen === "pin" && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
+      {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
         <section className="pin-screen page-enter">
-          <button className="back" onClick={() => setScreen("select")}>← Voltar</button>
+          <button className="back" onClick={leavePinScreen}>← Voltar</button>
           {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.avatarSrc} alt={`Avatar de ${student.name}`} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
           <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
           <h1>Digite seu PIN</h1>
-          <div className="pin-dots" aria-label={`${pin.length} números digitados`}>
-            {[0, 1, 2, 3].map(i => <span key={i} className={pin.length > i ? "filled" : ""} />)}
-          </div>
-          {pinError && <p className="pin-error">PIN incorreto. Tente novamente.</p>}
+          <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
+          {pinError && <p className="pin-error" id="profile-pin-error">PIN incorreto. Tente novamente.</p>}
           <div className="keypad">
             {["1","2","3","4","5","6","7","8","9","", "0", "⌫"].map((key, i) =>
-              key ? <button key={i} disabled={pinSubmitting} onClick={() => key === "⌫" ? setPin(current => current.slice(0, -1)) : enterDigit(key)}>{key}</button> : <span key={i} />
+              key ? <button key={i} disabled={pinSubmitting} onClick={() => {if(key === "⌫"){setPinError(false);setPin(current => current.slice(0,-1));}else enterDigit(key);}}>{key}</button> : <span key={i} />
             )}
           </div>
           <small className="prototype-hint">Digite o PIN definido pelo treinador.</small>
+          {assistedTargetProfile&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={masterPin} onChange={changeMasterPin} onSubmit={enterAssistedMode} error={masterPinMessage} disabled={masterPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre da Guilda.</small>{masterPinMessage&&<em id="assisted-master-message" role="alert">{masterPinMessage}</em>}</section>}
         </section>
       )}
 
-      {screen === "workout" && (
+      {screen === "workout" && !assistedAccessInvalid && (
         <section className="workout-screen page-enter">
           <aside className="character-panel">
             <GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} gender={student.avatarGender} level={student.level} size="hero" context="profile" />
@@ -2730,7 +2770,7 @@ function RPGTerraApplication() {
         </section>
       )}
 
-      {screen === "complete" && (
+      {screen === "complete" && !assistedAccessInvalid && (
         <section className="complete-screen page-enter">
           <div className="complete-icon">✓</div>
           <p className="eyebrow">QUEST CONCLUÍDA</p>
