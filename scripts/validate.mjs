@@ -46,6 +46,8 @@ const stages = [
     run: () => runNode("--test", [
       "tests/backup-restoration.test.mjs",
       "tests/practitioner-dashboard.test.mjs",
+      "tests/annual-frequency.test.mjs",
+      "tests/master-calendar-consultation.test.mjs",
       "tests/backup-versioning.test.mjs",
       "tests/backup-verification.test.mjs",
       "tests/backup-export.test.mjs",

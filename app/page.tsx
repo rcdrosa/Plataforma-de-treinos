@@ -6,7 +6,10 @@ import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
+import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
+import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
 import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
+import { MASTER_CONSULTATION_GRANT, MASTER_CONSULTATION_READY, authorizeMasterConsultation, consultationRequest } from "./master-calendar-consultation.mjs";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
 import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
@@ -668,13 +671,16 @@ function RPGTerraApplication() {
     const practitionerName = params.get("praticante");
     const practitionerId = params.get("perfil");
     const accessRole = params.get("papel");
+    const masterConsultation = consultationRequest(params);
     return {
       trainerStandalone: params.get("area") === "treinador",
       trainerWorkoutLibrary: params.get("area") === "treinador" && params.get("aba") === "treinos",
       workoutCreator: creatorRoute.standalone,
       workoutEditId: creatorRoute.workoutId,
       workoutReturnTier: creatorRoute.returnTier as WorkoutTier | "all",
+      workoutRecordId: params.get("registro"),
       accessRole,
+      masterConsultation,
       accessProfileId: params.get("perfil-admin"),
       practitioner: practitionerName || practitionerId ? {
         id: practitionerId || "",
@@ -704,6 +710,7 @@ function RPGTerraApplication() {
   }>(() => ({ signature: "", executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null }));
   const completedWorkoutSessions = useRef(new Set<string>());
   const [profileTab, setProfileTab] = useState<"profile" | "training" | "history" | "achievements">("profile");
+  const [masterConsultationGrant,setMasterConsultationGrant]=useState<any>(null);
   const [showAdminOverride, setShowAdmin] = useState<boolean | null>(null);
   const trainerStandalone = route.trainerStandalone;
   const currentRole = route.accessRole || "practitioner";
@@ -920,7 +927,17 @@ function RPGTerraApplication() {
   const totalWorkouts = studentTrainingDates.length;
   const xpView=xpProgressView(student.level,"xpBalance" in student?student.xpBalance:0,{xpTotal:"xpTotal" in student?student.xpTotal:undefined});
   const totalXp=xpView.totalXp,levelXpTarget=xpView.cost,xpProgress=xpView.percentage;
-  const studentWorkoutHistory = [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  const studentWorkoutHistory = useMemo(() => [...(workoutHistory[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt)), [student.name, workoutHistory]);
+  const allWorkoutHistory = useMemo(() => Object.values(workoutHistory).flat(), [workoutHistory]);
+  const masterConsultation = useMemo(() => authorizeMasterConsultation({
+    request: route.masterConsultation,
+    grant: masterConsultationGrant,
+    role: currentRole,
+    authenticated: administrativeAuthPhase === "authenticated",
+    hasTrackingPermission: can(currentRole,"tracking:view"),
+    profiles: adminStudents,
+    records: allWorkoutHistory,
+  }), [adminStudents, administrativeAuthPhase, allWorkoutHistory, currentRole, masterConsultationGrant, route.masterConsultation]);
   const achievementGalleryProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
   const specialGrantRepository = useMemo(() => createSpecialAchievementGrantRepository(), []);
   const [specialAchievements,setSpecialAchievements] = useState<any[]>([]);
@@ -1067,6 +1084,26 @@ function RPGTerraApplication() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [profileTab, highlightedHistoryId]);
+
+  useEffect(() => {
+    const request=route.masterConsultation;
+    if(!request||!window.opener)return;
+    const receive=(event:MessageEvent)=>{if(event.origin!==window.location.origin||event.source!==window.opener)return;const data=event.data;if(data?.type!==MASTER_CONSULTATION_GRANT||data.nonce!==request.nonce)return;setMasterConsultationGrant({nonce:data.nonce,profileId:data.profileId,recordId:data.recordId||null});};
+    window.addEventListener("message",receive);
+    const ready=()=>window.opener?.postMessage({type:MASTER_CONSULTATION_READY,nonce:request.nonce},window.location.origin);
+    ready();const retry=window.setInterval(ready,200);const stop=window.setTimeout(()=>window.clearInterval(retry),2000);
+    return()=>{window.clearInterval(retry);window.clearTimeout(stop);window.removeEventListener("message",receive);};
+  },[route.masterConsultation]);
+
+  useEffect(() => {
+    if (screen !== "workout" || !route.workoutRecordId) return;
+    const entry = studentWorkoutHistory.find(item => item.id === route.workoutRecordId);
+    queueMicrotask(() => {
+      setProfileTab("history");
+      setHighlightedHistoryId(entry?.id || null);
+      setHistoryNotice(entry ? "Registro congelado aberto a partir do Calendário do Mestre." : "O registro congelado solicitado não está disponível.");
+    });
+  }, [route.workoutRecordId, screen, studentWorkoutHistory]);
 
   useEffect(() => {
     function readWorkoutLibrary() {
@@ -1488,7 +1525,16 @@ function RPGTerraApplication() {
     return () => window.clearTimeout(updateState);
   }, [currentWorkout, exerciseLoadHistory, screen, student, studentMemoryId, workoutHistory]);
 
-  function chooseStudent(item: typeof sortedActiveStudents[number]) {
+  function openMasterCalendarConsultation(profileId:string,recordId:string|null=null){
+    const nonce=window.crypto.randomUUID(),params=new URLSearchParams({papel:"guild-master","consulta-perfil":profileId,"consulta-chave":nonce});
+    if(recordId)params.set("consulta-registro",recordId);
+    const child=window.open(`${window.location.pathname}?${params.toString()}`,"_blank");if(!child)return;
+    let granted=false;const receive=(event:MessageEvent)=>{if(granted||event.origin!==window.location.origin||event.source!==child||event.data?.type!==MASTER_CONSULTATION_READY||event.data?.nonce!==nonce)return;granted=true;child.postMessage({type:MASTER_CONSULTATION_GRANT,nonce,profileId,recordId},window.location.origin);window.removeEventListener("message",receive);};
+    window.addEventListener("message",receive);window.setTimeout(()=>window.removeEventListener("message",receive),5000);
+  }
+
+  function chooseStudent(item: typeof sortedActiveStudents[number],source?:"master-calendar") {
+    if(source==="master-calendar"){openMasterCalendarConsultation(item.id,null);return;}
     if (profileRole(item) !== "practitioner") {
       const params = new URLSearchParams({ papel: profileRole(item) });
       if (profileRole(item) === "counselor") params.set("perfil-admin", item.id);
@@ -1497,6 +1543,11 @@ function RPGTerraApplication() {
     }
     const params = new URLSearchParams({ perfil: item.id });
     window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
+  }
+
+  function openTrackedWorkoutRecord(row: {profile?:{id?:string};id?:string}) {
+    if (!row.profile?.id || !row.id) return;
+    openMasterCalendarConsultation(row.profile.id,row.id);
   }
 
   function deferAchievementNotifications(){
@@ -2533,6 +2584,9 @@ function RPGTerraApplication() {
 
       {route.accessRole && administrativeAuthPhase === "denied" && <section className="access-denied page-enter" role="alert"><p className="eyebrow">ACESSO INVÁLIDO</p><h1>Perfil administrativo não encontrado</h1><p>O papel e o identificador do professor precisam corresponder a um perfil ativo.</p><button className="primary" onClick={() => window.location.assign(window.location.pathname)}>Voltar ao Hall</button></section>}
 
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && masterConsultation.authorized && <MasterReadOnlyConsultation consultation={masterConsultation} records={allWorkoutHistory.filter(entry=>entry.studentId===masterConsultation.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && !masterConsultation.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
+
       {screen === "pin" && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
         <section className="pin-screen page-enter">
           <button className="back" onClick={() => setScreen("select")}>← Voltar</button>
@@ -2588,6 +2642,7 @@ function RPGTerraApplication() {
                   </div>
                   <p className="cycle-history-hint">Treinos futuros podem ser escolhidos livremente. Concluídos abrem o registro original da sessão.</p>
                 </section>
+                <PractitionerAnnualFrequency records={studentWorkoutHistory} practitionerName={student.name} showCalendar={false} />
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />
                   <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
@@ -2812,7 +2867,7 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {!workoutCreatorStandalone && mountAdministrativePanel && (
+      {!route.masterConsultation && !workoutCreatorStandalone && mountAdministrativePanel && (
         <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
           <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
             {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
@@ -2834,6 +2889,10 @@ function RPGTerraApplication() {
               authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"tracking:view")}
               items={trackingDashboards}
               onOpenProfile={chooseStudent}
+              onOpenRecord={openTrackedWorkoutRecord}
+              records={allWorkoutHistory}
+              profiles={adminStudents}
+              teachers={teachers}
             />}
 
             {adminTab === "exercises" && (
