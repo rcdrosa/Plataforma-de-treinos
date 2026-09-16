@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
+import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
+import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
 import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
@@ -41,7 +43,7 @@ import { INITIAL_ACHIEVEMENT_CATALOG } from "./achievement-catalog.mjs";
 import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readAchievementCatalogForLibrary } from "./achievement-library.mjs";
 import { hydrateTestAchievementPersistence, isAuthorizedTestAchievementProfile, processTestAchievementCompletion } from "./test-achievement-persistence.mjs";
 import { isEligibleAchievementProfile,isEligibleRealAchievementProfile } from "./achievement-profile-access.mjs";
-import { hydrateRealAchievementPersistence,processRealAchievementCompletion } from "./real-achievement-persistence.mjs";
+import { hydrateRealAchievementPersistence,processRealAchievementCompletion,readRealAchievementActivation } from "./real-achievement-persistence.mjs";
 import { buildPractitionerAchievementGallery } from "./achievement-gallery.mjs";
 import { PractitionerAchievementGallery, type AchievementGalleryModel } from "../components/achievements/PractitionerAchievementGallery";
 import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs";
@@ -707,7 +709,7 @@ function RPGTerraApplication() {
   const currentRole = route.accessRole || "practitioner";
   const workoutCreatorStandalone = route.workoutCreator;
   const [showGrimoire, setShowGrimoire] = useState(false);
-  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | null>(null);
+  const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
   const requestedAdminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
   const adminTab = safeTrainerTab(currentRole, requestedAdminTab);
   const [adminStudents, setAdminStudents] = useStoredJsonState(
@@ -904,6 +906,9 @@ function RPGTerraApplication() {
   const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
   const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
   const ranking = useMemo(() => practitionerMonthlyRanking(adminStudents, trainingLog) as RankedPractitioner[], [adminStudents, trainingLog]);
+  const trackingDashboards = useMemo(() => {
+    return currentAdminStudents.filter(({item})=>item.active).map(({item})=>{const inventoryRead=typeof window!=="undefined"?readAutomaticAchievementInventory(window.localStorage,item):null;const achievementDocument=inventoryRead?.compatible?{schemaVersion:1,inventories:[inventoryRead.inventory]}:null;const activation=typeof window!=="undefined"?readRealAchievementActivation(window.localStorage,item.id):null;return buildPractitionerDashboard({profile:item,history:workoutHistory[item.name]||[],plan:cyclePlans[item.name],workouts:workoutLibrary,teachers,catalog:masterAchievementCatalog,evaluationDate:localIsoDate(),achievementDocument,activationDate:activation?.compatible?activation.activation?.activationCivilDate:null});});
+  },[currentAdminStudents,cyclePlans,masterAchievementCatalog,teachers,workoutHistory,workoutLibrary]);
   const visibleAdminExercises = useMemo(() => filterCatalogExercises(adminExercises,{search:exerciseSearch,...exerciseFilters})
     .sort((a:AdminExercise,b:AdminExercise) => exerciseSortMode === "category" ? String(a.categoryId||a.category).localeCompare(String(b.categoryId||b.category),"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}) : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})) as AdminExercise[], [adminExercises,exerciseFilters,exerciseSearch,exerciseSortMode]);
   const legacyExerciseDuplicates = useMemo(() => legacyExerciseDuplicateGroups([...adminExercises,...exerciseQuarantine.map(entry=>entry.exercise)]),[adminExercises,exerciseQuarantine]);
@@ -2816,6 +2821,7 @@ function RPGTerraApplication() {
             <div className="admin-tabs">
               {allowedTrainerTab(currentRole,"exercises") && <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>}
               {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
+              {allowedTrainerTab(currentRole,"tracking") && <button className={adminTab === "tracking" ? "active" : ""} onClick={() => setAdminTab("tracking")}>Acompanhamento <b>{trackingDashboards.length}</b></button>}
               {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
               {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
               {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
@@ -2824,6 +2830,11 @@ function RPGTerraApplication() {
             </div>
 
             {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("rpg-terra-practitioners")} />}
+            {adminTab === "tracking" && <PractitionerTracking
+              authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"tracking:view")}
+              items={trackingDashboards}
+              onOpenProfile={chooseStudent}
+            />}
 
             {adminTab === "exercises" && (
               <div className="admin-workspace">
