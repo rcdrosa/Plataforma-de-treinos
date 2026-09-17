@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
+import { DemoPractitionerControl } from "../components/security/DemoPractitionerControl";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
 import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
 import { LoadHistory } from "../components/practitioners/LoadHistory";
@@ -3017,7 +3018,7 @@ function RPGTerraApplication() {
             )}
 
             {adminTab === "avatars" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"avatars:view") && <AvatarLibrary />}
-            {adminTab === "security" && <DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>}
+            {adminTab === "security" && <><DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoPractitionerControl authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")} workouts={workoutLibrary} exerciseCatalog={adminExercises} catalog={masterAchievementCatalog}/>}</>}
           </section>
         </div>
       )}
