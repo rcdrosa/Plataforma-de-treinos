@@ -7,6 +7,7 @@ import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
 import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
+import { LoadHistory } from "../components/practitioners/LoadHistory";
 import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
 import { PinFields } from "../components/auth/PinFields";
 import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
@@ -2683,6 +2684,7 @@ function RPGTerraApplication() {
                   <p className="cycle-history-hint">Treinos futuros podem ser escolhidos livremente. Concluídos abrem o registro original da sessão.</p>
                 </section>
                 <PractitionerAnnualFrequency records={studentWorkoutHistory} practitionerName={student.name} showCalendar={false} />
+                {currentRole!=="counselor"&&<LoadHistory key={studentMemoryId} records={studentWorkoutHistory} exerciseCatalog={adminExercises} scopeKey={studentMemoryId} onOpenRecord={recordId=>{setProfileTab("history");setHighlightedHistoryId(recordId);setHistoryNotice("Registro congelado aberto a partir do histórico de cargas.");}} />}
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />
                   <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
@@ -2933,6 +2935,7 @@ function RPGTerraApplication() {
               records={allWorkoutHistory}
               profiles={adminStudents}
               teachers={teachers}
+              exerciseCatalog={adminExercises}
             />}
 
             {adminTab === "exercises" && (
