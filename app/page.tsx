@@ -2931,6 +2931,7 @@ function RPGTerraApplication() {
             {adminTab === "tracking" && <PractitionerTracking
               authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"tracking:view")}
               items={trackingDashboards}
+              evaluationDate={localIsoDate()}
               onOpenProfile={chooseStudent}
               onOpenRecord={openTrackedWorkoutRecord}
               records={allWorkoutHistory}

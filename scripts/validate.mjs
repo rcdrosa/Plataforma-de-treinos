@@ -68,6 +68,7 @@ const stages = [
       "tests/achievement-catalog-stage-1-4-1.test.mjs",
       "tests/load-history.test.mjs",
       "tests/demo-practitioner.test.mjs",
+      "tests/tracking-alerts.test.mjs",
     ]),
   },
 ];
