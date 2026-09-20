@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- PNGs oficiais versionados devem ser exibidos sem transformação */
 
 import { useMemo, useState, type CSSProperties } from "react";
+import { MASTER_AVATARS, COUNSELOR_AVATARS } from "../../app/team-avatar-catalog.mjs";
 import { AVATAR_CLASSES, AVATAR_GENDERS, AVATAR_SEASON, AVATAR_STAGES, avatarAssetPath, avatarChromaticVariables } from "../../app/avatar-catalog.mjs";
 
 type SelectedAvatar = { path: string; label: string; classId: string } | null;
@@ -19,6 +20,9 @@ export function AvatarLibrary() {
   const stages = stage ? AVATAR_STAGES.filter(item => String(item.id) === stage) : AVATAR_STAGES;
   const clear = () => { setSearch(""); setClassId(""); setGender(""); setStage(""); };
   return <div className="avatar-admin-gallery">
+    <section className="team-avatar-gallery" aria-label="Avatares do Mestre"><h3>Avatares do Mestre</h3><p>Personagens fixos, sem progressão por nível.</p><div>{MASTER_AVATARS.map(item=><button type="button" key={item.id} aria-label={`Visualizar avatar ${item.label} do Mestre`} onClick={()=>setSelected({path:item.path,label:`Mestre: ${item.label}`,classId:""})}><img src={item.path} alt=""/><strong>{item.label}</strong></button>)}</div></section>
+    <section className="team-avatar-gallery" aria-label="Avatares dos Conselheiros"><h3>Avatares dos Conselheiros</h3><p>Personagens fixos, sem progressão por nível.</p><div>{COUNSELOR_AVATARS.map(item=><button type="button" key={item.id} aria-label={`Visualizar avatar ${item.label} dos Conselheiros`} onClick={()=>setSelected({path:item.path,label:`Conselheiro: ${item.label}`,classId:""})}><img src={item.path} alt=""/><strong>{item.label}</strong></button>)}</div></section>
+    <h3 className="practitioner-avatar-heading">Avatares dos Praticantes</h3>
     <header className="avatar-gallery-intro"><div><p className="eyebrow">COLEÇÃO OFICIAL COMPLETA</p><h3>Biblioteca de Avatares</h3><strong>{AVATAR_SEASON.name}</strong><p>{AVATAR_SEASON.theme}. Cinco estágios visuais acompanham os níveis 1 a 35 sem alterar a progressão ou o XP excedente.</p></div><div className="avatar-gallery-stats"><span><b>{AVATAR_CLASSES.length}</b> classes</span><span><b>{AVATAR_STAGES.length}</b> estágios</span><span><b>{AVATAR_SEASON.totalAvatars}</b> avatares</span></div></header>
     <div className="avatar-gallery-toolbar">
       <label>Pesquisar<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome da classe" /></label>

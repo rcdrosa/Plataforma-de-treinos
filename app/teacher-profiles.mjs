@@ -1,3 +1,4 @@
+import {COUNSELOR_AVATARS} from "./team-avatar-catalog.mjs";
 import { INITIAL_PROFILE_PIN } from "./profile-pin.mjs";
 
 export const TEACHERS_STORAGE_KEY = "rpg-terra-teachers-v1";
@@ -59,7 +60,7 @@ export function createTeacherProfile(input, createId = () => `counselor-${Date.n
     name,
     role: "counselor",
     presentation,
-    avatarSrc: input.avatarSrc || "/avatars/counselor.png",
+    avatarSrc: COUNSELOR_AVATARS.some(item=>item.path===input.avatarSrc) ? input.avatarSrc : COUNSELOR_AVATARS[0].path,
     practitionerIds: input.practitionerIds || [],
     pin: INITIAL_PROFILE_PIN,
   }])[0];
@@ -67,7 +68,12 @@ export function createTeacherProfile(input, createId = () => `counselor-${Date.n
 
 export function updateTeacherProfile(teachers, teacherId, changes, actorRole) {
   if (actorRole !== "guild-master") return teachers;
-  return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId ? { ...teacher, ...changes, role: "counselor" } : teacher));
+  return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId ? { ...teacher, ...changes, avatarSrc: COUNSELOR_AVATARS.some(item=>item.path===changes.avatarSrc) ? changes.avatarSrc : teacher.avatarSrc, role: "counselor" } : teacher));
+}
+
+export function updateCounselorAvatar(teachers, teacherId, path, actorRole, actorId) {
+  if (!COUNSELOR_AVATARS.some(item=>item.path===path) || !(actorRole==="guild-master" || (actorRole==="counselor" && actorId===teacherId))) return teachers;
+  return teachers.map(teacher=>teacher.id===teacherId ? {...teacher,avatarSrc:path} : teacher);
 }
 
 export function practitionerIdsForTeacher(teachers, teacherId) {

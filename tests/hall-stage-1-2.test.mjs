@@ -176,8 +176,8 @@ test("tela de professores expõe quarentena, duas etapas e mantém apresentaçã
   assert.match(page, /quarantinedTeachers\.length/);
   assert.match(page, /step:"final"/);
   assert.match(page, /Digite excluir para confirmar/);
-  assert.match(page, />Orientadora</);
-  assert.match(page, />Orientador</);
+  assert.match(page, /<TeamAvatarSelector role="counselor"/);
+  assert.match(page, /title="Avatar do Conselheiro"/);
   assert.doesNotMatch(page, /papel counselor/i);
 });
 
@@ -261,7 +261,30 @@ test("Tank permanece classe válida e a tradução vive na origem do cartão", a
   assert.doesNotMatch(page, /CONQUISTA DESBLOQUEADA/);
   assert.match(page, /TAREFA CONCLUÍDA/);
   assert.match(page, /Quem está cruzando os Portões da Força\?/);
-  assert.match(page, />ENTRAR</);
+  assert.doesNotMatch(page, /role-access\">ENTRAR/);
   assert.match(page, /pin-role-avatar/);
   assert.match(page, /mountAdministrativePanel &&/);
+});
+
+test("cartões administrativos usam o botão inteiro, RR e avatar no padrão do Hall", async () => {
+  const {readFile}=await import("node:fs/promises");
+  const [page,css]=await Promise.all([
+    readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
+  ]);
+  const hall=page.slice(page.indexOf('<div className="student-grid">'),page.indexOf('{!sortedActiveStudents.length'));
+  assert.equal((hall.match(/<button\b/g)||[]).length,1);
+  assert.equal((hall.match(/<\/button>/g)||[]).length,1);
+  assert.match(hall,/<button className=\{`student-card .*?onClick=\{\(\) => chooseStudent\(item\)\}/);
+  assert.match(hall,/profileRole\(item\) === "guild-master" \? "RR"/);
+  assert.match(hall,/<small>\{"roleLabel" in item \? item.roleLabel : item.className\}<\/small>/);
+  assert.doesNotMatch(hall,/ENTRAR/);
+  assert.match(hall,/profileRole\(item\) === "practitioner" && <span className="student-stats">/);
+  assert.match(page,/params = new URLSearchParams\(\{ papel: profileRole\(item\) \}\)/);
+  assert.match(page,/window.open\(`\$\{window.location.pathname\}\?\$\{params.toString\(\)\}`, "_blank"\)/);
+  assert.match(page,/PinFields value=\{pin\}/);
+  assert.match(css,/\.student-card:focus-visible\{outline:3px solid var\(--orange-light\)/);
+  assert.match(css,/\.game-avatar\.card\.chromatic-hall,\.role-avatar\.card\{top:-4px;width:239px;height:273px\}/);
+  assert.match(css,/@media\(max-width:560px\)\{\.game-avatar\.card\.chromatic-hall,\.role-avatar\.card\{width:230px;height:265px\}/);
+  assert.match(css,/\.role-avatar\.card img\{object-fit:contain/);
 });

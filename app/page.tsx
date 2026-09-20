@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
+import { TeamAvatarSelector } from "../components/avatars/TeamAvatarSelector";
+import { COUNSELOR_AVATARS, MASTER_PROFILE_STORAGE_KEY, counselorAvatarPath, chooseMasterAvatar, masterAvatarPath, normalizeMasterProfile } from "./team-avatar-catalog.mjs";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { DemoPractitionerControl } from "../components/security/DemoPractitionerControl";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
@@ -37,7 +39,7 @@ import {
   recordExecutedLoad,
   stageExecutedLoad,
 } from "./exercise-memory.mjs";
-import { administrativeProfiles, filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
+import { filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
 import { assistedAccessContext, clearAssistedAttempts, isAssistedAccessActive, numericPin, readAssistedAttemptState, recordAssistedFailure } from "./assisted-profile-access.mjs";
 import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
@@ -70,7 +72,7 @@ import {
   authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
   createTeacherProfile, initialTeacherProfiles,
   normalizeTeacherProfiles, permanentlyDeleteTeacher, quarantineTeacher, readAccessSession, resolveAdministrativeAuthPhase,
-  practitionerLinkLabel, restoreTeacher, shouldMountAdministrativePanel, TEACHERS_STORAGE_KEY, updateTeacherProfile,
+  practitionerLinkLabel, restoreTeacher, shouldMountAdministrativePanel, TEACHERS_STORAGE_KEY, updateTeacherProfile, updateCounselorAvatar,
   workoutIsPrescribedForPractitioners, writeAccessSession,
 } from "./teacher-profiles.mjs";
 import { removeLegacyMenstrualData } from "./privacy-migrations.mjs";
@@ -735,13 +737,16 @@ function RPGTerraApplication() {
     normalizePractitionerProfiles,
   );
   const specialAchievementProfiles = useMemo(() => adminStudents.filter(profile=>profile.active&& !profile.quarantined), [adminStudents]);
+  const [masterVisual, setMasterVisual] = useStoredJsonState<{version:number;avatarId:string}|null>(MASTER_PROFILE_STORAGE_KEY, null, normalizeMasterProfile);
+  const masterProfile = useMemo(()=>({...guildMasterProfile, avatarSrc: masterAvatarPath(masterVisual)}),[masterVisual]);
+  useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key===MASTER_PROFILE_STORAGE_KEY||event.key===TEACHERS_STORAGE_KEY)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
   const [teachers, setTeachers] = useStoredJsonState(
     TEACHERS_STORAGE_KEY,
     initialTeacherProfiles,
     normalizeTeacherProfiles,
   );
   const routedAdministrativeProfile = route.accessRole === "guild-master"
-    ? guildMasterProfile
+    ? masterProfile
     : teachers.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
   const routedPractitionerProfile = route.practitioner
     ? adminStudents.find(profile => route.practitioner?.id ? profile.id === route.practitioner.id : profile.name === route.practitioner?.name) || null
@@ -862,7 +867,7 @@ function RPGTerraApplication() {
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
   const [lastXpReward,setLastXpReward]=useState<{workout:number;achievements:number;total:number}>({workout:XP_REWARDS.workout,achievements:0,total:XP_REWARDS.workout});
   const [hallSearch, setHallSearch] = useState("");
-  const [teacherDraft, setTeacherDraft] = useState({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] as string[] });
+  const [teacherDraft, setTeacherDraft] = useState<{id:string;name:string;presentation:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] as string[] });
   const [teacherView, setTeacherView] = useState<"active" | "quarantine">("active");
   const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
   const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
@@ -915,10 +920,10 @@ function RPGTerraApplication() {
     return sortPractitionerProfiles(adminStudents.filter(item=>item.quarantined)).map(item=>({item,index:byId.get(item.id)!}));
   }, [adminStudents]);
   const sortedActiveStudents = useMemo(() => filterHallProfiles(sortHallProfiles([
-    ...administrativeProfiles,
+    masterProfile,
     ...teachers.filter(teacher => teacher.active && !teacher.quarantined),
     ...adminStudents.filter(item => item.active && !item.quarantined).map(item => ({ ...item, role: "practitioner" })),
-  ]), hallSearch) as HallProfile[], [adminStudents, hallSearch, teachers]);
+  ]), hallSearch) as HallProfile[], [adminStudents, hallSearch, teachers, masterProfile]);
   const accessibleAdminStudents = useMemo(() => sortPractitionerProfiles(authorizedPractitionersForSession(
     adminStudents, currentRole, route.accessProfileId, teachers,
   ) as typeof adminStudents),
@@ -1731,7 +1736,7 @@ function RPGTerraApplication() {
       if (!created) return;
       setTeachers([...teachers, created]);
     }
-    setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] });
+    setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
   }
 
   function editTeacher(teacher: TeacherProfile) {
@@ -1758,7 +1763,7 @@ function RPGTerraApplication() {
       } else {
         setTeachers(permanentlyDeleteTeacher(teachers, pendingTeacherAction.id, teacherDeleteConfirmation, currentRole));
       }
-      if (teacherDraft.id === pendingTeacherAction.id) setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: "/avatars/counselor.png", practitionerIds: [] });
+      if (teacherDraft.id === pendingTeacherAction.id) setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
       setPendingTeacherAction(null);
       setTeacherDeleteConfirmation("");
     } finally {
@@ -2609,8 +2614,8 @@ function RPGTerraApplication() {
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
-                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
-                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span><span className="student-stats">{profileRole(item) === "practitioner" ? <><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></> : <span className="role-access">ENTRAR</span>}</span></span>
+                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?"/avatars/counselor.png":"/avatars/guild-master.png";if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
+                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "guild-master" ? "RR" : profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span>{profileRole(item) === "practitioner" && <span className="student-stats"><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></span>}</span>
               </button>
             )})}
             {!sortedActiveStudents.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
@@ -2633,7 +2638,7 @@ function RPGTerraApplication() {
       {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
         <section className="pin-screen page-enter">
           <button className="back" onClick={leavePinScreen}>← Voltar</button>
-          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.avatarSrc} alt={`Avatar de ${student.name}`} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
+          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?"/avatars/counselor.png":"/avatars/guild-master.png";if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
           <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
           <h1>Digite seu PIN</h1>
           <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
@@ -2916,6 +2921,8 @@ function RPGTerraApplication() {
             {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
             <p className="eyebrow">MODO TREINADOR</p>
             <h2>Painel do treinador</h2>
+            {currentRole==="guild-master"&&<TeamAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{const choice=chooseMasterAvatar(id);if(choice)setMasterVisual(choice);}}/>}
+            {currentRole==="counselor"&&routedAdministrativeProfile&&<TeamAvatarSelector role="counselor" title="Meu avatar de Conselheiro" currentPath={counselorAvatarPath(routedAdministrativeProfile.avatarSrc)} onConfirm={(path)=>setTeachers(current=>updateCounselorAvatar(current,routedAdministrativeProfile.id,path,"counselor",route.accessProfileId))}/>}
             <div className="admin-tabs">
               {allowedTrainerTab(currentRole,"exercises") && <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>}
               {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
@@ -2994,11 +3001,11 @@ function RPGTerraApplication() {
                   <div><p className="eyebrow">PROFESSORES DA GUILDA</p><h3>{teacherDraft.id ? "Editar professor" : "Cadastrar professor"}</h3><small>Todo perfil é criado com PIN inicial 0000.</small></div>
                   <label>Nome<input value={teacherDraft.name} onChange={event => setTeacherDraft({...teacherDraft,name:event.target.value})} placeholder="Nome do professor" required /></label>
                   <label>Forma de apresentação<select value={teacherDraft.presentation} onChange={event => setTeacherDraft({...teacherDraft,presentation:event.target.value})}><option>Conselheiro</option><option>Conselheira</option></select></label>
-                  <fieldset className="teacher-avatar-choice"><legend>Avatar</legend><button type="button" className={teacherDraft.avatarSrc === "/avatars/counselor.png" ? "selected" : ""} onClick={() => setTeacherDraft({...teacherDraft,avatarSrc:"/avatars/counselor.png"})}><img src="/avatars/counselor.png" alt="Avatar de orientadora" /><span>Orientadora</span></button><button type="button" className={teacherDraft.avatarSrc === "/avatars/guild-master.png" ? "selected" : ""} onClick={() => setTeacherDraft({...teacherDraft,avatarSrc:"/avatars/guild-master.png"})}><img src="/avatars/guild-master.png" alt="Avatar de orientador" /><span>Orientador</span></button></fieldset>
+                  <TeamAvatarSelector role="counselor" title="Avatar do Conselheiro" currentPath={counselorAvatarPath(teacherDraft.avatarSrc)} onConfirm={(path)=>setTeacherDraft({...teacherDraft,avatarSrc:path})}/>
                   <fieldset className="teacher-links"><legend>Praticantes vinculados</legend>{adminStudents.filter(item => item.active && !item.quarantined).map(item => <label key={item.id}><input type="checkbox" checked={teacherDraft.practitionerIds.includes(item.id)} onChange={() => toggleTeacherPractitioner(item.id)} /><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><span><strong>{item.name}</strong><small>{item.className} · nível {item.level}</small></span></label>)}</fieldset>
-                  <div className="form-actions">{teacherDraft.id && <button type="button" className="secondary" onClick={() => setTeacherDraft({ id:"",name:"",presentation:"Conselheira",avatarSrc:"/avatars/counselor.png",practitionerIds:[] })}>Cancelar</button>}<button className="primary" type="submit">{teacherDraft.id ? "Salvar professor" : "Cadastrar professor"}</button></div>
+                  <div className="form-actions">{teacherDraft.id && <button type="button" className="secondary" onClick={() => setTeacherDraft({ id:"",name:"",presentation:"Conselheira",avatarSrc:COUNSELOR_AVATARS[0].path,practitionerIds:[] })}>Cancelar</button>}<button className="primary" type="submit">{teacherDraft.id ? "Salvar professor" : "Cadastrar professor"}</button></div>
                 </form>
-                <div className="admin-list teacher-list"><div className="list-heading"><strong>Professores cadastrados</strong><small>Quarentena remove o acesso sem apagar registros</small></div>{activeTeachers.length ? activeTeachers.map(teacher => <article className="teacher-row" key={teacher.id}><img src={teacher.avatarSrc} alt="" /><div><strong>{teacher.name}</strong><small>{teacher.presentation}</small><span>{practitionerLinkLabel(teacher.practitionerIds.length)}</span></div><div><button type="button" className="secondary" onClick={() => editTeacher(teacher)}>Editar</button> <button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"quarantine")}>Quarentena</button></div></article>) : <div className="quarantine-empty"><strong>Nenhum professor ativo</strong><small>Cadastre um novo professor ou restaure um perfil da quarentena.</small></div>}</div></div> : <div className="teacher-quarantine-list">{quarantinedTeachers.length ? quarantinedTeachers.map(teacher => <article className="teacher-quarantine-card" key={teacher.id}><img src={teacher.avatarSrc} alt="" /><div><small>EM QUARENTENA{teacher.quarantinedAt ? ` DESDE ${new Date(teacher.quarantinedAt).toLocaleDateString("pt-BR")}` : ""}</small><strong>{teacher.name}</strong><span>{teacher.presentation} · {practitionerLinkLabel(teacher.practitionerIds.length,true)}</span></div><footer><button type="button" className="restore-practitioner-button" onClick={() => requestTeacherAction(teacher.id,"restore")}>Restaurar</button><button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"permanent")}>Excluir definitivamente</button></footer></article>) : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum professor está aguardando decisão.</small></div>}</div>}
+                <div className="admin-list teacher-list"><div className="list-heading"><strong>Professores cadastrados</strong><small>Quarentena remove o acesso sem apagar registros</small></div>{activeTeachers.length ? activeTeachers.map(teacher => <article className="teacher-row" key={teacher.id}><img src={counselorAvatarPath(teacher.avatarSrc)} alt="" /><div><strong>{teacher.name}</strong><small>{teacher.presentation}</small><span>{practitionerLinkLabel(teacher.practitionerIds.length)}</span></div><div><button type="button" className="secondary" onClick={() => editTeacher(teacher)}>Editar</button> <button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"quarantine")}>Quarentena</button></div></article>) : <div className="quarantine-empty"><strong>Nenhum professor ativo</strong><small>Cadastre um novo professor ou restaure um perfil da quarentena.</small></div>}</div></div> : <div className="teacher-quarantine-list">{quarantinedTeachers.length ? quarantinedTeachers.map(teacher => <article className="teacher-quarantine-card" key={teacher.id}><img src={counselorAvatarPath(teacher.avatarSrc)} alt="" /><div><small>EM QUARENTENA{teacher.quarantinedAt ? ` DESDE ${new Date(teacher.quarantinedAt).toLocaleDateString("pt-BR")}` : ""}</small><strong>{teacher.name}</strong><span>{teacher.presentation} · {practitionerLinkLabel(teacher.practitionerIds.length,true)}</span></div><footer><button type="button" className="restore-practitioner-button" onClick={() => requestTeacherAction(teacher.id,"restore")}>Restaurar</button><button type="button" className="remove-button" onClick={() => requestTeacherAction(teacher.id,"permanent")}>Excluir definitivamente</button></footer></article>) : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum professor está aguardando decisão.</small></div>}</div>}
               </div>
             )}
 
@@ -3029,7 +3036,7 @@ function RPGTerraApplication() {
           <section className="library-exercise-modal library-exercise-confirm teacher-action-modal" role="alertdialog" aria-modal="true" aria-labelledby="teacher-action-title" onClick={event => event.stopPropagation()}>
             <p className="eyebrow">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "REVISÃO DA QUARENTENA" : pendingTeacherAction.action === "restore" ? "RESTAURAR ACESSO" : pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "AÇÃO IRREVERSÍVEL"}</p>
             <h2 id="teacher-action-title">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? `Enviar ${pendingTeacher.name} para a quarentena?` : `Confirmar quarentena de ${pendingTeacher.name}?` : pendingTeacherAction.action === "restore" ? `Restaurar ${pendingTeacher.name}?` : pendingTeacherAction.step === "initial" ? `Excluir ${pendingTeacher.name} definitivamente?` : `Esta ação não poderá ser desfeita`}</h2>
-            <div className="teacher-action-identity"><img src={pendingTeacher.avatarSrc} alt="" /><div><strong>{pendingTeacher.name}</strong><small>{pendingTeacher.presentation}</small><span>{practitionerLinkLabel(pendingTeacher.practitionerIds.length)}</span></div></div>
+            <div className="teacher-action-identity"><img src={counselorAvatarPath(pendingTeacher.avatarSrc)} alt="" /><div><strong>{pendingTeacher.name}</strong><small>{pendingTeacher.presentation}</small><span>{practitionerLinkLabel(pendingTeacher.practitionerIds.length)}</span></div></div>
             <p>{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "Este perfil perderá o acesso imediatamente e sairá do Hall, mas poderá ser restaurado depois." : "Nome, apresentação, avatar, PIN, vínculos e referências históricas serão preservados." : pendingTeacherAction.action === "restore" ? "O cartão voltará ao Hall, os vínculos serão recuperados sem duplicação e o professor poderá autenticar novamente." : pendingTeacherAction.step === "initial" ? "A exclusão permanente só pode ser concluída aqui. Os vínculos do perfil serão eliminados, mas os históricos dos praticantes permanecerão intactos." : "O perfil e seu acesso não poderão ser restaurados. Históricos, treinos, prescrições, ciclos, cargas e frequência dos praticantes serão preservados."}</p>
             {pendingTeacherAction.action === "permanent" && pendingTeacherAction.step === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={teacherDeleteConfirmation} onChange={event => setTeacherDeleteConfirmation(event.target.value)} /></label>}
             <div className="library-exercise-actions"><button type="button" className="secondary" disabled={teacherActionBusy} onClick={() => { setPendingTeacherAction(null); setTeacherDeleteConfirmation(""); }}>Cancelar</button>{pendingTeacherAction.action === "restore" ? <button type="button" className="primary" disabled={teacherActionBusy} onClick={confirmTeacherAction}>{teacherActionBusy ? "Restaurando…" : "Confirmar restauração"}</button> : pendingTeacherAction.step === "initial" ? <button type="button" className="primary" onClick={() => setPendingTeacherAction({...pendingTeacherAction,step:"final"})}>Continuar</button> : <button type="button" className="remove-confirm-button" disabled={teacherActionBusy || (pendingTeacherAction.action === "permanent" && !matchesPermanentDeleteConfirmation(teacherDeleteConfirmation))} onClick={confirmTeacherAction}>{teacherActionBusy ? "Processando…" : pendingTeacherAction.action === "quarantine" ? "Enviar para a quarentena" : "Excluir definitivamente"}</button>}</div>
