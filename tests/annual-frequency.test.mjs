@@ -36,3 +36,55 @@ test("exportação não usa rede, persistência ou biblioteca de screenshot",asy
 test("calendário do Mestre não possui lançamento manual",async()=>{const source=await readFile(new URL("../components/practitioners/MasterCompletionCalendar.tsx",import.meta.url),"utf8");assert.match(source,/Conclusões registradas/);assert.match(source,/Gerado automaticamente/);assert.doesNotMatch(source,/input|form|Salvar frequência|Adicionar frequência/);assert.match(source,/Horário inválido|Praticante indisponível|Treino histórico indisponível|Professor não registrado|Registro indisponível/)});
 test("acessibilidade evita centenas de pontos focáveis",async()=>{const source=await readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8");assert.match(source,/day\.trained\?<button/);assert.match(source,/aria-label/);assert.match(source,/aria-live="polite"/);assert.match(source,/aria-busy/)});
 test("integração não altera XP, conquistas, ranking, ABC ou snapshots",async()=>{const source=await readFile(new URL("../app/annual-frequency.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/\bxp\b|achievement|ranking|recommendedWorkout|\.setItem\(|\.delete\(|mutation/i);assert.match(source,/completedAt/)});
+
+test("meses seguem datas gregorianas reais em todos os trimestres",()=>{
+  const labels=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  for(const [year,february,total] of [[2026,28,365],[2028,29,366],[2100,28,365],[2000,29,366]]){
+    const model=buildAnnualFrequency([],year);
+    assert.equal(model.days.length,total);
+    assert.equal(model.total,0);
+    assert.deepEqual(model.quarters.map(quarter=>quarter.days[0].month),[0,3,6,9]);
+    const all=model.quarters.flatMap(quarter=>quarter.days);
+    assert.deepEqual(all.map(day=>day.date),model.days.map(day=>day.date));
+    assert.equal(new Set(all.map(day=>day.date)).size,total);
+    const months=labels.map((label,index)=>{
+      const days=all.filter(day=>day.month===index);
+      assert.equal(days[0].date,`${year}-${String(index+1).padStart(2,"0")}-01`,label);
+      assert.equal(days.at(-1).day,new Date(Date.UTC(year,index+1,0)).getUTCDate(),label);
+      assert(days.every(day=>day.quarter===Math.floor(index/3)+1),label);
+      return days.length;
+    });
+    assert.equal(months[1],february);
+    assert.equal(months.reduce((sum,count)=>sum+count,0),total);
+  }
+});
+test("transições mensais preservam coluna e semana reais",()=>{
+  for(let weekday=0;weekday<7;weekday++){
+    const first=Array.from({length:12},(_,month)=>buildAnnualFrequency([],2026).days.find(day=>day.month===month&&day.day===1)).find(day=>day.weekday===weekday);
+    assert(first);
+    assert.equal(first.weekday,(new Date(`${first.date}T12:00:00Z`).getUTCDay()+6)%7);
+  }
+  const days=buildAnnualFrequency([],2026).days;
+  const feb=days.find(day=>day.date==="2026-02-01");
+  const jan=days.find(day=>day.date==="2026-01-31");
+  assert.equal(jan.weekStart,feb.weekStart);
+  assert.equal(feb.weekday,(jan.weekday+1)%7);
+});
+test("marcação mensal aparece no calendário e na exportação sem mudar os totais",async()=>{
+  const source=await readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8");
+  assert.match(source,/MONTHS=\["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"\]/);
+  assert.match(source,/WEEKDAYS=\["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"\]/);
+  assert.match(source,/day\.day===1&&<small className="annual-month-name"/);
+  assert.match(source,/if\(day\.day===1\).*ctx\.fillText\(MONTHS\[day\.month\]/);
+  assert.match(source,/fullDateLabel\(day\.date\)/);
+  assert.match(source,/role="img" aria-label=/);
+  const model=buildAnnualFrequency([record("a","2026-01-31"),record("b","2026-02-01")],2026);
+  assert.equal(model.total,2);
+  assert.equal(model.activeDays,2);
+  assert.equal(model.weeks.reduce((sum,week)=>sum+week.count,0),2);
+});
+test("colunas do calendário apresentam nomes completos acessíveis",async()=>{
+  const source=await readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8");
+  assert.match(source,/FULL_WEEKDAYS=\["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado","Domingo"\]/);
+  assert.match(source,/aria-label=\{FULL_WEEKDAYS\[index\]\}/);
+});

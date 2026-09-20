@@ -292,3 +292,27 @@ body{font-size:20px}.eyebrow{font-size:14px}.admin-link,.back{font-size:16px}.ne
 .team-avatar-confirm>div{display:flex;justify-content:center;gap:12px;margin-top:18px}
 .practitioner-avatar-heading{margin-top:30px}
 @media(max-width:560px){.team-avatar-options,.team-avatar-gallery>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.team-avatar-options button,.team-avatar-gallery>div button{min-width:0}.team-avatar-confirm>div{flex-direction:column}.team-avatar-confirm button{min-height:44px}}
+
+/* 1.8.1B: navegação do Mestre e leitura do Acompanhamento. */
+.role-guild-master .admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:2px 8px}
+.role-guild-master .admin-tabs button{min-width:0;min-height:52px;padding:9px 6px;white-space:normal;overflow-wrap:normal;line-height:1.2;text-align:center}
+.role-guild-master .admin-tabs button:focus-visible{outline:2px solid #ff9a62;outline-offset:2px}
+.role-guild-master .admin-tabs b{display:inline-block;white-space:nowrap}
+@media(max-width:620px){.role-guild-master .admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.role-guild-master .admin-tabs button{font-size:clamp(12px,3.3vw,15px);min-height:48px;padding:8px 3px}}
+.practitioner-tracking label,.tracking-person small,.tracking-alerts ul ul,.tracking-achievements time,.tracking-achievements li small,.practitioner-tracking .annual-frequency-actions label,.practitioner-tracking .load-history-controls label{font-size:12px}
+.tracking-person b,.tracking-alerts>header>strong,.annual-quarters h4{font-size:13px}
+.tracking-metrics article>small{font-size:11px}
+.tracking-metrics article>strong{font-size:23px;overflow-wrap:anywhere}
+.tracking-metrics article p{font-size:13px;overflow-wrap:anywhere}
+.tracking-metrics article em{font-size:12px;overflow-wrap:anywhere}
+.tracking-achievements li{min-width:0}
+.tracking-achievements li strong,.tracking-achievements li small,.practitioner-tracking .annual-detail small{overflow-wrap:anywhere}
+.annual-quarter-weekdays span{font-size:10px;color:#ada39a}
+.annual-quarter-days{grid-auto-rows:26px}
+.annual-day{position:relative;align-content:end;padding-bottom:3px}
+.annual-day.month-start{border-left:1px solid #796553}
+.annual-month-name{position:absolute;top:0;left:1px;color:#bdb2a7;font-size:10px;font-weight:700;line-height:1;white-space:nowrap}
+.practitioner-tracking .annual-bar b{font-size:10px}
+.practitioner-tracking .load-summary strong{font-size:21px}
+.practitioner-tracking .load-chart text{font-size:10px}
+@media(max-width:620px){.annual-quarter-weekdays span{font-size:9px}.annual-month-name{font-size:9px}.annual-quarters>section{overflow:hidden}}
