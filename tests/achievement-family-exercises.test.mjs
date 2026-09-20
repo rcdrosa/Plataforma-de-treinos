@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import ts from "typescript";
+import { achievementFamilySelectionSummary, exerciseListBadges } from "../app/exercise-list-badges.mjs";
 import {
   ACHIEVEMENT_FAMILY_IDS,
   EXERCISE_CATALOG_KEY,
@@ -52,3 +54,137 @@ test("hidratação semeia sem sobrescrever exercícios criados",()=>{const stora
 test("quarentenar, recarregar e restaurar preserva as duas coleções",()=>{const storage=memoryStorage();const created=exercise({id:"created",name:"Criado manualmente",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.deadlift],isTestData:true});const archived=quarantineExercise([created],[],created.id,"now");commitExerciseCatalogTransfer(storage,archived.active,archived.quarantine);let reloaded=hydrateAndSeedExerciseCatalog(storage,[]);assert.equal(reloaded.quarantine.some(entry=>entry.exercise.id===created.id),true);assert.equal(reloaded.active.some(item=>item.id===created.id),false);const restored=restoreExercise(reloaded.active,reloaded.quarantine,created.id);commitExerciseCatalogTransfer(storage,restored.active,restored.quarantine);reloaded=hydrateAndSeedExerciseCatalog(storage,[]);const active=reloaded.active.find(item=>item.id===created.id);assert.ok(active);assert.deepEqual(active.achievementFamilyIds,[ACHIEVEMENT_FAMILY_IDS.deadlift]);assert.equal(active.isTestData,true);assert.equal(reloaded.quarantine.some(entry=>entry.exercise.id===created.id),false)});
 test("restauração remove definitivamente o item da chave de quarentena",()=>{const storage=memoryStorage();const created=exercise({id:"created",name:"Criado manualmente"});commitExerciseCatalogTransfer(storage,[],[{exercise:created,archivedAt:"now"}]);const restored=restoreExercise([],hydrateAndSeedExerciseCatalog(storage,[]).quarantine,created.id);commitExerciseCatalogTransfer(storage,restored.active,restored.quarantine);assert.equal(JSON.parse(storage.getItem(EXERCISE_QUARANTINE_KEY)).length,0);assert.equal(JSON.parse(storage.getItem(EXERCISE_CATALOG_KEY)).some(item=>item.id===created.id),true)});
 test("seed não sobrescreve catálogo após restauração",()=>{const storage=memoryStorage();const restored=exercise({id:"restored",name:"Restaurado"});commitExerciseCatalogTransfer(storage,[restored],[]);const first=hydrateAndSeedExerciseCatalog(storage,[]);const second=hydrateAndSeedExerciseCatalog(storage,[]);assert.equal(second.active.some(item=>item.id===restored.id),true);assert.equal(second.active.length,first.active.length)});
+
+test("etiquetas omitem família ausente e preservam TESTE independente",()=>{
+  const options=initialExerciseFilterOptions().achievementFamily;
+  assert.deepEqual(exerciseListBadges(exercise({achievementFamilyIds:[],isTestData:false}),options),{showTest:false,families:[]});
+  assert.deepEqual(exerciseListBadges(exercise({achievementFamilyIds:[],isTestData:true}),options),{showTest:true,families:[]});
+});
+test("etiquetas mostram nomes oficiais completos na ordem associada",()=>{
+  const options=initialExerciseFilterOptions().achievementFamily;
+  const single=exerciseListBadges(exercise({achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.deadlift]}),options);
+  assert.deepEqual(single.families,[{id:ACHIEVEMENT_FAMILY_IDS.deadlift,label:"Levantamento terra"}]);
+  const multiple=exerciseListBadges(exercise({achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals,ACHIEVEMENT_FAMILY_IDS.deadlift,ACHIEVEMENT_FAMILY_IDS.abdominals]}),options);
+  assert.deepEqual(multiple.families.map(item=>item.label),["Abdominais","Levantamento terra"]);
+  assert.equal(multiple.showTest,false);
+});
+test("TESTE e famílias coexistem sem acoplamento e sem mutar dados",()=>{
+  const options=initialExerciseFilterOptions().achievementFamily;
+  const original=exercise({achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals],isTestData:true});
+  const before=structuredClone(original);
+  assert.deepEqual(exerciseListBadges(original,options),{showTest:true,families:[{id:ACHIEVEMENT_FAMILY_IDS.abdominals,label:"Abdominais"}]});
+  assert.deepEqual(exerciseListBadges({...original,isTestData:false},options).families,exerciseListBadges(original,options).families);
+  assert.equal(exerciseListBadges({...original,achievementFamilyIds:[]},options).showTest,true);
+  assert.equal(exerciseListBadges({...original,isTestData:false,achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.abdominals]},options).showTest,false);
+  assert.deepEqual(original,before);
+});
+test("etiquetas respeitam opção arquivada e ignoram ID sem nome oficial",()=>{
+  const options=initialExerciseFilterOptions().achievementFamily.map(option=>option.id===ACHIEVEMENT_FAMILY_IDS.deadlift?{...option,archived:true}:option);
+  const badges=exerciseListBadges(exercise({achievementFamilyIds:["missing",ACHIEVEMENT_FAMILY_IDS.deadlift]}),options);
+  assert.deepEqual(badges.families,[{id:ACHIEVEMENT_FAMILY_IDS.deadlift,label:"Levantamento terra"}]);
+});
+test("Biblioteca, filtros e Quarentena usam o mesmo cabeçalho informativo",async()=>{
+  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const heading=page.split("function ExerciseListHeading(")[1].split("\n}")[0];
+  assert.match(heading,/badges\.showTest&&<em className="test-data-badge">TESTE<\/em>/);
+  assert.match(heading,/badges\.families\.map\(family=><em/);
+  assert.match(heading,/aria-label=\{"Família de conquista: "\+family\.label\}/);
+  assert.doesNotMatch(heading,/<button|<a\s/);
+  assert.match(page,/exerciseLibraryView==="active"[\s\S]*?<ExerciseListHeading exercise=\{item\} families=\{exerciseFilterOptions\.achievementFamily\} showLaterality/);
+  assert.match(page,/exerciseLibraryView==="quarantine"[\s\S]*?<ExerciseListHeading exercise=\{entry\.exercise\} families=\{exerciseFilterOptions\.achievementFamily\}/);
+  assert.match(page,/visibleAdminExercises\.map/);
+  assert.match(css,/\.exercise-quarantine-list \.exercise-list-heading\{[^}]*flex-wrap:wrap/);
+  assert.match(css,/\.achievement-family-badge\{[^}]*background:#322016/);
+  assert.match(css,/\.test-data-badge\{[^}]*background:#17262b/);
+  assert.match(css,/\.exercise-list-heading em\{[^}]*overflow-wrap:anywhere/);
+});
+
+test("resumo de Família de conquista cobre zero, uma e várias seleções",()=>{
+  assert.equal(achievementFamilySelectionSummary([]),"Família de conquista");
+  assert.equal(achievementFamilySelectionSummary([ACHIEVEMENT_FAMILY_IDS.squat]),"Família de conquista — 1 selecionada");
+  assert.equal(achievementFamilySelectionSummary([ACHIEVEMENT_FAMILY_IDS.squat,ACHIEVEMENT_FAMILY_IDS.abdominals]),"Família de conquista — 2 selecionadas");
+});
+test("Classificação e instrução começa recolhida no cadastro e na edição",async()=>{
+  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  assert.equal((page.match(/<details className="exercise-optional-fields" key=\{/g)||[]).length,2);
+  assert.equal((page.match(/<summary>Classificação e instrução<\/summary>/g)||[]).length,2);
+  assert.doesNotMatch(page,/<details className="exercise-optional-fields"[^>]*\sopen(?:=|\s|>)/);
+  const create=page.split('<form className="admin-form" onSubmit={addExercise}>')[1].split('<button className="primary" type="submit">Salvar')[0];
+  const edit=page.split('<form className="library-exercise-form" onSubmit={saveAdminExerciseEdit}>')[1].split('<div className="library-exercise-actions">')[0];
+  for(const form of [create,edit]){
+    for(const label of ["Equipamento","Padrão de movimento","Categoria","Dado de teste","Instrução"])assert(form.includes(label),label);
+    assert.match(form,/<AchievementFamilyChoice/);
+    assert.match(form,/<div className="exercise-classification-fields">/);
+  }
+  assert.match(page,/key=\{exerciseFormResetKey\}/);
+  assert.match(page,/setNewExercise\(blankAdminExercise\(\)\); setExerciseFormResetKey\(key=>key\+1\)/);
+  assert.match(page,/key=\{editingAdminExercise\.id\}><summary>Classificação e instrução/);
+});
+test("Família de conquista começa recolhida e preserva seleção ao fechar",async()=>{
+  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const choice=page.split("function AchievementFamilyChoice(")[1].split("type SingleExerciseFilterType")[0];
+  assert.match(choice,/return <details className="achievement-family-choice">/);
+  assert.match(choice,/<summary>\{achievementFamilySelectionSummary\(selectedIds\)\}<\/summary>/);
+  assert.doesNotMatch(choice,/<details[^>]*\sopen(?:=|\s|>)/);
+  assert.doesNotMatch(choice,/onToggle|setSelectedIds/);
+  assert.match(choice,/checked=\{selectedIds\.includes\(option\.id\)\}/);
+  assert.match(choice,/onChange=\{\(\)=>onChange\(/);
+  assert.match(page,/selectedIds=\{newExercise\.achievementFamilyIds\|\|\[\]\}/);
+  assert.match(page,/selectedIds=\{editingAdminExercise\.achievementFamilyIds\|\|\[\]\}/);
+});
+test("famílias ficam em uma coluna, com checkbox e rótulo completo clicável",async()=>{
+  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const choice=page.split("function AchievementFamilyChoice(")[1].split("type SingleExerciseFilterType")[0];
+  assert.match(choice,/options\.filter\([\s\S]*?\.map\(option=><label key=\{option\.id\}><input type="checkbox"/);
+  assert.match(choice,/<span>\{option\.label\}/);
+  assert.match(css,/\.achievement-family-options\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css,/\.achievement-family-options label\{[^}]*min-height:38px/);
+  assert.match(css,/\.achievement-family-choice summary:focus-visible/);
+  assert.match(css,/@media\(max-width:620px\)\{\.library-exercise-form \.exercise-classification-fields\{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css,/\.exercise-optional-fields>summary:focus-visible/);
+});
+test("Biblioteca flui sem rolagem vertical interna ou altura limitadora",async()=>{
+  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  assert.match(page,/<div className="admin-list exercise-library-list">/);
+  assert.match(css,/\.admin-list\.exercise-library-list\{height:auto;max-height:none;overflow:visible\}/);
+  assert.match(css,/\.admin-modal\.trainer-page\{[^}]*overflow:visible/);
+  assert.match(page,/visibleAdminExercises\.map/);
+  assert.match(page,/exerciseLibraryView==="quarantine"/);
+  assert.match(page,/onClick=\{\(\)=>setEditingAdminExercise/);
+  assert.match(page,/onClick=\{\(\)=>duplicateAdminExercise/);
+  assert.match(page,/onClick=\{\(\)=>setPendingExerciseRemoval/);
+});
+test("Classificação e Família são details irmãos consecutivos nos dois formulários",async()=>{
+  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const source=ts.createSourceFile("page.tsx",page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const forms=[];
+  const visit=node=>{
+    if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(source)==="form"){
+      const classAttribute=node.openingElement.attributes.properties.find(attribute=>ts.isJsxAttribute(attribute)&&attribute.name.text==="className");
+      if(classAttribute&&ts.isStringLiteral(classAttribute.initializer)&&["admin-form","library-exercise-form"].includes(classAttribute.initializer.text))forms.push(node);
+    }
+    ts.forEachChild(node,visit);
+  };
+  visit(source);
+  assert.equal(forms.length,2);
+  for(const form of forms){
+    const direct=form.children.filter(child=>ts.isJsxElement(child)||ts.isJsxSelfClosingElement(child));
+    const name=node=>ts.isJsxElement(node)?node.openingElement.tagName.getText(source):node.tagName.getText(source);
+    const classificationIndex=direct.findIndex(node=>ts.isJsxElement(node)&&name(node)==="details"&&node.openingElement.attributes.properties.some(attribute=>ts.isJsxAttribute(attribute)&&attribute.name.text==="className"&&attribute.initializer?.text==="exercise-optional-fields"));
+    assert(classificationIndex>=0);
+    const classification=direct[classificationIndex];
+    const family=direct[classificationIndex+1];
+    assert.equal(name(family),"AchievementFamilyChoice");
+    assert.doesNotMatch(classification.getText(source),/AchievementFamilyChoice/);
+    assert.match(classification.getText(source),/<summary>Classificação e instrução<\/summary>/);
+    assert.doesNotMatch(classification.openingElement.getText(source),/\sopen(?:=|\s|>)/);
+    assert.match(family.getText(source),/key=\{/);
+  }
+});
+test("títulos das duas seções usam caixa alta sem alterar nomes acessíveis",async()=>{
+  const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(css,/\.exercise-optional-fields>summary\{[^}]*text-transform:uppercase/);
+  assert.match(css,/\.achievement-family-choice summary\{[^}]*text-transform:uppercase/);
+  assert.match(css,/\.exercise-optional-fields>summary:focus-visible/);
+  assert.match(css,/\.achievement-family-choice summary:focus-visible/);
+});
