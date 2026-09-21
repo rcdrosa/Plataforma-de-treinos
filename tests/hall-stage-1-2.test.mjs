@@ -132,13 +132,13 @@ test("estado legado arquivado é interpretado como quarentena de forma idempoten
   assert.deepEqual(normalizeTeacherProfiles([]), []);
 });
 
-test("quarentena preserva perfil e vínculos, remove acesso e invalida sua sessão", () => {
+test("quarentena preserva perfil, encerra vínculos, remove acesso e invalida sua sessão", () => {
   const teacher = createTeacherProfile({ name: "Clara", presentation: "Conselheira", practitionerIds: ["practitioner-ana"] }, () => "teacher-clara", "guild-master");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   writeAccessSession(storage, teacher);
   const quarantined = quarantineTeacher([teacher], teacher.id, "guild-master", "2026-08-19T12:00:00.000Z");
-  assert.deepEqual(quarantined[0].practitionerIds, teacher.practitionerIds);
+  assert.deepEqual(quarantined[0].practitionerIds, []);
   assert.equal(quarantined[0].pin, teacher.pin);
   assert.equal(quarantined[0].active, false);
   assert.equal(quarantined[0].quarantined, true);
@@ -147,7 +147,7 @@ test("quarentena preserva perfil e vínculos, remove acesso e invalida sua sess�
   assert.deepEqual(quarantineTeacher([teacher], teacher.id, "counselor", "2026-08-19T12:00:00.000Z"), [teacher]);
 });
 
-test("restauração recupera o mesmo professor sem duplicar vínculos", () => {
+test("restauração recupera o mesmo professor sem recuperar vínculos", () => {
   const teacher = initialTeacherProfiles[0];
   const quarantined = quarantineTeacher([teacher], teacher.id, "guild-master", "2026-08-19T12:00:00.000Z");
   const restored = restoreTeacher(quarantined, teacher.id, "guild-master");
@@ -155,7 +155,7 @@ test("restauração recupera o mesmo professor sem duplicar vínculos", () => {
   assert.equal(restored[0].id, teacher.id);
   assert.equal(restored[0].active, true);
   assert.equal(restored[0].quarantined, false);
-  assert.deepEqual(restored[0].practitionerIds, teacher.practitionerIds);
+  assert.deepEqual(restored[0].practitionerIds, []);
   assert.deepEqual(restoreTeacher(quarantined, teacher.id, "counselor"), quarantined);
 });
 
@@ -238,7 +238,7 @@ test("estado sem vínculos oculta controles individuais e mantém Biblioteca ger
   assert.match(page, /completedCyclesForPractitioners\(cyclePlans, accessibleAdminStudents/);
   assert.match(page, /A Biblioteca geral permanece disponível abaixo/);
   assert.match(page, /Biblioteca de treinos/);
-  assert.match(page, /accessibleAdminStudents\.length \? <>/);
+  assert.match(page, /prescriptionStudents\.length \? <>/);
   assert.doesNotMatch(page, /O professor perderá/);
   assert.doesNotMatch(page, /vínculo\(s\)/);
 });

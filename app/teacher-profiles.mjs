@@ -68,7 +68,25 @@ export function createTeacherProfile(input, createId = () => `counselor-${Date.n
 
 export function updateTeacherProfile(teachers, teacherId, changes, actorRole) {
   if (actorRole !== "guild-master") return teachers;
-  return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId ? { ...teacher, ...changes, avatarSrc: COUNSELOR_AVATARS.some(item=>item.path===changes.avatarSrc) ? changes.avatarSrc : teacher.avatarSrc, role: "counselor" } : teacher));
+  const selected = new Set(changes.practitionerIds || []);
+  return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId ? { ...teacher, ...changes, avatarSrc: COUNSELOR_AVATARS.some(item=>item.path===changes.avatarSrc) ? changes.avatarSrc : teacher.avatarSrc, role: "counselor" } : { ...teacher, practitionerIds: teacher.practitionerIds.filter(id => !selected.has(id)) }));
+}
+
+export function addTeacherProfile(teachers, profile) {
+  const selected = new Set(profile.practitionerIds);
+  return normalizeTeacherProfiles([...teachers.map(teacher => ({ ...teacher, practitionerIds: teacher.practitionerIds.filter(id => !selected.has(id)) })), profile]);
+}
+
+export function activeCounselorsForPractitioner(teachers, practitionerId) {
+  return teachers.filter(teacher => teacher.active && !teacher.quarantined && teacher.practitionerIds.includes(practitionerId));
+}
+
+export function prescriptionPractitioners(practitioners, role, profileId, teachers) {
+  return practitioners.filter(item => {
+    if (!item.active || item.quarantined) return false;
+    const owners = activeCounselorsForPractitioner(teachers, item.id);
+    return role === "guild-master" ? owners.length === 0 : role === "counselor" && owners.length === 1 && owners[0].id === profileId;
+  });
 }
 
 export function updateCounselorAvatar(teachers, teacherId, path, actorRole, actorId) {
@@ -111,14 +129,14 @@ export function practitionerLinkLabel(count, preserved = false) {
 export function quarantineTeacher(teachers, teacherId, actorRole, quarantinedAt) {
   if (actorRole !== "guild-master") return teachers;
   return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId && !teacher.quarantined
-    ? { ...teacher, active: false, quarantined: true, quarantinedAt }
+    ? { ...teacher, active: false, quarantined: true, quarantinedAt, practitionerIds: [] }
     : teacher));
 }
 
 export function restoreTeacher(teachers, teacherId, actorRole) {
   if (actorRole !== "guild-master") return teachers;
   return normalizeTeacherProfiles(teachers.map(teacher => teacher.id === teacherId && teacher.quarantined
-    ? { ...teacher, active: true, quarantined: false, quarantinedAt: null }
+    ? { ...teacher, active: true, quarantined: false, quarantinedAt: null, practitionerIds: [] }
     : teacher));
 }
 
