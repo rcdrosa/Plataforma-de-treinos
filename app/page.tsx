@@ -42,7 +42,7 @@ import {
 } from "./exercise-memory.mjs";
 import { filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
 import { assistedAccessContext, clearAssistedAttempts, isAssistedAccessActive, numericPin, readAssistedAttemptState, recordAssistedFailure } from "./assisted-profile-access.mjs";
-import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
+import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, preparePractitionerPinChange, filterPractitionerEntries, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
@@ -801,6 +801,13 @@ function RPGTerraApplication() {
       }
     : { ...students[0], avatarGender: "female" });
   const [practitionerView, setPractitionerView] = useState<"current" | "quarantine">("current");
+  const [practitionerSearch, setPractitionerSearch] = useState("");
+  const [pinEditingId, setPinEditingId] = useState<string | null>(null);
+  const [pinDraft, setPinDraft] = useState({ pin: "", confirmation: "" });
+  const [pinEditErrors, setPinEditErrors] = useState<Record<string,string>>({});
+  const pinEditOpener = useRef<HTMLButtonElement | null>(null);
+  const pinEditFirstInput = useRef<HTMLInputElement | null>(null);
+  const pinEditDialog = useRef<HTMLElement | null>(null);
   const [pendingPractitionerRemoval, setPendingPractitionerRemoval] = useState<PractitionerRemovalState | null>(null);
   const [removingPractitioner, setRemovingPractitioner] = useState(false);
   const [practitionerDeleteConfirmation, setPractitionerDeleteConfirmation] = useState("");
@@ -936,6 +943,8 @@ function RPGTerraApplication() {
     const alphabetical = (entries: typeof indexed) => [...entries].sort((left,right) => comparePractitionerProfiles(left.item,right.item));
     return [...alphabetical(indexed.filter(({item})=>item.active)), ...alphabetical(indexed.filter(({item})=>!item.active))];
   }, [adminStudents]);
+  const visibleAdminStudents = useMemo(() => filterPractitionerEntries(currentAdminStudents, practitionerSearch), [currentAdminStudents, practitionerSearch]);
+  const pinEditingPractitioner = pinEditingId ? adminStudents.find(item => item.id === pinEditingId && item.active && !item.quarantined) : null;
   const quarantinedAdminStudents = useMemo(() => {
     const byId = new Map(adminStudents.map((item,index)=>[item.id,index]));
     return sortPractitionerProfiles(adminStudents.filter(item=>item.quarantined)).map(item=>({item,index:byId.get(item.id)!}));
@@ -1701,6 +1710,48 @@ function RPGTerraApplication() {
     setShowNewPractitioner(false);
     setPractitionerFormErrors({});
     window.setTimeout(() => practitionerModalOpener.current?.focus(), 0);
+  }
+
+  function openPractitionerPinDialog(profile: AdminStudent, opener: HTMLButtonElement) {
+    if (!canManagePractitionerRegistration(practitionerRegistrationAccess) || !profile.active || profile.quarantined) return;
+    pinEditOpener.current = opener;
+    setPinEditingId(profile.id);
+    setPinDraft({ pin: "", confirmation: "" });
+    setPinEditErrors({});
+    window.setTimeout(() => pinEditFirstInput.current?.focus(), 0);
+  }
+
+  function closePractitionerPinDialog() {
+    setPinEditingId(null);
+    setPinDraft({ pin: "", confirmation: "" });
+    setPinEditErrors({});
+    window.setTimeout(() => pinEditOpener.current?.focus(), 0);
+  }
+
+  function handlePractitionerPinDialogKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") { event.preventDefault(); closePractitionerPinDialog(); return; }
+    if (event.key !== "Tab") return;
+    const controls = [...(pinEditDialog.current?.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)') || [])];
+    if (!controls.length) return;
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+
+  function savePractitionerPin(event: React.FormEvent) {
+    event.preventDefault();
+    if (!pinEditingId) return;
+    const result = preparePractitionerPinChange({ access: practitionerRegistrationAccess, profiles: adminStudents, practitionerId: pinEditingId, pin: pinDraft.pin, confirmation: pinDraft.confirmation });
+    if (!result.ok || !result.profiles) {
+      setPinEditErrors(result.errors || { form: "Não foi possível alterar o PIN." });
+      window.setTimeout(() => (result.errors?.confirmation ? pinEditDialog.current?.querySelector<HTMLInputElement>('#pin-edit-confirmation') : pinEditFirstInput.current)?.focus(), 0);
+      return;
+    }
+    setAdminStudents(current => {
+      const latest = preparePractitionerPinChange({ access: practitionerRegistrationAccess, profiles: current, practitionerId: pinEditingId, pin: pinDraft.pin, confirmation: pinDraft.confirmation });
+      return latest.ok && latest.profiles ? latest.profiles as AdminStudent[] : current;
+    });
+    closePractitionerPinDialog();
   }
 
   function addStudent(event: React.FormEvent) {
@@ -2912,16 +2963,37 @@ function RPGTerraApplication() {
             <p className="eyebrow">GESTÃO DE PERFIS</p>
             <h2 id="practitioner-form-title">{practitionerDraft.id ? "Editar praticante" : "Novo praticante"}</h2>
             <form className="practitioner-form" onSubmit={addStudent} noValidate>
+              <div className="practitioner-form-grid"><div className="practitioner-form-data">
               <label>Nome completo *<input ref={practitionerNameInput} maxLength={120} value={practitionerDraft.name} onChange={e => setPractitionerDraft({...practitionerDraft,name:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.name)} />{practitionerFormErrors.name && <small className="field-error">{practitionerFormErrors.name}</small>}</label>
               <label>Data de nascimento *<input type="date" max={civilToday()} value={practitionerDraft.birthDate} onClick={event=>event.currentTarget.showPicker?.()} onChange={e => setPractitionerDraft({...practitionerDraft,birthDate:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.birthDate)} />{practitionerFormErrors.birthDate && <small className="field-error">{practitionerFormErrors.birthDate}</small>}</label>
+              <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={practitionerDraft.pin} onChange={e => setPractitionerDraft({...practitionerDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(practitionerFormErrors.pin)} />{practitionerFormErrors.pin && <small className="field-error">{practitionerFormErrors.pin}</small>}</label>
+              <label>Conselheiro vinculado<select value={practitionerDraft.counselorId} onChange={e => setPractitionerDraft({...practitionerDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validCounselors(teachers).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{practitionerFormErrors.counselorId && <small className="field-error">{practitionerFormErrors.counselorId}</small>}</label>
+              </div><div className="practitioner-form-identity">
               <label>Classe *<select value={practitionerDraft.className} onChange={e=>setPractitionerDraft({...practitionerDraft,className:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.className)}>{trainingClasses.map(className=>{const option=resolveAvatarClass(className)!;const incompatible=practitionerDraft.avatarGender==="male"&&!option.genders.includes("male");return <option key={option.id} value={className} disabled={incompatible}>{className}{incompatible ? " — somente feminino" : ""}</option>})}</select>{practitionerFormErrors.className && <small className="field-error">{practitionerFormErrors.className}</small>}</label>
               <fieldset className="avatar-choice"><legend>Gênero *</legend>{(["female","male"] as const).map(gender => {const incompatible=!resolveAvatarClass(practitionerDraft.className)?.genders.includes(gender);return <button type="button" key={gender} disabled={incompatible} title={incompatible ? "Cunhã está disponível somente com o gênero feminino." : undefined} className={practitionerDraft.avatarGender === gender ? "selected" : ""} aria-pressed={practitionerDraft.avatarGender === gender} onClick={() => setPractitionerDraft({...practitionerDraft,avatarGender:gender})}><span className="avatar-choice-visual"><GameAvatar className={practitionerDraft.className} gender={gender} level={practitionerDraft.id ? adminStudents.find(item=>item.id===practitionerDraft.id)?.level : 1} size="small" /></span><span className="avatar-choice-copy"><strong>{gender === "female" ? "Feminino" : "Masculino"}</strong><small>{incompatible ? "Indisponível para esta classe" : practitionerDraft.className}</small></span></button>})}</fieldset>
               {practitionerFormErrors.avatarGender && <p className="field-error" role="alert">{practitionerFormErrors.avatarGender}</p>}
-              <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={practitionerDraft.pin} onChange={e => setPractitionerDraft({...practitionerDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(practitionerFormErrors.pin)} />{practitionerFormErrors.pin && <small className="field-error">{practitionerFormErrors.pin}</small>}</label>
-              <label>Conselheiro vinculado<select value={practitionerDraft.counselorId} onChange={e => setPractitionerDraft({...practitionerDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validCounselors(teachers).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{practitionerFormErrors.counselorId && <small className="field-error">{practitionerFormErrors.counselorId}</small>}</label>
+              </div></div>
               {!practitionerDraft.id && <p className="practitioner-initial-state">Início: Aprendiz · nível 1 · 0 XP · PIN 0000</p>}
               {practitionerFormErrors.form && <p className="history-notice" role="alert">{practitionerFormErrors.form}</p>}
               <div className="form-actions"><button type="button" className="secondary" disabled={practitionerSaving} onClick={closePractitionerRegistration}>Cancelar</button><button className="primary" type="submit" disabled={practitionerSaving}>{practitionerSaving ? "Salvando…" : "Salvar praticante"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {pinEditingPractitioner && canManagePractitionerRegistration(practitionerRegistrationAccess) && (
+        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePractitionerPinDialog(); }}>
+          <section ref={pinEditDialog} className="practitioner-pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-edit-title" onKeyDown={handlePractitionerPinDialogKeyDown}>
+            <button type="button" className="modal-close" aria-label="Fechar edição do PIN" onClick={closePractitionerPinDialog}>×</button>
+            <p className="eyebrow">GESTÃO DE PERFIS</p><h2 id="pin-edit-title">Editar PIN</h2>
+            <p>Praticante: <strong>{pinEditingPractitioner.name}</strong></p>
+            <form onSubmit={savePractitionerPin} noValidate>
+              <label htmlFor="pin-edit-new">NOVO PIN</label><input ref={pinEditFirstInput} id="pin-edit-new" type="password" inputMode="numeric" autoComplete="new-password" value={pinDraft.pin} onChange={event => { setPinDraft({...pinDraft,pin:event.target.value}); setPinEditErrors({}); }} aria-invalid={Boolean(pinEditErrors.pin)} aria-describedby={pinEditErrors.pin ? "pin-edit-new-error" : undefined} />
+              {pinEditErrors.pin && <small className="field-error" id="pin-edit-new-error" role="alert">{pinEditErrors.pin}</small>}
+              <label htmlFor="pin-edit-confirmation">CONFIRMAR NOVO PIN</label><input id="pin-edit-confirmation" type="password" inputMode="numeric" autoComplete="new-password" value={pinDraft.confirmation} onChange={event => { setPinDraft({...pinDraft,confirmation:event.target.value}); setPinEditErrors({}); }} aria-invalid={Boolean(pinEditErrors.confirmation)} aria-describedby={pinEditErrors.confirmation ? "pin-edit-confirmation-error" : undefined} />
+              {pinEditErrors.confirmation && <small className="field-error" id="pin-edit-confirmation-error" role="alert">{pinEditErrors.confirmation}</small>}
+              {pinEditErrors.form && <p className="field-error" role="alert">{pinEditErrors.form}</p>}
+              <div className="form-actions"><button type="button" className="secondary" onClick={closePractitionerPinDialog}>CANCELAR</button><button type="submit" className="primary">CONFIRMAR</button></div>
             </form>
           </section>
         </div>
@@ -3057,8 +3129,9 @@ function RPGTerraApplication() {
                   <div className="practitioner-header-actions">{practitionerView === "current" && canManagePractitionerRegistration(practitionerRegistrationAccess) && <button ref={practitionerModalOpener} type="button" className="primary" onClick={() => openPractitionerRegistration()}>+ Novo praticante</button>}<button type="button" className={`quarantine-view-button ${practitionerView === "quarantine" ? "active" : ""}`} onClick={() => setPractitionerView(practitionerView === "current" ? "quarantine" : "current")}>{practitionerView === "current" ? <><span aria-hidden="true">▣</span> Quarentena <b>{quarantinedAdminStudents.length}</b></> : <>← Voltar aos praticantes</>}</button></div>
                 </header>
                 {practitionerView === "current" ? <>
+                  <div className="practitioner-search"><label htmlFor="practitioner-search-input">Buscar praticantes por nome</label><div><input id="practitioner-search-input" type="search" value={practitionerSearch} onChange={event => setPractitionerSearch(event.target.value)} placeholder="Digite um nome" />{practitionerSearch && <button type="button" className="secondary" onClick={() => setPractitionerSearch("")}>Limpar busca</button>}</div><small role="status">{practitionerSearch ? `${visibleAdminStudents.length} resultados de ${currentAdminStudents.length} perfis` : `${currentAdminStudents.length} perfis no total`}</small></div>
                   <div className="list-heading"><strong>Perfis cadastrados</strong><small>Remover envia para a quarentena</small></div>
-                  {currentAdminStudents.length ? currentAdminStudents.map(({item,index}) => { const counselor=teachers.find(teacher=>teacher.practitionerIds.includes(item.id)); const age=practitionerAge(item.birthDate); return <div className={`management-row practitioner-detail-row ${item.active ? "" : "inactive"}`} key={item.id}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div><strong>{item.name}</strong><small>{item.birthDate ? `${formatCivilBirthDate(item.birthDate)} · ${age} anos` : "Nascimento: Não informada"}</small><small>{item.className} · Nível {item.level} · {(item.xpBalance || 0).toLocaleString("pt-BR")} XP · {counselor?.name || "Sem Conselheiro"}</small></div><span className="pin-readout"><small>PIN</small><b>{item.pin}</b></span><span className="status">{item.active ? "Ativo" : "Desativado"}</span><button type="button" className="secondary" onClick={() => openPractitionerRegistration(item)}>Editar</button><button className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button><button className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div> }) : <div className="quarantine-empty"><span>◇</span><strong>Nenhum praticante cadastrado</strong></div>}
+                  {visibleAdminStudents.length ? visibleAdminStudents.map(({item,index}) => { const counselor=teachers.find(teacher=>teacher.practitionerIds.includes(item.id)); const age=practitionerAge(item.birthDate); return <article className={`management-row practitioner-detail-row ${item.active ? "" : "inactive"}`} key={item.id}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="practitioner-row-identity"><strong>{item.name}</strong><small>{item.birthDate ? `${formatCivilBirthDate(item.birthDate)} · ${age} anos` : "Nascimento: Não informada"}</small><small>{item.className} · Nível {item.level} · {(item.xpBalance || 0).toLocaleString("pt-BR")} XP · {counselor?.name || "Sem Conselheiro"}</small></div><div className="practitioner-row-meta"><span className="pin-readout"><small>PIN</small><b>{item.pin}</b></span><span className="status">{item.active ? "Ativo" : "Desativado"}</span></div><div className="practitioner-row-actions"><div className="practitioner-row-action-group"><button type="button" className="secondary" aria-label={`Editar dados de ${item.name}`} onClick={() => openPractitionerRegistration(item)}>Editar</button>{item.active && <button type="button" className="secondary" aria-label={`Editar PIN de ${item.name}`} onClick={event => openPractitionerPinDialog(item,event.currentTarget)}>Editar PIN</button>}<button type="button" className="secondary" aria-label={`${item.active ? "Desativar" : "Reativar"} ${item.name}`} onClick={() => togglePractitioner(index)}>{item.active ? "Desativar" : "Reativar"}</button></div><button type="button" className="remove-button" aria-label={`Remover praticante ${item.name}`} title="Enviar para a quarentena" onClick={() => requestPractitionerRemoval(index,"quarantine")}>Remover</button></div></article> }) : <div className="quarantine-empty"><span>◇</span><strong>{practitionerSearch ? "Nenhum praticante encontrado" : "Nenhum praticante cadastrado"}</strong>{practitionerSearch && <small>Revise o nome digitado ou limpe a busca.</small>}</div>}
                 </> : <>
                   <div className="quarantine-explainer"><span aria-hidden="true">▣</span><div><strong>Área de proteção</strong><small>Os praticantes daqui não aparecem na seleção, no ranking nem nas prescrições. Restaure o perfil ou faça a exclusão definitiva.</small></div></div>
                   {quarantinedAdminStudents.length ? <div className="quarantine-list">{quarantinedAdminStudents.map(({item,index}) => { const workouts=(trainingLog[item.name] || []).length; const records=(workoutHistory[item.name] || []).length; return <article className="quarantine-card" key={`${item.name}-${index}`}><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="quarantine-person"><span>EM QUARENTENA</span><strong>{item.name}</strong><small>{item.className} · Nível {item.level}</small></div><div className="quarantine-stats"><span><b>{workouts}</b> treinos</span><span><b>{(workouts*200).toLocaleString("pt-BR")}</b> XP</span><span><b>{records}</b> registros</span></div><div className="quarantine-actions"><button type="button" className="restore-practitioner-button" onClick={() => restorePractitioner(index)}>Restaurar perfil</button><button type="button" className="remove-button" aria-label={`Remover definitivamente ${item.name}`} onClick={() => requestPractitionerRemoval(index,"permanent")}>Remover definitivamente</button></div></article> })}</div> : <div className="quarantine-empty"><span>◇</span><strong>A quarentena está vazia</strong><small>Nenhum perfil está aguardando decisão.</small></div>}

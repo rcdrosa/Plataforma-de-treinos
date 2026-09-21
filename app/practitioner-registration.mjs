@@ -13,6 +13,20 @@ export function normalizePractitionerSearch(value) {
   return normalizePractitionerName(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
 
+export function filterPractitionerEntries(entries = [], query = "") {
+  const term = normalizePractitionerSearch(query);
+  return term ? entries.filter(entry => normalizePractitionerSearch(entry.item?.name ?? entry.name).includes(term)) : entries;
+}
+
+export function preparePractitionerPinChange({ access, profiles = [], practitionerId, pin, confirmation } = {}) {
+  if (!canManagePractitionerRegistration(access)) return { ok: false, errors: { form: "Acesso negado." } };
+  const profile = profiles.find(item => item.id === practitionerId && item.active && !item.quarantined);
+  if (!profile) return { ok: false, errors: { form: "Praticante ativo não encontrado." } };
+  if (!/^\d{4}$/.test(String(pin ?? ""))) return { ok: false, errors: { pin: "O PIN deve ter exatamente quatro dígitos." } };
+  if (pin !== confirmation) return { ok: false, errors: { confirmation: "Os PINs informados não coincidem." } };
+  return { ok: true, profiles: profiles.map(item => item.id === practitionerId ? { ...item, pin } : item) };
+}
+
 export function practitionerFirstName(value) {
   return normalizePractitionerName(value).split(" ")[0] || "";
 }

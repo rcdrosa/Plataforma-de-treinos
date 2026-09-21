@@ -10,6 +10,8 @@ export const PRACTITIONER_INITIAL_PIN: string;
 export const TRAINING_CLASSES: readonly string[];
 export function normalizePractitionerName(value: unknown): string;
 export function normalizePractitionerSearch(value: unknown): string;
+export function filterPractitionerEntries<T extends {item?: {name?: string};name?: string}>(entries:T[],query:string):T[];
+export function preparePractitionerPinChange(input:{access:RegistrationAccess;profiles:PractitionerProfile[];practitionerId:string;pin:string;confirmation:string}):{ok:boolean;errors?:Record<string,string>;profiles?:PractitionerProfile[]};
 export function practitionerFirstName(value: unknown): string;
 export function parseCivilBirthDate(value: unknown): string|null;
 export function formatCivilBirthDate(value: unknown): string;
