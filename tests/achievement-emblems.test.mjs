@@ -27,14 +27,14 @@ async function filesBelow(directory) {
   return (await Promise.all(entries.map(entry=>entry.isDirectory()?filesBelow(`${directory}/${entry.name}`):[`${directory}/${entry.name}`]))).flat();
 }
 
-test("pacote público contém exatamente os 73 PNGs oficiais 1024 por 1024",async()=>{
-  const files=await filesBelow(assetRoot);assert.equal(files.length,73);assert.equal(files.every(path=>path.endsWith(".png")),true);
+test("pacote público contém exatamente os 83 PNGs oficiais 1024 por 1024",async()=>{
+  const files=await filesBelow(assetRoot);assert.equal(files.length,83);assert.equal(files.every(path=>path.endsWith(".png")),true);
   for(const path of files){const bytes=await readFile(path);assert.equal(bytes.readUInt32BE(16),1024,path);assert.equal(bytes.readUInt32BE(20),1024,path);}
 });
 
-test("mapa técnico possui 73 caminhos únicos e resolve todos no diretório público",async()=>{
+test("mapa técnico possui 83 caminhos únicos e resolve todos no diretório público",async()=>{
   const files=await filesBelow(assetRoot),paths=new Set(files.map(path=>`/achievements/v1/${path.slice(assetRoot.length).replace(/^[/\\\\]/,"").replaceAll("\\","/")}`));
-  assert.equal(ACHIEVEMENT_EMBLEM_MAP.length,73);assert.equal(new Set(ACHIEVEMENT_EMBLEM_MAP.map(item=>item.path)).size,73);assert.deepEqual(validateAchievementEmblemMap({assetPaths:paths}),[]);
+  assert.equal(ACHIEVEMENT_EMBLEM_MAP.length,83);assert.equal(new Set(ACHIEVEMENT_EMBLEM_MAP.map(item=>item.path)).size,83);assert.deepEqual(validateAchievementEmblemMap({assetPaths:paths}),[]);
   const incomplete=new Set(paths);incomplete.delete(ACHIEVEMENT_EMBLEM_MAP[0].path);assert.match(validateAchievementEmblemMap({assetPaths:incomplete}).join("\n"),/asset-path\.missing/);
   assert.match(validateAchievementEmblemMap({seasonYears:[2029]}).join("\n"),/season-year\.missing:2029/);
 });
@@ -54,8 +54,7 @@ test("edições sazonais 2026, 2027 e 2028 são distintas e incluem o Inverno 20
 });
 
 test("Café e Chá permanecem separados e sem qualquer asset provisório",()=>{
-  assert.deepEqual(emblems(ACHIEVEMENT_DEFINITION_IDS.coffee),[]);assert.deepEqual(emblems(ACHIEVEMENT_DEFINITION_IDS.tea),[]);
-  assert.equal(ACHIEVEMENT_EMBLEM_MAP.some(item=>[ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea].includes(item.definitionId)),false);
+  for(const id of [ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea])assert.deepEqual(emblems(id).map(item=>item.milestone),[1,10,25,50,100]);
 });
 
 test("as 46 placas dinâmicas recebem posição e valores curtos ou longos do catálogo",()=>{
@@ -92,7 +91,7 @@ test("mapa detecta configuração visual incompatível de número incorporado",(
 test("Biblioteca expõe todos os níveis, anos e o estado arquivado sem escrita",()=>{
   const catalog=structuredClone(INITIAL_ACHIEVEMENT_CATALOG);catalog.definitions.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.swing).status="archived";
   const model=buildMasterAchievementLibrary({role:"guild-master",catalog}),swing=model.cards.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.swing),summer=model.cards.find(item=>item.id===SEASON_TEMPLATE_IDS.summer);
-  assert.equal(swing.emblems.length,5);assert.equal(swing.emblems.every(item=>item.visualState==="archived"),true);assert.deepEqual(summer.emblems.map(item=>item.year),[2026,2027,2028]);assert.equal(model.cards.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.coffee).emblems.length,0);
+  assert.equal(swing.emblems.length,5);assert.equal(swing.emblems.every(item=>item.visualState==="archived"),true);assert.deepEqual(summer.emblems.map(item=>item.year),[2026,2027,2028]);assert.equal(model.cards.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.coffee).emblems.length,5);
 });
 
 test("componente usa SVG responsivo, Next Image lazy e só monta coleções abertas",async()=>{

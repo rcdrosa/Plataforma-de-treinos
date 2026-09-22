@@ -141,8 +141,8 @@ test("layout especial é responsivo e possui cartões, foco e controles legívei
   const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");assert.match(css,/\.special-achievement-grid\{display:grid;grid-template-columns:repeat\(3/);assert.match(css,/@media\(max-width:1050px\).*special-achievement-grid/);assert.match(css,/@media\(max-width:680px\).*special-achievement-toolbar.*special-achievement-grid/s);assert.match(css,/:focus-visible/);
 });
 
-test("os 73 PNGs aprovados permanecem com o hash agregado byte a byte",async()=>{
+test("os 83 PNGs aprovados permanecem com o hash agregado byte a byte",async()=>{
   const root=new URL("../public/achievements/v1/",import.meta.url);
   async function files(directory){const entries=await readdir(directory,{withFileTypes:true}),result=[];for(const entry of entries){const child=new URL(entry.name+(entry.isDirectory()?"/":""),directory);if(entry.isDirectory())result.push(...await files(child));else result.push(child);}return result;}
-  const assets=(await files(root)).sort((a,b)=>a.pathname.localeCompare(b.pathname));assert.equal(assets.length,73);assert.equal(assets.every(item=>item.pathname.endsWith(".png")),true);const lines=[];for(const asset of assets){const bytes=await readFile(asset),relative=decodeURIComponent(asset.pathname.split("/public/achievements/v1/")[1]);lines.push(`${relative}:${createHash("sha256").update(bytes).digest("hex")}`);}assert.equal(createHash("sha256").update(lines.join("\n")).digest("hex"),"d0f841e6d8425d10a86bd5e2f3dc4d7ba4a2e3776a9b70236e4eac3e8f0e8205");
+  const assets=(await files(root)).sort((a,b)=>a.pathname.localeCompare(b.pathname));assert.equal(assets.length,83);assert.equal(assets.every(item=>item.pathname.endsWith(".png")),true);const lines=[];for(const asset of assets){const bytes=await readFile(asset),relative=decodeURIComponent(asset.pathname.split("/public/achievements/v1/")[1]);lines.push(`${relative}:${createHash("sha256").update(bytes).digest("hex")}`);}assert.equal(createHash("sha256").update(lines.join("\n")).digest("hex"),"b98d6f763fad337eb997201d798a4daf8fb0483ba9a4f292c5e086dc4660d5f8");
 });

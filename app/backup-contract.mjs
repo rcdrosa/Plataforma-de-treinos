@@ -21,3 +21,5 @@ export const BACKUP_STORAGE_CATALOG=Object.freeze(Object.fromEntries([...include
 export const BACKUP_INCLUDED_KEYS=Object.freeze(include);
 export const BACKUP_STORAGE_DESCRIPTORS=Object.freeze({"rpg-terra-demo-achievements-v44":Object.freeze({dataClass:"test-seed-marker",testData:true,legacy:true})});
 export const BACKUP_OFFICIAL_ASSETS=Object.freeze({avatars:{season:"season-1",catalogVersion:1,count:135,aggregateSha256:AVATAR_ASSET_AGGREGATE_SHA256,path:"public/avatars/season-1"},achievements:{version:"v1",count:ACHIEVEMENT_EMBLEM_ASSET_COUNT,aggregateSha256:ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256,path:"public/achievements/v1"}});
+
+export const BACKUP_LEGACY_OFFICIAL_ASSETS=Object.freeze({...BACKUP_OFFICIAL_ASSETS,achievements:Object.freeze({...BACKUP_OFFICIAL_ASSETS.achievements,count:73,aggregateSha256:"d0f841e6d8425d10a86bd5e2f3dc4d7ba4a2e3776a9b70236e4eac3e8f0e8205"})});

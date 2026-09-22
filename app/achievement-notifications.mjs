@@ -152,4 +152,14 @@ export function buildAchievementNotificationQueue(input={}){
   });
 }
 
+/** Presentation only: the completion result is authoritative and this never touches the pending queue. @param {any} input */
+export function buildWorkoutAchievementCelebration({profile,beforeInventory,completionInventory,catalog=INITIAL_ACHIEVEMENT_CATALOG}={}){
+  if(!isEligibleAchievementProfile(profile)||completionInventory?.practitionerId!==profile.id)return[];
+  const previousIds=new Set((beforeInventory?.items||[]).map(item=>item.id));
+  const events=(completionInventory.items||[]).filter(item=>!previousIds.has(item.id)).map(item=>({
+    eventId:automaticAchievementNotificationEventId(profile.id,item.id),source:"automatic",sourceId:item.id,
+    sourceRevision:item.structuralVersion,acquisitionCivilDate:item.earnedAt,available:true,state:"pending",
+  }));
+  return buildAchievementNotificationQueue({profile,events,inventory:completionInventory,catalog});
+}
 export const formatAchievementNotificationCivilDate=value=>civilDate(value)?.split("-").reverse().join("/")||null;

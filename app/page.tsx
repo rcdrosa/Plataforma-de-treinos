@@ -60,7 +60,7 @@ import { buildPractitionerAchievementShowcase } from "./achievement-showcase.mjs
 import { PractitionerEarnedEmblems, type AchievementShowcaseModel } from "../components/achievements/PractitionerEarnedEmblems";
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
-import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,initializeAchievementNotificationBaseline,readAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
+import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,buildWorkoutAchievementCelebration,initializeAchievementNotificationBaseline,readAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
 import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
 import { normalizeXpProfile,XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
 import { absorbXpRewardBaseline,automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
@@ -562,6 +562,8 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
       ...(Number.isInteger(entry.cyclePosition) && Number(entry.cyclePosition) >= 0 ? { cyclePosition: Number(entry.cyclePosition) } : {}),
       prescriptionAssignedAt: typeof entry.prescriptionAssignedAt === "string" && entry.prescriptionAssignedAt ? entry.prescriptionAssignedAt : date,
       ...(Number(entry.xpGranted) > 0 ? { xpGranted: Number(entry.xpGranted) } : {}),
+      ...(typeof entry.hadCoffee === "boolean" ? { hadCoffee: entry.hadCoffee } : {}),
+      ...(typeof entry.hadTea === "boolean" ? { hadTea: entry.hadTea } : {}),
       blocks,
     };
     grouped[studentName] = [...(grouped[studentName] || []), normalized];
@@ -868,6 +870,10 @@ function RPGTerraApplication() {
   const [highlightedHistoryId, setHighlightedHistoryId] = useState<string | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
   const [completionNotice, setCompletionNotice] = useState("");
+  const [showWorkoutCompletionConfirmation, setShowWorkoutCompletionConfirmation] = useState(false);
+  const [hadCoffee, setHadCoffee] = useState(false);
+  const [hadTea, setHadTea] = useState(false);
+  const [workoutCompletionSubmitting, setWorkoutCompletionSubmitting] = useState(false);
   const [cyclePlans, setCyclePlans] = useState<CyclePlans>({});
   const [cyclePrescription, setCyclePrescription] = useState({ student: "Ana", totalCycles: 6, workoutIds: defaultSequenceIds });
   const [pendingPrescriptionConfirmation, setPendingPrescriptionConfirmation] = useState<{ studentName: string; totalCycles: number; workoutIds: string[]; workouts: WorkoutTemplate[] } | null>(null);
@@ -994,6 +1000,8 @@ function RPGTerraApplication() {
   const [specialAchievements,setSpecialAchievements] = useState<any[]>([]);
   const [specialNotificationSources,setSpecialNotificationSources]=useState<{definitions:any[];grants:any[]}>({definitions:[],grants:[]});
   const [achievementNotificationItems,setAchievementNotificationItems]=useState<AchievementNotificationView[]>([]);
+  const [completionAchievementItems,setCompletionAchievementItems]=useState<AchievementNotificationView[]>([]);
+  const [completionPhase,setCompletionPhase]=useState<"summary"|"celebration">("summary");
   const [achievementNotificationBusy,setAchievementNotificationBusy]=useState(false);
   const achievementNotificationBusyRef=useRef(false);
   useEffect(()=>{
@@ -1607,16 +1615,29 @@ function RPGTerraApplication() {
   }
 
   function confirmAchievementNotifications(openGallery=false){
-    if(achievementNotificationBusyRef.current||!achievementNotificationItems.length)return;
+    const presentedItems=achievementNotificationItems;
+    if(achievementNotificationBusyRef.current||!presentedItems.length)return;
     const ownProfile=currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&isEligibleAchievementProfile(achievementGalleryProfile);
     if(!ownProfile)return;
     achievementNotificationBusyRef.current=true;setAchievementNotificationBusy(true);
     try{
-      const result=acknowledgeAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,eventIds:achievementNotificationItems.map(item=>item.eventId)});
-      if(!result.written&&result.acknowledged!==0)return;
+      const result=acknowledgeAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,eventIds:presentedItems.map(item=>item.eventId)});
+      if(result.reason||result.acknowledged!==presentedItems.length)return;
       setAchievementNotificationItems([]);window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
       if(openGallery){setScreen("workout");setProfileTab("achievements");setHighlightedHistoryId(null);}
     }finally{achievementNotificationBusyRef.current=false;setAchievementNotificationBusy(false);}
+  }
+
+  function advanceWorkoutCompletion(){
+    if(completionAchievementItems.length){setCompletionPhase("celebration");return;}
+    exitSession();
+  }
+
+  function confirmWorkoutAchievementCelebration(){
+    if(completionPhase!=="celebration"||!completionAchievementItems.length)return;
+    setCompletionAchievementItems([]);
+    setCompletionPhase("summary");
+    exitSession();
   }
 
   function submitProfilePin(candidate:string) {
@@ -2001,11 +2022,15 @@ function RPGTerraApplication() {
   }
 
   async function completeWorkout() {
+    if (!showWorkoutCompletionConfirmation) return;
     if (completedBlocks !== currentBlocks.length || currentBlocks.length === 0) return;
     const executionId = currentWorkoutSession.executionId;
     if (completedWorkoutSessions.current.has(executionId)) return;
     completedWorkoutSessions.current.add(executionId);
+    setWorkoutCompletionSubmitting(true);
     setCompletionNotice("");
+    setCompletionAchievementItems([]);
+    setCompletionPhase("summary");
     setLastXpReward({workout:0,achievements:0,total:0});
     const today = localIsoDate();
     const completedAt = new Date().toISOString();
@@ -2041,9 +2066,12 @@ function RPGTerraApplication() {
         allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile(achievementProfile),
         prescriptionSignature:workoutPrescriptionSignature(achievementProfile?.id,currentPlan),
         expectedCompletedCount:studentCycle.completed.length,
+        hadCoffee,
+        hadTea,
       });
       if (!result.applied) {
         completedWorkoutSessions.current.delete(executionId);
+        setWorkoutCompletionSubmitting(false);
         setCompletionNotice(result.reason === "cycle-complete"
           ? "Este ciclo já foi concluído."
           : result.reason === "stale-workout"
@@ -2066,15 +2094,14 @@ function RPGTerraApplication() {
           const before=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
           initializeAchievementNotificationBaseline({storage:window.localStorage,profile:achievementProfile,inventory:before.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const catalog=(()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})();
-          if(isAuthorizedTestAchievementProfile(achievementProfile))processTestAchievementCompletion({
+          const completionAchievements=isAuthorizedTestAchievementProfile(achievementProfile)?processTestAchievementCompletion({
             storage: window.localStorage,
             profile: achievementProfile,
             completionResult: result,
             history: result.workoutHistory,
             catalog,
             exerciseCatalog: adminExercises,
-          });
-          else if(isEligibleRealAchievementProfile(achievementProfile))processRealAchievementCompletion({
+          }):isEligibleRealAchievementProfile(achievementProfile)?processRealAchievementCompletion({
             storage: window.localStorage,
             profile: achievementProfile,
             access: {
@@ -2087,8 +2114,9 @@ function RPGTerraApplication() {
             history: result.workoutHistory,
             catalog,
             exerciseCatalog: adminExercises,
-          });
+          }):null;
           const after=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
+          const celebrationItems=buildWorkoutAchievementCelebration({profile:achievementProfile,beforeInventory:before.inventory,completionInventory:completionAchievements?.inventory,catalog}) as AchievementNotificationView[];
           const xpResult=reconcileXpRewardsFromBaseline({storage:window.localStorage,profile:achievementProfile,baselineSources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:before.inventory?.items||[]},sources:{workout:Object.values(result.workoutHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:after.inventory?.items||[]}});
           if(xpResult.profiles)setAdminStudents(xpResult.profiles as AdminStudent[]);
           const achievementXp=xpResult.bySource?.automatic||0,workoutXp=XP_REWARDS.workout;
@@ -2096,7 +2124,9 @@ function RPGTerraApplication() {
           const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementProfile,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const queue=buildAchievementNotificationQueue({profile:achievementProfile,events:reconciled.pending,inventory:after.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const rewardedProfile=xpResult.profiles?.find((item:any)=>item.id===achievementProfile!.id)||achievementProfile,rewardIds=new Set((rewardedProfile as any).xpRewardIds||[]),activeSpecialRewardIds=new Set((rewardedProfile as any).activeSpecialXpRewardIds||[]);
-          setAchievementNotificationItems(queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0})) as AchievementNotificationView[]);
+          const presentedQueue=queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0})) as AchievementNotificationView[];
+          setAchievementNotificationItems(presentedQueue);
+          setCompletionAchievementItems(celebrationItems.map(item=>({...item,xpBonus:XP_REWARDS.automaticAchievement})));
           window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
         }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
@@ -2107,9 +2137,12 @@ function RPGTerraApplication() {
       void persistWorkoutHistory([result.entry as WorkoutHistoryEntry]).then(() => setHistoryStorage("synced")).catch(() => setHistoryStorage("local"));
       setLastCompletedWorkout(currentWorkout.name);
       setWorkoutSession({signature:"",executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
+      setShowWorkoutCompletionConfirmation(false);
+      setWorkoutCompletionSubmitting(false);
       setScreen("complete");
     } catch {
       completedWorkoutSessions.current.delete(executionId);
+      setWorkoutCompletionSubmitting(false);
       setCompletionNotice("Não foi possível salvar a conclusão. Nenhum progresso foi confirmado; tente novamente.");
     }
   }
@@ -2860,12 +2893,14 @@ function RPGTerraApplication() {
 
             <footer className="quest-footer">
               <span>{completedBlocks} de {currentBlocks.length} blocos concluídos</span>
-              <button className="primary" disabled={completedBlocks !== currentBlocks.length || currentBlocks.length === 0} onClick={completeWorkout}>Finalizar treino <b>+{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</b></button>
+              <button className="primary" disabled={completedBlocks !== currentBlocks.length || currentBlocks.length === 0} onClick={() => { setHadCoffee(false); setHadTea(false); setShowWorkoutCompletionConfirmation(true); }}>Finalizar treino <b>+{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</b></button>
             </footer>
             </>)}
           </div>
         </section>
       )}
+
+      {showWorkoutCompletionConfirmation && screen === "workout" && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}><section className="library-exercise-modal library-exercise-confirm workout-completion-confirmation" role="dialog" aria-modal="true" aria-labelledby="workout-completion-title" onKeyDown={event => { if (event.key === "Escape" && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}><h2 id="workout-completion-title">Concluir treino?</h2><p>Registro opcional. Marque o que acompanhou este treino.</p><label className="workout-beverage-option"><input type="checkbox" checked={hadCoffee} disabled={workoutCompletionSubmitting} onChange={event => setHadCoffee(event.target.checked)} /> Tomei caf&eacute;</label><label className="workout-beverage-option"><input type="checkbox" checked={hadTea} disabled={workoutCompletionSubmitting} onChange={event => setHadTea(event.target.checked)} /> Tomei ch&aacute;</label><div className="library-exercise-actions"><button type="button" className="secondary" disabled={workoutCompletionSubmitting} onClick={() => setShowWorkoutCompletionConfirmation(false)}>Cancelar</button><button type="button" className="primary" autoFocus disabled={workoutCompletionSubmitting} onClick={() => void completeWorkout()}>Confirmar conclus&atilde;o</button></div></section></div>}
 
       {screen === "complete" && !assistedAccessInvalid && (
         <section className="complete-screen page-enter">
@@ -2874,13 +2909,16 @@ function RPGTerraApplication() {
           <h1>O trabalho foi feito.</h1>
           <p>{lastCompletedWorkout} foi concluído com sucesso.</p>
           <div className="reward"><small>RECOMPENSA</small><strong>+{lastXpReward.total.toLocaleString("pt-BR")} XP</strong><span>{lastXpReward.achievements>0?`Treino: +${lastXpReward.workout.toLocaleString("pt-BR")} XP · Conquistas: +${lastXpReward.achievements.toLocaleString("pt-BR")} XP`:`Treino concluído: +${lastXpReward.workout.toLocaleString("pt-BR")} XP`}</span></div>
-          <button className="primary" onClick={exitSession}>{isPractitionerTab ? "Fechar treino" : "Voltar à seleção de personagens"}</button>
+          {completionPhase==="summary"&&<button className="primary" onClick={advanceWorkoutCompletion}>{completionAchievementItems.length>0?"Ver conquistas":isPractitionerTab?"Fechar treino":"Voltar \u00e0 sele\u00e7\u00e3o de personagens"}</button>}
         </section>
       )}
 
-      {achievementNotificationItems.length>0&&currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&(
+      {completionAchievementItems.length>0&&screen==="complete"&&completionPhase==="celebration"&&
+        <AchievementNotificationDialog items={completionAchievementItems} completionXp={lastXpReward} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={confirmWorkoutAchievementCelebration} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
+      }
+      {achievementNotificationItems.length>0&&screen!=="complete"&&currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&
         <AchievementNotificationDialog items={achievementNotificationItems} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={()=>confirmAchievementNotifications(false)} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
-      )}
+      }
 
       {pendingHistoryEntry && (
         <div className="modal-backdrop history-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !historyDeleteBusy) setPendingHistoryDelete(null); }}>

@@ -4,7 +4,6 @@ import { ACHIEVEMENT_FAMILY_IDS } from "./exercise-library.mjs";
 
 export const CONTINUOUS_EVALUATION_STATES = Object.freeze({ evaluated:"evaluated", awaitingDataSource:"awaiting_data_source", ignoredByOtherEvaluator:"ignored_by_other_evaluator", disabled:"disabled" });
 const MEASURE_BY_UNIT = Object.freeze({ rep:"repetitions", s:"time", m:"distance" });
-const DATA_SOURCE_PENDING = new Set(["coffee_workouts","tea_workouts"]);
 const OTHER_EVALUATOR_RULES = new Set(["weekly_streak","southern_season_active_months","annual_four_seasons"]);
 const VALID_EXERCISE_FAMILY_IDS=new Set(Object.values(ACHIEVEMENT_FAMILY_IDS));
 const diagnostic = (code, context={}) => ({ code, ...context });
@@ -34,7 +33,7 @@ export function projectCompletedExerciseVolume({block,exercise}={}){
   return{valid:true,multiplier,valuePerRound:value,amount:multiplier*value,representation:expanded?"expanded_per_round":roundsMissing?"legacy_single_round":"canonical_block_rounds",diagnostic:multiplier===0?"exercise_not_completed":roundsMissing?"rounds_missing_fallback":null};
 }
 export function resolveExerciseAchievementFamilies(exercise,exerciseCatalog=[]){const catalog=new Map((Array.isArray(exerciseCatalog)?exerciseCatalog:[]).filter(item=>item&&typeof item.id==="string").map(item=>[item.id,item])),stableIds=[exercise?.catalogExerciseId,exercise?.exerciseId,exercise?.id].filter(value=>typeof value==="string"&&value),catalogExercise=stableIds.map(id=>catalog.get(id)).find(Boolean),snapshotFamilies=Array.isArray(exercise?.achievementFamilyIds)?exercise.achievementFamilyIds:typeof exercise?.achievementFamilyId==="string"?[exercise.achievementFamilyId]:[],catalogFamilies=Array.isArray(catalogExercise?.achievementFamilyIds)?catalogExercise.achievementFamilyIds:typeof catalogExercise?.achievementFamilyId==="string"?[catalogExercise.achievementFamilyId]:[],families=[...new Set((snapshotFamilies.length?snapshotFamilies:catalogFamilies).filter(id=>VALID_EXERCISE_FAMILY_IDS.has(id)))];return{families,catalogExercise,source:snapshotFamilies.length?"snapshot":catalogExercise?"catalog":"unresolved"};}
-const emptyTotals=()=>({completed_workouts:0,active_months:0,family_tonnage:{},family_repetitions:{},family_distance:{},family_isometry:{}});
+const emptyTotals=()=>({completed_workouts:0,active_months:0,coffee_workouts:0,tea_workouts:0,family_tonnage:{},family_repetitions:{},family_distance:{},family_isometry:{}});
 function addFamily(total,metric,familyId,value){const next=total[metric][familyId]||0;total[metric][familyId]=Number.isFinite(next+value)?next+value:next;}
 
 export function normalizeEligibleWorkoutRecords(records,activationDate){
@@ -53,7 +52,7 @@ export function normalizeEligibleWorkoutRecords(records,activationDate){
 }
 
 export function workoutContribution(record,exerciseCatalog=[]){
-  const totals=emptyTotals();totals.completed_workouts=1;const diagnostics=[];
+  const totals=emptyTotals();totals.completed_workouts=1;totals.coffee_workouts=record?.hadCoffee===true?1:0;totals.tea_workouts=record?.hadTea===true?1:0;const diagnostics=[];
   const catalog=new Map((Array.isArray(exerciseCatalog)?exerciseCatalog:[]).filter(Boolean).map(exercise=>[exercise.id,exercise]));
   if(!Array.isArray(record?.blocks)){diagnostics.push(diagnostic("history_snapshot_missing",{recordId:record?.id}));return{totals,diagnostics};}if(record.blocks.length===0)diagnostics.push(diagnostic("snapshot_without_blocks",{recordId:record?.id}));
   for(const block of record.blocks){if(!Array.isArray(block?.exercises)||block.exercises.length===0){diagnostics.push(diagnostic("block_without_exercises",{recordId:record?.id,blockId:block?.id}));continue;}for(const exercise of block.exercises){
@@ -69,16 +68,15 @@ export function workoutContribution(record,exerciseCatalog=[]){
   }}
   return{totals,diagnostics};
 }
-function mergeTotals(target,source){target.completed_workouts+=source.completed_workouts;for(const metric of ["family_tonnage","family_repetitions","family_distance","family_isometry"])for(const [familyId,value]of Object.entries(source[metric]))addFamily(target,metric,familyId,value);}
+function mergeTotals(target,source){target.completed_workouts+=source.completed_workouts;target.coffee_workouts+=source.coffee_workouts;target.tea_workouts+=source.tea_workouts;for(const metric of ["family_tonnage","family_repetitions","family_distance","family_isometry"])for(const [familyId,value]of Object.entries(source[metric]))addFamily(target,metric,familyId,value);}
 
 export function milestoneProgress(definition,total){
   const milestones=[...(definition.milestones||[])].sort((left,right)=>left.value-right.value),reached=milestones.filter(item=>total>=item.value),highestReachedMilestone=reached.at(-1)||null,nextMilestone=milestones.find(item=>total<item.value)||null;
   const floor=highestReachedMilestone?.value||0,span=nextMilestone?nextMilestone.value-floor:0,progressPercentage=nextMilestone?Math.max(0,Math.min(100,span>0?((total-floor)/span)*100:100)):100;
   return{reachedMilestoneIds:reached.map(item=>item.id),highestReachedMilestone,nextMilestone,remaining:nextMilestone?Math.max(0,nextMilestone.value-total):0,progressPercentage};
 }
-function totalForDefinition(totals,definition){if(definition.metricKey==="completed_workouts"||definition.metricKey==="active_months")return totals[definition.metricKey];return totals[definition.metricKey]?.[definition.familyId]||0;}
+function totalForDefinition(totals,definition){if(["completed_workouts","active_months","coffee_workouts","tea_workouts"].includes(definition.metricKey))return totals[definition.metricKey];return totals[definition.metricKey]?.[definition.familyId]||0;}
 function resultForDefinition(definition,totals){
-  if(DATA_SOURCE_PENDING.has(definition.metricKey))return{achievementId:definition.id,total:0,unit:definition.storageUnit,state:CONTINUOUS_EVALUATION_STATES.awaitingDataSource,...milestoneProgress(definition,0)};
   if(definition.type!=="continuous"||OTHER_EVALUATOR_RULES.has(definition.ruleKey))return{achievementId:definition.id,total:0,unit:definition.storageUnit,state:CONTINUOUS_EVALUATION_STATES.ignoredByOtherEvaluator,reachedMilestoneIds:[],highestReachedMilestone:null,nextMilestone:null,remaining:0,progressPercentage:0};
   const total=totalForDefinition(totals,definition);return{achievementId:definition.id,total,unit:definition.storageUnit,state:CONTINUOUS_EVALUATION_STATES.evaluated,...milestoneProgress(definition,total)};
 }

@@ -38,10 +38,10 @@ test("resultado reúne os três avaliadores e separa linhas de progresso",()=>{
   assert.ok(progress.continuous.some(item=>item.achievementId===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts));assert.equal(progress.consecutiveWeeks.bestStreak>=4,true);assert.ok(progress.seasons.length);assert.ok(progress.annualEditions.length);
 });
 
-test("Café e Chá aguardam fonte e nunca geram candidatos",()=>{
-  const result=evaluate([record("x","2026-01-01")]),pending=person(result).progress.awaitingDataSource;
-  assert.deepEqual(pending.map(item=>item.definitionId),[ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea]);assert.equal(pending.every(item=>item.state==="awaiting_data_source"),true);
-  assert.equal(candidatesFor(result,ACHIEVEMENT_DEFINITION_IDS.coffee).length,0);assert.equal(candidatesFor(result,ACHIEVEMENT_DEFINITION_IDS.tea).length,0);
+test("Caf\u00e9 e Ch\u00e1 geram candidatos independentes na primeira data v\u00e1lida",()=>{
+  const result=evaluate([record("old","2026-01-01"),record("both","2026-01-02","practitioner-1",{hadCoffee:true,hadTea:true})],{evaluationDate:"2026-01-02"});
+  assert.deepEqual(person(result).progress.awaitingDataSource,[]);
+  for(const id of [ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea]){const candidates=candidatesFor(result,id);assert.equal(candidates.length,1);assert.equal(candidates[0].earnedAt,"2026-01-02");assert.equal(candidates[0].trigger.recordId,"both");}
 });
 
 test("praticantes são independentes e a ordem de entrada não altera o resultado",()=>{

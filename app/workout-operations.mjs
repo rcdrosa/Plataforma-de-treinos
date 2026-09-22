@@ -247,6 +247,8 @@ export function createWorkoutCompletion({
   allowCompletedCycleRepeat = false,
   prescriptionSignature,
   expectedCompletedCount,
+  hadCoffee = false,
+  hadTea = false,
 }) {
   const id = completionExecutionId(studentName, plan, workout.id, executionId);
   const existingEntries = workoutHistory[studentName] || [];
@@ -288,6 +290,8 @@ export function createWorkoutCompletion({
     cyclePosition: plan.completed.length,
     prescriptionAssignedAt: plan.assignedAt,
     xpGranted: 900,
+    hadCoffee: hadCoffee === true,
+    hadTea: hadTea === true,
     blocks: clone(blocks),
   };
   const completion = {

@@ -5,8 +5,8 @@ import {
 } from "./achievement-catalog.mjs";
 
 export const ACHIEVEMENT_EMBLEM_BASE_PATH = "/achievements/v1";
-export const ACHIEVEMENT_EMBLEM_ASSET_COUNT = 73;
-export const ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256 = "d0f841e6d8425d10a86bd5e2f3dc4d7ba4a2e3776a9b70236e4eac3e8f0e8205";
+export const ACHIEVEMENT_EMBLEM_ASSET_COUNT = 83;
+export const ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256 = "b98d6f763fad337eb997201d798a4daf8fb0483ba9a4f292c5e086dc4660d5f8";
 export const ACHIEVEMENT_EMBLEM_YEARS = Object.freeze([2026, 2027, 2028]);
 export const ACHIEVEMENT_EMBLEM_NUMBERING_MODES = Object.freeze({
   dynamicPlate:"dynamic_plate",
@@ -30,6 +30,8 @@ const VISUAL_FAMILIES = Object.freeze({
   [ACHIEVEMENT_DEFINITION_IDS.supports]:{family:"Apoios",folder:"apoios",files:["apoios-100.png","apoios-500.png","apoios-1000.png","apoios-2500.png","apoios-5000.png"],values:[100,500,1000,2500,5000],mode:dynamic,plate:plate(512,877,292,92)},
   [ACHIEVEMENT_DEFINITION_IDS.abdominalRepetitions]:{family:"Abdominais",subfamily:"Repetições",folder:"abdominais/repeticoes",files:["abdominais-repeticoes-100.png","abdominais-repeticoes-500.png","abdominais-repeticoes-1000.png","abdominais-repeticoes-2500.png","abdominais-repeticoes-5000.png"],values:[100,500,1000,2500,5000],mode:dynamic,plate:plate(512,876,286,92)},
   [ACHIEVEMENT_DEFINITION_IDS.abdominalIsometry]:{family:"Abdominais",subfamily:"Isometria",folder:"abdominais/isometria",files:["abdominais-isometria-300s.png","abdominais-isometria-900s.png","abdominais-isometria-1800s.png","abdominais-isometria-3600s.png","abdominais-isometria-7200s.png"],values:[300,900,1800,3600,7200],mode:dynamic,plate:plate(512,877,300,88)},
+  [ACHIEVEMENT_DEFINITION_IDS.coffee]:{family:"Caf\u00e9",folder:"cafe",files:["cafe-1.png","cafe-10.png","cafe-25.png","cafe-50.png","cafe-100.png"],values:[1,10,25,50,100],mode:embeddedNumber},
+  [ACHIEVEMENT_DEFINITION_IDS.tea]:{family:"Ch\u00e1",folder:"cha",files:["cha-1.png","cha-10.png","cha-25.png","cha-50.png","cha-100.png"],values:[1,10,25,50,100],mode:embeddedNumber},
   [ACHIEVEMENT_DEFINITION_IDS.consecutiveWeeks]:{family:"Semanas consecutivas",folder:"semanas-consecutivas",files:["semanas-consecutivas-4.png","semanas-consecutivas-8.png","semanas-consecutivas-12.png","semanas-consecutivas-26.png","semanas-consecutivas-52.png"],values:[4,8,12,26,52],mode:embeddedNumber},
 });
 
@@ -110,7 +112,6 @@ export function validateAchievementEmblemMap({catalog=INITIAL_ACHIEVEMENT_CATALO
   const paths=ACHIEVEMENT_EMBLEM_MAP.map(item=>item.path);
   if(new Set(paths).size!==paths.length) errors.push("asset-path.duplicate");
   for(const definition of catalog?.definitions || []) {
-    if([ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea].includes(definition.id)) continue;
     const records=ACHIEVEMENT_EMBLEM_MAP.filter(item=>item.definitionId===definition.id);
     if(SEASON_ASSETS[definition.id]) {
       for(const year of seasonYears) if(!records.some(item=>item.year===year)) errors.push(`${definition.id}:season-year.missing:${year}`);

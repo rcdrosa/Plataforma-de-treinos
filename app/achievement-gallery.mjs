@@ -211,7 +211,7 @@ export function buildPractitionerAchievementGallery({ profile, storage, history,
   const practitioner = result.practitioners.find(item => item.practitionerId === profile.id);
   const definitions = orderedDefinitions(catalog), byId = new Map(definitions.map(item => [item.id, item]));
   const continuous = definitions
-    .filter(item => ["accumulate", "active_month_minimum"].includes(item.ruleKey) && !["coffee_workouts", "tea_workouts"].includes(item.metricKey))
+    .filter(item => ["accumulate", "active_month_minimum"].includes(item.ruleKey))
     .map(definition => continuousCard(definition, practitioner?.progress.continuous.find(item => item.achievementId === definition.id), inventory));
   const awaiting = (practitioner?.progress.awaitingDataSource || [])
     .map(item => byId.get(item.definitionId)).filter(Boolean).map(waitingCard);

@@ -25,7 +25,6 @@ import {
 
 export const ACHIEVEMENT_ENGINE_STATES = Object.freeze({ evaluated: "evaluated", disabled: "disabled" });
 
-const PENDING_METRICS = new Set(["coffee_workouts", "tea_workouts"]);
 const CONTINUOUS_RULES = new Set(["accumulate", "active_month_minimum"]);
 const diagnostic = (code, context = {}) => ({ code, ...context });
 const clone = value => structuredClone(value);
@@ -117,7 +116,7 @@ function makeCandidate({ practitionerId, definition, targetId, targetType, evalu
 
 function continuousCandidates(practitionerId, records, catalog, definitions, exerciseCatalog) {
   const candidates = [], emitted = new Set(), prefix = [];
-  const active = definitions.filter(definition => definition.status === "active" && CONTINUOUS_RULES.has(definition.ruleKey) && !PENDING_METRICS.has(definition.metricKey));
+  const active = definitions.filter(definition => definition.status === "active" && CONTINUOUS_RULES.has(definition.ruleKey));
   for (const record of records) {
     prefix.push(record);
     const evaluation = evaluateContinuousAchievements({ catalog, records: prefix, exerciseCatalog });
@@ -307,10 +306,9 @@ export function evaluateAchievementEngine({ catalog, records = [], exerciseCatal
     const seasonalProgress = seasonal.practitioners.find(item => item.practitionerId === practitionerId) || null;
     const practitionerRecords = canonical.filter(item => item.studentId === practitionerId);
     const monthCompletionDates = seasonalMonthCompletionDates(practitionerId, practitionerRecords, preparedCatalog.catalog);
-    const pendingDefinitions = preparedCatalog.definitions.filter(item => PENDING_METRICS.has(item.metricKey)).map(definition => ({ definitionId: definition.id, state: CONTINUOUS_EVALUATION_STATES.awaitingDataSource }));
     const continuousLines = (continuousProgress?.achievements || []).filter(line => {
       const definition = preparedCatalog.definitions.find(item => item.id === line.achievementId);
-      return definition && CONTINUOUS_RULES.has(definition.ruleKey) && !PENDING_METRICS.has(definition.metricKey);
+      return definition && CONTINUOUS_RULES.has(definition.ruleKey);
     });
     practitioners.push({
       practitionerId,
@@ -319,7 +317,7 @@ export function evaluateAchievementEngine({ catalog, records = [], exerciseCatal
         consecutiveWeeks: weeklyProgress ? { currentStreak:weeklyProgress.currentStreak,bestStreak:weeklyProgress.bestStreak,achievement:weeklyProgress.achievement,lastBreakWeekId:weeklyProgress.lastBreakWeekId } : null,
         seasons: seasonsWithCompletionDates(seasonalProgress?.seasons, monthCompletionDates),
         annualEditions: seasonalProgress?.annualEditions || [],
-        awaitingDataSource: pendingDefinitions,
+        awaitingDataSource: [],
       },
       candidates: practitionerCandidates,
       inventory: incorporated.inventory,

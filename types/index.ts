@@ -91,6 +91,8 @@ export type WorkoutHistoryEntry = {
   cyclePosition?: number;
   prescriptionAssignedAt: string;
   xpGranted?: number;
+  hadCoffee?: boolean;
+  hadTea?: boolean;
   blocks: WorkoutHistoryBlock[];
 };
 export type WorkoutHistory = Record<string, WorkoutHistoryEntry[]>;

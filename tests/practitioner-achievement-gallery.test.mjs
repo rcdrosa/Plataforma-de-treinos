@@ -106,9 +106,10 @@ test("ordem, nomes, descrições, marcos e unidade visual vêm do catálogo vige
   assert.equal(first.name,"Agachamento catalogado");assert.equal(first.description,"Descrição declarativa");assert.equal(first.futureItems[0].label,"Marco do catálogo");assert.equal(first.currentLabel,"0 t");
 });
 
-test("Café e Chá aparecem separadamente em aguardando fonte de dados",()=>{
-  const model=build().model,waiting=section(model,"awaiting").cards;
-  assert.deepEqual(waiting.map(item=>item.definitionId),[ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea]);assert.equal(waiting.every(item=>item.status==="waiting"&&/aguardando fonte/i.test(item.statusLabel)),true);
+test("Caf\u00e9 e Ch\u00e1 aparecem na Galeria como conquistas cont\u00ednuas",()=>{
+  const model=build().model,continuous=section(model,"continuous").cards,waiting=section(model,"awaiting").cards;
+  assert.deepEqual(waiting,[]);
+  for(const id of [ACHIEVEMENT_DEFINITION_IDS.coffee,ACHIEVEMENT_DEFINITION_IDS.tea]){const item=continuous.find(card=>card.definitionId===id);assert.ok(item);assert.equal(item.emblems.length,5);}
 });
 
 test("semana atual, melhor sequência, quebra e marcos permanentes ficam distintos",()=>{
