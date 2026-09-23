@@ -74,7 +74,7 @@ export type ExerciseEditState = {
   draft: WorkoutExercise;
 };
 export type WorkoutHistoryExercise = ExercisePrescriptionFields & { id: string; name: string; repetitions: string; load: string; catalogExerciseId?: string; exerciseId?: string; achievementFamilyId?: string; achievementFamilyIds?: string[]; measureType?: ExerciseMeasureType };
-export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; exercises: WorkoutHistoryExercise[] };
+export type WorkoutHistoryBlock = { id: string; name: string; rounds: number; completed?: boolean; exercises: WorkoutHistoryExercise[] };
 export type WorkoutHistoryEntry = {
   id: string;
   executionId?: string;
@@ -93,6 +93,11 @@ export type WorkoutHistoryEntry = {
   xpGranted?: number;
   hadCoffee?: boolean;
   hadTea?: boolean;
+  completionStatus?: "partial";
+  totalBlockCount?: number;
+  completedBlockIds?: string[];
+  incompleteBlockIds?: string[];
+  incompleteBlocks?: Array<{ id: string; name: string }>;
   blocks: WorkoutHistoryBlock[];
 };
 export type WorkoutHistory = Record<string, WorkoutHistoryEntry[]>;

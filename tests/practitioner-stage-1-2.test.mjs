@@ -87,10 +87,11 @@ test("interface mantém fundos, aplica categorias e oferece proteções e calend
   assert.match(css, /\.load-history-strip\{[^}]*overflow-y:hidden/);
   assert.match(css, /\.load-history-strip\{[^}]*overflow-x:auto/);
   assert.match(css, /\.previous-load\{[^}]*flex:0 0 112px[^}]*height:72px/);
-  assert.match(css, /\.previous-load small,\.previous-load b,\.previous-load em\{[^}]*text-overflow:clip[^}]*white-space:nowrap/);
+  assert.match(css, /\.previous-load small,\.previous-load b\{[^}]*text-overflow:clip[^}]*white-space:nowrap/);
   assert.match(page, /\[\.\.\.history\]\.reverse\(\)/);
-  assert.match(page, /"última execução" : "execução anterior"/);
-  assert.match(page, /scrollTo\(\{ left: strip\.scrollWidth, behavior: "smooth" \}\)/);
+  assert.match(page, /"execução anterior mais recente" : "execução anterior"/);
+  assert.match(page, /positionLatestLoadInView\(stripRef\.current\)/);
+  assert.doesNotMatch(page, /scrollTo\(\{ left: strip\.scrollWidth, behavior: "smooth" \}\)/);
   assert.match(page, /localStorage\.setItem\("rpg-terra-exercise-loads", JSON\.stringify\(nextLoadHistory\)\)/);
   assert.doesNotMatch(css, /\.calendar-session-modal h2\{[^}]*text-transform:capitalize/);
   assert.match(css, /#d2b56b/i);

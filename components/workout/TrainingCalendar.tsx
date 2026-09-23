@@ -4,6 +4,7 @@ import { calendarCountLabel, calendarMonth, calendarYears, compareMonth, formatC
 import { normalizeWorkoutTier, workoutTierMeta } from "../../app/workout-tiers.mjs";
 import { formatExercisePrescription } from "../../app/exercise-prescription.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "../../app/modal-interactions.mjs";
+import { workoutHistoryCompletion } from "../../app/partial-workout-completion.mjs";
 
 export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }) {
   const now = useMemo(() => new Date(), []);
@@ -61,8 +62,8 @@ export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }
         <p className="eyebrow">REGISTRO DO CALENDÁRIO</p>
         <h2 id="calendar-session-title">{formatCalendarDate(new Date(view.year,view.month,selectedDay!,12))}</h2>
         <small className="calendar-session-count">{calendarCountLabel(selectedEntries.length)}</small>
-        <div className="calendar-session-list">{selectedEntries.map(entry => { const tier=normalizeWorkoutTier(entry.workoutTier); return <article className={`calendar-session-card tier-${tier}`} key={entry.id}>
-          <header><div><span>{workoutTierMeta(tier).label}</span><h3>{entry.letter} · {entry.workoutName}</h3><small>Sequência {entry.sequence} · ciclo {entry.cycleNumber}</small></div></header>
+        <div className="calendar-session-list">{selectedEntries.map(entry => { const tier=normalizeWorkoutTier(entry.workoutTier); const completion=workoutHistoryCompletion(entry); return <article className={`calendar-session-card tier-${tier}`} key={entry.id}>
+          <header><div><span>{workoutTierMeta(tier).label}</span><h3>{entry.letter} · {entry.workoutName}</h3><small>Sequência {entry.sequence} · ciclo {entry.cycleNumber}</small>{completion.kind==="partial"&&<strong className="history-partial-label">Treino parcial · {completion.completedBlockIds.length} de {completion.totalBlockCount} blocos</strong>}</div></header>
           {entry.blocks.length ? <div>{entry.blocks.map((block,index)=><section className="calendar-history-block" key={`${entry.id}-${block.id}`}><header><b>{entry.letter}{index+1}</b><span><strong>{block.name}</strong><small>{block.rounds} {block.rounds===1?"volta":"voltas"}</small></span></header>{block.exercises.map(exercise=><div className="calendar-history-exercise" key={`${block.id}-${exercise.id}`}><span><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small></span><b>{exercise.load}</b></div>)}</section>)}</div> : <p className="history-legacy-note">Este registro antigo não possui detalhes de blocos e cargas.</p>}
         </article>})}</div>
       </section>

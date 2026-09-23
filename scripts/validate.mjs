@@ -44,6 +44,8 @@ const stages = [
   {
     name: "automated tests",
     run: () => runNode("--test", [
+      "tests/practitioner-experience-clarity.test.mjs",
+      "tests/partial-workout-completion.test.mjs",
       "tests/backup-restoration.test.mjs",
       "tests/practitioner-dashboard.test.mjs",
       "tests/annual-frequency.test.mjs",

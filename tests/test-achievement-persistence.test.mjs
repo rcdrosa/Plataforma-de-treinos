@@ -214,7 +214,7 @@ test("limpeza ausente é no-op e nunca executa automaticamente",()=>{
 test("persistência integra após o commit e a Galeria separada não cria notificação",async()=>{
   const [page,runtime,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/test-achievement-persistence.mjs",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   const commitIndex=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)");const achievementIndex=page.indexOf("processTestAchievementCompletion({");
-  assert.ok(commitIndex>=0&&achievementIndex>commitIndex);assert.match(page,/if \(completedBlocks !== currentBlocks\.length \|\| currentBlocks\.length === 0\) return/);assert.match(page,/completionResult: result/);
+  assert.ok(commitIndex>=0&&achievementIndex>commitIndex);assert.match(page,/if \(blockCompletion\.kind === "empty"\) return/);assert.match(page,/completionResult: result/);
   assert.doesNotMatch(runtime,/supabase|fetch\(|<section|<button|toast|notification/i);assert.doesNotMatch(css,/test-achievement|achievement-inventory/);assert.match(page,/Galeria de Conquistas/);assert.match(page,/Biblioteca de Conquistas/);
 });
 

@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any -- interoperabilidade tipada com estruturas legadas persistidas */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { TeamAvatarSelector } from "../components/avatars/TeamAvatarSelector";
@@ -68,6 +68,8 @@ import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, t
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { prescriptionPickerGroups } from "./prescription-picker.mjs";
 import { prescriptionDraftChanged, prescriptionNeedsExitWarning } from "./prescription-draft-guard.mjs";
+import { workoutBlockCompletion, workoutHistoryCompletion } from "./partial-workout-completion.mjs";
+import { executionLoadSubmissionAllowed, loadRecordIdentity, positionLatestLoadInView, prescriptionProgressLabel, previousExecutionLoads, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeCatalogExercise, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
@@ -529,6 +531,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
           id: block.id || `history-block-${blockIndex}`,
           name: block.name || `Bloco ${blockIndex + 1}`,
           rounds: Math.max(1, Number(block.rounds) || 1),
+          completed: block.completed !== false,
           exercises: Array.isArray(block.exercises) ? block.exercises.map((exercise, exerciseIndex) => {const technicalExercise=resolveHistoricalExerciseTechnicalIdentity({workoutId,blockId:block.id,exercise,library,stableLibrary:defaultWorkoutLibrary});return({
             id: exercise.id || `history-exercise-${exerciseIndex}`,
             ...(technicalExercise.catalogExerciseId?{catalogExerciseId:technicalExercise.catalogExerciseId}:{}),
@@ -566,6 +569,7 @@ function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadH
       ...(Number(entry.xpGranted) > 0 ? { xpGranted: Number(entry.xpGranted) } : {}),
       ...(typeof entry.hadCoffee === "boolean" ? { hadCoffee: entry.hadCoffee } : {}),
       ...(typeof entry.hadTea === "boolean" ? { hadTea: entry.hadTea } : {}),
+      ...(entry.completionStatus === "partial" ? { completionStatus: "partial" as const, totalBlockCount: Math.max(blocks.length, Number(entry.totalBlockCount) || 0), completedBlockIds: Array.isArray(entry.completedBlockIds) ? [...new Set(entry.completedBlockIds.filter(id => typeof id === "string"))] : blocks.map(block => block.id), incompleteBlockIds: Array.isArray(entry.incompleteBlockIds) ? [...new Set(entry.incompleteBlockIds.filter(id => typeof id === "string"))] : [], incompleteBlocks: Array.isArray(entry.incompleteBlocks) ? entry.incompleteBlocks.filter(block => block && typeof block.id === "string").map(block => ({ id:block.id, name:typeof block.name === "string" && block.name ? block.name : block.id })) : [] } : {}),
       blocks,
     };
     grouped[studentName] = [...(grouped[studentName] || []), normalized];
@@ -692,7 +696,19 @@ function ExercisePrescriptionEditor({ exercise, onChange, showValidation = false
   </fieldset>;
 }
 
-function RPGTerraApplication() {
+function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerciseId: string; exerciseName: string; history: ExerciseLoadHistory[string][string] }) {
+  const stripRef = useRef<HTMLSpanElement | null>(null);
+  const chronologicalHistory = [...history].reverse();
+  const historyIdentity = chronologicalHistory.map((entry, index) => loadRecordIdentity(entry) || `legacy:${entry.date}:${entry.load}:${index}`).join("|");
+  useLayoutEffect(() => {
+    positionLatestLoadInView(stripRef.current);
+  }, [historyIdentity]);
+  return <span className="load-history-strip" ref={stripRef} role="region" aria-label={`Execuções anteriores de ${exerciseName}`} data-exercise-history={exerciseId}>{chronologicalHistory.map((entry, historyIndex) => {
+    const formattedDate = new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" });
+    const status = historyIndex === chronologicalHistory.length - 1 ? "execução anterior mais recente" : "execução anterior";
+    return <span className="previous-load" tabIndex={0} aria-label={`${formattedDate}, ${entry.load}, ${status}`} key={`${entry.recordedAt || entry.date}-${entry.load}-${historyIndex}`}><small>{formattedDate}</small><b>{entry.load}</b><em>{status}</em></span>;
+  })}</span>;
+}function RPGTerraApplication() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
   const route = useMemo(() => {
     const params = new URLSearchParams(locationSearch);
@@ -892,7 +908,13 @@ function RPGTerraApplication() {
   const prescriptionCancelRef = useRef<HTMLButtonElement>(null);
   const [prescriptionNotice, setPrescriptionNotice] = useState("");
   const [exerciseLoadHistory, setExerciseLoadHistory] = useState<ExerciseLoadHistory>({});
-  const loadHistoryStrips = useRef<Record<string, HTMLSpanElement | null>>({});
+  const loadEditButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const currentExecutionLoadRecords = useRef<Record<string, Record<string, string[]>>>({});
+  const [loadFocusRequest, setLoadFocusRequest] = useState<{ stripId: string; requestId: string } | null>(null);
+  useLayoutEffect(() => {
+    if (!loadFocusRequest) return;
+    loadEditButtons.current[loadFocusRequest.stripId]?.focus({ preventScroll:true });
+  }, [loadFocusRequest]);
   const [exerciseSubstitutions, setExerciseSubstitutions] = useState<ExerciseSubstitutions>({});
   const [exerciseNotes, setExerciseNotes] = useStoredJsonState<Record<string, string>>(EXERCISE_NOTES_STORAGE_KEY, {}, normalizeExerciseNotes);
   const [editingExerciseNotes, setEditingExerciseNotes] = useState<string[]>([]);
@@ -1013,6 +1035,7 @@ function RPGTerraApplication() {
   const [completionPhase,setCompletionPhase]=useState<"summary"|"celebration">("summary");
   const [achievementNotificationBusy,setAchievementNotificationBusy]=useState(false);
   const achievementNotificationBusyRef=useRef(false);
+  const loadSubmissionRef=useRef(false);
   useEffect(()=>{
     let mounted=true;
     const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const [result,sources]=await Promise.all([specialGrantRepository.forProfile({profile:achievementGalleryProfile}),specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile})]);if(mounted)setSpecialAchievements(result.items);if(sources.authorized){const rewardResult=reconcileXpRewards({storage:window.localStorage,profile:achievementGalleryProfile,sources:{special:sources.grants}});if(rewardResult.profiles)emitStoredState("rpg-terra-practitioners");}}catch{if(mounted)setSpecialAchievements([]);}};
@@ -1103,7 +1126,8 @@ function RPGTerraApplication() {
   const currentWorkoutTier = normalizeWorkoutTier(currentWorkout.tier);
   const currentBlocks = currentWorkout.blocks;
   const hasUnsavedExerciseNote = editingExerciseNotes.some(noteKey => (exerciseNoteDrafts[noteKey] ?? exerciseNoteFor(exerciseNotes, noteKey)) !== exerciseNoteFor(exerciseNotes, noteKey));
-  const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
+  const blockCompletion = workoutBlockCompletion(currentBlocks, doneBlocks);
+  const completedBlocks = blockCompletion.completedBlockIds.length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
   const prescriptionBase = useCallback((name: string) => {
     const plan = cyclePlans[name] ? normalizeCyclePlan(cyclePlans[name]) : undefined;
@@ -2079,7 +2103,7 @@ function RPGTerraApplication() {
 
   async function completeWorkout() {
     if (!showWorkoutCompletionConfirmation) return;
-    if (completedBlocks !== currentBlocks.length || currentBlocks.length === 0) return;
+    if (blockCompletion.kind === "empty") return;
     const executionId = currentWorkoutSession.executionId;
     if (completedWorkoutSessions.current.has(executionId)) return;
     completedWorkoutSessions.current.add(executionId);
@@ -2124,6 +2148,7 @@ function RPGTerraApplication() {
         expectedCompletedCount:studentCycle.completed.length,
         hadCoffee,
         hadTea,
+        completedBlockIds: blockCompletion.completedBlockIds,
       });
       if (!result.applied) {
         completedWorkoutSessions.current.delete(executionId);
@@ -2135,11 +2160,14 @@ function RPGTerraApplication() {
             : "Esta conclusão já foi registrada.");
         return;
       }
+      const completedExercises = blockCompletion.completedBlocks.flatMap(block => block.exercises);
+      const completedExerciseIds = new Set(completedExercises.map(exercise => canonicalExerciseId(exercise)));
+      const completedPendingLoads = Object.fromEntries(Object.entries(pendingLoads).filter(([exerciseId]) => completedExerciseIds.has(exerciseId)));
       const nextLoadHistory = commitExecutedLoads(
         exerciseLoadHistory,
         studentMemoryId,
-        pendingLoads,
-        currentWorkout.blocks.flatMap(block => block.exercises),
+        completedPendingLoads,
+        completedExercises,
         today,
       ) as ExerciseLoadHistory;
       commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
@@ -2203,6 +2231,15 @@ function RPGTerraApplication() {
     }
   }
 
+  function abandonWorkout() {
+    setWorkoutSession({signature:"",executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
+    setHadCoffee(false);
+    setHadTea(false);
+    setShowWorkoutCompletionConfirmation(false);
+    setCompletionNotice("");
+    setScreen("select");
+  }
+
   async function deleteWorkoutHistoryEntry(entry: WorkoutHistoryEntry) {
     if (historyDeleteBusy || pendingHistoryDelete !== entry.id || historyDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)) return;
     setHistoryNotice("");
@@ -2228,7 +2265,10 @@ function RPGTerraApplication() {
   }
 
   function loadHistoryForExercise(exercise: WorkoutExercise) {
-    return exerciseLoadHistory[studentMemoryId]?.[canonicalExerciseId(exercise)] || [];
+    const exerciseId = canonicalExerciseId(exercise);
+    const history = exerciseLoadHistory[studentMemoryId]?.[exerciseId] || [];
+    const currentRecordIds = currentExecutionLoadRecords.current[currentWorkoutSession.executionId]?.[exerciseId] || [];
+    return previousExecutionLoads(history, currentRecordIds) as ExerciseLoadHistory[string][string];
   }
 
   function preferredExerciseLoad(exercise: WorkoutExercise) {
@@ -2238,24 +2278,32 @@ function RPGTerraApplication() {
       || latestExecutedLoadFromHistory(studentWorkoutHistory, exercise);
   }
 
-  function saveExerciseLoad(exercise: WorkoutExercise, loadReference: string) {
-    if (!loadDraft.trim()) {
-      setPendingLoads(current => stageExecutedLoad(current, exercise, ""));
+  function saveExerciseLoad(exercise: WorkoutExercise, loadReference: string, stripId: string) {
+    if (!executionLoadSubmissionAllowed(loadDraft, validateExerciseLoadNumber(loadDraft), loadSubmissionRef.current)) return;
+    loadSubmissionRef.current=true;
+    try {
+      if (!loadDraft.trim()) {
+        setPendingLoads(current => stageExecutedLoad(current, exercise, ""));
+        setEditingLoad(null);
+        return;
+      }
+      const value = replaceExerciseLoadNumber(loadReference, loadDraft);
+      if (!value) return;
+      const recordedAt = new Date().toISOString();
+      const nextLoadHistory = recordExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise, value, recordedAt) as ExerciseLoadHistory;
+      const exerciseId = canonicalExerciseId(exercise);
+      const executionRecords = currentExecutionLoadRecords.current[currentWorkoutSession.executionId] || {};
+      const currentRecordIds = executionRecords[exerciseId] || [];
+      currentExecutionLoadRecords.current[currentWorkoutSession.executionId] = { ...executionRecords, [exerciseId]: [...currentRecordIds, `recorded:${recordedAt}`] };
+      window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
+      setExerciseLoadHistory(nextLoadHistory);
+      setPendingLoads(current => stageExecutedLoad(current, exercise, value));
       setEditingLoad(null);
-      return;
+      setLoadFocusRequest({ stripId, requestId:createId("load-focus") });
+    } finally {
+      queueMicrotask(() => { loadSubmissionRef.current=false; });
     }
-    const value = replaceExerciseLoadNumber(loadReference, loadDraft);
-    if (!value) return;
-    const nextLoadHistory = recordExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise, value) as ExerciseLoadHistory;
-    window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
-    setExerciseLoadHistory(nextLoadHistory);
-    setPendingLoads(current => stageExecutedLoad(current, exercise, value));
-    setEditingLoad(null);
     setLoadDraft("");
-    window.requestAnimationFrame(() => {
-      const strip = loadHistoryStrips.current[canonicalExerciseId(exercise)];
-      strip?.scrollTo({ left: strip.scrollWidth, behavior: "smooth" });
-    });
   }
 
   function openExerciseEditor(blockId: string, exercise: WorkoutExercise) {
@@ -2887,7 +2935,7 @@ function RPGTerraApplication() {
             <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · ${xpView.maxLevelLabel}`:`${xpView.xp.toLocaleString("pt-BR")} / ${levelXpTarget?.toLocaleString("pt-BR")} XP · ${totalXp.toLocaleString("pt-BR")} XP total`}</b></div>
             {!xpView.isMaxLevel&&<div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>}
             <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>{XP_REWARDS.workout.toLocaleString("pt-BR")} XP por treino</small></div>
-            <PractitionerEarnedEmblems model={achievementShowcaseModel} />
+            <PractitionerEarnedEmblems model={achievementShowcaseModel} onOpenGallery={achievementGalleryVisible?()=>setProfileTab("achievements"):undefined} />
           </aside>
 
           <div className={`quest-panel ${profileTab === "training" ? `workout-tier-view ${currentWorkoutTier}` : ""}`}>
@@ -2900,7 +2948,8 @@ function RPGTerraApplication() {
             {profileTab === "profile" ? (
               <div className="profile-home">
                 <section className="cycle-progress">
-                  <div className="cycle-title"><div><p className="eyebrow">CICLO DE TREINO</p><h2>Sequência {studentSequence}</h2></div><strong>{Math.min(studentCycle.completed.length,totalCycleWorkouts)}<small> / {totalCycleWorkouts} treinos</small></strong></div>
+                  <div className="next-workout-card"><div><p className="eyebrow">PRÓXIMO TREINO</p>{cycleProjection.nextWorkoutId?<><h2>{nextWorkoutLetter} — {currentWorkout.name}</h2><p>Posição {Math.min(studentCycle.completed.length+1,totalCycleWorkouts)} de {totalCycleWorkouts} na prescrição</p></>:<><h2>Prescrição concluída</h2><p>Não há outro treino disponível neste ciclo.</p></>}</div>{cycleProjection.nextWorkoutId&&<button type="button" className="primary" onClick={()=>setProfileTab("training")}>Iniciar próximo treino</button>}</div>
+                  <div className="cycle-title"><div><p className="eyebrow">CICLO DE TREINO</p><h2>Sequência {studentSequence}</h2></div><strong>{prescriptionProgressLabel(studentCycle.completed.length,totalCycleWorkouts)}</strong></div>
                   <div className="cycle-grid" style={{"--cycle-count":studentWorkoutCount} as React.CSSProperties}>
                     <div className="cycle-grid-head"><span>Ordem</span>{workoutLetters.slice(0,studentWorkoutCount).map((_,index) => <b key={index}>{index+1}</b>)}</div>
                     {Array.from({length:studentCycle.totalCycles},(_,cycleIndex) => <div className="cycle-row" key={cycleIndex}><span>{cycleIndex+1}</span>{cycleProjection.items.slice(cycleIndex*studentWorkoutCount,(cycleIndex+1)*studentWorkoutCount).map((item:any,itemIndex:number) => {
@@ -2916,7 +2965,7 @@ function RPGTerraApplication() {
                 {currentRole!=="counselor"&&<LoadHistory key={studentMemoryId} records={studentWorkoutHistory} exerciseCatalog={adminExercises} scopeKey={studentMemoryId} onOpenRecord={recordId=>{setProfileTab("history");setHighlightedHistoryId(recordId);setHistoryNotice("Registro congelado aberto a partir do histórico de cargas.");}} />}
                 <div className="profile-columns">
                   <TrainingCalendar entries={studentWorkoutHistory} />
-                  <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => <article key={`${entry.date}-${entry.workoutId}-${index}`}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>Treino concluído · +{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</small></div></article>) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
+                  <section className="recent-workouts"><div className="calendar-heading"><strong>Últimos treinos</strong><small>atividades recentes</small></div>{recentWorkouts.length ? recentWorkouts.map((entry,index) => {const completion=workoutHistoryCompletion(entry);return <button type="button" className="recent-workout-entry" key={`${entry.date}-${entry.workoutId}-${index}`} onClick={()=>{setPendingHistoryDelete(null);setProfileTab("history");setHighlightedHistoryId(entry.id);setHistoryNotice("Registro congelado aberto a partir dos últimos treinos.");}}><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}</span><div><strong>{entry.letter} · {entry.workoutName}</strong><small>{recentWorkoutStatus(entry,completion)} · +{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</small></div><em aria-hidden="true">↗</em></button>}) : <p className="empty-message">Nenhum treino registrado.</p>}</section>
                 </div>
               </div>
             ) : profileTab === "achievements" ? (
@@ -2931,14 +2980,15 @@ function RPGTerraApplication() {
                 {historyNotice && <p className="history-notice" aria-live="polite">{historyNotice}</p>}
                 {studentWorkoutHistory.length ? <div className="workout-history-list">{studentWorkoutHistory.map((entry) => {
                   const exerciseTotal = entry.blocks.reduce((total, block) => total + block.exercises.length, 0);
+                  const historyCompletion = workoutHistoryCompletion(entry);
                   const historyTier = normalizeWorkoutTier(entry.workoutTier);
                   return <article id={`history-record-${entry.id}`} className={`history-session-card tier-${historyTier} ${highlightedHistoryId === entry.id ? "history-highlighted" : ""}`} key={entry.id}>
                     <header className="history-session-header">
                       <time dateTime={entry.date}><b>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit" })}</b><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(" de ", " ")}</span></time>
-                      <div className="history-session-title"><small>SEQUÊNCIA {entry.sequence} · CICLO {entry.cycleNumber}</small><h2>{entry.letter} · {entry.workoutName}</h2><p><em className={`workout-tier-badge ${historyTier}`}>{workoutTierMeta(historyTier).label}</em> · {entry.blocks.length} {entry.blocks.length === 1 ? "bloco" : "blocos"} · {exerciseTotal} {exerciseTotal === 1 ? "exercício" : "exercícios"}</p></div>
+                      <div className="history-session-title"><small>SEQUÊNCIA {entry.sequence} · CICLO {entry.cycleNumber}</small><h2>{entry.letter} · {entry.workoutName}</h2>{historyCompletion.kind === "partial" && <strong className="history-partial-label">Treino parcial · {historyCompletion.completedBlockIds.length} de {historyCompletion.totalBlockCount} blocos concluídos</strong>}<p><em className={`workout-tier-badge ${historyTier}`}>{workoutTierMeta(historyTier).label}</em> · {entry.blocks.length} {entry.blocks.length === 1 ? "bloco" : "blocos"} · {exerciseTotal} {exerciseTotal === 1 ? "exercício" : "exercícios"}</p></div>
                       <div className="history-delete-area"><button type="button" className="history-delete-button" onClick={() => { setPendingHistoryDelete(entry.id); setHistoryDeleteStep("initial"); setHistoryDeleteConfirmation(""); setHistoryNotice(""); }}>Excluir registro</button></div>
                     </header>
-                    <div className="history-block-list">{entry.blocks.length ? entry.blocks.map((block, blockIndex) => <section className="history-block-card" key={`${entry.id}-${block.id}`}>
+                    <div className="history-block-list">{historyCompletion.kind === "partial" && historyCompletion.incompleteBlockIds.length > 0 && <p className="history-partial-note">Blocos não concluídos: {(historyCompletion.incompleteBlocks.length ? historyCompletion.incompleteBlocks.map((block: {name:string}) => block.name) : historyCompletion.incompleteBlockIds).join(", ")}</p>}{entry.blocks.length ? entry.blocks.map((block, blockIndex) => <section className="history-block-card" key={`${entry.id}-${block.id}`}>
                       <header><span>{entry.letter}{blockIndex + 1}</span><div><small>BLOCO {blockIndex + 1}</small><strong>{block.name}</strong></div><b>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</b></header>
                       <div>{block.exercises.map((exercise, exerciseIndex) => <div className="history-exercise-row" key={`${entry.id}-${block.id}-${exercise.id}`}><span>{exerciseIndex + 1}</span><div><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small></div><aside><small>CARGA REGISTRADA</small><b>{exercise.load}</b></aside></div>)}</div>
                     </section>) : <p className="history-legacy-note">Este registro antigo não possui detalhes de blocos e cargas.</p>}</div>
@@ -2949,30 +2999,32 @@ function RPGTerraApplication() {
             ) : (<>
             <div className="quest-heading">
               <div><p className="eyebrow">TREINO DO DIA · SEQUÊNCIA {studentSequence}</p><h1>Treino {nextWorkoutLetter} · {currentWorkout.name}</h1><p>Conclua cada bloco depois de executar todas as voltas.</p>{currentWorkoutArchived && <strong className="archived-model">MODELO ARQUIVADO · prescrição existente preservada</strong>}</div>
-              <div className="progress-ring" style={{"--progress": `${progress * 3.6}deg`} as React.CSSProperties}><span>{progress}%</span></div>
+              <div className="progress-ring" role="progressbar" aria-label={`${completedBlocks} de ${currentBlocks.length} blocos concluídos`} aria-valuemin={0} aria-valuemax={currentBlocks.length} aria-valuenow={completedBlocks} style={{"--progress": `${progress * 3.6}deg`} as React.CSSProperties}><span>{progress}%</span></div>
             </div>
             {completionNotice && <p className="history-notice" role="alert">{completionNotice}</p>}
+            <div className="workout-action-bar" role="region" aria-label="Progresso e finalização do treino"><div><strong>{completedBlocks} de {currentBlocks.length} blocos concluídos</strong><span className="linear-progress" role="progressbar" aria-label="Progresso dos blocos" aria-valuemin={0} aria-valuemax={currentBlocks.length} aria-valuenow={completedBlocks}><i style={{width:`${progress}%`}} /></span></div><button className="primary" disabled={currentBlocks.length === 0} onClick={() => { setHadCoffee(false); setHadTea(false); setShowWorkoutCompletionConfirmation(true); }}>{blockCompletion.kind === "empty" ? "Encerrar ou abandonar" : <>Finalizar treino <b>+{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</b></>}</button></div>
             <div className="workout-block-list">
               {currentBlocks.map((block,blockIndex) => {
                 const blockDone=doneBlocks.includes(block.id);
                 const blockChanges=currentWorkoutChanges.filter(change => change.blockId === block.id);
-                return <section className={`workout-block-card ${blockDone ? "block-done" : ""}`} key={block.id}>
-                <header className="workout-block-header"><span className="block-code">{nextWorkoutLetter}{blockIndex+1}</span><div><small>BLOCO {blockIndex+1}</small><h3>{block.name}</h3><p>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</p></div><button className="block-complete-button" onClick={() => setDoneBlocks(blockDone ? doneBlocks.filter(id => id !== block.id) : [...doneBlocks,block.id])}>{blockDone ? "✓ Bloco concluído" : "Concluir bloco"}</button></header>
+                return <section className={`workout-block-card ${blockDone ? "block-done" : ""}`} aria-label={`${block.name}: ${blockDone?"bloco concluído":"bloco pendente"}`} key={block.id}>
+                <header className="workout-block-header"><span className="block-code">{nextWorkoutLetter}{blockIndex+1}</span><div><small>BLOCO {blockIndex+1}</small><h3>{block.name}</h3><p>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</p>{blockDone&&<strong className="block-complete-status">Bloco concluído</strong>}</div><button type="button" className="block-complete-button" aria-pressed={blockDone} onClick={() => setDoneBlocks(blockDone ? doneBlocks.filter(id => id !== block.id) : [...new Set([...doneBlocks,block.id])])}>{blockDone ? "✓ Bloco concluído" : "Concluir bloco"}</button></header>
                 <div className="block-exercises">{block.exercises.map((exercise,exerciseIndex) => {
                   const history=loadHistoryForExercise(exercise);
+                  const loadHistoryStripId=`${block.id}:${exercise.id}`;
                   const current=preferredExerciseLoad(exercise);
                   const loadReference=current;
                   const loadParts=splitExerciseLoad(current || "0 kg");
                   const loadValidation=validateExerciseLoadNumber(loadDraft);
-                  const canConfirmLoad=!loadDraft.trim() || loadValidation.valid;
+                  const canConfirmLoad=executionLoadSubmissionAllowed(loadDraft,loadValidation);
                   const exerciseNoteKeyValue=noteKeyFor(block.id,exercise.id);
                   const savedExerciseNote=exerciseNoteFor(exerciseNotes,exerciseNoteKeyValue);
                   const editingExerciseNote=editingExerciseNotes.includes(exerciseNoteKeyValue);
                   return <div className="block-exercise-row" key={exercise.id}>
                     <span className="exercise-order">{exerciseIndex+1}</span>
                     <div className="exercise-name"><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small><button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button></div>
-                    <span className="load-editor">{editingLoad === exercise.id ? <span className="load-input"><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="button" disabled={!canConfirmLoad} onClick={() => saveExerciseLoad(exercise,loadReference)}>{loadDraft.trim() ? "Registrar para esta execução" : "Limpar nesta execução"}</button></span></span> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
-                      {history.length > 0 && <span className="load-history-strip" ref={node => { loadHistoryStrips.current[canonicalExerciseId(exercise)] = node; }} aria-label={`Histórico de cargas de ${exercise.name}`}>{[...history].reverse().map((entry,historyIndex,chronologicalHistory) => <span className="previous-load" key={`${entry.recordedAt || entry.date}-${entry.load}-${historyIndex}`}><small>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</small><b>{entry.load}</b><em>{historyIndex === chronologicalHistory.length - 1 ? "última execução" : "execução anterior"}</em></span>)}</span>}
+                    <span className="load-editor">{editingLoad === exercise.id ? <form className="load-input" onSubmit={event => { event.preventDefault(); if(canConfirmLoad) saveExerciseLoad(exercise,loadReference,loadHistoryStripId); }}><span className="load-number-field"><input autoFocus type="number" min="0" step="any" value={loadDraft} placeholder="Registrar carga" onChange={e => setLoadDraft(e.target.value)} aria-label={`Carga executada de ${exercise.name}`} /><b>{loadParts.reference || "kg"}</b></span>{!loadValidation.valid && loadDraft && <small className="field-error">{loadValidation.message}</small>}<span className="load-input-actions"><button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button><button type="submit" disabled={!canConfirmLoad}>{loadDraft.trim() ? "Registrar para esta execução" : "Limpar nesta execução"}</button></span></form> : <span className="current-load"><small>CARGA EXECUTADA</small><b>{current || "Sem registro"}</b><button ref={node => { loadEditButtons.current[loadHistoryStripId] = node; }} title="Registrar a carga realmente utilizada nesta execução" onClick={() => { setEditingLoad(exercise.id); setLoadDraft(current ? splitExerciseLoad(current).number : ""); }}>{current ? "Alterar carga" : "Registrar carga"}</button></span>}
+                      {history.length > 0 && <WorkoutLoadHistoryStrip exerciseId={loadHistoryStripId} exerciseName={exercise.name} history={history} />}
                     </span>
                     <aside className={`exercise-note ${savedExerciseNote ? "has-note" : ""}`}>
                       {editingExerciseNote ? <>
@@ -2992,16 +3044,27 @@ function RPGTerraApplication() {
               </section> })}
             </div>
 
-            <footer className="quest-footer">
-              <span>{completedBlocks} de {currentBlocks.length} blocos concluídos</span>
-              <button className="primary" disabled={completedBlocks !== currentBlocks.length || currentBlocks.length === 0} onClick={() => { setHadCoffee(false); setHadTea(false); setShowWorkoutCompletionConfirmation(true); }}>Finalizar treino <b>+{XP_REWARDS.workout.toLocaleString("pt-BR")} XP</b></button>
-            </footer>
             </>)}
           </div>
         </section>
       )}
 
-      {showWorkoutCompletionConfirmation && screen === "workout" && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}><section className="library-exercise-modal library-exercise-confirm workout-completion-confirmation" role="dialog" aria-modal="true" aria-labelledby="workout-completion-title" onKeyDown={event => { if (event.key === "Escape" && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}><h2 id="workout-completion-title">Concluir treino?</h2><p>Registro opcional. Marque o que acompanhou este treino.</p><label className="workout-beverage-option"><input type="checkbox" checked={hadCoffee} disabled={workoutCompletionSubmitting} onChange={event => setHadCoffee(event.target.checked)} /> Tomei caf&eacute;</label><label className="workout-beverage-option"><input type="checkbox" checked={hadTea} disabled={workoutCompletionSubmitting} onChange={event => setHadTea(event.target.checked)} /> Tomei ch&aacute;</label><div className="library-exercise-actions"><button type="button" className="secondary" disabled={workoutCompletionSubmitting} onClick={() => setShowWorkoutCompletionConfirmation(false)}>Cancelar</button><button type="button" className="primary" autoFocus disabled={workoutCompletionSubmitting} onClick={() => void completeWorkout()}>Confirmar conclus&atilde;o</button></div></section></div>}
+      {showWorkoutCompletionConfirmation && screen === "workout" && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}>
+        <section className="library-exercise-modal library-exercise-confirm workout-completion-confirmation" role="dialog" aria-modal="true" aria-labelledby="workout-completion-title" onKeyDown={event => { if (event.key === "Escape" && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}>
+          {blockCompletion.kind === "empty" ? <>
+            <h2 id="workout-completion-title">Nenhum bloco concluído</h2>
+            <p>Este treino não pode ser concluído sem ao menos um bloco. Volte à execução ou abandone somente esta sessão.</p>
+            <div className="library-exercise-actions"><button type="button" className="secondary" autoFocus onClick={() => setShowWorkoutCompletionConfirmation(false)}>Voltar ao treino</button><button type="button" className="remove-confirm-button" onClick={() => { if (window.confirm("Abandonar esta sessão sem registrar treino, XP ou frequência?")) abandonWorkout(); }}>Abandonar treino</button></div>
+          </> : <>
+            <h2 id="workout-completion-title">{blockCompletion.kind === "partial" ? "Encerrar treino parcial?" : "Concluir treino?"}</h2>
+            {blockCompletion.kind === "partial" && <div className="partial-completion-review"><strong>{completedBlocks} de {currentBlocks.length} blocos concluídos</strong><dl><dt>Concluídos</dt><dd>{blockCompletion.completedBlocks.map(block => block.name).join(", ")}</dd><dt>Não concluídos</dt><dd>{blockCompletion.incompleteBlocks.map(block => block.name).join(", ")}</dd></dl><p>Somente os blocos concluídos contarão para métricas, cargas e conquistas de família. O treino continuará contando para 900 XP, frequência e avanço da prescrição.</p></div>}
+            <p>Registro opcional. Marque o que acompanhou este treino.</p>
+            <label className="workout-beverage-option"><input type="checkbox" checked={hadCoffee} disabled={workoutCompletionSubmitting} onChange={event => setHadCoffee(event.target.checked)} /> Tomei caf&eacute;</label>
+            <label className="workout-beverage-option"><input type="checkbox" checked={hadTea} disabled={workoutCompletionSubmitting} onChange={event => setHadTea(event.target.checked)} /> Tomei ch&aacute;</label>
+            <div className="library-exercise-actions"><button type="button" className="secondary" autoFocus={blockCompletion.kind === "partial"} disabled={workoutCompletionSubmitting} onClick={() => setShowWorkoutCompletionConfirmation(false)}>{blockCompletion.kind === "partial" ? "Voltar ao treino" : "Cancelar"}</button><button type="button" className="primary" autoFocus={blockCompletion.kind === "complete"} disabled={workoutCompletionSubmitting} onClick={() => void completeWorkout()}>{blockCompletion.kind === "partial" ? "Encerrar treino mesmo assim" : "Confirmar conclusão"}</button></div>
+          </>}
+        </section>
+      </div>}
 
       {screen === "complete" && !assistedAccessInvalid && (
         <section className="complete-screen page-enter">

@@ -1,3 +1,4 @@
+import { completedWorkoutBlocks, workoutBlockCompletion } from "./partial-workout-completion.mjs";
 import {
   clearCompletedFreeWorkoutSelection,
   recommendedWorkoutId,
@@ -249,6 +250,7 @@ export function createWorkoutCompletion({
   expectedCompletedCount,
   hadCoffee = false,
   hadTea = false,
+  completedBlockIds,
 }) {
   const id = completionExecutionId(studentName, plan, workout.id, executionId);
   const existingEntries = workoutHistory[studentName] || [];
@@ -274,6 +276,11 @@ export function createWorkoutCompletion({
     return { applied: false, id, reason: "stale-workout", trainingLog, workoutHistory, cyclePlans };
   }
   const actualLetter = workoutLetterForId(plan, workout.id);
+  const blockCompletion = workoutBlockCompletion(workout.blocks || [], Array.isArray(completedBlockIds) ? completedBlockIds : (workout.blocks || []).map(block => block.id));
+  if (Array.isArray(completedBlockIds) && blockCompletion.completedBlockIds.length === 0) {
+    return { applied: false, id, reason: "no-completed-blocks", trainingLog, workoutHistory, cyclePlans };
+  }
+  const recordedBlocks = completedWorkoutBlocks(blocks, blockCompletion.completedBlockIds);
   const entry = {
     id,
     executionId:typeof executionId === "string" && executionId.trim() ? executionId.trim() : undefined,
@@ -292,7 +299,8 @@ export function createWorkoutCompletion({
     xpGranted: 900,
     hadCoffee: hadCoffee === true,
     hadTea: hadTea === true,
-    blocks: clone(blocks),
+    ...(blockCompletion.kind === "partial" ? { completionStatus: "partial", totalBlockCount: blockCompletion.totalBlockCount, completedBlockIds: blockCompletion.completedBlockIds, incompleteBlockIds: blockCompletion.incompleteBlockIds, incompleteBlocks: blockCompletion.incompleteBlocks.map(block => ({ id:block.id, name:block.name })) } : {}),
+    blocks: clone(recordedBlocks),
   };
   const completion = {
     workout: actualLetter === "?" ? letter : actualLetter,

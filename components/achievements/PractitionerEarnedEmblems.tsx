@@ -22,7 +22,7 @@ export type AchievementShowcaseItem = {
 
 export type AchievementShowcaseModel = {visible:boolean;items:AchievementShowcaseItem[]};
 
-export function PractitionerEarnedEmblems({model}:{model:AchievementShowcaseModel}) {
+export function PractitionerEarnedEmblems({model,onOpenGallery}:{model:AchievementShowcaseModel;onOpenGallery?:()=>void}) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const rootRef=useRef<HTMLElement|null>(null);
   const triggerRefs=useRef(new Map<string,HTMLButtonElement>());
@@ -43,10 +43,11 @@ export function PractitionerEarnedEmblems({model}:{model:AchievementShowcaseMode
   },[close,selectedId]);
 
   if(!model.visible)return null;
+  const visibleItems=model.items.slice(0,6);
   return <section className="practitioner-earned-emblems" aria-labelledby="practitioner-earned-emblems-title" ref={rootRef}>
-    <h3 id="practitioner-earned-emblems-title">Emblemas conquistados</h3>
+    <div className="practitioner-earned-emblems-heading"><h3 id="practitioner-earned-emblems-title">Emblemas recentes</h3>{onOpenGallery&&<button type="button" className="secondary" onClick={onOpenGallery}>Ver Galeria completa</button>}</div>
     {!model.items.length?<p className="practitioner-earned-emblems-empty">Nenhum emblema conquistado.</p>:<ul className="practitioner-earned-emblems-grid">
-      {model.items.map(item=>{
+      {visibleItems.map(item=>{
         const open=selectedId===item.id,panelId=`earned-emblem-panel-${item.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`;
         return <li key={item.id} className={`is-${item.category}`}>
           <button type="button" className="practitioner-earned-emblem-button" aria-label={`Ver detalhes de ${item.title}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} onClick={()=>setSelectedId(open?null:item.id)} ref={node=>{if(node)triggerRefs.current.set(item.id,node);else triggerRefs.current.delete(item.id);}}>
