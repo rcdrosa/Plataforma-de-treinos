@@ -55,7 +55,7 @@ test("interface limita controles ao Treino de hoje, usa texto React e protege ra
   assert.match(training, /maxLength=\{EXERCISE_NOTE_MAX_LENGTH\}/);
   assert.match(training, /<p>\{savedExerciseNote\}<\/p>/);
   assert.match(page, /Descartar o texto ainda não salvo\?/);
-  assert.match(page, /if \(!hasUnsavedExerciseNote\) return;[\s\S]*addEventListener\("beforeunload"/);
+  assert.match(page, /if \(!hasUnsavedExerciseNote && !hasUnsavedPrescription\) return;[\s\S]*addEventListener\("beforeunload"/);
   assert.match(page, /studentMemoryId[\s\S]*studentPrescriptionSignature[\s\S]*baseCurrentWorkout\.id[\s\S]*blockId[\s\S]*exerciseSlotId/);
   assert.doesNotMatch(page.slice(page.indexOf("function TrainerPanel"), page.indexOf("TREINO DO DIA")), /exercise-note-add/);
   assert.match(css, /\.exercise-note\{[^}]*grid-column:2\/-1/);

@@ -161,7 +161,7 @@ test("a interface usa as operações canônicas de duplicação e conclusão", a
   assert.match(page, /persistWorkoutLibrary\(window\.localStorage,\s*result\.library\)/);
   assert.match(page, /createWorkoutCompletion\(\{/);
   assert.match(page, /commitWorkoutCompletion\(window\.localStorage,\s*result,\s*nextLoadHistory\)/);
-  assert.match(page, /sortedWorkoutLibrary\.map\(workout =>/);
+  assert.match(page, /prescriptionPickerGroups\(sortedWorkoutLibrary/);
 });
 
 test("criação universal remove vínculos legados e persiste antes de integrar à Biblioteca", () => {

@@ -358,3 +358,25 @@ body{font-size:20px}.eyebrow{font-size:14px}.admin-link,.back{font-size:16px}.ne
 .achievement-notification-item .achievement-notification-copy>strong{display:block;margin-top:8px;color:#ffb47f}
 .achievement-notification-dialog>footer{flex:0 0 auto}
 @media(max-width:620px){.achievement-notification-summary{display:grid;gap:5px}.achievement-notification-summary strong{margin-left:0}.achievement-notification-item{grid-template-columns:92px minmax(0,1fr)}.achievement-notification-item .achievement-notification-emblem{min-height:92px;padding:6px}.achievement-notification-item .achievement-notification-emblem>.achievement-emblem,.achievement-notification-item .achievement-notification-emblem>img{width:min(86px,100%)}.achievement-notification-item .achievement-notification-copy{text-align:left;padding:10px 4px}.achievement-notification-item .achievement-notification-copy h3{font-size:20px}}
+
+/* Montagem de prescrição compartilhada */
+.cycle-alert-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.cycle-alert-actions button{padding:7px 11px;background:#271913;border:1px solid #d78250;color:#fff;cursor:pointer}
+.cycle-alert-actions button:hover{background:#493023}
+.prescription-picker-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:12px;border-bottom:1px solid #403932}
+.prescription-picker-controls label{flex:1 1 180px}
+.prescription-picker-controls .secondary{margin-bottom:0;min-height:44px}
+.picker-group-heading{margin:14px 10px 0;color:#efa371;font-size:13px}
+.picker-empty{margin:10px;padding:18px;border:1px dashed #6c5140;color:#d5c4b4}
+.workout-picker-grid>button{min-width:0}
+.workout-picker-grid>button>div{min-width:0}
+.workout-picker-grid>button strong,.sequence-order em{overflow-wrap:anywhere}
+.workout-picker-grid>button small{overflow-wrap:anywhere}
+.prescription-section-title{margin-top:20px!important;border-top:2px solid #6b4631;padding-top:20px}
+.workouts-admin>.section-toolbar:not(.prescription-section-title){border-top:2px solid #6b4631;padding-top:20px}
+.prescription-actions{position:sticky;bottom:0;z-index:2;background:#24211d;border-top:1px solid #6b4631;padding:12px 0;flex-wrap:wrap}
+.prescription-actions p{flex:1 1 220px}
+.prescription-final-line{padding:10px;background:#30231b;color:#ffd6bb}
+.prescription-replacement-warning{padding:10px;border:1px solid #d78250;background:#382019;color:#ffe0cb}
+.cycle-alert-actions button:focus-visible,.workout-picker-grid button:focus-visible,.prescription-picker-controls :focus-visible,.prescription-actions button:focus-visible{outline:3px solid #ffb472;outline-offset:2px}
+@media(max-width:700px){.prescription-actions{position:static}.prescription-picker-controls{display:grid;grid-template-columns:1fr}.prescription-picker-controls label{min-width:0}.workout-picker-grid>button{grid-template-columns:38px minmax(0,1fr)}.workout-picker-grid>button>b{grid-column:2}.prescription-heading{flex-wrap:wrap}}

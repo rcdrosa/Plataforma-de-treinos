@@ -66,6 +66,8 @@ import { normalizeXpProfile,XP_REWARDS,xpProgressView } from "./xp-progression.m
 import { absorbXpRewardBaseline,automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
+import { prescriptionPickerGroups } from "./prescription-picker.mjs";
+import { prescriptionDraftChanged, prescriptionNeedsExitWarning } from "./prescription-draft-guard.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeCatalogExercise, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
@@ -876,6 +878,12 @@ function RPGTerraApplication() {
   const [workoutCompletionSubmitting, setWorkoutCompletionSubmitting] = useState(false);
   const [cyclePlans, setCyclePlans] = useState<CyclePlans>({});
   const [cyclePrescription, setCyclePrescription] = useState({ student: "Ana", totalCycles: 6, workoutIds: defaultSequenceIds });
+  const prescriptionDrafts = useRef<Record<string, typeof cyclePrescription>>({});
+  const prescriptionBaselines = useRef<Record<string, typeof cyclePrescription>>({});
+  const prescriptionEditedStudents = useRef<Set<string>>(new Set());
+  const [prescriptionSearch, setPrescriptionSearch] = useState("");
+  const [prescriptionTier, setPrescriptionTier] = useState<WorkoutTier | "all">("all");
+  const prescriptionSearchRef = useRef<HTMLInputElement>(null);
   const [pendingPrescriptionConfirmation, setPendingPrescriptionConfirmation] = useState<{ studentName: string; totalCycles: number; workoutIds: string[]; workouts: WorkoutTemplate[] } | null>(null);
   const [prescriptionConfirmationBusy, setPrescriptionConfirmationBusy] = useState(false);
   const [prescriptionConfirmationError, setPrescriptionConfirmationError] = useState("");
@@ -966,6 +974,7 @@ function RPGTerraApplication() {
   [adminStudents, currentRole, route.accessProfileId, teachers]);
   const prescriptionStudents = useMemo(() => sortPractitionerProfiles(prescriptionPractitioners(adminStudents, currentRole, route.accessProfileId, teachers) as typeof adminStudents), [adminStudents, currentRole, route.accessProfileId, teachers]);
   const duplicateTeacherLinks = useMemo(() => adminStudents.filter(item => activeCounselorsForPractitioner(teachers, item.id).length > 1), [adminStudents, teachers]);
+  const relevantPrescriptionConflicts = currentRole === "guild-master" ? duplicateTeacherLinks.length : duplicateTeacherLinks.filter(item => teachers.some(teacher => teacher.id === route.accessProfileId && teacher.practitionerIds.includes(item.id))).length;
   const activeTeachers = useMemo(() => teachers.filter(teacher => teacher.active && !teacher.quarantined), [teachers]);
   const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
   const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
@@ -1096,6 +1105,43 @@ function RPGTerraApplication() {
   const hasUnsavedExerciseNote = editingExerciseNotes.some(noteKey => (exerciseNoteDrafts[noteKey] ?? exerciseNoteFor(exerciseNotes, noteKey)) !== exerciseNoteFor(exerciseNotes, noteKey));
   const completedBlocks = currentBlocks.filter(block => doneBlocks.includes(block.id)).length;
   const progress = currentBlocks.length ? Math.round((completedBlocks / currentBlocks.length) * 100) : 0;
+  const prescriptionBase = useCallback((name: string) => {
+    const plan = cyclePlans[name] ? normalizeCyclePlan(cyclePlans[name]) : undefined;
+    return { student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenceIds };
+  }, [cyclePlans]);
+  const prescriptionDirty = (draft: typeof cyclePrescription) =>
+    prescriptionDraftChanged(draft, prescriptionBaselines.current[draft.student] || prescriptionBase(draft.student));
+  const hasUnsavedPrescription = prescriptionNeedsExitWarning({
+    areaActive: mountAdministrativePanel && adminTab === "workouts",
+    role: currentRole,
+    currentDraft: cyclePrescription,
+    drafts: prescriptionDrafts.current,
+    baselines: prescriptionBaselines.current,
+    editedStudents: prescriptionEditedStudents.current,
+    availableStudents: prescriptionStudents.map(item => item.name),
+  });
+  useEffect(() => {
+    if (!mountAdministrativePanel || adminTab !== "workouts") return;
+    let cancelled = false;
+    const selected = prescriptionStudents.some(item => item.name === cyclePrescription.student)
+      ? cyclePrescription.student : prescriptionStudents[0]?.name || "";
+    if (!selected) {
+      if (cyclePrescription.student) queueMicrotask(() => {
+        if (!cancelled) setCyclePrescription({ student: "", totalCycles: 6, workoutIds: [] });
+      });
+      return () => { cancelled = true; };
+    }
+    if (prescriptionEditedStudents.current.has(selected)) return;
+    const base = prescriptionBase(selected);
+    prescriptionBaselines.current[selected] = { ...base, workoutIds: [...base.workoutIds] };
+    if (cyclePrescription.student !== selected || cyclePrescription.totalCycles !== base.totalCycles
+      || cyclePrescription.workoutIds.join("|") !== base.workoutIds.join("|")) queueMicrotask(() => {
+        if (!cancelled && !prescriptionEditedStudents.current.has(selected)) setCyclePrescription(base);
+      });
+    return () => { cancelled = true; };
+  }, [mountAdministrativePanel, adminTab, prescriptionStudents, prescriptionBase, cyclePrescription.student, cyclePrescription.totalCycles, cyclePrescription.workoutIds]);
+  const { selected: selectedPickerWorkouts, available: filteredPickerWorkouts } = prescriptionPickerGroups(sortedWorkoutLibrary, cyclePrescription.workoutIds, prescriptionSearch, prescriptionTier, normalizeWorkoutTier) as { selected: WorkoutTemplate[]; available: WorkoutTemplate[] };
+  const currentPrescriptionPlan = cyclePlans[cyclePrescription.student] ? normalizeCyclePlan(cyclePlans[cyclePrescription.student]) : null;
   const completedCyclePlans = completedCyclesForPractitioners(cyclePlans, accessibleAdminStudents, normalizeCyclePlan);
   const profileCompletedCyclePlans = completedCyclesForPractitioners(cyclePlans, [student], normalizeCyclePlan);
   const pendingRemovalStudent = pendingPractitionerRemoval ? adminStudents[pendingPractitionerRemoval.index] : null;
@@ -1549,14 +1595,14 @@ function RPGTerraApplication() {
   }, []);
 
   useEffect(() => {
-    if (!hasUnsavedExerciseNote) return;
+    if (!hasUnsavedExerciseNote && !hasUnsavedPrescription) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-  }, [hasUnsavedExerciseNote]);
+  }, [hasUnsavedExerciseNote, hasUnsavedPrescription]);
 
   useEffect(() => {
     if (!pendingPrescriptionConfirmation) return;
@@ -1698,6 +1744,7 @@ function RPGTerraApplication() {
   }
 
   function exitSession() {
+    if (adminTab === "workouts" && !confirmPrescriptionExit()) return;
     setAssistedAccess(null);
     setMasterPin("");
     setMasterPinMessage("");
@@ -1922,6 +1969,7 @@ function RPGTerraApplication() {
   }
 
   function closeTrainerArea() {
+    if (adminTab === "workouts" && !confirmPrescriptionExit()) return;
     if (trainerStandalone) {
       window.close();
       return;
@@ -1932,7 +1980,15 @@ function RPGTerraApplication() {
     setShowAdmin(false);
   }
 
+  function confirmPrescriptionExit() {
+    return !hasUnsavedPrescription || window.confirm("Há alterações não salvas na prescrição. Deseja sair desta área?");
+  }
+  function changeTrainerTab(tab: typeof adminTab) {
+    if (tab !== "workouts" && adminTab === "workouts" && !confirmPrescriptionExit()) return;
+    setAdminTab(tab);
+  }
   function openExerciseAdminTab() {
+    if (adminTab === "workouts" && !confirmPrescriptionExit()) return;
     resetExerciseListView();
     setAdminTab("exercises");
   }
@@ -2347,6 +2403,10 @@ function RPGTerraApplication() {
   function confirmCyclePrescription() {
     const confirmation = pendingPrescriptionConfirmation;
     if (!confirmation || prescriptionConfirmationLock.current) return;
+    if (!prescriptionStudents.some(item => item.name === confirmation.studentName && canAccessPractitioner(currentRole, expectedAdministrativeId, item.id, teachers))) {
+      setPrescriptionConfirmationError("A responsabilidade por este praticante mudou. Revise o vínculo antes de prescrever.");
+      return;
+    }
     prescriptionConfirmationLock.current = true;
     setPrescriptionConfirmationBusy(true);
     const previousPlans = window.localStorage.getItem("rpg-terra-cycle-plans");
@@ -2374,6 +2434,9 @@ function RPGTerraApplication() {
       setPrescriptionNotice(`${confirmation.studentName} recebeu a sequência ${sequenceLabel(workoutIds.length)} · ${totalCycles * workoutIds.length} sessões enviadas para a ficha.`);
       notifyTrainingSync({ type: "prescription", student: confirmation.studentName, sentAt: Date.now() });
       completed = true;
+      delete prescriptionDrafts.current[confirmation.studentName];
+      delete prescriptionBaselines.current[confirmation.studentName];
+      prescriptionEditedStudents.current.delete(confirmation.studentName);
       setPendingPrescriptionConfirmation(null);
     } catch {
       if (previousPlans === null) window.localStorage.removeItem("rpg-terra-cycle-plans");
@@ -2387,21 +2450,58 @@ function RPGTerraApplication() {
     }
   }
 
+  function markPrescriptionEdited() {
+    const name = cyclePrescription.student;
+    if (!prescriptionStudents.some(item => item.name === name)) return;
+    if (!prescriptionBaselines.current[name]) {
+      const base = prescriptionBase(name);
+      prescriptionBaselines.current[name] = { ...base, workoutIds: [...base.workoutIds] };
+    }
+    prescriptionEditedStudents.current.add(name);
+  }
+
   function selectPrescriptionStudent(name: string) {
     if (!prescriptionStudents.some(item => item.name === name)) {
       setPrescriptionNotice("");
       setCyclePrescription({ student: "", totalCycles: 6, workoutIds: [] });
       return;
     }
-    const plan = cyclePlans[name] ? normalizeCyclePlan(cyclePlans[name]) : undefined;
+    if (cyclePrescription.student && prescriptionStudents.some(item => item.name === cyclePrescription.student) && prescriptionEditedStudents.current.has(cyclePrescription.student)) {
+      if (prescriptionDirty(cyclePrescription)) prescriptionDrafts.current[cyclePrescription.student] = { ...cyclePrescription, workoutIds: [...cyclePrescription.workoutIds] };
+      else {
+        delete prescriptionDrafts.current[cyclePrescription.student];
+        delete prescriptionBaselines.current[cyclePrescription.student];
+        prescriptionEditedStudents.current.delete(cyclePrescription.student);
+      }
+    }
     setPrescriptionNotice("");
-    setCyclePrescription({ student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenceIds });
+    if (prescriptionDrafts.current[name]) {
+      setCyclePrescription(prescriptionDrafts.current[name]);
+    } else {
+      const base = prescriptionBase(name);
+      prescriptionBaselines.current[name] = { ...base, workoutIds: [...base.workoutIds] };
+      setCyclePrescription(base);
+    }
+  }
+  function focusPrescriptionStudent(name: string) {
+    if (!prescriptionStudents.some(item => item.name === name)) return;
+    selectPrescriptionStudent(name);
+    requestAnimationFrame(() => {
+      prescriptionSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      prescriptionSearchRef.current?.focus({ preventScroll: true });
+    });
+  }
+  function clearPrescriptionSequence() {
+    if (cyclePrescription.workoutIds.length && prescriptionDirty(cyclePrescription) && !window.confirm("Limpar a sequência em montagem? A prescrição salva continuará intacta.")) return;
+    markPrescriptionEdited();
+    setCyclePrescription(current => ({ ...current, workoutIds: [] }));
   }
 
   function togglePrescriptionWorkout(id: string) {
     const selected = cyclePrescription.workoutIds.includes(id);
     if (!selected && cyclePrescription.workoutIds.length >= 4) return;
     setPrescriptionNotice("");
+    markPrescriptionEdited();
     setCyclePrescription({
       ...cyclePrescription,
       workoutIds: selected ? cyclePrescription.workoutIds.filter(workoutId => workoutId !== id) : [...cyclePrescription.workoutIds, id],
@@ -2413,6 +2513,7 @@ function RPGTerraApplication() {
     if (target < 0 || target >= cyclePrescription.workoutIds.length) return;
     const workoutIds = [...cyclePrescription.workoutIds];
     [workoutIds[index], workoutIds[target]] = [workoutIds[target], workoutIds[index]];
+    markPrescriptionEdited();
     setCyclePrescription({ ...cyclePrescription, workoutIds });
   }
 
@@ -3054,6 +3155,8 @@ function RPGTerraApplication() {
             <p className="eyebrow">CONFIRMAR PRESCRIÇÃO</p>
             <h2 id="prescription-confirmation-title">Revisar sequência</h2>
             <p>Você está prestes a prescrever esta sequência para <strong>{pendingPrescriptionConfirmation.studentName}</strong>.</p>
+            <p className="prescription-final-line"><strong>{pendingPrescriptionConfirmation.studentName} · {sequenceLabel(pendingPrescriptionConfirmation.workoutIds.length)} · {pendingPrescriptionConfirmation.totalCycles} ciclos · {pendingPrescriptionConfirmation.totalCycles * pendingPrescriptionConfirmation.workoutIds.length} sessões</strong></p>
+            {cyclePlans[pendingPrescriptionConfirmation.studentName] && (() => { const previous=normalizeCyclePlan(cyclePlans[pendingPrescriptionConfirmation.studentName]); const total=previous.totalCycles*previous.workoutIds.length; return previous.completed.length < total ? <p className="prescription-replacement-warning" role="alert">Esta prescrição substituirá a sequência ativa. Progresso atual: {previous.completed.length} de {total} sessões. O histórico já realizado permanece preservado.</p> : null; })()}
             <div className="prescription-confirmation-summary"><span><small>QUANTIDADE</small><strong>{prescriptionCountLabel(pendingPrescriptionConfirmation.workoutIds.length)}</strong></span><span><small>CICLOS</small><strong>{pendingPrescriptionConfirmation.totalCycles}</strong></span></div>
             <div className="prescription-confirmation-list" aria-label="Treinos na ordem da prescrição"><small>NESTA ORDEM</small><ol>{pendingPrescriptionConfirmation.workouts.map((workout,index) => <li key={`${workout.id}-${index}`}><b>{index+1}</b><span>{workout.name}</span></li>)}</ol></div>
             <p className="prescription-confirmation-warning">Confirme se estes são os treinos e a ordem correta.</p>
@@ -3074,12 +3177,12 @@ function RPGTerraApplication() {
             <nav className="admin-tabs" aria-label="Abas administrativas">
               {allowedTrainerTab(currentRole,"exercises") && <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>}
               {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
-              {allowedTrainerTab(currentRole,"tracking") && <button className={adminTab === "tracking" ? "active" : ""} onClick={() => setAdminTab("tracking")}>Acompanhamento <b>{trackingDashboards.length}</b></button>}
-              {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => setAdminTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
-              {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => setAdminTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
-              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => setAdminTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
-              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => setAdminTab("avatars")}>Avatares <b>{AVATAR_SEASON.totalAvatars}</b></button>}
-              {allowedTrainerTab(currentRole,"security") && <button className={adminTab === "security" ? "active" : ""} onClick={() => setAdminTab("security")}>Segurança dos Dados</button>}
+              {allowedTrainerTab(currentRole,"tracking") && <button className={adminTab === "tracking" ? "active" : ""} onClick={() => changeTrainerTab("tracking")}>Acompanhamento <b>{trackingDashboards.length}</b></button>}
+              {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => changeTrainerTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
+              {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => changeTrainerTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
+              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => changeTrainerTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
+              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => changeTrainerTab("avatars")}>Avatares <b>{AVATAR_SEASON.totalAvatars}</b></button>}
+              {allowedTrainerTab(currentRole,"security") && <button className={adminTab === "security" ? "active" : ""} onClick={() => changeTrainerTab("security")}>Segurança dos Dados</button>}
             </nav>
 
             {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("rpg-terra-practitioners")} />}
@@ -3119,16 +3222,22 @@ function RPGTerraApplication() {
             {adminTab === "workouts" && (
               <div className="workouts-admin">
                 {workoutLibraryNotice && <p className="history-notice" role="status">{workoutLibraryNotice}</p>}
-                {completedCyclePlans.length > 0 && <div className="cycle-alert"><span>!</span><div><strong>Ciclos concluídos</strong><small>{completedCyclePlans.map(([name]) => name).join(", ")} aguardando novos treinos.</small></div></div>}
+                {completedCyclePlans.some(([name]) => prescriptionStudents.some(item => item.name === name)) && <div className="cycle-alert"><span aria-hidden="true">!</span><div><strong>Ciclos concluídos</strong><div className="cycle-alert-actions">{completedCyclePlans.filter(([name]) => prescriptionStudents.some(item => item.name === name)).map(([name]) => <button type="button" key={name} onClick={() => focusPrescriptionStudent(name)}>{name} aguarda nova prescrição</button>)}</div></div></div>}
                 <form className="sequence-prescription" onSubmit={prescribeCycles}>
                   <div className="prescription-heading"><div><p className="eyebrow">PRESCRIÇÃO INDIVIDUAL</p><h3>Montar sequência de treinos</h3><small>Escolha de 1 a 4 treinos. A ordem selecionada define A, B, C e D.</small></div><div className="sequence-summary"><small>SEQUÊNCIA ATUAL</small><strong>{cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : "—"}</strong></div></div>
-                  {prescriptionStudents.length ? <><div className="prescription-fields"><label>Praticante<select value={cyclePrescription.student} onChange={e => selectPrescriptionStudent(e.target.value)}>{prescriptionStudents.map(item=><option key={item.name}>{item.name}</option>)}</select></label><label>Número de ciclos<input type="number" min="1" max="20" value={cyclePrescription.totalCycles} onChange={e=>setCyclePrescription({...cyclePrescription,totalCycles:Number(e.target.value)})} /></label></div>
-                  <div className="workout-picker"><div className="list-heading"><strong>Selecione os treinos da sequência</strong><small>{cyclePrescription.workoutIds.length}/4 escolhidos</small></div><div className="workout-picker-grid">{sortedWorkoutLibrary.map(workout => { const selectedIndex=cyclePrescription.workoutIds.indexOf(workout.id); const selected=selectedIndex >= 0; const exerciseCount=workout.blocks.reduce((sum,block)=>sum+block.exercises.length,0); return <button type="button" className={selected ? "selected" : ""} key={workout.id} onClick={() => togglePrescriptionWorkout(workout.id)}><span>{selected ? workoutLetters[selectedIndex] : "+"}</span><div><strong>{workout.name}</strong><small>{workout.blocks.length} blocos · {exerciseCount} exercícios</small></div><b>{selected ? "Selecionado" : "Adicionar"}</b></button> })}</div></div>
+                  {prescriptionStudents.length ? <><div className="prescription-fields"><label>Praticante<select value={cyclePrescription.student} onChange={e => selectPrescriptionStudent(e.target.value)}>{prescriptionStudents.map(item=><option key={item.name}>{item.name}</option>)}</select></label><label>Número de ciclos<input type="number" min="1" max="20" value={cyclePrescription.totalCycles} onChange={e=>{markPrescriptionEdited();setCyclePrescription({...cyclePrescription,totalCycles:Number(e.target.value)})}} /></label></div>
+                  <div className="workout-picker">
+                    <div className="list-heading"><strong>Selecione os treinos da sequência</strong><small>{cyclePrescription.workoutIds.length}/4 escolhidos</small></div>
+                    <div className="prescription-picker-controls"><label>Buscar treino<input ref={prescriptionSearchRef} type="search" value={prescriptionSearch} onChange={event => setPrescriptionSearch(event.target.value)} placeholder="Buscar por nome" /></label><button type="button" className="secondary" disabled={!prescriptionSearch} onClick={() => setPrescriptionSearch("")}>Limpar busca</button><label>Nível<select value={prescriptionTier} onChange={event => setPrescriptionTier(event.target.value as WorkoutTier | "all")}><option value="all">Todos os níveis</option>{workoutTiers.map(tier => <option key={tier.value} value={tier.value}>{tier.label}</option>)}</select></label></div>
+                    {selectedPickerWorkouts.length > 0 && <><h4 className="picker-group-heading">Selecionados na ordem A–D</h4><div className="workout-picker-grid">{selectedPickerWorkouts.map((workout, index) => <button type="button" className="selected" aria-pressed={true} key={workout.id} onClick={() => togglePrescriptionWorkout(workout.id)}><span>{workoutLetters[index]}</span><div><strong title={workout.name}>{workout.name}</strong><small>{workoutTierMeta(normalizeWorkoutTier(workout.tier)).label} · {workout.blocks.length} blocos · {workout.blocks.reduce((sum, block) => sum + block.exercises.length, 0)} exercícios{currentPrescriptionPlan?.workoutIds.includes(workout.id) ? " · Na prescrição atual" : ""}</small></div><b>Selecionado</b></button>)}</div></>}
+                    <h4 className="picker-group-heading">Outros treinos</h4>
+                    {filteredPickerWorkouts.length ? <div className="workout-picker-grid">{filteredPickerWorkouts.map(workout => <button type="button" aria-pressed={false} key={workout.id} onClick={() => togglePrescriptionWorkout(workout.id)}><span>+</span><div><strong title={workout.name}>{workout.name}</strong><small>{workoutTierMeta(normalizeWorkoutTier(workout.tier)).label} · {workout.blocks.length} blocos · {workout.blocks.reduce((sum, block) => sum + block.exercises.length, 0)} exercícios{currentPrescriptionPlan?.workoutIds.includes(workout.id) ? " · Na prescrição atual" : ""}</small></div><b>Adicionar</b></button>)}</div> : <p className="picker-empty" role="status">Nenhum treino encontrado para a busca e o nível selecionados.</p>}
+                  </div>
                   {cyclePrescription.workoutIds.length > 0 && <div className="sequence-order"><small>ORDEM DA SEQUÊNCIA</small><div>{cyclePrescription.workoutIds.map((id,index) => { const workout=workoutLibrary.find(item=>item.id===id); return <span key={id}><b>{workoutLetters[index]}</b><em>{workout?.name || "Treino"}</em><i><button type="button" aria-label={`Mover ${workout?.name} para a esquerda`} disabled={index===0} onClick={()=>movePrescriptionWorkout(index,-1)}>←</button><button type="button" aria-label={`Mover ${workout?.name} para a direita`} disabled={index===cyclePrescription.workoutIds.length-1} onClick={()=>movePrescriptionWorkout(index,1)}>→</button></i></span> })}</div></div>}
-                  <div className="prescription-actions"><p>{cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button ref={prescriptionSubmitRef} className="primary" type="submit" disabled={!cyclePrescription.student || cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
-                  {prescriptionNotice && <div className="prescription-sync-confirmation" role="status" aria-live="polite"><span>✓</span><div><strong>Prescrição sincronizada</strong><small>{prescriptionNotice}</small></div></div>}</> : <div className="counselor-empty"><strong>{currentRole === "guild-master" ? "Nenhum praticante sob responsabilidade do Mestre" : "Nenhum praticante vinculado"}</strong><small>{currentRole === "guild-master" ? "Os praticantes vinculados a Conselheiros ativos permanecem disponíveis nas áreas de supervisão." : "O Mestre da Guilda precisa criar um vínculo antes que este professor possa prescrever treinos."} A Biblioteca geral permanece disponível abaixo.</small></div>}
+                  <div className="prescription-actions"><p><strong>{cyclePrescription.student}</strong> · {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : "Sem treinos"} · {cyclePrescription.totalCycles} ciclos × {cyclePrescription.workoutIds.length} treinos = <strong>{cyclePrescription.totalCycles*cyclePrescription.workoutIds.length} sessões</strong></p><button type="button" className="secondary" disabled={!cyclePrescription.workoutIds.length} onClick={clearPrescriptionSequence}>Limpar sequência</button><button ref={prescriptionSubmitRef} className="primary" type="submit" disabled={!cyclePrescription.student || cyclePrescription.workoutIds.length===0}>Prescrever sequência {cyclePrescription.workoutIds.length ? sequenceLabel(cyclePrescription.workoutIds.length) : ""}</button></div>
+                  {prescriptionNotice && <div className="prescription-sync-confirmation" role="status" aria-live="polite"><span>✓</span><div><strong>Prescrição sincronizada</strong><small>{prescriptionNotice}</small></div></div>}</> : <div className="counselor-empty"><strong>{relevantPrescriptionConflicts ? "Praticantes indisponíveis por conflito de responsabilidade" : currentRole === "guild-master" ? "Nenhum praticante disponível para o Mestre" : "Nenhum praticante vinculado a este Conselheiro"}</strong><small>{currentRole === "guild-master" ? "Os praticantes vinculados a Conselheiros ativos permanecem disponíveis nas áreas de supervisão." : "O Mestre da Guilda precisa criar um vínculo antes que este Conselheiro possa prescrever treinos."} A Biblioteca geral permanece disponível abaixo.</small></div>}
                 </form>
-                <div className="student-cycle-list">{accessibleAdminStudents.map(item=>{ const rawPlan=cyclePlans[item.name]; if(!rawPlan) return null; const plan=normalizeCyclePlan(rawPlan); const count=plan.workoutIds.length; const total=plan.totalCycles*count; const nextIndex=plan.completed.length%count; const nextId=plan.workoutIds[nextIndex]; const nextTemplate=plan.workoutSnapshots?.[nextId] || workoutLibrary.find(workout=>workout.id===nextId) || workoutQuarantine.find(entry=>entry.workout.id===nextId)?.workout || workoutArchiveSnapshots[nextId]; const archived=!workoutLibrary.some(workout=>workout.id===nextId) && Boolean(nextTemplate); return <div key={item.name}><strong>{item.name} · {sequenceLabel(count)}</strong><span>{Math.min(plan.completed.length,total)} / {total} treinos</span><progress max={total} value={plan.completed.length} /><small>{plan.completed.length >= total ? "Ciclo concluído · prescrever novos treinos" : `Próximo: ${workoutLetters[nextIndex]} · ${nextTemplate?.name || "Treino"}${archived ? " · MODELO ARQUIVADO" : ""}`}</small></div>})}</div>
+                <div className="section-toolbar prescription-section-title"><div><strong>Prescrições em andamento</strong><small>Progresso das sequências atuais</small></div></div><div className="student-cycle-list">{accessibleAdminStudents.map(item=>{ const rawPlan=cyclePlans[item.name]; if(!rawPlan) return null; const plan=normalizeCyclePlan(rawPlan); const count=plan.workoutIds.length; const total=plan.totalCycles*count; const nextIndex=plan.completed.length%count; const nextId=plan.workoutIds[nextIndex]; const nextTemplate=plan.workoutSnapshots?.[nextId] || workoutLibrary.find(workout=>workout.id===nextId) || workoutQuarantine.find(entry=>entry.workout.id===nextId)?.workout || workoutArchiveSnapshots[nextId]; const archived=!workoutLibrary.some(workout=>workout.id===nextId) && Boolean(nextTemplate); return <div key={item.name}><strong>{item.name} · {sequenceLabel(count)}</strong><span>{Math.min(plan.completed.length,total)} / {total} treinos</span><progress max={total} value={plan.completed.length} /><small>{plan.completed.length >= total ? "Ciclo concluído · prescrever novos treinos" : `Próximo: ${workoutLetters[nextIndex]} · ${nextTemplate?.name || "Treino"}${archived ? " · MODELO ARQUIVADO" : ""}`}</small></div>})}</div>
                 <div className="section-toolbar"><div><strong>{workoutQuarantineView ? "Quarentena de treinos" : "Biblioteca de treinos"}</strong><small>{workoutQuarantineView ? "Restaure modelos ou exclua definitivamente os não essenciais" : "Crie modelos universais com blocos, voltas, exercícios e repetições"}</small></div><span className="workout-quarantine-toolbar">{currentRole === "guild-master" && <button type="button" className="secondary" onClick={() => setWorkoutQuarantineView(!workoutQuarantineView)}>{workoutQuarantineView ? "Voltar à Biblioteca" : `Quarentena (${workoutQuarantine.length})`}</button>}{!workoutQuarantineView && <button className="primary" onClick={() => openWorkoutBuilder()}>+ Novo treino</button>}</span></div>
                 {workoutQuarantineView ? <div className="workout-quarantine-grid">{workoutQuarantine.length ? workoutQuarantine.map(entry => <article className="workout-quarantine-card" key={entry.workout.id}><header><div><small>ARQUIVADO EM {new Date(entry.archivedAt).toLocaleDateString("pt-BR")}</small><strong>{entry.workout.name}</strong></div><em className={`workout-tier-badge ${normalizeWorkoutTier(entry.workout.tier)}`}>{workoutTierMeta(normalizeWorkoutTier(entry.workout.tier)).label}</em></header><p>{entry.workout.blocks.length} blocos · {entry.workout.blocks.reduce((total,block)=>total+block.exercises.length,0)} exercícios · ID preservado</p>{entry.essential && <strong className="archived-model">TREINO ESSENCIAL · exclusão permanente protegida</strong>}<footer><button type="button" className="secondary" onClick={() => restoreQuarantinedWorkout(entry.workout.id)}>Restaurar treino</button><button type="button" className="remove-button" disabled={entry.essential} onClick={() => { setPendingWorkoutPermanentDelete(entry.workout.id); setWorkoutDeleteConfirmation(""); }}>Excluir permanentemente</button></footer></article>) : <div className="quarantine-empty"><strong>A quarentena está vazia</strong></div>}</div> : <>
                 <div className="workout-tier-filter" role="group" aria-label="Filtrar biblioteca por nível do treino">
