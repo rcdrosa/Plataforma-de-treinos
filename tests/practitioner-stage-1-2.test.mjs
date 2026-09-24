@@ -69,10 +69,11 @@ test("exclusão permanente exige excluir e edição exige PIN correto do Mestre"
 });
 
 test("interface mantém fundos, aplica categorias e oferece proteções e calendário acessível", async () => {
-  const [page, css, calendar] = await Promise.all([
+  const [page, css, calendar, workoutHistory] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(css, /\.history-session-card\[class\*="tier-"\][^{]*\{[^}]*border-left/);
   assert.match(css, /\.workout-history-view\{background:transparent\}/);
@@ -96,7 +97,8 @@ test("interface mantém fundos, aplica categorias e oferece proteções e calend
   assert.doesNotMatch(css, /\.calendar-session-modal h2\{[^}]*text-transform:capitalize/);
   assert.match(css, /#d2b56b/i);
   assert.match(page, /workout-tier-view \$\{currentWorkoutTier\}/);
-  assert.match(page, /history-session-card tier-\$\{historyTier\}/);
+  assert.match(workoutHistory, /history-session-card tier-\$\{tier\}/);
+  assert.match(page, /<PractitionerWorkoutHistory/);
   assert.match(page, /historyDeleteStep === "initial"/);
   assert.match(page, /matchesPermanentDeleteConfirmation\(historyDeleteConfirmation\)/);
   assert.match(page, /exerciseEdit\.step === "master-pin"/);

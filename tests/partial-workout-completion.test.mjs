@@ -76,8 +76,9 @@ test("metadados parciais sobrevivem à serialização sem nova chave",()=>{
 });
 
 test("interface oferece parcial, abandono, teclado, foco e filtra cargas",async()=>{
- const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
- for(const marker of["Encerrar treino parcial?","Encerrar treino mesmo assim","Voltar ao treino","Abandonar treino",'event.key === "Escape"',"completedPendingLoads","completedExercises","aria-pressed={blockDone}","Treino parcial"])assert.ok(page.includes(marker),marker);
+ const [page,history,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+ for(const marker of["Encerrar treino parcial?","Encerrar treino mesmo assim","Voltar ao treino","Abandonar treino",'event.key === "Escape"',"completedPendingLoads","completedExercises","aria-pressed={blockDone}"])assert.ok(page.includes(marker),marker);
+ assert.ok(history.includes('completion.kind==="partial"'),"Treino parcial");
  assert.ok(page.includes('if (blockCompletion.kind === "empty") return;'));
  assert.ok(page.includes('completedBlockIds: blockCompletion.completedBlockIds'));
  assert.match(css,/partial-completion-review/);

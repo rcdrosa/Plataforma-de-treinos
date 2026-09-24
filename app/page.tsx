@@ -11,6 +11,7 @@ import { DemoPractitionerControl } from "../components/security/DemoPractitioner
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
 import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
 import { LoadHistory } from "../components/practitioners/LoadHistory";
+import { PractitionerWorkoutHistory } from "../components/practitioners/PractitionerWorkoutHistory";
 import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
 import { PinFields } from "../components/auth/PinFields";
 import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
@@ -887,6 +888,7 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
   const [historyDeleteBusy, setHistoryDeleteBusy] = useState(false);
   const [highlightedHistoryId, setHighlightedHistoryId] = useState<string | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
+  const historyDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [completionNotice, setCompletionNotice] = useState("");
   const [showWorkoutCompletionConfirmation, setShowWorkoutCompletionConfirmation] = useState(false);
   const [hadCoffee, setHadCoffee] = useState(false);
@@ -2257,11 +2259,19 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
       if (highlightedHistoryId === entry.id) setHighlightedHistoryId(null);
       setHistoryNotice("Registro excluído. A prescrição atual e o XP não foram alterados.");
       setHistoryStorage("synced");
+      window.requestAnimationFrame(() => document.getElementById("workout-history-title")?.focus());
     } catch {
       setHistoryNotice("Não foi possível excluir agora. O registro continua preservado.");
     } finally {
       setHistoryDeleteBusy(false);
     }
+  }
+
+  function closeHistoryDeleteModal() {
+    if (historyDeleteBusy) return;
+    setPendingHistoryDelete(null);
+    setHistoryDeleteConfirmation("");
+    window.requestAnimationFrame(() => historyDeleteTriggerRef.current?.focus());
   }
 
   function loadHistoryForExercise(exercise: WorkoutExercise) {
@@ -2971,31 +2981,13 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
             ) : profileTab === "achievements" ? (
               <PractitionerAchievementGallery model={achievementGalleryModel} />
             ) : profileTab === "history" ? (
-              <section className="workout-history-view">
-                <header className="workout-history-heading">
-                  <div><p className="eyebrow">MEMÓRIA DE TREINAMENTO</p><h1>Registro de treinos</h1><p>Cada sessão concluída fica arquivada com os blocos, repetições e cargas usadas naquele dia, mesmo depois de uma nova prescrição.</p></div>
-                  <div className="history-summary"><strong>{studentWorkoutHistory.length}</strong><small>{studentWorkoutHistory.length === 1 ? "sessão salva" : "sessões salvas"}</small><span className={`history-storage ${historyStorage}`}>{historyStorage === "synced" ? "Registro protegido" : historyStorage === "loading" ? "Sincronizando" : "Cópia local ativa"}</span></div>
-                </header>
-                <div className="history-readonly-note"><span>◇</span><div><strong>Retrato fixo da sessão</strong><small>As cargas arquivadas não podem ser editadas. Excluir um registro não altera o XP nem a prescrição atual.</small></div></div>
-                {historyNotice && <p className="history-notice" aria-live="polite">{historyNotice}</p>}
-                {studentWorkoutHistory.length ? <div className="workout-history-list">{studentWorkoutHistory.map((entry) => {
-                  const exerciseTotal = entry.blocks.reduce((total, block) => total + block.exercises.length, 0);
-                  const historyCompletion = workoutHistoryCompletion(entry);
-                  const historyTier = normalizeWorkoutTier(entry.workoutTier);
-                  return <article id={`history-record-${entry.id}`} className={`history-session-card tier-${historyTier} ${highlightedHistoryId === entry.id ? "history-highlighted" : ""}`} key={entry.id}>
-                    <header className="history-session-header">
-                      <time dateTime={entry.date}><b>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit" })}</b><span>{new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(" de ", " ")}</span></time>
-                      <div className="history-session-title"><small>SEQUÊNCIA {entry.sequence} · CICLO {entry.cycleNumber}</small><h2>{entry.letter} · {entry.workoutName}</h2>{historyCompletion.kind === "partial" && <strong className="history-partial-label">Treino parcial · {historyCompletion.completedBlockIds.length} de {historyCompletion.totalBlockCount} blocos concluídos</strong>}<p><em className={`workout-tier-badge ${historyTier}`}>{workoutTierMeta(historyTier).label}</em> · {entry.blocks.length} {entry.blocks.length === 1 ? "bloco" : "blocos"} · {exerciseTotal} {exerciseTotal === 1 ? "exercício" : "exercícios"}</p></div>
-                      <div className="history-delete-area"><button type="button" className="history-delete-button" onClick={() => { setPendingHistoryDelete(entry.id); setHistoryDeleteStep("initial"); setHistoryDeleteConfirmation(""); setHistoryNotice(""); }}>Excluir registro</button></div>
-                    </header>
-                    <div className="history-block-list">{historyCompletion.kind === "partial" && historyCompletion.incompleteBlockIds.length > 0 && <p className="history-partial-note">Blocos não concluídos: {(historyCompletion.incompleteBlocks.length ? historyCompletion.incompleteBlocks.map((block: {name:string}) => block.name) : historyCompletion.incompleteBlockIds).join(", ")}</p>}{entry.blocks.length ? entry.blocks.map((block, blockIndex) => <section className="history-block-card" key={`${entry.id}-${block.id}`}>
-                      <header><span>{entry.letter}{blockIndex + 1}</span><div><small>BLOCO {blockIndex + 1}</small><strong>{block.name}</strong></div><b>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</b></header>
-                      <div>{block.exercises.map((exercise, exerciseIndex) => <div className="history-exercise-row" key={`${entry.id}-${block.id}-${exercise.id}`}><span>{exerciseIndex + 1}</span><div><strong>{exercise.name}</strong><small>{formatExercisePrescription(exercise)}</small></div><aside><small>CARGA REGISTRADA</small><b>{exercise.load}</b></aside></div>)}</div>
-                    </section>) : <p className="history-legacy-note">Este registro antigo não possui detalhes de blocos e cargas.</p>}</div>
-                    <footer><span>Prescrição iniciada em {new Date(`${entry.prescriptionAssignedAt}T12:00:00`).toLocaleDateString("pt-BR")}</span><b>Somente leitura</b></footer>
-                  </article>;
-                })}</div> : <div className="history-empty"><span>◇</span><h2>Nenhuma sessão arquivada</h2><p>Ao finalizar o próximo treino, blocos e cargas aparecerão aqui automaticamente.</p></div>}
-              </section>
+              <PractitionerWorkoutHistory
+                entries={studentWorkoutHistory}
+                storage={historyStorage}
+                notice={historyNotice}
+                highlightedId={highlightedHistoryId}
+                onDelete={(entry,button)=>{historyDeleteTriggerRef.current=button;setPendingHistoryDelete(entry.id);setHistoryDeleteStep("initial");setHistoryDeleteConfirmation("");setHistoryNotice("")}}
+              />
             ) : (<>
             <div className="quest-heading">
               <div><p className="eyebrow">TREINO DO DIA · SEQUÊNCIA {studentSequence}</p><h1>Treino {nextWorkoutLetter} · {currentWorkout.name}</h1><p>Conclua cada bloco depois de executar todas as voltas.</p>{currentWorkoutArchived && <strong className="archived-model">MODELO ARQUIVADO · prescrição existente preservada</strong>}</div>
@@ -3085,14 +3077,14 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
       }
 
       {pendingHistoryEntry && (
-        <div className="modal-backdrop history-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !historyDeleteBusy) setPendingHistoryDelete(null); }}>
+        <div className="modal-backdrop history-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeHistoryDeleteModal(); }} onKeyDown={event=>{if(event.key==="Escape")closeHistoryDeleteModal()}}>
           <section className="history-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="history-delete-title">
             <p className="eyebrow">{historyDeleteStep === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "EXCLUSÃO PERMANENTE"}</p>
             <h2 id="history-delete-title">{historyDeleteStep === "initial" ? "Excluir este registro?" : "Confirme a exclusão definitiva"}</h2>
             <div className="history-delete-identity"><time dateTime={pendingHistoryEntry.date}>{new Date(`${pendingHistoryEntry.date}T12:00:00`).toLocaleDateString("pt-BR")}</time><strong>{pendingHistoryEntry.letter} · {pendingHistoryEntry.workoutName}</strong></div>
             <p>{historyDeleteStep === "initial" ? "O snapshot desta sessão será excluído permanentemente. XP, frequência, ciclo, próximo treino e cargas consolidadas seguem a regra atual e não serão recalculados." : "Esta ação não possui quarentena e não poderá ser desfeita. Digite excluir para liberar o botão final."}</p>
             {historyDeleteStep === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={historyDeleteConfirmation} onChange={event => setHistoryDeleteConfirmation(event.target.value)} /></label>}
-            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={historyDeleteBusy} onClick={() => { setPendingHistoryDelete(null); setHistoryDeleteConfirmation(""); }}>Cancelar</button>{historyDeleteStep === "initial" ? <button type="button" className="primary" onClick={() => setHistoryDeleteStep("final")}>Continuar</button> : <button type="button" className="history-delete-confirm" disabled={historyDeleteBusy || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)} onClick={() => void deleteWorkoutHistoryEntry(pendingHistoryEntry)}>{historyDeleteBusy ? "Excluindo…" : "Excluir definitivamente"}</button>}</div>
+            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={historyDeleteBusy} onClick={closeHistoryDeleteModal}>Cancelar</button>{historyDeleteStep === "initial" ? <button type="button" className="primary" onClick={() => setHistoryDeleteStep("final")}>Continuar</button> : <button type="button" className="history-delete-confirm" disabled={historyDeleteBusy || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)} onClick={() => void deleteWorkoutHistoryEntry(pendingHistoryEntry)}>{historyDeleteBusy ? "Excluindo…" : "Excluir definitivamente"}</button>}</div>
           </section>
         </div>
       )}
