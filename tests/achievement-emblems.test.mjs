@@ -103,7 +103,7 @@ test("componente usa SVG responsivo, Next Image lazy e só monta coleções aber
 
 test("Galeria só monta arte conquistada e Biblioteca mantém todos os níveis",async()=>{
   const gallery=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),library=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8");
-  assert.match(gallery,/earnedEmblems=card\.emblems\.filter\(item=>item\.visualState==="earned"\)/);assert.match(gallery,/AchievementEmblemCollection emblems=\{earnedEmblems\}/);assert.match(gallery,/Ainda não conquistada/);assert.doesNotMatch(gallery,/find\(item=>item\.visualState==="current"\)/);
+  assert.match(gallery,/earnedEmblems=card\.emblems\.filter\(item=>item\.visualState==="earned"\)/);assert.match(gallery,/<EarnedEmblems emblems=\{earnedEmblems\}/);assert.match(gallery,/achievement-gallery-source-pending/);assert.doesNotMatch(gallery,/find\(item=>item\.visualState==="current"\)/);
   assert.match(library,/selected\.emblems\.map/);assert.match(library,/item\.emblems\[0\]/);
 });
 

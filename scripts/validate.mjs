@@ -46,6 +46,8 @@ const stages = [
     run: () => runNode("--test", [
       "tests/practitioner-experience-clarity.test.mjs",
       "tests/partial-workout-completion.test.mjs",
+      "tests/seasonal-achievement-evaluator.test.mjs",
+      "tests/practitioner-achievement-gallery.test.mjs",
       "tests/backup-restoration.test.mjs",
       "tests/practitioner-dashboard.test.mjs",
       "tests/annual-frequency.test.mjs",

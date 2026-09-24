@@ -60,3 +60,50 @@ test("dependências anuais vêm do catálogo",()=>{const custom={...activeCatalo
 test("definições alheias são ignoradas explicitamente",()=>{const result=evaluate([record("x","2025-12-01")]);for(const definition of result.definitions.filter(item=>![...Object.values(SEASON_TEMPLATE_IDS)].includes(item.achievementId)))assert.equal(definition.state,"ignored_by_other_evaluator")});
 test("avaliador não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
 test("avaliador semanal permanece inalterado e isolado",async()=>{const [seasonal,weekly,page]=await Promise.all([readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/page.tsx",import.meta.url),"utf8")]);assert.doesNotMatch(weekly,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(seasonal,/localStorage|kudos/)});
+
+test("cada último dia da janela inicial mantém a edição elegível",()=>{
+  const cases=[
+    [SEASON_TEMPLATE_IDS.autumn,2026,"2026-03-31"],
+    [SEASON_TEMPLATE_IDS.winter,2026,"2026-06-30"],
+    [SEASON_TEMPLATE_IDS.spring,2026,"2026-09-30"],
+    [SEASON_TEMPLATE_IDS.summer,2027,"2026-12-20"],
+  ];
+  for(const [id,year,activation] of cases){
+    const catalog={...activeCatalog,evaluatorActivationDate:activation},item=season(evaluate([record(`at-${activation}`,activation)],activation,catalog),id,year);
+    assert.equal(item.state,"in_progress",activation);
+    assert.equal(item.activationWindowEnd,activation);
+  }
+});
+
+test("primeiro dia do segundo mês torna a edição iniciada após o prazo",()=>{
+  const cases=[
+    [SEASON_TEMPLATE_IDS.autumn,2026,"2026-04-01"],
+    [SEASON_TEMPLATE_IDS.winter,2026,"2026-07-01"],
+    [SEASON_TEMPLATE_IDS.spring,2026,"2026-10-01"],
+    [SEASON_TEMPLATE_IDS.summer,2027,"2027-01-01"],
+  ];
+  for(const [id,year,activation] of cases){
+    const catalog={...activeCatalog,evaluatorActivationDate:activation},item=season(evaluate([record(`at-${activation}`,activation)],activation,catalog),id,year);
+    assert.equal(item.state,"ineligible_activation_boundary",activation);
+  }
+});
+
+test("ativação em 20 de dezembro é elegível e em 21 de dezembro não é",()=>{
+  const eligibleCatalog={...activeCatalog,evaluatorActivationDate:"2026-12-20"},lateCatalog={...activeCatalog,evaluatorActivationDate:"2026-12-21"};
+  assert.equal(season(evaluate([record("d20","2026-12-20")],"2026-12-20",eligibleCatalog),SEASON_TEMPLATE_IDS.summer,2027).state,"in_progress");
+  assert.equal(season(evaluate([record("jan","2027-01-01")],"2027-01-01",lateCatalog),SEASON_TEMPLATE_IDS.summer,2027).state,"ineligible_activation_boundary");
+});
+
+test("treino anterior à ativação é excluído e treino no próprio dia é incluído",()=>{
+  const catalog={...activeCatalog,evaluatorActivationDate:"2026-09-02"},item=season(evaluate([record("before","2026-09-01"),record("same-day","2026-09-02")],"2026-09-24",catalog),SEASON_TEMPLATE_IDS.spring,2026);
+  assert.equal(item.state,"in_progress");
+  assert.equal(month(item,"2026-09").eligibleWorkoutCount,1);
+  assert.ok(codes(evaluate([record("before","2026-09-01"),record("same-day","2026-09-02")],"2026-09-24",catalog)).includes("before_activation"));
+});
+
+test("ativação tardia dentro da janela preserva a meta mensal integral",()=>{
+  const catalog={...activeCatalog,evaluatorActivationDate:"2026-09-30"},item=season(evaluate([record("same-day","2026-09-30")],"2026-09-30",catalog),SEASON_TEMPLATE_IDS.spring,2026);
+  assert.equal(month(item,"2026-09").requiredWorkoutCount,4);
+  assert.equal(month(item,"2026-09").eligibleWorkoutCount,1);
+  assert.equal(month(item,"2026-09").completed,false);
+});

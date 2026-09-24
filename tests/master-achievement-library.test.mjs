@@ -93,7 +93,7 @@ test("Café e Chá permanecem separados e aguardando fonte oficial",()=>{
 
 test("regras sazonais são legíveis e preservam meses, datas e IDs",()=>{
   const model=masterModel({},2026),summer=card(model,SEASON_TEMPLATE_IDS.summer),winter=card(model,SEASON_TEMPLATE_IDS.winter),annual=card(model,SEASON_TEMPLATE_IDS.fourSeasons);
-  assert.deepEqual(summer.seasonPreview.months.map(item=>item.label),["dezembro/2025","janeiro/2026","fevereiro/2026"]);assert.equal(winter.seasonPreview.months.at(-1).label,"agosto/2026");assert.equal(winter.seasonPreview.periodLabel,"01/06/2026 a 31/08/2026");assert.equal(summer.seasonal.decemberMinimumCompletedWorkouts,2);assert.equal(summer.seasonal.decemberEligibleThroughDay,20);assert.equal(summer.seasonPreview.id,`${SEASON_TEMPLATE_IDS.summer}:2026`);assert.deepEqual(annual.seasonPreview.dependencies,["Verão","Outono","Inverno","Primavera"]);
+  assert.deepEqual(summer.seasonPreview.months.map(item=>item.label),["dezembro de 2025","janeiro de 2026","fevereiro de 2026"]);assert.equal(winter.seasonPreview.months.at(-1).label,"agosto de 2026");assert.equal(winter.seasonPreview.periodLabel,"01/06/2026 a 31/08/2026");assert.equal(summer.seasonal.decemberMinimumCompletedWorkouts,2);assert.equal(summer.seasonal.decemberEligibleThroughDay,20);assert.equal(summer.seasonPreview.id,`${SEASON_TEMPLATE_IDS.summer}:2026`);assert.deepEqual(annual.seasonPreview.dependencies,["Verão","Outono","Inverno","Primavera"]);
 });
 
 test("integração exige autenticação do Mestre e não oferece acesso forjado",async()=>{

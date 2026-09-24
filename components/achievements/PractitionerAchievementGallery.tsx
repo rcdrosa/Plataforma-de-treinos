@@ -1,119 +1,25 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { formatGalleryCivilDate } from "../../app/achievement-gallery.mjs";
-import { AchievementEmblem, AchievementEmblemCollection, type AchievementEmblemModel } from "./AchievementEmblem";
+import { AchievementEmblem, type AchievementEmblemModel } from "./AchievementEmblem";
 import { SpecialAchievementBlobImage } from "./SpecialAchievementBlobImage";
 
-type GalleryItem = { id:string; label:string; earnedAt?:string; earnedAtLabel?:string | null };
-type GalleryMonth = { id:string; label:string | null; completed:boolean; count:number; required:number };
-type GalleryCard = {
-  id:string;
-  definitionId:string;
-  name:string;
-  description:string;
-  status:"earned" | "progress" | "future" | "waiting";
-  statusLabel:string;
-  currentLabel:string | null;
-  nextLabel:string | null;
-  detailLabel?:string;
-  breakLabel?:string;
-  restartLabel?:string;
-  periodLabel?:string;
-  progressPercent:number;
-  earnedItems:GalleryItem[];
-  futureItems:GalleryItem[];
-  months?:GalleryMonth[];
-  emblems:AchievementEmblemModel[];
-};
-
-export type AchievementGalleryModel =
-  | { visible:false; state:"hidden" }
-  | { visible:true; state:"inactive"; practitionerId:string; message:string; specialAchievements:SpecialGalleryItem[] }
-  | { visible:true; state:"error"; practitionerId:string; message:string; specialAchievements:SpecialGalleryItem[] }
-  | {
-      visible:true;
-      state:"active";
-      practitionerId:string;
-      activationDate:string;
-      evaluationDate:string;
-      earnedCount:number;
-      firstEarnedAt:string | null;
-      specialAchievements:SpecialGalleryItem[];
-      sections:Array<{ id:string; title:string; cards:GalleryCard[] }>;
-    };
-
+type GalleryItem = { id:string; name?:string; label:string; stateLabel?:string; earnedAt?:string; earnedAtLabel?:string | null };
+type GalleryMonth = { id:string; label:string | null; completed:boolean; count:number; required:number; state?:string; stateLabel?:string; remainingLabel?:string | null; decemberNote?:string | null };
+type GallerySeason = { id:string; label:string; stateLabel:string; completed:boolean };
+type GalleryCard = { id:string; definitionId:string; name:string; description:string; status:"earned"|"progress"|"future"|"waiting"; statusLabel:string; currentLabel:string|null; nextLabel:string|null; remainingLabel?:string|null; maximum?:boolean; started?:boolean; hasEarned?:boolean; hasNext?:boolean; detailLabel?:string; breakLabel?:string; restartLabel?:string; periodLabel?:string; progressPercent:number; earnedItems:GalleryItem[]; futureItems:GalleryItem[]; months?:GalleryMonth[]; seasons?:GallerySeason[]; emblems:AchievementEmblemModel[] };
 type SpecialGalleryItem={id:string;name:string;edition:string;description:string;grantedCivilDate:string;grantedCivilDateLabel:string|null;imageBlob:Blob};
+type ActiveGalleryFields={activationDate:string;evaluationDate:string;earnedCount:number;startedFamilyCount:number;nextObjectiveCount:number;firstEarnedAt:string|null;sections:Array<{id:string;title:string;cards:GalleryCard[]}>};
+export type AchievementGalleryModel = {visible:false;state:"hidden"}|({visible:true;state:"inactive"|"error";practitionerId:string;message:string;specialAchievements:SpecialGalleryItem[]}&ActiveGalleryFields)|({visible:true;state:"active";practitionerId:string;specialAchievements:SpecialGalleryItem[]}&ActiveGalleryFields);
 
-function SpecialAchievementSection({items}:{items:SpecialGalleryItem[]}) {
-  if(!items.length)return null;
-  return <section className="achievement-gallery-section achievement-gallery-special" aria-labelledby="achievement-section-special"><header><h2 id="achievement-section-special">Conquistas especiais</h2><span>{items.length}</span></header><div className="achievement-gallery-grid">{items.map(item=><article className="achievement-gallery-card is-earned" key={item.id}><header><SpecialAchievementBlobImage blob={item.imageBlob} alt={`Emblema de ${item.name} — ${item.edition}`} sizes="96px"/><div><h3>{item.name}</h3><p>{item.description}</p></div><strong className="achievement-gallery-status">Concedida pelo Mestre</strong></header><div className="achievement-gallery-details"><small>Edição {item.edition}</small><time dateTime={item.grantedCivilDate}>{item.grantedCivilDateLabel}</time></div></article>)}</div></section>;
-}
+const normalizeSearch=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
 
-function GalleryCardView({ card }:{ card:GalleryCard }) {
-  const earnedEmblems=card.emblems.filter(item=>item.visualState==="earned");
-  const primaryEmblem=earnedEmblems.at(-1);
-  return (
-    <article className={`achievement-gallery-card is-${card.status}`} title={card.description}>
-      <header>
-        {primaryEmblem?<AchievementEmblem emblem={primaryEmblem} size="thumb"/>:<span className="achievement-gallery-source-pending" aria-label="Ainda não conquistada">◇</span>}
-        <div><h3>{card.name}</h3><p>{card.description}</p></div>
-        <strong className="achievement-gallery-status">{card.statusLabel}</strong>
-      </header>
-      {card.status === "waiting" ? (
-        <p className="achievement-gallery-waiting">Esta conquista já está catalogada, mas ainda aguarda a fonte técnica necessária para calcular o progresso.</p>
-      ) : <>
-        <div className="achievement-gallery-progress-copy">
-          <span>{card.currentLabel}</span>
-          {card.nextLabel && <small>Próximo: {card.nextLabel}</small>}
-        </div>
-        <div className="achievement-gallery-progress" role="progressbar" aria-label={`Progresso de ${card.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={card.progressPercent}>
-          <span style={{ width:`${card.progressPercent}%` }} />
-        </div>
-        {(card.detailLabel || card.breakLabel || card.restartLabel || card.periodLabel) && <div className="achievement-gallery-details">
-          {card.detailLabel && <small>{card.detailLabel}</small>}
-          {card.breakLabel && <small>{card.breakLabel}</small>}
-          {card.restartLabel && <small>{card.restartLabel}</small>}
-          {card.periodLabel && <small>{card.periodLabel}</small>}
-        </div>}
-        {card.months && card.months.length > 0 && <div className="achievement-gallery-months" aria-label="Meses da edição">
-          {card.months.map(month => <span className={month.completed ? "complete" : ""} key={month.id}><b>{month.label}</b><small>{month.count}/{month.required} treinos</small></span>)}
-        </div>}
-        {card.earnedItems.length > 0 && <div className="achievement-gallery-earned">
-          <small>Marcos conquistados</small>
-          <ul>{card.earnedItems.map(item => <li key={item.id}><span>{item.label}</span>{item.earnedAt && <time dateTime={item.earnedAt}>{item.earnedAtLabel}</time>}</li>)}</ul>
-        </div>}
-        {card.futureItems.length > 0 && <div className="achievement-gallery-future">
-          <small>Marcos futuros</small>
-          <div>{card.futureItems.map(item => <span key={item.id}>{item.label}</span>)}</div>
-        </div>}
-        <AchievementEmblemCollection emblems={earnedEmblems} label="Emblemas conquistados" />
-      </>}
-    </article>
-  );
-}
+function SpecialAchievementSection({items}:{items:SpecialGalleryItem[]}) { if(!items.length)return null; return <section className="achievement-gallery-section achievement-gallery-special" aria-labelledby="achievement-section-special"><header><h2 id="achievement-section-special">Conquistas especiais</h2><span>{items.length}</span></header><div className="achievement-gallery-grid">{items.map(item=><article className="achievement-gallery-card is-earned" key={item.id}><div className="achievement-gallery-special-heading"><SpecialAchievementBlobImage blob={item.imageBlob} alt={`Emblema de ${item.name} — ${item.edition}`} sizes="96px"/><div><h3>{item.name}</h3><p>{item.description}</p></div><strong className="achievement-gallery-status">Concedida pelo Mestre</strong></div><div className="achievement-gallery-details"><small>Edição {item.edition}</small><time dateTime={item.grantedCivilDate}>{item.grantedCivilDateLabel}</time></div></article>)}</div></section>; }
 
-export function PractitionerAchievementGallery({ model }:{ model:AchievementGalleryModel }) {
-  if (!model.visible) return null;
-  if (model.state === "inactive" || model.state === "error") return (
-    <section className="achievement-gallery-view achievement-gallery-inactive" aria-labelledby="achievement-gallery-title">
-      <header><p className="eyebrow">CONQUISTAS</p><h1 id="achievement-gallery-title">Galeria de Conquistas</h1></header>
-      <SpecialAchievementSection items={model.specialAchievements}/>
-      <div><span aria-hidden="true">◇</span><h2>{model.state === "inactive" ? "Galeria ainda não ativada" : "Galeria temporariamente indisponível"}</h2><p>{model.message}</p></div>
-    </section>
-  );
-  return (
-    <section className="achievement-gallery-view" aria-labelledby="achievement-gallery-title">
-      <header className="achievement-gallery-heading">
-        <div><p className="eyebrow">TRAJETÓRIA DO PRATICANTE</p><h1 id="achievement-gallery-title">Galeria de Conquistas</h1><p>Uma leitura dos marcos registrados e do caminho até as próximas conquistas.</p></div>
-        <div className="achievement-gallery-summary"><strong>{model.earnedCount}</strong><small>{model.earnedCount === 1 ? "marco conquistado" : "marcos conquistados"}</small>{model.firstEarnedAt && <span>Primeiro em {formatGalleryCivilDate(model.firstEarnedAt)}</span>}</div>
-      </header>
-      <SpecialAchievementSection items={model.specialAchievements}/>
-      {model.sections.filter(section => section.cards.length > 0).map(section => (
-        <section className="achievement-gallery-section" key={section.id} aria-labelledby={`achievement-section-${section.id}`}>
-          <header><h2 id={`achievement-section-${section.id}`}>{section.title}</h2><span>{section.cards.length}</span></header>
-          <div className="achievement-gallery-grid">{section.cards.map(card => <GalleryCardView card={card} key={card.id} />)}</div>
-        </section>
-      ))}
-    </section>
-  );
-}
+function EmblemDetail({emblem,onClose}:{emblem:AchievementEmblemModel;onClose:()=>void}) { const closeRef=useRef<HTMLButtonElement>(null); useEffect(()=>{closeRef.current?.focus();const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")onClose()};document.addEventListener("keydown",onKey);return()=>document.removeEventListener("keydown",onKey)},[onClose]); return <div className="modal-backdrop achievement-emblem-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose()}}><section className="achievement-emblem-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="achievement-emblem-detail-title"><button ref={closeRef} type="button" className="modal-close" onClick={onClose} aria-label="Fechar detalhe do emblema">×</button><AchievementEmblem emblem={emblem} size="detail"/><div><h2 id="achievement-emblem-detail-title">{emblem.label}</h2>{emblem.displayValue&&<p>Marco: {emblem.displayValue}</p>}{emblem.earnedAt&&<p>Conquistado em <time dateTime={emblem.earnedAt}>{emblem.earnedAtLabel}</time></p>}</div></section></div>; }
+function EarnedEmblems({emblems}:{emblems:AchievementEmblemModel[]}) { const [selected,setSelected]=useState<AchievementEmblemModel|null>(null),originRef=useRef<HTMLButtonElement|null>(null); const close=()=>{setSelected(null);requestAnimationFrame(()=>originRef.current?.focus())}; if(!emblems.length)return null; return <section className="achievement-gallery-emblems" aria-label="Emblemas conquistados"><h4>Emblemas conquistados</h4><div className="achievement-emblem-grid">{emblems.map(emblem=><button type="button" key={emblem.id} onClick={event=>{originRef.current=event.currentTarget;setSelected(emblem)}} aria-label={`Abrir detalhe de ${emblem.label}`}><AchievementEmblem emblem={emblem}/></button>)}</div>{selected&&<EmblemDetail emblem={selected} onClose={close}/>}</section>; }
+
+function GalleryCardView({card}:{card:GalleryCard}) { const [open,setOpen]=useState(false); const contentId=`achievement-card-${card.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`,earnedEmblems=card.emblems.filter(item=>item.visualState==="earned"),primaryEmblem=earnedEmblems.at(-1),currentMonth=card.months?.find(month=>month.state==="current"); return <article className={`achievement-gallery-card is-${card.status}${currentMonth?" is-current-season":""}`}><button type="button" className="achievement-gallery-card-toggle" aria-expanded={open} aria-controls={contentId} onClick={()=>setOpen(value=>!value)}><span className="achievement-gallery-card-icon">{primaryEmblem?<AchievementEmblem emblem={primaryEmblem} size="thumb"/>:<span className="achievement-gallery-source-pending" aria-hidden="true">◇</span>}</span><span className="achievement-gallery-card-summary"><span className="achievement-gallery-title-line"><strong>{card.name}</strong><em>{card.statusLabel}</em></span><span className="achievement-gallery-objective"><b>{card.currentLabel}</b>{card.maximum?<span>Todos os marcos conquistados</span>:card.nextLabel&&<span>Próximo marco: {card.nextLabel}</span>}{card.remainingLabel&&card.hasNext&&<span>Faltam {card.remainingLabel} para o próximo marco</span>}{currentMonth&&<span>{currentMonth.label}: {currentMonth.count} de {currentMonth.required} treinos · {currentMonth.remainingLabel}</span>}</span><span className="achievement-gallery-progress" role="progressbar" aria-label={`Progresso de ${card.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={card.progressPercent}><span style={{width:`${card.progressPercent}%`}}/></span></span><span className="achievement-gallery-toggle-label">{open?"Recolher":"Ver detalhes"}<b aria-hidden="true">{open?"−":"+"}</b></span></button>{open&&<div className="achievement-gallery-card-content" id={contentId}><p className="achievement-gallery-description">{card.description}</p>{card.status==="waiting"?<p className="achievement-gallery-waiting">Esta conquista já está catalogada, mas ainda aguarda a fonte técnica necessária para calcular o progresso.</p>:<>{(card.detailLabel||card.breakLabel||card.restartLabel||card.periodLabel)&&<div className="achievement-gallery-details">{card.detailLabel&&<small>{card.detailLabel}</small>}{card.breakLabel&&<small>{card.breakLabel}</small>}{card.restartLabel&&<small>{card.restartLabel}</small>}{card.periodLabel&&<small>{card.periodLabel}</small>}</div>}{!!card.months?.length&&<div className="achievement-gallery-months" aria-label="Meses da edição">{card.months.map(month=><article className={`${month.completed?"complete":""} is-${month.state}`} key={month.id}><b>{month.label}</b><strong>{month.count} de {month.required} treinos</strong><span>{month.stateLabel}</span>{month.remainingLabel&&<small>{month.remainingLabel}</small>}{month.decemberNote&&<small>{month.decemberNote}</small>}</article>)}</div>}{!!card.seasons?.length&&<div className="achievement-gallery-seasons" aria-label="Estações da edição">{card.seasons.map(season=><span className={season.completed?"complete":""} key={season.id}><b>{season.label}</b><small>{season.stateLabel}</small></span>)}</div>}{!!card.earnedItems.length&&<div className="achievement-gallery-earned"><h4>Marcos conquistados</h4><ul>{card.earnedItems.map(item=><li key={item.id}><div><strong>{item.name||card.name}</strong><span>{item.label}</span><small>{item.stateLabel||"Conquistada"}</small></div>{item.earnedAt&&<time dateTime={item.earnedAt}>{item.earnedAtLabel}</time>}</li>)}</ul></div>}{!!card.futureItems.length&&<div className="achievement-gallery-future"><h4>Marcos futuros</h4><ul>{card.futureItems.map(item=><li key={item.id}><strong>{item.name||card.name}</strong><span>{item.label}</span><small>{item.stateLabel||"Objetivo futuro"}</small></li>)}</ul></div>}<EarnedEmblems emblems={earnedEmblems}/></>}</div>}</article>; }
+
+export function PractitionerAchievementGallery({model}:{model:AchievementGalleryModel}) { const [query,setQuery]=useState(""),[filter,setFilter]=useState<"all"|"progress"|"earned">("all"); if(!model.visible)return null; if(model.state==="inactive"||model.state==="error")return <section className="achievement-gallery-view achievement-gallery-inactive" aria-labelledby="achievement-gallery-title"><header><p className="eyebrow">CONQUISTAS</p><h1 id="achievement-gallery-title">Galeria de Conquistas</h1></header><SpecialAchievementSection items={model.specialAchievements}/><div><span aria-hidden="true">◇</span><h2>{model.state==="inactive"?"Galeria ainda não ativada":"Galeria temporariamente indisponível"}</h2><p>{model.message}</p></div></section>; const search=normalizeSearch(query); const sections=model.sections.map(section=>({...section,cards:section.cards.filter(card=>{const text=normalizeSearch(`${card.name} ${card.description} ${[...card.earnedItems,...card.futureItems].map(item=>`${item.name||""} ${item.label}`).join(" ")}`),matchesSearch=!search||text.includes(search),matchesFilter=filter==="all"||(filter==="earned"?card.hasEarned:card.started&&card.hasNext);return matchesSearch&&matchesFilter})})).filter(section=>section.cards.length); const resultCount=sections.reduce((total,section)=>total+section.cards.length,0),viewKey=`${filter}:${search}`; return <section className="achievement-gallery-view" aria-labelledby="achievement-gallery-title"><header className="achievement-gallery-heading"><div><p className="eyebrow">TRAJETÓRIA DO PRATICANTE</p><h1 id="achievement-gallery-title">Galeria de Conquistas</h1><p>Uma leitura dos marcos registrados e do caminho até as próximas conquistas.</p></div><div className="achievement-gallery-summary"><p><strong>{model.earnedCount}</strong><span>{model.earnedCount===1?"marco conquistado":"marcos conquistados"}</span></p><p><strong>{model.startedFamilyCount}</strong><span>{model.startedFamilyCount===1?"família iniciada":"famílias iniciadas"}</span></p><p><strong>{model.nextObjectiveCount}</strong><span>{model.nextObjectiveCount===1?"próximo objetivo":"próximos objetivos"}</span></p>{model.firstEarnedAt&&<small>Primeiro em {formatGalleryCivilDate(model.firstEarnedAt)}</small>}</div></header><SpecialAchievementSection items={model.specialAchievements}/><div className="achievement-gallery-controls"><label>Buscar conquistas<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nome, conquista ou descrição"/></label><fieldset><legend>Filtrar famílias</legend>{[["all","Todas"],["progress","Em progresso"],["earned","Conquistadas"]].map(([value,label])=><button type="button" className={filter===value?"active":""} aria-pressed={filter===value} onClick={()=>setFilter(value as typeof filter)} key={value}>{label}</button>)}</fieldset><div><p aria-live="polite">{resultCount} {resultCount===1?"família encontrada":"famílias encontradas"}</p><button type="button" className="secondary" onClick={()=>{setQuery("");setFilter("all")}} disabled={!query&&filter==="all"}>Limpar filtros</button></div></div>{resultCount===0?<div className="achievement-gallery-no-results"><h2>Nenhuma família corresponde à busca</h2><p>A Galeria continua preservada. Limpe os filtros ou tente outro termo.</p></div>:sections.map(section=><section className="achievement-gallery-section" key={`${viewKey}:${section.id}`} aria-labelledby={`achievement-section-${section.id}`}><header><h2 id={`achievement-section-${section.id}`}>{section.title}</h2><span>{section.cards.length}</span></header><div className="achievement-gallery-grid">{section.cards.map(card=><GalleryCardView card={card} key={`${viewKey}:${card.id}`}/>)}</div></section>)}</section>; }
