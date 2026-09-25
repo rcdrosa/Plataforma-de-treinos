@@ -56,6 +56,7 @@ const stages = [
       "tests/backup-versioning.test.mjs",
       "tests/backup-verification.test.mjs",
       "tests/backup-export.test.mjs",
+      "tests/data-security-clarity.test.mjs",
       "tests/avatar-assets.test.mjs",
       "tests/avatar-catalog.test.mjs",
       "tests/rendered-html.test.mjs",
