@@ -12,7 +12,7 @@ test("oito abas do Mestre mantêm ordem, contadores, estado ativo e permissões"
   assert.equal((tabs.match(/<b>\{/g)||[]).length,7);
   assert(ids.every(id=>allowedTrainerTab("guild-master",id)));
   assert.equal(allowedTrainerTab("counselor","security"),false);
-  assert.match(tabs,/onClick=\{\(\) => setAdminTab\("tracking"\)\}/);
+  assert.match(tabs,/onClick=\{\(\) => changeTrainerTab\("tracking"\)\}/);
 });
 test("grade administrativa tem quatro colunas em duas linhas e adapta a largura reduzida",async()=>{
   const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
