@@ -9,6 +9,7 @@ import { INITIAL_TEST_EXERCISES, TEST_EXERCISE_IDS } from "../app/exercise-libra
 import { processTestAchievementCompletion } from "../app/test-achievement-persistence.mjs";
 import { INITIAL_TEST_PROFILES, INITIAL_TEST_WORKOUTS, TEST_PROFILE_IDS, TEST_WORKOUT_IDS, seedTestCyclePlans } from "../app/test-scenarios.mjs";
 import { EXERCISE_LOADS_KEY, commitWorkoutCompletion, createWorkoutCompletion } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 function memoryStorage(initial = {}) {
   const values=new Map(Object.entries(initial));
@@ -117,7 +118,7 @@ test("perfil real continua impedido de ultrapassar o total canônico do ciclo",(
 });
 
 test("interface usa identidade de sessão e trava o callback antes de qualquer escrita",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");
+  const page=await readAppSource(),operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");
   const guard=page.indexOf("completedWorkoutSessions.current.has(executionId)"),commit=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)");
   assert.ok(guard>=0&&guard<commit);assert.match(page,/expectedCompletedCount:studentCycle\.completed\.length/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile\(achievementProfile\)/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.match(operations,/plan\.completed\.length >= plan\.totalCycles \* plan\.workoutIds\.length/);assert.match(operations,/allowCompletedCycleRepeat !== true/);
 });

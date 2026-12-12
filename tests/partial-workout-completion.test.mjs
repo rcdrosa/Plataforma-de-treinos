@@ -5,6 +5,7 @@ import { workoutBlockCompletion, workoutHistoryCompletion } from "../app/partial
 import { createWorkoutCompletion } from "../app/workout-operations.mjs";
 import { workoutContribution } from "../app/continuous-achievement-evaluator.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const blocks = [
   { id:"b1", name:"Força", rounds:2, exercises:[{id:"e1",catalogExerciseId:"squat",name:"Agachamento",prescriptionMode:"exact",prescriptionUnit:"rep",exactValue:5,measureType:"repetitions",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat],load:"40 kg"}] },
@@ -76,7 +77,7 @@ test("metadados parciais sobrevivem à serialização sem nova chave",()=>{
 });
 
 test("interface oferece parcial, abandono, teclado, foco e filtra cargas",async()=>{
- const [page,history,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+ const [page,history,css]=await Promise.all([readAppSource(),readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
  for(const marker of["Encerrar treino parcial?","Encerrar treino mesmo assim","Voltar ao treino","Abandonar treino",'event.key === "Escape"',"completedPendingLoads","completedExercises","aria-pressed={blockDone}"])assert.ok(page.includes(marker),marker);
  assert.ok(history.includes('completion.kind==="partial"'),"Treino parcial");
  assert.ok(page.includes('if (blockCompletion.kind === "empty") return;'));

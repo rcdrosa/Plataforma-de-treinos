@@ -20,6 +20,7 @@ import {
   validateSpecialAchievementPng,
   validateSpecialAchievementRecord,
 } from "../app/special-achievements.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const access={role:"guild-master",hasManagementPermission:true,authenticated:true,panelAuthorized:true};
 function pngFile({width=1024,height=1024,type="image/png",name="emblema.png",padding=0}={}) {
@@ -133,7 +134,7 @@ test("domínio especial não toca catálogo, inventários, concessões ou progre
 });
 
 test("UI exige autorização composta, mantém divisões separadas e gerencia URLs com ciclo de vida",async()=>{
-  const [page,master,special,blobImage]=await Promise.all(["../app/page.tsx","../components/achievements/MasterAchievementLibrary.tsx","../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(url=>readFile(new URL(url,import.meta.url),"utf8")));
+  const [page,master,special,blobImage]=await Promise.all(["../app/page.tsx","../components/achievements/MasterAchievementLibrary.tsx","../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(url=>url==="../app/page.tsx"?readAppSource():readFile(new URL(url,import.meta.url),"utf8")));
   assert.match(page,/currentRole === "guild-master" && trainerAuthorized && can\(currentRole,"achievements:manage"\)/);assert.match(master,/Automáticas/);assert.match(master,/Especiais/);assert.match(special,/Nova conquista especial/);assert.match(blobImage,/URL\.revokeObjectURL/);assert.match(special,/event\.key==="Escape"/);assert.match(special,/aria-modal="true"/);assert.match(special,/disabled=\{busy\}/);assert.doesNotMatch(special,/toast|grantAchievement|awardAchievement|sessionStorage|dangerouslySetInnerHTML/i);assert.match(special,/initializeAchievementNotificationBaseline/);assert.match(special,/reconcileAchievementNotifications/);
 });
 

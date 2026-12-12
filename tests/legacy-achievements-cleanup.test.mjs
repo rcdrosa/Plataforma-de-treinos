@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { LEGACY_ACHIEVEMENTS_STORAGE_KEY, removeLegacyAchievements } from "../app/legacy-achievements-cleanup.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const protectedState={
   "rpg-terra-practitioners":"profiles",
@@ -19,6 +20,6 @@ test("remove exatamente a chave legada sem ler, interpretar, escrever ou limpar 
 test("ausência da chave e chamadas repetidas são seguras e idempotentes",()=>{const store=storage(protectedState);assert.equal(removeLegacyAchievements(store).removed,true);assert.equal(removeLegacyAchievements(store).removed,true);assert.deepEqual(Object.fromEntries(store.values),protectedState)});
 test("erro de acesso fica isolado e não escapa para interromper a inicialização",()=>{const store={removeItem(){throw new Error("denied")}};assert.doesNotThrow(()=>removeLegacyAchievements(store));assert.deepEqual(removeLegacyAchievements(store),{removed:false,reason:"storage-access-failed"})});
 test("limpeza não acessa sessionStorage nem IndexedDB e usa somente removeItem",async()=>{const source=await readFile(new URL("../app/legacy-achievements-cleanup.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/getItem|setItem|clear\(|JSON\.parse|sessionStorage|indexedDB|localStorage|Object\.keys|for\s*\(/);assert.match(source,/storage\.removeItem\(LEGACY_ACHIEVEMENTS_STORAGE_KEY\)/)});
-test("aplicação executa a limpeza no cliente sem criar interface ou marcador",async()=>{const [page,source]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/legacy-achievements-cleanup.mjs",import.meta.url),"utf8")]);assert.match(page,/removeLegacyAchievements\(window\.localStorage\)/);assert.doesNotMatch(source,/<button|<section|migration|marker/i)});
-test("sistemas atuais e dados protegidos continuam disponíveis",async()=>{const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");for(const marker of ["MasterAchievementLibrary","PractitionerAchievementGallery","AchievementNotificationDialog","initializeXpRewardBaseline","practitionerRegistrationDraft","chooseProjectedWorkout"])assert.match(page,new RegExp(marker))});
+test("aplicação executa a limpeza no cliente sem criar interface ou marcador",async()=>{const [page,source]=await Promise.all([readAppSource(),readFile(new URL("../app/legacy-achievements-cleanup.mjs",import.meta.url),"utf8")]);assert.match(page,/removeLegacyAchievements\(window\.localStorage\)/);assert.doesNotMatch(source,/<button|<section|migration|marker/i)});
+test("sistemas atuais e dados protegidos continuam disponíveis",async()=>{const page=await readAppSource();for(const marker of ["MasterAchievementLibrary","PractitionerAchievementGallery","AchievementNotificationDialog","initializeXpRewardBaseline","practitionerRegistrationDraft","chooseProjectedWorkout"])assert.match(page,new RegExp(marker))});
 test("nome da chave antiga fica limitado ao adaptador e a estes testes",async()=>{const adapter=await readFile(new URL("../app/legacy-achievements-cleanup.mjs",import.meta.url),"utf8");assert.match(adapter,new RegExp(LEGACY_ACHIEVEMENTS_STORAGE_KEY));assert.equal(LEGACY_ACHIEVEMENTS_STORAGE_KEY,"rpg-terra-achievements")});

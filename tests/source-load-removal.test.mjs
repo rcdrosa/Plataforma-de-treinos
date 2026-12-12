@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   duplicateWorkoutTemplate,
@@ -14,6 +13,7 @@ import {
   lastExecutedLoad,
   stageExecutedLoad,
 } from "../app/exercise-memory.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const legacyWorkout = {
   id: "legacy-workout",
@@ -102,7 +102,7 @@ test("carga executada continua individual, persistente e independente do modelo"
 });
 
 test("interface não cria, propaga ou visualiza carga estruturada no modelo", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const catalogStart = page.indexOf("const exercises = [");
   const catalogEnd = page.indexOf("];", catalogStart);
   const catalogSource = page.slice(catalogStart, catalogEnd);

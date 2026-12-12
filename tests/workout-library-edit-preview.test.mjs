@@ -5,6 +5,7 @@ import {
   saveWorkoutToStorage,
   WORKOUT_LIBRARY_KEY,
 } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const original = {
   id: "workout-original",
@@ -79,7 +80,7 @@ test("edição de ID ausente é recusada sem criar uma cópia", () => {
 });
 
 test("interface retorna à Biblioteca somente após confirmação e preserva formulário na falha", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const saveCall = page.indexOf("saveWorkoutToStorage(window.localStorage");
   const returnCall = page.indexOf('window.location.assign(trainerReturnRoute(', saveCall);
   const catchCall = page.indexOf('setWorkoutSaveNotice("Não foi possível salvar.');
@@ -94,7 +95,7 @@ test("interface retorna à Biblioteca somente após confirmação e preserva for
 });
 
 test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pelas três formas", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(page, /aria-label={`Visualizar \$\{workout\.name\}`}/);
   assert.match(page, /onClick=\{\(\)=>setPreviewWorkout\(workout\)\}>Visualizar/);

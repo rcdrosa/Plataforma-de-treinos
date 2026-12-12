@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "../app/workout-creator-route.mjs";
 import { saveWorkoutToStorage, WORKOUT_LIBRARY_KEY } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 function browserAt(href) {
   const calls = [];
@@ -75,7 +75,7 @@ test("edição gera rota correta para as três categorias", () => {
 });
 
 test("cartão real conecta Editar ao fluxo e standalone exclui painéis administrativos", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /onClick=\{\(\)=>openWorkoutBuilder\(workout\)\}>Editar/);
   const handler = page.slice(page.indexOf("function openWorkoutBuilder"), page.indexOf("function duplicateWorkout"));
   assert.match(handler, /openWorkoutCreator\(window/);

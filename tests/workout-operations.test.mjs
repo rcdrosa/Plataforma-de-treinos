@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import {
   archiveWorkout,
   commitWorkoutCompletion,
@@ -17,6 +16,7 @@ import {
   WORKOUT_ARCHIVE_SNAPSHOTS_KEY,
   WORKOUT_LIBRARY_KEY,
 } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const sourceWorkout = {
   id: "workout-a",
@@ -156,7 +156,7 @@ test("diário recupera uma conclusão interrompida sem apagar dados", () => {
 });
 
 test("a interface usa as operações canônicas de duplicação e conclusão", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /duplicateWorkoutTemplate\(workoutLibrary,\s*workout\.id,\s*createId\)/);
   assert.match(page, /persistWorkoutLibrary\(window\.localStorage,\s*result\.library\)/);
   assert.match(page, /createWorkoutCompletion\(\{/);
@@ -218,7 +218,7 @@ test("exclusão permanente exige excluir e protege treino essencial no domínio"
 });
 
 test("interface expõe rota real, proteção de saída, quarentena e confirmação excluir", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /openWorkoutCreator\(window/);
   assert.match(page, /workout-creator-page/);
   assert.match(page, /beforeunload/);

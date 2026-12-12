@@ -1,0 +1,42 @@
+# Testes que leem o texto do app
+
+Vários testes não executam o app: eles leem o código-fonte e conferem trechos por expressão regular.
+Para que continuem valendo depois de a página ser dividida em vários arquivos, todos usam
+`readAppSource()` (em `tests/helpers/app-source.mjs`), que devolve `app/page.tsx` mais o texto dos
+arquivos novos em `lib/`, `app/hooks/`, `components/screens/`, `components/modals/` e dos arquivos
+novos em `components/shared/` e `components/workout/`.
+
+Quando um trecho muda de arquivo, o texto concatenado continua achando o trecho. O que pode quebrar é a
+**ordem** (um trecho que antes vinha antes de outro) e a **contagem** (quantas vezes algo aparece).
+
+## Regra de correção
+
+Se um teste de ordem/contagem reclamar depois de uma extração, a correção certa é **apontar a asserção
+para o arquivo novo onde o trecho passou a morar** (lendo aquele arquivo), nunca afrouxar a asserção.
+
+## Testes que afirmam ORDEM (indexOf / split) ou CONTAGEM
+
+| Teste | O que afirma |
+|---|---|
+| achievement-family-exercises | `split` em `function ExerciseListHeading(` e `AchievementFamilyChoice(`; contagem de `exercise-optional-fields`; AST do arquivo |
+| achievement-notifications | ordem de `processTestAchievementCompletion`, `reconcileAchievementNotifications` e `initializeAchievementNotificationBaseline` |
+| backup-restoration | `recoverPendingRestoration` antes de `<RPGTerraApplication/>` |
+| exercise-notes | ordem de `TREINO DO DIA`, `{pendingHistoryEntry`, `function TrainerPanel`, `function completeWorkout`, `function loadHistoryForExercise`, `normalizeAdminExercises`, `subscribeLocation` |
+| free-workout-selection | ordem de `processTestAchievementCompletion` e `processRealAchievementCompletion` |
+| hall-stage-1-2 | ordem de `<div className="student-grid">` e `{!sortedActiveStudents.length` |
+| horizontal-load-history | contagem de `previousExecutionLoads(` |
+| library-manual-corrections | ordem de `workout-preview-blocks`, `editingAdminExercise &&`, `duplicateWorkout`, `closeWorkoutBuilder` |
+| master-calendar-consultation | ordem de `openMasterCalendarConsultation` e `chooseStudent` |
+| master-panel-visual | ordem e contagem das 8 abas (`allowedTrainerTab`, `className={adminTab ===`, `<b>{`) |
+| practitioner-management-clarity | AST de `page.tsx` (`createSourceFile`) |
+| prescription-confirmation | ordem de `pendingPrescriptionConfirmation`, `chooseStudent`, `confirmCyclePrescription`, `selectPrescriptionStudent` |
+| prescription-draft-guard | ordem de `markPrescriptionEdited`, `togglePractitioner`, `submitProfilePin`, `enterDigit` |
+| real-achievement-activation | ordem de `processRealAchievementCompletion` |
+| repeated-test-workout-completion | `completedWorkoutSessions.current.has(executionId)` |
+| source-load-removal | trecho entre `const exercises = [` e `];` |
+| test-achievement-persistence | ordem de `processTestAchievementCompletion` |
+| workout-creator-route | ordem de `openWorkoutBuilder` e `duplicateWorkout` |
+| workout-library-edit-preview | ordem de `saveWorkoutToStorage(window.localStorage` e `setWorkoutSaveNotice` |
+
+Lista gerada por busca (`indexOf`, `split`, `match(/.../g)`, `matchAll`, `createSourceFile`); outros
+testes podem depender da ordem de forma indireta e só serão vistos ao rodar a suíte.

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   canonicalExerciseId,
@@ -15,6 +14,7 @@ import {
   snapshotPrescriptionWorkouts,
   sortWorkoutsForDisplay,
 } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const goblet = { id: "instance-a", catalogExerciseId: "catalog-goblet", name: "Agachamento Goblet" };
 const gobletElsewhere = { id: "instance-b", catalogExerciseId: "catalog-goblet", name: "Agachamento Goblet" };
@@ -126,7 +126,7 @@ test("ordenação pt-BR é imutável, determinística e preserva nomes repetidos
 });
 
 test("interface conecta edição em nova aba, snapshots, memória pendente e lista ordenada", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /workoutId: workout\?\.id \|\| null/);
   assert.match(page, /openWorkoutCreator\(window/);
   assert.match(page, /route\.workoutEditId/);

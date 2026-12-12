@@ -10,6 +10,7 @@ import {
   shouldMountAdministrativePanel, updateTeacherProfile, workoutIsPrescribedForPractitioners, writeAccessSession,
 } from "../app/teacher-profiles.mjs";
 import { isProfilePinValid } from "../app/profile-pin.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () => {
   const practitioners = [
@@ -171,7 +172,7 @@ test("exclusão definitiva exige Mestre, quarentena e a palavra excluir", () => 
 });
 
 test("tela de professores expõe quarentena, duas etapas e mantém apresentação humana", async () => {
-  const page = await import("node:fs/promises").then(fs => fs.readFile(new URL("../app/page.tsx", import.meta.url), "utf8"));
+  const page = await readAppSource();
   assert.match(page, /Quarentena de professores/);
   assert.match(page, /quarantinedTeachers\.length/);
   assert.match(page, /step:"final"/);
@@ -234,7 +235,7 @@ test("pluralização de vínculos cobre zero, singular e plural", () => {
 });
 
 test("estado sem vínculos oculta controles individuais e mantém Biblioteca geral", async () => {
-  const page = await import("node:fs/promises").then(fs => fs.readFile(new URL("../app/page.tsx", import.meta.url), "utf8"));
+  const page = await readAppSource();
   assert.match(page, /completedCyclesForPractitioners\(cyclePlans, accessibleAdminStudents/);
   assert.match(page, /A Biblioteca geral permanece disponível abaixo/);
   assert.match(page, /Biblioteca de treinos/);
@@ -255,7 +256,7 @@ test("ordena vários professores alfabeticamente antes dos praticantes e busca a
 });
 
 test("Tank permanece classe válida e a tradução vive na origem do cartão", async () => {
-  const page = await import("node:fs/promises").then(fs => fs.readFile(new URL("../app/page.tsx", import.meta.url), "utf8"));
+  const page = await readAppSource();
   assert.match(page, /"Tank"/);
   assert.doesNotMatch(page, /ACHIEVEMENT DESBLOQUEADO/);
   assert.doesNotMatch(page, /CONQUISTA DESBLOQUEADA/);
@@ -269,7 +270,7 @@ test("Tank permanece classe válida e a tradução vive na origem do cartão", a
 test("cartões administrativos usam o botão inteiro, RR e avatar no padrão do Hall", async () => {
   const {readFile}=await import("node:fs/promises");
   const [page,css]=await Promise.all([
-    readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),
+    readAppSource(),
     readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
   ]);
   const hall=page.slice(page.indexOf('<div className="student-grid">'),page.indexOf('{!sortedActiveStudents.length'));

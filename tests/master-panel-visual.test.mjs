@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {allowedTrainerTab} from "../app/access-control.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 test("oito abas do Mestre mantêm ordem, contadores, estado ativo e permissões",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   const tabs=page.split('<nav className="admin-tabs" aria-label="Abas administrativas">')[1].split("</nav>")[0];
   const ids=[...tabs.matchAll(/allowedTrainerTab\(currentRole,"([^"]+)"\)/g)].map(match=>match[1]);
   assert.deepEqual(ids,["exercises","workouts","tracking","teachers","practitioners","achievements","avatars","security"]);

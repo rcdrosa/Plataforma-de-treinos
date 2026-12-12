@@ -13,6 +13,7 @@ import { INITIAL_TEST_PROFILES } from "../app/test-scenarios.mjs";
 import { ACHIEVEMENT_FAMILY_IDS } from "../app/exercise-library.mjs";
 import { commitWorkoutCompletion,createWorkoutCompletion,WORKOUT_HISTORY_KEY } from "../app/workout-operations.mjs";
 import { hydrateWorkoutHistoryAchievementSnapshots } from "../app/workout-history-achievement-compatibility.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const real=(extra={})=>({id:"practitioner-real-new",name:"Perfil Real Novo",role:"practitioner",active:true,quarantined:false,isTestData:false,className:"Forjador",pin:"0000",...extra});
 const catalogAtOne=()=>{const catalog=structuredClone(INITIAL_ACHIEVEMENT_CATALOG),definition=catalog.definitions.find(item=>item.id===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts);definition.milestones[0].value=1;definition.milestones[0].label="1";definition.milestones[0].presentationValue=1;return catalog;};
@@ -114,9 +115,9 @@ test("lote especial aceita reais e controlados, exclui quarentena e bloqueia dup
 });
 
 test("integração mantém commit antes de ativação, inventário e notificações e restringe consumo ao próprio praticante",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),commitIndex=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)"),activationIndex=page.indexOf("processRealAchievementCompletion({",commitIndex),inventoryIndex=page.indexOf("readAutomaticAchievementInventory(window.localStorage,achievementProfile)",activationIndex),noticeIndex=page.indexOf("reconcileAchievementNotifications({",inventoryIndex);assert.ok(commitIndex>=0&&activationIndex>commitIndex&&inventoryIndex>activationIndex&&noticeIndex>inventoryIndex);assert.match(page,/currentRole==="practitioner".*routedPractitionerProfile\?\.id===achievementGalleryProfile\?\.id.*isEligibleAchievementProfile/s);assert.match(page,/hydrateRealAchievementPersistence/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile/);
+  const page=await readAppSource(),commitIndex=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)"),activationIndex=page.indexOf("processRealAchievementCompletion({",commitIndex),inventoryIndex=page.indexOf("readAutomaticAchievementInventory(window.localStorage,achievementProfile)",activationIndex),noticeIndex=page.indexOf("reconcileAchievementNotifications({",inventoryIndex);assert.ok(commitIndex>=0&&activationIndex>commitIndex&&inventoryIndex>activationIndex&&noticeIndex>inventoryIndex);assert.match(page,/currentRole==="practitioner".*routedPractitionerProfile\?\.id===achievementGalleryProfile\?\.id.*isEligibleAchievementProfile/s);assert.match(page,/hydrateRealAchievementPersistence/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile/);
 });
 
 test("legado, ranking, Café e Chá permanecem isolados",async()=>{
-  const [page,persistence]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/real-achievement-persistence.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
+  const [page,persistence]=await Promise.all([readAppSource(),readFile(new URL("../app/real-achievement-persistence.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {filterPractitionerEntries, preparePractitionerPinChange} from '../app/practitioner-registration.mjs';
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const access={role:'guild-master',authenticated:true,panelAuthorized:true,hasManagementPermission:true};
 const profile={id:'p1',name:'Ána de Souza',role:'practitioner',className:'Aprendiz',level:7,xpBalance:320,pin:'0000',birthDate:'2001-01-01',active:true,quarantined:false,avatarGender:'female',initials:'AS',color:'ember'};
@@ -51,7 +52,7 @@ test('search preserves order, ignores case and accents, and excludes quarantine 
  assert.ok(!filterPractitionerEntries(current,'ana').includes(quarantined));
 });
 
-const page=await readFile(new URL('../app/page.tsx',import.meta.url),'utf8');
+const page=await readAppSource();
 const css=await readFile(new URL('../app/globals.css',import.meta.url),'utf8');
 const sf=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 function walk(node,predicate,out=[]){if(predicate(node))out.push(node);ts.forEachChild(node,child=>{walk(child,predicate,out)});return out;}

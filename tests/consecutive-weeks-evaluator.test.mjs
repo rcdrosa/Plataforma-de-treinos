@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ACHIEVEMENT_DEFINITION_IDS, INITIAL_ACHIEVEMENT_CATALOG, SEASON_TEMPLATE_IDS } from "../app/achievement-catalog.mjs";
 import { civilDay, civilWeekIdentity, evaluateConsecutiveWeeks } from "../app/consecutive-weeks-evaluator.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalog={...INITIAL_ACHIEVEMENT_CATALOG,evaluatorActivationDate:"2026-01-01"};
 const record=(id,date,studentId="p1",extra={})=>({id,studentId,studentName:studentId,date,completedAt:`${date}T23:30:00-03:00`,workoutId:"workout",...extra});
@@ -45,4 +46,4 @@ test("semana parcialmente ativa após congelamento fica pendente e pode avançar
 test("treino congelado não compensa semana ativa anterior",()=>{const source={...catalog,evaluatorActivationDate:"2026-12-07"},result=evaluate([record("first","2026-12-10"),record("frozen","2026-12-21")],"2026-12-25",source);assert.equal(person(result).currentStreak,0);assert.equal(person(result).lastBreakWeekId,"2026-12-14")});
 test("definições contínuas e sazonais são ignoradas sem erro",()=>{const result=evaluate([],"2026-01-01");assert.equal(result.definitions.find(item=>item.achievementId===ACHIEVEMENT_DEFINITION_IDS.completedWorkouts).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===SEASON_TEMPLATE_IDS.summer).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===ACHIEVEMENT_DEFINITION_IDS.consecutiveWeeks).state,"evaluated")});
 test("núcleo não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("sistema antigo, catálogo e telas permanecem isolados",async()=>{const [page,catalogSource]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/consecutive-weeks-evaluator/);assert.match(catalogSource,/evaluatorActivationDate: null/)});
+test("sistema antigo, catálogo e telas permanecem isolados",async()=>{const [page,catalogSource]=await Promise.all([readAppSource(),readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/consecutive-weeks-evaluator/);assert.match(catalogSource,/evaluatorActivationDate: null/)});

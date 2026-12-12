@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { INITIAL_ACHIEVEMENT_CATALOG, SEASON_TEMPLATE_IDS } from "../app/achievement-catalog.mjs";
 import { evaluateSeasonalAchievements } from "../app/seasonal-achievement-evaluator.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const activeCatalog={...INITIAL_ACHIEVEMENT_CATALOG,evaluatorActivationDate:"2025-12-01"};
 const record=(id,date,studentId="p1",extra={})=>({id,studentId,studentName:studentId,date,completedAt:`${date}T23:30:00-03:00`,workoutId:"w",workoutName:"Treino",blocks:[],...extra});
@@ -59,7 +60,7 @@ test("dependências anuais vêm do catálogo",()=>{const custom={...activeCatalo
 
 test("definições alheias são ignoradas explicitamente",()=>{const result=evaluate([record("x","2025-12-01")]);for(const definition of result.definitions.filter(item=>![...Object.values(SEASON_TEMPLATE_IDS)].includes(item.achievementId)))assert.equal(definition.state,"ignored_by_other_evaluator")});
 test("avaliador não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("avaliador semanal permanece inalterado e isolado",async()=>{const [seasonal,weekly,page]=await Promise.all([readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/page.tsx",import.meta.url),"utf8")]);assert.doesNotMatch(weekly,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(seasonal,/localStorage|kudos/)});
+test("avaliador semanal permanece inalterado e isolado",async()=>{const [seasonal,weekly,page]=await Promise.all([readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8"),readAppSource()]);assert.doesNotMatch(weekly,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(seasonal,/localStorage|kudos/)});
 
 test("cada último dia da janela inicial mantém a edição elegível",()=>{
   const cases=[

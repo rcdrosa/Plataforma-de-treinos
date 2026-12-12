@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { latestLoadScrollTarget, loadRecordIdentity, positionLatestLoadInView, previousExecutionLoads } from "../app/practitioner-experience-clarity.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const entry = (load, recordedAt) => ({ load, date:recordedAt.slice(0,10), recordedAt });
 
@@ -63,7 +64,7 @@ test("vários registros abrem à direita em 390 px e faixas permanecem independe
 });
 
 test("integração filtra somente a execução ativa e preserva snapshots congelados", async () => {
-  const page = await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page = await readAppSource();
   assert.ok(page.includes("currentExecutionLoadRecords.current[currentWorkoutSession.executionId]"));
   assert.ok(page.includes("return previousExecutionLoads(history, currentRecordIds)"));
   assert.ok(page.includes("recordExecutedLoad(exerciseLoadHistory, studentMemoryId, exercise, value, recordedAt)"));
@@ -72,7 +73,7 @@ test("integração filtra somente a execução ativa e preserva snapshots congel
 });
 
 test("faixa usa lista filtrada, ordem cronológica, acessibilidade e atualização controlada", async () => {
-  const page = await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page = await readAppSource();
   assert.ok(page.includes("const chronologicalHistory = [...history].reverse()"));
   assert.ok(page.includes("const historyIdentity = chronologicalHistory.map"));
   assert.ok(page.includes("}, [historyIdentity])"));
@@ -83,7 +84,7 @@ test("faixa usa lista filtrada, ordem cronológica, acessibilidade e atualizaç�
 });
 
 test("Enter, clique, foco, duplicação e persistência permanecem no fluxo canônico", async () => {
-  const page = await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page = await readAppSource();
   assert.ok(page.includes('<form className="load-input" onSubmit={event => { event.preventDefault(); if(canConfirmLoad) saveExerciseLoad(exercise,loadReference,loadHistoryStripId); }}>'));
   assert.ok(page.includes('<button type="submit" disabled={!canConfirmLoad}>'));
   assert.ok(page.includes("loadSubmissionRef.current=true"));
@@ -92,7 +93,7 @@ test("Enter, clique, foco, duplicação e persistência permanecem no fluxo can�
 });
 test("cartões exibem rótulo completo em até duas linhas sem cortar data ou carga", async () => {
   const [page,css] = await Promise.all([
-    readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),
+    readAppSource(),
     readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
   ]);
   assert.ok(page.includes('"execução anterior mais recente" : "execução anterior"'));

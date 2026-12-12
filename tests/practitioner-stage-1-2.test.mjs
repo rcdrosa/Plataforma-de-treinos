@@ -6,6 +6,7 @@ import { createPrescriptionSubstitution, substitutionsForPrescription } from "..
 import { historicalWorkoutTier, normalizeWorkoutTier, TERRA_INSTITUTIONAL_ORANGE, WORKOUT_TIERS, workoutTierMeta } from "../app/workout-tiers.mjs";
 import { matchesPermanentDeleteConfirmation } from "../app/workout-operations.mjs";
 import { isProfilePinValid } from "../app/profile-pin.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 test("categorias possuem uma fonte única e Escudeiro não reutiliza o laranja institucional", () => {
   assert.deepEqual(WORKOUT_TIERS.map(item => item.value), ["escudeiro", "aventureiro", "lendario"]);
@@ -70,7 +71,7 @@ test("exclusão permanente exige excluir e edição exige PIN correto do Mestre"
 
 test("interface mantém fundos, aplica categorias e oferece proteções e calendário acessível", async () => {
   const [page, css, calendar, workoutHistory] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readAppSource(),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8"),
     readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx", import.meta.url), "utf8"),

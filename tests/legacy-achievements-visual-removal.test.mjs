@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const sources=await Promise.all([
-  readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),
+  readAppSource(),
   readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
 ]);
 const [page,css]=sources;

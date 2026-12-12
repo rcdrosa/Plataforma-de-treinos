@@ -5,6 +5,7 @@ import { formatExercisePrescription, normalizeStructuredPrescription, prescripti
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "../app/prescription-customization.mjs";
 import { duplicateWorkoutTemplate, snapshotPrescriptionWorkouts } from "../app/workout-operations.mjs";
 import { lastExecutedLoad, recordExecutedLoad } from "../app/exercise-memory.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 test("bilateral e número exato são padrões compatíveis com dados antigos", () => {
   assert.equal(formatExercisePrescription({ repetitions: "8 cada" }), "8 cada");
@@ -81,7 +82,7 @@ test("memória acompanha ID canônico após renomeação e não é transferida n
 
 test("interface expõe lateralidade, modos, prévia e histórico ancorado à direita", async () => {
   const [page, css, calendar] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readAppSource(),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8"),
   ]);

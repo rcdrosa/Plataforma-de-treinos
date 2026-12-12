@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { executionLoadSubmissionAllowed, prescriptionProgressLabel, recentWorkoutStatus, weeklyChartDensity } from "../app/practitioner-experience-clarity.mjs";
 import { validateExerciseLoadNumber } from "../app/exercise-load.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 test("progresso da prescrição descreve zero, parcial, completo e singular",()=>{
   assert.equal(prescriptionProgressLabel(0,18),"0 de 18 sessões concluídas");
@@ -24,7 +25,7 @@ test("últimos treinos distinguem parcial sem poluir o completo",()=>{
 });
 
 test("execução mantém progresso acessível, ação fixa e estados da 1.8.2B",async()=>{
-  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   for(const marker of['className="workout-action-bar"','aria-label="Progresso dos blocos"','aria-valuenow={completedBlocks}','block-complete-status','Encerrar ou abandonar','Encerrar treino mesmo assim','Abandonar treino'])assert.ok(page.includes(marker),marker);
   assert.match(css,/\.workout-action-bar\{position:sticky/);
   assert.match(css,/@media\(max-width:410px\)/);
@@ -32,7 +33,7 @@ test("execução mantém progresso acessível, ação fixa e estados da 1.8.2B",
 });
 
 test("perfil oferece próximo treino canônico, matriz, registros e Galeria",async()=>{
-  const [page,emblems]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8")]);
+  const [page,emblems]=await Promise.all([readAppSource(),readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8")]);
   assert.ok(page.includes('cycleProjection.nextWorkoutId&&<button'));
   assert.ok(page.includes('onClick={()=>setProfileTab("training")}'));
   assert.ok(page.includes('prescriptionProgressLabel(studentCycle.completed.length,totalCycleWorkouts)'));
@@ -43,7 +44,7 @@ test("perfil oferece próximo treino canônico, matriz, registros e Galeria",asy
 });
 
 test("Editar exercício continua sendo substituição protegida da prescrição atual",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   assert.ok(page.includes('>Editar exercício</button>'));
   assert.ok(page.includes('ALTERAÇÃO DE PRESCRIÇÃO'));
   assert.ok(page.includes('Continuar com o Mestre'));
@@ -52,7 +53,7 @@ test("Editar exercício continua sendo substituição protegida da prescrição 
 });
 
 test("cargas, observações e gráfico preservam confirmação e estados vazios",async()=>{
-  const [page,frequency,loads,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/LoadHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,frequency,loads,css]=await Promise.all([readAppSource(),readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/LoadHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   for(const marker of['Registrar para esta execução','OBSERVAÇÃO PESSOAL','persistExerciseNote(exerciseNoteKeyValue)'])assert.ok(page.includes(marker));
   assert.ok(frequency.includes('weeklyChartDensity(model.total)'));
   assert.ok(frequency.includes('Linha de referência: 5'));
@@ -60,7 +61,7 @@ test("cargas, observações e gráfico preservam confirmação e estados vazios"
   assert.match(css,/\.load-history-empty\{/);
 });
 test("perfil não renderiza resíduo literal entre próximo treino e ciclo",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   assert.equal(page.includes(String.fromCharCode(96)+"n"),false);
   assert.match(page,/<\/div>\s*<div className="cycle-title">/);
 });
@@ -84,7 +85,7 @@ test("submissão de carga aceita válida e decimal, rejeita inválida e bloqueia
 });
 
 test("editor de carga usa formulário semântico, botão compartilhado e cancelamento isolado",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   assert.ok(page.includes('<form className="load-input" onSubmit={event => { event.preventDefault(); if(canConfirmLoad) saveExerciseLoad(exercise,loadReference,loadHistoryStripId); }}>'));
   assert.ok(page.includes('<button type="submit" disabled={!canConfirmLoad}>'));
   assert.ok(page.includes('<button type="button" className="secondary" onClick={() => { setEditingLoad(null); setLoadDraft(""); }}>Cancelar</button>'));

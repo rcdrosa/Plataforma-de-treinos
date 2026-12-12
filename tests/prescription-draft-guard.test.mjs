@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { prescriptionDraftChanged, prescriptionNeedsExitWarning } from "../app/prescription-draft-guard.mjs";
 import { INITIAL_PROFILE_PIN, isProfilePinValid } from "../app/profile-pin.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const ana = { student: "Ana", totalCycles: 6, workoutIds: ["a", "b"] };
 const bia = { student: "Bia", totalCycles: 4, workoutIds: ["c"] };
@@ -74,7 +74,7 @@ test("sair da área ou não montar o componente desliga proteção da prescriç�
 });
 
 test("interface marca apenas edições manuais e condiciona beforeunload à área", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   for (const fragment of [
     'areaActive: mountAdministrativePanel && adminTab === "workouts"',
     'editedStudents: prescriptionEditedStudents.current',

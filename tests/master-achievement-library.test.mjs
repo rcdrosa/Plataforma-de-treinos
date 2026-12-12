@@ -11,6 +11,7 @@ import {
 } from "../app/achievement-library.mjs";
 import { ACHIEVEMENT_INVENTORY_STORAGE_KEY } from "../app/achievement-inventory.mjs";
 import { allowedTrainerTab, safeTrainerTab } from "../app/access-control.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 function storage(initial={}) { const values=new Map(Object.entries(initial)),writes=[];return{values,writes,getItem:key=>values.get(key)??null,setItem(key,value){writes.push([key,value]);values.set(key,value)},removeItem:key=>values.delete(key)}; }
 const cloneCatalog=()=>structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
@@ -97,7 +98,7 @@ test("regras sazonais são legíveis e preservam meses, datas e IDs",()=>{
 });
 
 test("integração exige autenticação do Mestre e não oferece acesso forjado",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8");
+  const page=await readAppSource(),component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8");
   assert.match(page,/allowedTrainerTab\(currentRole,"achievements"\)/);assert.match(page,/adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized/);assert.match(page,/if\(currentRole!=="guild-master"\|\|!trainerAuthorized\)return/);assert.doesNotMatch(page,/ensureAchievementCatalog\(window\.localStorage\)/);assert.doesNotMatch(component,/localStorage|sessionStorage|processTestAchievementCompletion|evaluateAchievementEngine/);
 });
 
@@ -107,6 +108,6 @@ test("UI protege campos estruturais, confirma ações sensíveis e não oferece 
 });
 
 test("cancelar e abrir são locais da interface; perfis, XP, ranking e Galeria ficam isolados",async()=>{
-  const component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8"),page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8"),page=await readAppSource();
   assert.match(component,/onClick=\{\(\)=>setEditing\(false\)\}>Cancelar/);assert.doesNotMatch(component,/setItem|removeItem|workoutHistory|trainingLog|xpGranted|ranking/);assert.match(page,/isAuthorizedTestAchievementProfile\(achievementProfile\)/);assert.match(page,/completedWorkoutSessions\.current\.has\(executionId\)/);assert.match(page,/achievementGalleryVisible && <button/);
 });
