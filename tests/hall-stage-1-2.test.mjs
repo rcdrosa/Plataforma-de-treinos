@@ -103,8 +103,8 @@ test("fases administrativas são exclusivas e painel não monta antes da autenti
 test("PIN administrativo aceita 0000, rejeita incorreto e logout remove sessão", () => {
   assert.equal(isProfilePinValid("0000", administrativeProfiles[0].pin), true);
   assert.equal(isProfilePinValid("1000", administrativeProfiles[0].pin), false);
-  assert.equal(administrativeProfiles[0].avatarSrc, "/avatars/guild-master.png");
-  assert.equal(initialTeacherProfiles[0].avatarSrc, "/avatars/counselor.png");
+  assert.equal(administrativeProfiles[0].avatarSrc, "/avatars/mestre-ricardo-rr.png");
+  assert.equal(initialTeacherProfiles[0].avatarSrc, "/avatars/conselheira-pro-dai.png");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   writeAccessSession(storage, administrativeProfiles[0]);

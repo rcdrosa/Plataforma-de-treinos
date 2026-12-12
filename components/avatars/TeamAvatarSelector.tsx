@@ -1,7 +1,7 @@
 ﻿"use client";
 /* eslint-disable @next/next/no-img-element -- avatares oficiais servidos sem transformação */
 import { useEffect, useRef, useState } from "react";
-import { activeTeamAvatars, counselorAvatarPath, LEGACY_MASTER_AVATAR } from "../../app/team-avatar-catalog.mjs";
+import { activeTeamAvatars, counselorAvatarPath, DEFAULT_MASTER_AVATAR } from "../../app/team-avatar-catalog.mjs";
 
 type Role = "guild-master" | "counselor";
 export function TeamAvatarSelector({ role, currentPath, onConfirm, title }: { role:Role; currentPath:string; onConfirm:(path:string,id:string)=>void; title:string }) {
@@ -11,7 +11,7 @@ export function TeamAvatarSelector({ role, currentPath, onConfirm, title }: { ro
   const confirmButton = useRef<HTMLButtonElement|null>(null);
   const avatars = activeTeamAvatars(role);
   const pending = avatars.find(item=>item.id===pendingId);
-  const fallback = role === "guild-master" ? LEGACY_MASTER_AVATAR : counselorAvatarPath(currentPath);
+  const fallback = role === "guild-master" ? DEFAULT_MASTER_AVATAR : counselorAvatarPath(currentPath);
   const close = () => { setPendingId(null); requestAnimationFrame(()=>opener.current?.focus()); };
   useEffect(()=>{
     if(!pendingId)return;

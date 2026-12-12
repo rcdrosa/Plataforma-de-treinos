@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { TeamAvatarSelector } from "../components/avatars/TeamAvatarSelector";
-import { COUNSELOR_AVATARS, MASTER_PROFILE_STORAGE_KEY, counselorAvatarPath, chooseMasterAvatar, masterAvatarPath, normalizeMasterProfile } from "./team-avatar-catalog.mjs";
+import { COUNSELOR_AVATARS, DEFAULT_COUNSELOR_AVATAR, DEFAULT_MASTER_AVATAR, MASTER_PROFILE_STORAGE_KEY, counselorAvatarPath, chooseMasterAvatar, masterAvatarPath, normalizeMasterProfile } from "./team-avatar-catalog.mjs";
 import { DataSecurityBackup } from "../components/security/DataSecurityBackup";
 import { DemoPractitionerControl } from "../components/security/DemoPractitionerControl";
 import { PractitionerTracking } from "../components/practitioners/PractitionerTracking";
@@ -2895,7 +2895,7 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
-                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?"/avatars/counselor.png":"/avatars/guild-master.png";if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
+                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
                 <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "guild-master" ? "RR" : profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span>{profileRole(item) === "practitioner" && <span className="student-stats"><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></span>}</span>
               </button>
             )})}
@@ -2919,7 +2919,7 @@ function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerci
       {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
         <section className="pin-screen page-enter">
           <button className="back" onClick={leavePinScreen}>← Voltar</button>
-          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?"/avatars/counselor.png":"/avatars/guild-master.png";if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
+          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
           <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
           <h1>Digite seu PIN</h1>
           <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
