@@ -1,5 +1,4 @@
 ﻿"use client";
-/* eslint-disable @next/next/no-img-element -- avatares oficiais servidos sem transformação */
 import { useEffect, useRef, useState } from "react";
 import { activeTeamAvatars, counselorAvatarPath, DEFAULT_MASTER_AVATAR } from "../../app/team-avatar-catalog.mjs";
 

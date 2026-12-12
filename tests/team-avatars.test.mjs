@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import sharp from "sharp";
-import {MASTER_AVATARS,COUNSELOR_AVATARS,MASTER_PROFILE_STORAGE_KEY,LEGACY_MASTER_AVATAR,LEGACY_COUNSELOR_AVATARS,DEFAULT_MASTER_AVATAR,DEFAULT_COUNSELOR_AVATAR,activeTeamAvatars,chooseMasterAvatar,masterAvatarPath,normalizeMasterProfile,counselorAvatarPath} from "../app/team-avatar-catalog.mjs";
+import {MASTER_AVATARS,COUNSELOR_AVATARS,MASTER_PROFILE_STORAGE_KEY,LEGACY_COUNSELOR_AVATARS,DEFAULT_MASTER_AVATAR,DEFAULT_COUNSELOR_AVATAR,activeTeamAvatars,chooseMasterAvatar,masterAvatarPath,normalizeMasterProfile,counselorAvatarPath} from "../app/team-avatar-catalog.mjs";
 import {avatarAssetPath,AVATAR_CLASSES,AVATAR_SEASON,AVATAR_ASSET_HASHES} from "../app/avatar-catalog.mjs";
 import {createTeacherProfile,initialTeacherProfiles,normalizeTeacherProfiles,updateCounselorAvatar,updateTeacherProfile} from "../app/teacher-profiles.mjs";
 import {can,allowedTrainerTab} from "../app/access-control.mjs";
