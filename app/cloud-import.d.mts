@@ -27,6 +27,13 @@ export interface CloudImportWriter {
 }
 
 export declare function toJsonbValue(raw: string): { value: unknown; raw: boolean };
+export declare function specialImagePath(id: string): string;
+export declare function specialDocumentsFromDatabase(database: unknown): {
+  definitions: Record<string, unknown>[];
+  grants: Record<string, unknown>[];
+  images: CloudImage[];
+  warnings: string[];
+};
 export declare function planImport(payload: unknown): CloudImportPlan;
 export declare function summarize(plan: CloudImportPlan): CloudImportSummary;
 export declare function createRestWriter(options: {

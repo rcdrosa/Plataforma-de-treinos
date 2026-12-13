@@ -132,7 +132,7 @@ test("interface conecta edição em nova aba, snapshots, memória pendente e lis
   assert.match(page, /route\.workoutEditId/);
   assert.match(page, /snapshotPrescriptionWorkouts\(confirmation\.workouts, workoutIds\)/);
   assert.match(page, /setPendingLoads\(current => stageExecutedLoad/);
-  assert.match(page, /commitWorkoutCompletion\(window\.localStorage, result, nextLoadHistory\)/);
+  assert.match(page, /commitWorkoutCompletion\(appStorage, result, nextLoadHistory\)/);
   assert.match(page, /prescriptionPickerGroups\(sortedWorkoutLibrary/);
   assert.doesNotMatch(page, /practitionerDeleteConfirmation\.trim\(\) !== "excluir"[\s\S]{0,150}setDuplicatingWorkoutName/);
   assert.doesNotMatch(page, /CARGA PRESCRITA/);

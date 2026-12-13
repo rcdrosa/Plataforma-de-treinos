@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { TrainingSyncMessage, WorkoutHistoryEntry } from "../types";
 import type { StoredStateUpdate } from "./types";
+import { appStorage, appStorageSyncedToCloud } from "./app-storage";
 
 export const storedStateListeners = new Map<string, Set<() => void>>();
 
@@ -35,15 +36,15 @@ export function useStoredJsonState<T>(
   normalize: (value: unknown) => T,
 ): [T, (update: StoredStateUpdate<T>) => void] {
   const subscribe = useCallback((listener: () => void) => subscribeStoredState(key, listener), [key]);
-  const getSnapshot = useCallback(() => window.localStorage.getItem(key), [key]);
+  const getSnapshot = useCallback(() => appStorage.getItem(key), [key]);
   const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const value = useMemo(() => readStoredJson(raw, fallback, normalize), [fallback, normalize, raw]);
   const setValue = useCallback((update: StoredStateUpdate<T>) => {
-    const current = readStoredJson(window.localStorage.getItem(key), fallback, normalize);
+    const current = readStoredJson(appStorage.getItem(key), fallback, normalize);
     const next = typeof update === "function"
       ? (update as (current: T) => T)(current)
       : update;
-    window.localStorage.setItem(key, JSON.stringify(next));
+    appStorage.setItem(key, JSON.stringify(next));
     emitStoredState(key);
   }, [fallback, key, normalize]);
   return [value, setValue];
@@ -51,7 +52,7 @@ export function useStoredJsonState<T>(
 
 export const trainingSyncChannelName = "rpg-terra-training-sync";
 export function notifyTrainingSync(message: TrainingSyncMessage) {
-  window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
+  appStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
   window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
   if ("BroadcastChannel" in window) {
     const channel = new BroadcastChannel(trainingSyncChannelName);
@@ -60,7 +61,20 @@ export function notifyTrainingSync(message: TrainingSyncMessage) {
   }
 }
 
+/**
+ * Chamada à API antiga do histórico (Cloudflare D1). Com a nuvem ligada ela não é usada:
+ * o histórico vai para o Supabase pela sincronização, a partir do cache local. Responde como uma
+ * API vazia e bem-sucedida, para o app seguir o mesmo caminho de sempre (mesclar, excluir aqui).
+ */
+export async function workoutHistoryApi(input: string, init?: RequestInit): Promise<Response> {
+  if (appStorageSyncedToCloud()) {
+    return new Response(JSON.stringify({ entries: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  return fetch(input, init);
+}
+
 export async function persistWorkoutHistory(entries: WorkoutHistoryEntry[]) {
+  if (appStorageSyncedToCloud()) return; // na nuvem, o registro sobe pela sincronização
   const response = await fetch("/api/workout-history", {
     method: "POST",
     headers: { "content-type": "application/json" },

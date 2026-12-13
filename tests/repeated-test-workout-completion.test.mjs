@@ -119,6 +119,6 @@ test("perfil real continua impedido de ultrapassar o total canônico do ciclo",(
 
 test("interface usa identidade de sessão e trava o callback antes de qualquer escrita",async()=>{
   const page=await readAppSource(),operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");
-  const guard=page.indexOf("completedWorkoutSessions.current.has(executionId)"),commit=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)");
+  const guard=page.indexOf("completedWorkoutSessions.current.has(executionId)"),commit=page.indexOf("commitWorkoutCompletion(appStorage, result, nextLoadHistory)");
   assert.ok(guard>=0&&guard<commit);assert.match(page,/expectedCompletedCount:studentCycle\.completed\.length/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestAchievementProfile\(achievementProfile\)/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.match(operations,/plan\.completed\.length >= plan\.totalCycles \* plan\.workoutIds\.length/);assert.match(operations,/allowCompletedCycleRepeat !== true/);
 });

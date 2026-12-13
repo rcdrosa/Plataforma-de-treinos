@@ -1,13 +1,26 @@
 "use client";
 // Portão da nuvem: fica depois do portão de restauração (Home) e antes do app.
 // Sem configuração do Supabase, deixa o app abrir em modo local, igual a antes.
-// Com configuração: pede o login da equipe, confere o acesso (team_members) e só então abre o app.
-// Usa apenas classes que já existiam (restoration-maintenance, inline-practitioner-form, primary, field-error).
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+// Com configuração: pede o login da equipe, confere o acesso (team_members), carrega os dados
+// da nuvem para o cache local e só então abre o app. Depois, mostra um aviso no topo apenas
+// quando algo não está sincronizado (sem internet, conflito, nuvem vazia).
+// Usa apenas classes que já existiam (restoration-maintenance, inline-practitioner-form, primary,
+// field-error, restoration-gate-message).
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { checkTeamMembership, signInTeam } from "../../app/cloud-auth.mjs";
+import { syncStatusMessage } from "../../app/cloud-sync.mjs";
+import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../../lib/cloud-sync-client";
 import { getSupabase } from "../../lib/supabase-client";
 
-type Stage = "checking" | "login" | "ready";
+type Stage = "checking" | "login" | "syncing" | "ready";
+
+function CloudSyncNotice() {
+  const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
+  const [dismissed, setDismissed] = useState("");
+  const text = syncStatusMessage(status);
+  if (!text || text === dismissed) return null;
+  return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(text)}>{text}</p>;
+}
 
 export function CloudGate({ children }: { children: ReactNode }) {
   const supabase = getSupabase();
@@ -23,14 +36,22 @@ export function CloudGate({ children }: { children: ReactNode }) {
     void (async () => {
       const member = await checkTeamMembership(supabase);
       if (!mounted) return;
-      if (member.ok) { setStage("ready"); return; }
-      if (member.reason === "network") { setStage("ready"); return; } // sessão salva + sem rede: abre com o cache
+      // sessão salva + sem rede: abre com o cache; o que for gravado fica na fila até a internet voltar
+      if (member.ok || member.reason === "network") { setStage("syncing"); return; }
       if (member.reason === "not-member") await supabase.auth.signOut();
       if (!mounted) return;
       setStage("login");
     })();
     return () => { mounted = false; };
   }, [supabase]);
+
+  useEffect(() => {
+    if (!supabase || stage !== "syncing") return;
+    let mounted = true;
+    // qualquer resultado (ok, offline, erro, nuvem vazia) abre o app com os dados deste computador
+    void startCloudSync(supabase).catch(() => undefined).then(() => { if (mounted) setStage("ready"); });
+    return () => { mounted = false; };
+  }, [supabase, stage]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,12 +61,13 @@ export function CloudGate({ children }: { children: ReactNode }) {
     const result = await signInTeam(supabase, email, password);
     setPassword("");
     setBusy(false);
-    if (result.ok) setStage("ready");
+    if (result.ok) setStage("syncing");
     else setMessage(result.message);
   }
 
-  if (stage === "ready") return <>{children}</>;
+  if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}</>;
   if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p></main>;
+  if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p></main>;
   return (
     <main className="restoration-maintenance">
       <h1>RPG TERRA</h1>

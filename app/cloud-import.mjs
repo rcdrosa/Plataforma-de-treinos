@@ -21,6 +21,27 @@ function civilDate(entry) {
   return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
 }
 
+/** Caminho da imagem de uma conquista especial no bucket special-achievements. */
+export const specialImagePath = (id) => `${encodeURIComponent(String(id)).replace(/%/g, "_")}.png`;
+
+/**
+ * Pura: seção do IndexedDB no formato do backup (definições sem o Blob + binários em base64)
+ * -> documentos da nuvem. Usada pelo envio de backup e pela sincronização contínua, para que os dois
+ * produzam exatamente o mesmo conteúdo.
+ */
+export function specialDocumentsFromDatabase(database) {
+  const warnings = [], images = [];
+  const binaries = new Map((database?.binaries || []).map((b) => [b.id, b]));
+  const definitions = (database?.stores?.definitions || []).map((definition) => {
+    const binary = binaries.get(definition.imageBinaryId);
+    if (!binary) { warnings.push(`conquista especial ${definition.id}: imagem ausente no backup`); return definition; }
+    const objectPath = specialImagePath(definition.id);
+    images.push({ path: objectPath, mime: binary.mime || "image/png", base64: binary.data, sha256: binary.sha256 });
+    return { ...definition, imagePath: objectPath };
+  });
+  return { definitions, grants: database?.stores?.grants || [], images, warnings };
+}
+
 /** Pura: transforma o payload validado do backup nas linhas que vão para o Supabase. */
 export function planImport(payload) {
   const documents = payload?.localStorage?.documents;
@@ -69,20 +90,15 @@ export function planImport(payload) {
   }
 
   // conquistas especiais (IndexedDB): definições e concessões viram documentos; imagens vão para o Storage
-  const images = [];
+  let images = [];
   const database = payload?.indexedDB?.databases?.[0];
   if (database?.stores) {
-    const binaries = new Map((database.binaries || []).map((b) => [b.id, b]));
-    const definitions = (database.stores.definitions || []).map((definition) => {
-      const binary = binaries.get(definition.imageBinaryId);
-      if (!binary) { warnings.push(`conquista especial ${definition.id}: imagem ausente no backup`); return definition; }
-      const objectPath = `${encodeURIComponent(String(definition.id)).replace(/%/g, "_")}.png`;
-      images.push({ path: objectPath, mime: binary.mime || "image/png", base64: binary.data, sha256: binary.sha256 });
-      return { ...definition, imagePath: objectPath };
-    });
-    if (definitions.length || (database.stores.grants || []).length) {
-      docs.push({ key: "special-achievements/definitions", value: definitions, raw: false });
-      docs.push({ key: "special-achievements/grants", value: database.stores.grants || [], raw: false });
+    const special = specialDocumentsFromDatabase(database);
+    warnings.push(...special.warnings);
+    images = special.images;
+    if (special.definitions.length || special.grants.length) {
+      docs.push({ key: "special-achievements/definitions", value: special.definitions, raw: false });
+      docs.push({ key: "special-achievements/grants", value: special.grants, raw: false });
     }
   }
 

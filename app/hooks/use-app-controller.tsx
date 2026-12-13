@@ -50,10 +50,11 @@ import { removeLegacyAchievements } from "../legacy-achievements-cleanup.mjs";
 import { WORKOUT_ARCHIVE_SNAPSHOTS_KEY, WORKOUT_QUARANTINE_KEY, archiveWorkout, commitWorkoutCompletion, createWorkoutCompletion, duplicateWorkoutTemplate, matchesPermanentDeleteConfirmation, permanentlyDeleteWorkout, persistWorkoutLibrary, recoverPendingLibraryMutation, recoverPendingWorkoutCompletion, removeWorkoutSourceLoads, restoreWorkout, saveWorkoutToStorage, snapshotPrescriptionWorkouts, sortWorkoutsForDisplay } from "../workout-operations.mjs";
 import type { AdminExercise, CycleCompletion, CyclePlan, CyclePlans, ExerciseEditState, ExerciseLoadHistory, ExerciseSubstitution, ExerciseSubstitutions, PractitionerRemovalState, QuarantinedWorkout, Screen, TrainingLog, TrainingSyncMessage, WorkoutBlock, WorkoutExercise, WorkoutHistory, WorkoutHistoryEntry, WorkoutTemplate, WorkoutTier } from "../../types";
 import { flattenWorkoutHistory, mergeWorkoutHistory, normalizeAdminExercises, normalizeCyclePlan, normalizePractitionerProfiles, normalizeWorkoutHistory, snapshotWorkoutBlocks } from "../../lib/normalizers";
-import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState } from "../../lib/storage";
+import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState, workoutHistoryApi } from "../../lib/storage";
 import { blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students } from "../../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, StoredStateUpdate, TeacherProfile } from "../../lib/types";
 import { applyExerciseSubstitutions, createId, getLocationSearch, localIsoDate, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../../lib/utils";
+import { appStorage } from "../../lib/app-storage";
 
 export function useAppController() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
@@ -272,7 +273,7 @@ export function useAppController() {
   const [exerciseMasterAuthorized, setExerciseMasterAuthorized] = useState(false);
   const [masterAchievementCatalog,setMasterAchievementCatalog]=useState(() => {
     if(typeof window==="undefined")return structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
-    const read=readAchievementCatalogForLibrary(window.localStorage);
+    const read=readAchievementCatalogForLibrary(appStorage);
     return read.compatible?read.catalog:structuredClone(INITIAL_ACHIEVEMENT_CATALOG);
   });
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
@@ -285,35 +286,35 @@ export function useAppController() {
   const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
   const [teacherActionBusy, setTeacherActionBusy] = useState(false);
   useEffect(() => {
-    hydrateAndSeedExerciseCatalog(window.localStorage, defaultAdminExercises);
+    hydrateAndSeedExerciseCatalog(appStorage, defaultAdminExercises);
     emitStoredState(EXERCISE_CATALOG_KEY);
     emitStoredState(EXERCISE_QUARANTINE_KEY);
   }, []);
   useEffect(() => {
     if (historyStorage === "loading") return;
     try {
-      const inventoriesBefore=new Map(adminStudents.filter(isEligibleAchievementProfile).map(profile=>[profile.id,readAutomaticAchievementInventory(window.localStorage,profile).inventory]));
+      const inventoriesBefore=new Map(adminStudents.filter(isEligibleAchievementProfile).map(profile=>[profile.id,readAutomaticAchievementInventory(appStorage,profile).inventory]));
       hydrateTestAchievementPersistence({
-        storage: window.localStorage,
+        storage: appStorage,
         profiles: adminStudents,
         history: workoutHistory,
-        catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
+        catalog: (()=>{const read=readAchievementCatalogForLibrary(appStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
         exerciseCatalog: adminExercises,
       });
       hydrateRealAchievementPersistence({
-        storage: window.localStorage,
+        storage: appStorage,
         profiles: adminStudents,
         history: workoutHistory,
-        catalog: (()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
+        catalog: (()=>{const read=readAchievementCatalogForLibrary(appStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})(),
         exerciseCatalog: adminExercises,
       });
       for(const profile of adminStudents){
         if(!isEligibleAchievementProfile(profile))continue;
-        const inventory=readAutomaticAchievementInventory(window.localStorage,profile).inventory;
-        const knownBefore=new Set(inventoriesBefore.get(profile.id)?.items?.map((item:any)=>item.id)||[]),discoveredItems=inventory?.items?.filter((item:any)=>!knownBefore.has(item.id))||[],baselineAt=readAchievementNotificationBaseline({storage:window.localStorage,profile}).baselineInitializedAt,profileHistory=Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),silentHistoricalItems=discoveredItems.filter((item:any)=>{const recordId=item?.source?.recordId,entry=profileHistory.find((candidate:any)=>candidate?.id===recordId);return !baselineAt||!entry?.completedAt||Date.parse(entry.completedAt)<Date.parse(baselineAt);});
-        if(silentHistoricalItems.length){const historicalInventory={...inventory,items:silentHistoricalItems};absorbXpRewardBaseline({storage:window.localStorage,profile,baselineSources:{automatic:inventory?.items||[]},sources:{automatic:silentHistoricalItems}});absorbAchievementNotificationBaseline({storage:window.localStorage,profile,baselineInventory:inventory,inventory:historicalInventory});}
+        const inventory=readAutomaticAchievementInventory(appStorage,profile).inventory;
+        const knownBefore=new Set(inventoriesBefore.get(profile.id)?.items?.map((item:any)=>item.id)||[]),discoveredItems=inventory?.items?.filter((item:any)=>!knownBefore.has(item.id))||[],baselineAt=readAchievementNotificationBaseline({storage:appStorage,profile}).baselineInitializedAt,profileHistory=Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),silentHistoricalItems=discoveredItems.filter((item:any)=>{const recordId=item?.source?.recordId,entry=profileHistory.find((candidate:any)=>candidate?.id===recordId);return !baselineAt||!entry?.completedAt||Date.parse(entry.completedAt)<Date.parse(baselineAt);});
+        if(silentHistoricalItems.length){const historicalInventory={...inventory,items:silentHistoricalItems};absorbXpRewardBaseline({storage:appStorage,profile,baselineSources:{automatic:inventory?.items||[]},sources:{automatic:silentHistoricalItems}});absorbAchievementNotificationBaseline({storage:appStorage,profile,baselineInventory:inventory,inventory:historicalInventory});}
         const sources={workout:Object.values(workoutHistory).flat().filter((entry:any)=>entry?.studentId===profile.id),automatic:inventory?.items||[]};
-        const rewarded=reconcileXpRewards({storage:window.localStorage,profile,sources});
+        const rewarded=reconcileXpRewards({storage:appStorage,profile,sources});
         if(rewarded.credited>0&&rewarded.profiles)setAdminStudents(rewarded.profiles as AdminStudent[]);
       }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
@@ -350,7 +351,7 @@ export function useAppController() {
   const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
   const ranking = useMemo(() => practitionerMonthlyRanking(adminStudents, trainingLog) as RankedPractitioner[], [adminStudents, trainingLog]);
   const trackingDashboards = useMemo(() => {
-    return currentAdminStudents.filter(({item})=>item.active).map(({item})=>{const inventoryRead=typeof window!=="undefined"?readAutomaticAchievementInventory(window.localStorage,item):null;const achievementDocument=inventoryRead?.compatible?{schemaVersion:1,inventories:[inventoryRead.inventory]}:null;const activation=typeof window!=="undefined"?readRealAchievementActivation(window.localStorage,item.id):null;return buildPractitionerDashboard({profile:item,history:workoutHistory[item.name]||[],plan:cyclePlans[item.name],workouts:workoutLibrary,teachers,catalog:masterAchievementCatalog,evaluationDate:localIsoDate(),achievementDocument,activationDate:activation?.compatible?activation.activation?.activationCivilDate:null});});
+    return currentAdminStudents.filter(({item})=>item.active).map(({item})=>{const inventoryRead=typeof window!=="undefined"?readAutomaticAchievementInventory(appStorage,item):null;const achievementDocument=inventoryRead?.compatible?{schemaVersion:1,inventories:[inventoryRead.inventory]}:null;const activation=typeof window!=="undefined"?readRealAchievementActivation(appStorage,item.id):null;return buildPractitionerDashboard({profile:item,history:workoutHistory[item.name]||[],plan:cyclePlans[item.name],workouts:workoutLibrary,teachers,catalog:masterAchievementCatalog,evaluationDate:localIsoDate(),achievementDocument,activationDate:activation?.compatible?activation.activation?.activationCivilDate:null});});
   },[currentAdminStudents,cyclePlans,masterAchievementCatalog,teachers,workoutHistory,workoutLibrary]);
   const visibleAdminExercises = useMemo(() => filterCatalogExercises(adminExercises,{search:exerciseSearch,...exerciseFilters})
     .sort((a:AdminExercise,b:AdminExercise) => exerciseSortMode === "category" ? String(a.categoryId||a.category).localeCompare(String(b.categoryId||b.category),"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}) : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})) as AdminExercise[], [adminExercises,exerciseFilters,exerciseSearch,exerciseSortMode]);
@@ -386,7 +387,7 @@ export function useAppController() {
   const loadSubmissionRef=useRef(false);
   useEffect(()=>{
     let mounted=true;
-    const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const [result,sources]=await Promise.all([specialGrantRepository.forProfile({profile:achievementGalleryProfile}),specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile})]);if(mounted)setSpecialAchievements(result.items);if(sources.authorized){const rewardResult=reconcileXpRewards({storage:window.localStorage,profile:achievementGalleryProfile,sources:{special:sources.grants}});if(rewardResult.profiles)emitStoredState("rpg-terra-practitioners");}}catch{if(mounted)setSpecialAchievements([]);}};
+    const load=async()=>{if(!isEligibleAchievementProfile(achievementGalleryProfile)){if(mounted)setSpecialAchievements([]);return;}try{const [result,sources]=await Promise.all([specialGrantRepository.forProfile({profile:achievementGalleryProfile}),specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile})]);if(mounted)setSpecialAchievements(result.items);if(sources.authorized){const rewardResult=reconcileXpRewards({storage:appStorage,profile:achievementGalleryProfile,sources:{special:sources.grants}});if(rewardResult.profiles)emitStoredState("rpg-terra-practitioners");}}catch{if(mounted)setSpecialAchievements([]);}};
     const refresh=()=>void load();
     queueMicrotask(refresh);
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,refresh);
@@ -397,11 +398,11 @@ export function useAppController() {
     if(!ownEligibleProfile){if(present)setAchievementNotificationItems([]);return{pending:[]};}
     try{
       const sources=await specialGrantRepository.notificationSourcesForProfile({profile:achievementGalleryProfile});
-      const inventoryRead=readAutomaticAchievementInventory(window.localStorage,achievementGalleryProfile);
+      const inventoryRead=readAutomaticAchievementInventory(appStorage,achievementGalleryProfile);
       if(!sources.authorized||!inventoryRead.compatible)return{pending:[]};
       setSpecialNotificationSources({definitions:sources.definitions,grants:sources.grants});
-      const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,inventory:inventoryRead.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
-      const catalogRead=readAchievementCatalogForLibrary(window.localStorage),catalog=catalogRead.compatible?catalogRead.catalog:INITIAL_ACHIEVEMENT_CATALOG;
+      const reconciled=reconcileAchievementNotifications({storage:appStorage,profile:achievementGalleryProfile,inventory:inventoryRead.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+      const catalogRead=readAchievementCatalogForLibrary(appStorage),catalog=catalogRead.compatible?catalogRead.catalog:INITIAL_ACHIEVEMENT_CATALOG;
       const queue=buildAchievementNotificationQueue({profile:achievementGalleryProfile,events:reconciled.pending,inventory:inventoryRead.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
       const rewardIds=new Set(achievementGalleryProfile!.xpRewardIds||[]),activeSpecialRewardIds=new Set(achievementGalleryProfile!.activeSpecialXpRewardIds||[]);
       const withXp=queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementGalleryProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementGalleryProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0}));
@@ -418,7 +419,7 @@ export function useAppController() {
   },[refreshAchievementNotifications,screen]);
   const achievementGalleryModel = useMemo(() => buildPractitionerAchievementGallery({
     profile:achievementGalleryProfile,
-    storage:typeof window === "undefined" ? undefined : window.localStorage,
+    storage:typeof window === "undefined" ? undefined : appStorage,
     history:workoutHistory,
     exerciseCatalog:adminExercises,
     getEvaluationDate:localIsoDate,
@@ -536,21 +537,21 @@ export function useAppController() {
 
   useEffect(() => {
     let nextProfiles = readStoredJson(
-      window.localStorage.getItem("rpg-terra-practitioners"),
+      appStorage.getItem("rpg-terra-practitioners"),
       defaultPractitionerProfiles,
       normalizePractitionerProfiles,
     );
-    if (!window.localStorage.getItem(demoPractitionerMigrationKey)) {
+    if (!appStorage.getItem(demoPractitionerMigrationKey)) {
       const additions = defaultPractitionerProfiles.filter((item) => ["Beatriz", "Davi"].includes(item.name) && !nextProfiles.some((profile) => profile.name === item.name));
       nextProfiles = [...nextProfiles, ...additions];
-      window.localStorage.setItem(demoPractitionerMigrationKey, "1");
+      appStorage.setItem(demoPractitionerMigrationKey, "1");
     }
-    if (!window.localStorage.getItem(defaultPinMigrationKey)) {
+    if (!appStorage.getItem(defaultPinMigrationKey)) {
       nextProfiles = migrateDemoProfilePins(nextProfiles, students.map((profile) => profile.name));
-      window.localStorage.setItem(defaultPinMigrationKey, "1");
+      appStorage.setItem(defaultPinMigrationKey, "1");
     }
     nextProfiles = seedTestProfiles(nextProfiles) as AdminStudent[];
-    window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(nextProfiles));
+    appStorage.setItem("rpg-terra-practitioners", JSON.stringify(nextProfiles));
     emitStoredState("rpg-terra-practitioners");
   }, []);
 
@@ -585,11 +586,11 @@ export function useAppController() {
   useEffect(() => {
     function readWorkoutLibrary() {
       try {
-        recoverPendingLibraryMutation(window.localStorage);
+        recoverPendingLibraryMutation(appStorage);
       } catch {
         setWorkoutLibraryNotice("Uma alteração pendente da Biblioteca não pôde ser recuperada.");
       }
-      const storedQuarantine = window.localStorage.getItem(WORKOUT_QUARANTINE_KEY);
+      const storedQuarantine = appStorage.getItem(WORKOUT_QUARANTINE_KEY);
       let normalizedQuarantine: QuarantinedWorkout[] = [];
       try {
         const parsedQuarantine = storedQuarantine ? JSON.parse(storedQuarantine) as QuarantinedWorkout[] : [];
@@ -598,7 +599,7 @@ export function useAppController() {
           workout: removeWorkoutSourceLoads(entry.workout),
         })) : [];
       } catch { /* mantém a quarentena vazia quando o valor persistido é inválido */ }
-      const stored = window.localStorage.getItem("rpg-terra-workout-library");
+      const stored = appStorage.getItem("rpg-terra-workout-library");
       if (stored) {
         try {
           const parsed = JSON.parse(stored) as Array<WorkoutTemplate & { tier?: WorkoutTier }>;
@@ -609,21 +610,21 @@ export function useAppController() {
             }));
             const seededLibrary = seedTestWorkouts(normalized, normalizedQuarantine) as WorkoutTemplate[];
             setWorkoutLibrary(seededLibrary);
-            window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
+            appStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
           }
           setWorkoutQuarantine(normalizedQuarantine);
-          const storedSnapshots = window.localStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY);
+          const storedSnapshots = appStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY);
           const parsedSnapshots = storedSnapshots ? JSON.parse(storedSnapshots) as Record<string, WorkoutTemplate> : {};
           setWorkoutArchiveSnapshots(parsedSnapshots && typeof parsedSnapshots === "object" ? parsedSnapshots : {});
           return;
         } catch {
-          window.localStorage.removeItem("rpg-terra-workout-library");
+          appStorage.removeItem("rpg-terra-workout-library");
         }
       }
       const seededLibrary = seedTestWorkouts(defaultWorkoutLibrary, normalizedQuarantine) as WorkoutTemplate[];
-      window.localStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
-      window.localStorage.setItem(WORKOUT_QUARANTINE_KEY, JSON.stringify(normalizedQuarantine));
-      window.localStorage.setItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY, "{}");
+      appStorage.setItem("rpg-terra-workout-library", JSON.stringify(seededLibrary));
+      appStorage.setItem(WORKOUT_QUARANTINE_KEY, JSON.stringify(normalizedQuarantine));
+      appStorage.setItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY, "{}");
       setWorkoutLibrary(seededLibrary);
       setWorkoutQuarantine(normalizedQuarantine);
       setWorkoutArchiveSnapshots({});
@@ -656,12 +657,12 @@ export function useAppController() {
   useEffect(() => {
     function readCycleData() {
       const activeLibrary = readStoredJson(
-        window.localStorage.getItem("rpg-terra-workout-library"),
+        appStorage.getItem("rpg-terra-workout-library"),
         defaultWorkoutLibrary,
         value => Array.isArray(value) ? value as WorkoutTemplate[] : defaultWorkoutLibrary,
       );
       const archivedLibrary = Object.values(readStoredJson(
-        window.localStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY),
+        appStorage.getItem(WORKOUT_ARCHIVE_SNAPSHOTS_KEY),
         {} as Record<string, WorkoutTemplate>,
         value => value && typeof value === "object" ? value as Record<string, WorkoutTemplate> : {},
       ));
@@ -693,12 +694,12 @@ export function useAppController() {
           updatedAt: new Date(Date.now() - 9 * 86400000).toISOString(),
         },
       };
-      const storedPlans = window.localStorage.getItem("rpg-terra-cycle-plans");
+      const storedPlans = appStorage.getItem("rpg-terra-cycle-plans");
       if (storedPlans) {
         try {
           const parsed = JSON.parse(storedPlans) as Record<string, Partial<CyclePlan>>;
           let normalized = Object.fromEntries(Object.entries(parsed).map(([name, plan]) => [name, withPrescriptionSnapshots(normalizeCyclePlan(plan))])) as CyclePlans;
-          if (!window.localStorage.getItem(demoSequenceMigrationKey)) {
+          if (!appStorage.getItem(demoSequenceMigrationKey)) {
             normalized = Object.fromEntries(Object.entries(normalized).map(([name,plan]) => {
               const sequenceLength = demoSequenceLengths[name];
               if (!sequenceLength) return [name,plan];
@@ -706,21 +707,21 @@ export function useAppController() {
               const sequenceChanged = plan.workoutIds.length !== workoutIds.length || plan.workoutIds.some((id,index) => id !== workoutIds[index]);
               return [name,{...plan,workoutIds,workoutSnapshots:sequenceChanged ? undefined : plan.workoutSnapshots,completed:sequenceChanged ? [] : plan.completed,assignedAt:sequenceChanged ? localIsoDate() : plan.assignedAt}];
             })) as CyclePlans;
-            window.localStorage.setItem(demoSequenceMigrationKey,"1");
+            appStorage.setItem(demoSequenceMigrationKey,"1");
           }
-          if (!window.localStorage.getItem(demoCycleMigrationKey)) {
+          if (!appStorage.getItem(demoCycleMigrationKey)) {
             normalized = {
               ...normalized,
               ...Object.fromEntries(Object.entries(demoPlans).filter(([name]) => !normalized[name])),
             };
-            window.localStorage.setItem(demoCycleMigrationKey, "1");
+            appStorage.setItem(demoCycleMigrationKey, "1");
           }
           normalized = Object.fromEntries(Object.entries(normalized).map(([name, plan]) => [name, withPrescriptionSnapshots(plan)])) as CyclePlans;
           normalized = seedTestCyclePlans(normalized, prescriptionSource) as CyclePlans;
           setCyclePlans(normalized);
-          window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(normalized));
+          appStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(normalized));
         } catch {
-          window.localStorage.removeItem("rpg-terra-cycle-plans");
+          appStorage.removeItem("rpg-terra-cycle-plans");
         }
       } else {
         const seeded: CyclePlans = {
@@ -734,20 +735,20 @@ export function useAppController() {
           Object.fromEntries(Object.entries(seeded).map(([name, plan]) => [name, withPrescriptionSnapshots(normalizeCyclePlan(plan))])) as CyclePlans,
           prescriptionSource,
         ) as CyclePlans;
-        window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(seededWithSnapshots));
-        window.localStorage.setItem(demoSequenceMigrationKey,"1");
-        window.localStorage.setItem(demoCycleMigrationKey,"1");
+        appStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(seededWithSnapshots));
+        appStorage.setItem(demoSequenceMigrationKey,"1");
+        appStorage.setItem(demoCycleMigrationKey,"1");
         setCyclePlans(seededWithSnapshots);
       }
-      const storedLoads = window.localStorage.getItem("rpg-terra-exercise-loads");
+      const storedLoads = appStorage.getItem("rpg-terra-exercise-loads");
       if (storedLoads) {
         const migratedLoads = migrateLegacyExerciseLoads(JSON.parse(storedLoads), adminStudents, adminExercises) as ExerciseLoadHistory;
         setExerciseLoadHistory(migratedLoads);
-        window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(migratedLoads));
+        appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(migratedLoads));
       }
       else {
         const seededLoads: ExerciseLoadHistory = {};
-        window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(seededLoads));
+        appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(seededLoads));
         setExerciseLoadHistory(seededLoads);
       }
     }
@@ -778,7 +779,7 @@ export function useAppController() {
 
   useEffect(() => {
     function readExerciseSubstitutions() {
-      const stored = window.localStorage.getItem("rpg-terra-exercise-substitutions");
+      const stored = appStorage.getItem("rpg-terra-exercise-substitutions");
       if (!stored) {
         setExerciseSubstitutions({});
         return;
@@ -787,7 +788,7 @@ export function useAppController() {
         const parsed = JSON.parse(stored) as ExerciseSubstitutions;
         setExerciseSubstitutions(parsed && typeof parsed === "object" ? parsed : {});
       } catch {
-        window.localStorage.removeItem("rpg-terra-exercise-substitutions");
+        appStorage.removeItem("rpg-terra-exercise-substitutions");
         setExerciseSubstitutions({});
       }
     }
@@ -803,12 +804,12 @@ export function useAppController() {
   useEffect(() => {
     function readLog() {
       try {
-        recoverPendingWorkoutCompletion(window.localStorage);
+        recoverPendingWorkoutCompletion(appStorage);
       } catch {
         setHistoryStorage("local");
       }
-      const addDemoActivities = !window.localStorage.getItem(demoActivityMigrationKey);
-      const stored = window.localStorage.getItem("rpg-terra-training-log");
+      const addDemoActivities = !appStorage.getItem(demoActivityMigrationKey);
+      const stored = appStorage.getItem("rpg-terra-training-log");
       const today = new Date().getDate();
       const makeDates = (days: number[]) => days.filter(day => day <= today).map(day => `${monthPrefix}-${String(day).padStart(2,"0")}`);
       let nextLog: TrainingLog;
@@ -825,22 +826,22 @@ export function useAppController() {
         if (!nextLog.Beatriz) nextLog.Beatriz = makeDates([2,4,6,8,11,13]);
         if (!nextLog.Davi) nextLog.Davi = makeDates([5,9]);
       }
-      window.localStorage.setItem("rpg-terra-training-log", JSON.stringify(nextLog));
+      appStorage.setItem("rpg-terra-training-log", JSON.stringify(nextLog));
       setTrainingLog(nextLog);
 
       let libraryForHistory = defaultWorkoutLibrary;
       let loadsForHistory: ExerciseLoadHistory = {};
       try {
-        const storedLibrary = window.localStorage.getItem("rpg-terra-workout-library");
+        const storedLibrary = appStorage.getItem("rpg-terra-workout-library");
         const parsedLibrary = storedLibrary ? JSON.parse(storedLibrary) as WorkoutTemplate[] : null;
         if (Array.isArray(parsedLibrary) && parsedLibrary.length) libraryForHistory = parsedLibrary;
       } catch { /* mantém a biblioteca padrão para recuperar registros antigos */ }
       try {
-        const storedLoads = window.localStorage.getItem("rpg-terra-exercise-loads");
+        const storedLoads = appStorage.getItem("rpg-terra-exercise-loads");
         if (storedLoads) loadsForHistory = JSON.parse(storedLoads) as ExerciseLoadHistory;
       } catch { /* registros antigos continuam legíveis sem a carga em cache */ }
 
-      const storedHistory = window.localStorage.getItem("rpg-terra-workout-history");
+      const storedHistory = appStorage.getItem("rpg-terra-workout-history");
       const historySeed = { Ana: [
         { date: "2026-07-26", completedAt: "2026-07-26T10:00:00.000Z", workoutId: defaultSequenceIds[0], workoutName: defaultWorkoutLibrary[0].name, workoutTier: defaultWorkoutLibrary[0].tier, letter: "A", sequence: "ABC", cycleNumber: 1 },
         { date: "2026-07-26", completedAt: "2026-07-26T11:30:00.000Z", workoutId: defaultSequenceIds[1], workoutName: defaultWorkoutLibrary[1].name, workoutTier: defaultWorkoutLibrary[1].tier, letter: "B", sequence: "ABC", cycleNumber: 1 },
@@ -864,18 +865,18 @@ export function useAppController() {
           ],
         }, libraryForHistory, loadsForHistory);
         cachedHistory = mergeWorkoutHistory(cachedHistory, scenarioHistory);
-        window.localStorage.setItem(demoActivityMigrationKey, "1");
+        appStorage.setItem(demoActivityMigrationKey, "1");
       }
-      window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(cachedHistory));
+      appStorage.setItem("rpg-terra-workout-history", JSON.stringify(cachedHistory));
       setWorkoutHistory(cachedHistory);
 
       void (async () => {
         try {
-          const response = await fetch("/api/workout-history", { cache: "no-store" });
+          const response = await workoutHistoryApi("/api/workout-history", { cache: "no-store" });
           if (!response.ok) throw new Error("Histórico indisponível");
           const payload = await response.json() as { entries?: WorkoutHistoryEntry[] };
           const remoteHistory = normalizeWorkoutHistory(payload.entries || [], libraryForHistory, loadsForHistory);
-          const latestStoredHistory = window.localStorage.getItem("rpg-terra-workout-history");
+          const latestStoredHistory = appStorage.getItem("rpg-terra-workout-history");
           const latestLocalHistory = normalizeWorkoutHistory(
             latestStoredHistory ? JSON.parse(latestStoredHistory) : cachedHistory,
             libraryForHistory,
@@ -886,7 +887,7 @@ export function useAppController() {
           if (missingEntries.length) await persistWorkoutHistory(missingEntries);
           const mergedHistory = mergeWorkoutHistory(remoteHistory, latestLocalHistory);
           setWorkoutHistory(mergedHistory);
-          window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(mergedHistory));
+          appStorage.setItem("rpg-terra-workout-history", JSON.stringify(mergedHistory));
           setHistoryStorage("synced");
         } catch {
           setHistoryStorage("local");
@@ -907,12 +908,12 @@ export function useAppController() {
     if (!workoutCreatorStandalone || !route.workoutEditId || loadedWorkoutEditId === route.workoutEditId) return;
     const editId = route.workoutEditId;
     const storedLibrary = readStoredJson(
-      window.localStorage.getItem("rpg-terra-workout-library"),
+      appStorage.getItem("rpg-terra-workout-library"),
       workoutLibrary,
       value => Array.isArray(value) ? value as WorkoutTemplate[] : workoutLibrary,
     );
     const storedQuarantine = readStoredJson(
-      window.localStorage.getItem(WORKOUT_QUARANTINE_KEY),
+      appStorage.getItem(WORKOUT_QUARANTINE_KEY),
       workoutQuarantine,
       value => Array.isArray(value) ? value as QuarantinedWorkout[] : workoutQuarantine,
     );
@@ -962,8 +963,8 @@ export function useAppController() {
   }, [previewWorkout]);
 
   useEffect(() => {
-    removeLegacyAchievements(window.localStorage);
-    removeLegacyMenstrualData(window.localStorage);
+    removeLegacyAchievements(appStorage);
+    removeLegacyMenstrualData(appStorage);
   }, []);
 
   useEffect(() => {
@@ -997,7 +998,7 @@ export function useAppController() {
       currentWorkout.blocks.flatMap(block => block.exercises),
     ) as ExerciseLoadHistory;
     if (merged === exerciseLoadHistory) return;
-    window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(merged));
+    appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(merged));
     const updateState = window.setTimeout(() => setExerciseLoadHistory(merged), 0);
     return () => window.clearTimeout(updateState);
   }, [currentWorkout, exerciseLoadHistory, screen, student, studentMemoryId, workoutHistory]);
@@ -1039,7 +1040,7 @@ export function useAppController() {
     if(!ownProfile)return;
     achievementNotificationBusyRef.current=true;setAchievementNotificationBusy(true);
     try{
-      const result=acknowledgeAchievementNotifications({storage:window.localStorage,profile:achievementGalleryProfile,eventIds:presentedItems.map(item=>item.eventId)});
+      const result=acknowledgeAchievementNotifications({storage:appStorage,profile:achievementGalleryProfile,eventIds:presentedItems.map(item=>item.eventId)});
       if(result.reason||result.acknowledged!==presentedItems.length)return;
       setAchievementNotificationItems([]);window.dispatchEvent(new Event(ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT));
       if(openGallery){setScreen("workout");setProfileTab("achievements");setHighlightedHistoryId(null);}
@@ -1207,18 +1208,18 @@ export function useAppController() {
       if (!result.ok) { setPractitionerFormErrors(result.errors || { form: "Não foi possível salvar." }); return; }
       if (result.changed === false) { setShowNewPractitioner(false); setPractitionerFormErrors({}); window.setTimeout(() => practitionerModalOpener.current?.focus(), 0); return; }
       const profilesKey = "rpg-terra-practitioners";
-      const previousProfiles = window.localStorage.getItem(profilesKey);
-      const previousTeachers = window.localStorage.getItem(TEACHERS_STORAGE_KEY);
+      const previousProfiles = appStorage.getItem(profilesKey);
+      const previousTeachers = appStorage.getItem(TEACHERS_STORAGE_KEY);
       try {
-        window.localStorage.setItem(profilesKey, JSON.stringify(result.profiles));
-        if (result.teachersChanged) window.localStorage.setItem(TEACHERS_STORAGE_KEY, JSON.stringify(result.teachers));
+        appStorage.setItem(profilesKey, JSON.stringify(result.profiles));
+        if (result.teachersChanged) appStorage.setItem(TEACHERS_STORAGE_KEY, JSON.stringify(result.teachers));
         if (!practitionerDraft.id && result.profile) {
-          const baseline = initializeXpRewardBaseline({ storage: window.localStorage, profile: result.profile, sources: { workout: [], automatic: [], special: [] } });
+          const baseline = initializeXpRewardBaseline({ storage: appStorage, profile: result.profile, sources: { workout: [], automatic: [], special: [] } });
           if (baseline.compatible !== true || baseline.written !== true) throw new Error("xp-baseline-write-failed");
         }
       } catch (error) {
-        if (previousProfiles === null) window.localStorage.removeItem(profilesKey); else window.localStorage.setItem(profilesKey, previousProfiles);
-        if (result.teachersChanged) { if (previousTeachers === null) window.localStorage.removeItem(TEACHERS_STORAGE_KEY); else window.localStorage.setItem(TEACHERS_STORAGE_KEY, previousTeachers); }
+        if (previousProfiles === null) appStorage.removeItem(profilesKey); else appStorage.setItem(profilesKey, previousProfiles);
+        if (result.teachersChanged) { if (previousTeachers === null) appStorage.removeItem(TEACHERS_STORAGE_KEY); else appStorage.setItem(TEACHERS_STORAGE_KEY, previousTeachers); }
         throw error;
       }
       emitStoredState(profilesKey);
@@ -1324,12 +1325,12 @@ export function useAppController() {
   function confirmExerciseRemoval() {
     if (!pendingExerciseRemoval) return;
     const result=quarantineExercise(adminExercises,exerciseQuarantine,pendingExerciseRemoval.id,new Date().toISOString());
-    if(result.applied){commitExerciseCatalogTransfer(window.localStorage,result.active,result.quarantine);emitStoredState(EXERCISE_CATALOG_KEY);emitStoredState(EXERCISE_QUARANTINE_KEY);setExerciseLibraryNotice("Exercício enviado para a quarentena; referências existentes foram preservadas.");}
+    if(result.applied){commitExerciseCatalogTransfer(appStorage,result.active,result.quarantine);emitStoredState(EXERCISE_CATALOG_KEY);emitStoredState(EXERCISE_QUARANTINE_KEY);setExerciseLibraryNotice("Exercício enviado para a quarentena; referências existentes foram preservadas.");}
     setPendingExerciseRemoval(null);
   }
 
   function duplicateAdminExercise(exercise:AdminExercise){const copy=duplicateCatalogExercise(adminExercises,exercise,()=>createId("catalog-exercise"));setAdminExercises([...adminExercises,copy]);setExerciseLibraryNotice(`${copy.name} foi criado.`);}
-  function restoreAdminExercise(id:string){const result=restoreExercise(adminExercises,exerciseQuarantine,id);if(result.applied){commitExerciseCatalogTransfer(window.localStorage,result.active,result.quarantine);emitStoredState(EXERCISE_CATALOG_KEY);emitStoredState(EXERCISE_QUARANTINE_KEY);setExerciseLibraryNotice("Exercício restaurado com o mesmo ID.");}else setExerciseLibraryNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
+  function restoreAdminExercise(id:string){const result=restoreExercise(adminExercises,exerciseQuarantine,id);if(result.applied){commitExerciseCatalogTransfer(appStorage,result.active,result.quarantine);emitStoredState(EXERCISE_CATALOG_KEY);emitStoredState(EXERCISE_QUARANTINE_KEY);setExerciseLibraryNotice("Exercício restaurado com o mesmo ID.");}else setExerciseLibraryNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
   function exerciseReferences(id:string){return exerciseReferenceLocations(id,{"Biblioteca de Treinos":workoutLibrary,"Treinos em quarentena":workoutQuarantine,"Prescrições atuais":cyclePlans,"Adaptações individuais":exerciseSubstitutions,"Memória de cargas":exerciseLoadHistory,"Snapshots e histórico":workoutHistory});}
   function deleteQuarantinedExercise(){if(!pendingExercisePermanentDelete)return;const refs=exerciseReferences(pendingExercisePermanentDelete);const result=permanentlyDeleteExercise(exerciseQuarantine,pendingExercisePermanentDelete,exerciseDeleteConfirmation,refs);if(result.applied){setExerciseQuarantine(result.quarantine);setExerciseLibraryNotice("Exercício excluído definitivamente.");setPendingExercisePermanentDelete(null);setExerciseDeleteConfirmation("");}else setExerciseLibraryNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}.`:"Digite excluir para confirmar.");}
   function toggleExerciseFilter(type:keyof typeof exerciseFilters,id:string){setExerciseFilters(current=>({...current,[type]:current[type].includes(id)?current[type].filter(item=>item!==id):[...current[type],id]}));}
@@ -1375,14 +1376,14 @@ export function useAppController() {
 
   function changeMasterAchievementCatalog(request:{definitionId:string;action:"edit"|"milestones"|"archive"|"restore";changes?:Record<string,unknown>;confirmed?:boolean}) {
     if(currentRole!=="guild-master"||!trainerAuthorized)return{ok:false,message:"Acesso negado: somente o Mestre pode administrar conquistas."};
-    const read=readAchievementCatalogForLibrary(window.localStorage);
+    const read=readAchievementCatalogForLibrary(appStorage);
     if(!read.compatible)return{ok:false,message:"O catálogo armazenado é incompatível e foi preservado sem alterações."};
     const change=prepareAchievementCatalogChange({role:currentRole,catalog:read.catalog,...request});
     if(!change.applied){
       const messages:Record<string,string>={"name-invalid":"Informe um nome válido.","description-invalid":"Informe uma descrição válida.","display-order-conflict":"Esta ordem já pertence a outra conquista.","milestones-invalid":"Os marcos devem ser positivos, únicos e estar em ordem crescente.","definition-invalid":"Revise os valores: os marcos devem ser positivos, únicos e crescentes.","catalog-invalid":"A alteração deixaria o catálogo inválido.","awaiting-protected":"Café e Chá permanecem bloqueados até existir uma fonte oficial.",unchanged:"Nenhuma alteração para salvar."};
       return{ok:false,message:messages[change.reason||""]||"Não foi possível aplicar esta alteração."};
     }
-    const persisted=persistAchievementCatalogChange(window.localStorage,read,change);
+    const persisted=persistAchievementCatalogChange(appStorage,read,change);
     if(!persisted.written)return{ok:false,message:persisted.reason==="unchanged"?"Nenhuma alteração para salvar.":"O catálogo não pôde ser salvo e permaneceu intacto."};
     setMasterAchievementCatalog(persisted.catalog);
     const message=request.action==="archive"?"Conquista arquivada com o mesmo ID.":request.action==="restore"?"Conquista restaurada com o mesmo ID.":request.action==="milestones"?"Marcos atualizados no catálogo oficial.":"Conquista atualizada no catálogo oficial.";
@@ -1428,7 +1429,7 @@ export function useAppController() {
     if (!canChooseOwnWorkout(access)) return;
     try {
       const storedPlans = readStoredJson(
-        window.localStorage.getItem("rpg-terra-cycle-plans"),
+        appStorage.getItem("rpg-terra-cycle-plans"),
         cyclePlans,
         value => value && typeof value === "object" ? value as CyclePlans : {},
       );
@@ -1440,7 +1441,7 @@ export function useAppController() {
         return;
       }
       const nextPlans = { ...storedPlans, [student.name]:result.plan } as CyclePlans;
-      window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextPlans));
+      appStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextPlans));
       setCyclePlans(nextPlans);
       setCompletionNotice("");
       setProfileTab("training");
@@ -1463,18 +1464,18 @@ export function useAppController() {
     const today = localIsoDate();
     const completedAt = new Date().toISOString();
     try {
-      const storedLog = readStoredJson(window.localStorage.getItem("rpg-terra-training-log"), trainingLog, value => value && typeof value === "object" ? value as TrainingLog : {});
+      const storedLog = readStoredJson(appStorage.getItem("rpg-terra-training-log"), trainingLog, value => value && typeof value === "object" ? value as TrainingLog : {});
       const storedHistory = normalizeWorkoutHistory(
-        readStoredJson(window.localStorage.getItem("rpg-terra-workout-history"), workoutHistory, value => value),
+        readStoredJson(appStorage.getItem("rpg-terra-workout-history"), workoutHistory, value => value),
         workoutLibrary,
         exerciseLoadHistory,
       );
-      const storedPlans = readStoredJson(window.localStorage.getItem("rpg-terra-cycle-plans"), cyclePlans, value => value && typeof value === "object" ? value as CyclePlans : {});
+      const storedPlans = readStoredJson(appStorage.getItem("rpg-terra-cycle-plans"), cyclePlans, value => value && typeof value === "object" ? value as CyclePlans : {});
       const currentPlan = normalizeCyclePlan(storedPlans[student.name]);
       const achievementProfile = "id" in student ? adminStudents.find(item => item.id === student.id) : undefined;
       if(isEligibleAchievementProfile(achievementProfile)){
-        const inventory=readAutomaticAchievementInventory(window.localStorage,achievementProfile).inventory;
-        initializeXpRewardBaseline({storage:window.localStorage,profile:achievementProfile,sources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:inventory?.items||[]}});
+        const inventory=readAutomaticAchievementInventory(appStorage,achievementProfile).inventory;
+        initializeXpRewardBaseline({storage:appStorage,profile:achievementProfile,sources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:inventory?.items||[]}});
       }
       const result = createWorkoutCompletion({
         studentName: student.name,
@@ -1518,23 +1519,23 @@ export function useAppController() {
         completedExercises,
         today,
       ) as ExerciseLoadHistory;
-      commitWorkoutCompletion(window.localStorage, result, nextLoadHistory);
+      commitWorkoutCompletion(appStorage, result, nextLoadHistory);
       try {
         if (isEligibleAchievementProfile(achievementProfile)) {
           let sources=specialNotificationSources;
           try{const loaded=await specialGrantRepository.notificationSourcesForProfile({profile:achievementProfile});if(loaded.authorized){sources={definitions:loaded.definitions,grants:loaded.grants};setSpecialNotificationSources(sources);}}catch{/* a linha de base automática ainda pode ser estabelecida */}
-          const before=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
-          initializeAchievementNotificationBaseline({storage:window.localStorage,profile:achievementProfile,inventory:before.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
-          const catalog=(()=>{const read=readAchievementCatalogForLibrary(window.localStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})();
+          const before=readAutomaticAchievementInventory(appStorage,achievementProfile);
+          initializeAchievementNotificationBaseline({storage:appStorage,profile:achievementProfile,inventory:before.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+          const catalog=(()=>{const read=readAchievementCatalogForLibrary(appStorage);return read.compatible?read.catalog:INITIAL_ACHIEVEMENT_CATALOG;})();
           const completionAchievements=isAuthorizedTestAchievementProfile(achievementProfile)?processTestAchievementCompletion({
-            storage: window.localStorage,
+            storage: appStorage,
             profile: achievementProfile,
             completionResult: result,
             history: result.workoutHistory,
             catalog,
             exerciseCatalog: adminExercises,
           }):isEligibleRealAchievementProfile(achievementProfile)?processRealAchievementCompletion({
-            storage: window.localStorage,
+            storage: appStorage,
             profile: achievementProfile,
             access: {
               role: currentRole,
@@ -1547,13 +1548,13 @@ export function useAppController() {
             catalog,
             exerciseCatalog: adminExercises,
           }):null;
-          const after=readAutomaticAchievementInventory(window.localStorage,achievementProfile);
+          const after=readAutomaticAchievementInventory(appStorage,achievementProfile);
           const celebrationItems=buildWorkoutAchievementCelebration({profile:achievementProfile,beforeInventory:before.inventory,completionInventory:completionAchievements?.inventory,catalog}) as AchievementNotificationView[];
-          const xpResult=reconcileXpRewardsFromBaseline({storage:window.localStorage,profile:achievementProfile,baselineSources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:before.inventory?.items||[]},sources:{workout:Object.values(result.workoutHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:after.inventory?.items||[]}});
+          const xpResult=reconcileXpRewardsFromBaseline({storage:appStorage,profile:achievementProfile,baselineSources:{workout:Object.values(storedHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:before.inventory?.items||[]},sources:{workout:Object.values(result.workoutHistory).flat().filter((entry:any)=>entry?.studentId===achievementProfile!.id),automatic:after.inventory?.items||[]}});
           if(xpResult.profiles)setAdminStudents(xpResult.profiles as AdminStudent[]);
           const achievementXp=xpResult.bySource?.automatic||0,workoutXp=XP_REWARDS.workout;
           setLastXpReward({workout:workoutXp,achievements:achievementXp,total:workoutXp+achievementXp});
-          const reconciled=reconcileAchievementNotifications({storage:window.localStorage,profile:achievementProfile,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
+          const reconciled=reconcileAchievementNotifications({storage:appStorage,profile:achievementProfile,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const queue=buildAchievementNotificationQueue({profile:achievementProfile,events:reconciled.pending,inventory:after.inventory,catalog,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const rewardedProfile=xpResult.profiles?.find((item:any)=>item.id===achievementProfile!.id)||achievementProfile,rewardIds=new Set((rewardedProfile as any).xpRewardIds||[]),activeSpecialRewardIds=new Set((rewardedProfile as any).activeSpecialXpRewardIds||[]);
           const presentedQueue=queue.map((item:any)=>({...item,xpBonus:item.source==="automatic"&&rewardIds.has(automaticAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.automaticAchievement:item.source==="special"&&activeSpecialRewardIds.has(specialAchievementXpRewardId(achievementProfile!.id,item.sourceId))?XP_REWARDS.specialAchievement:0})) as AchievementNotificationView[];
@@ -1593,12 +1594,12 @@ export function useAppController() {
     setHistoryNotice("");
     setHistoryDeleteBusy(true);
     try {
-      const response = await fetch(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
+      const response = await workoutHistoryApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error("delete failed");
       const nextEntries = (workoutHistory[entry.studentName] || []).filter((item) => item.id !== entry.id);
       const nextHistory = { ...workoutHistory, [entry.studentName]: nextEntries };
       setWorkoutHistory(nextHistory);
-      window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextHistory));
+      appStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextHistory));
       setPendingHistoryDelete(null);
       setHistoryDeleteStep("initial");
       setHistoryDeleteConfirmation("");
@@ -1651,7 +1652,7 @@ export function useAppController() {
       const executionRecords = currentExecutionLoadRecords.current[currentWorkoutSession.executionId] || {};
       const currentRecordIds = executionRecords[exerciseId] || [];
       currentExecutionLoadRecords.current[currentWorkoutSession.executionId] = { ...executionRecords, [exerciseId]: [...currentRecordIds, `recorded:${recordedAt}`] };
-      window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
+      appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
       setExerciseLoadHistory(nextLoadHistory);
       setPendingLoads(current => stageExecutedLoad(current, exercise, value));
       setEditingLoad(null);
@@ -1777,7 +1778,7 @@ export function useAppController() {
       [student.name]: [...(exerciseSubstitutions[student.name] || []), change],
     };
     setExerciseSubstitutions(next);
-    window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(next));
+    appStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(next));
     setDoneBlocks(current => current.filter(blockId => blockId !== exerciseEdit.blockId));
     setExerciseEdit(null);
     setExerciseMasterAuthorized(false);
@@ -1813,8 +1814,8 @@ export function useAppController() {
     }
     prescriptionConfirmationLock.current = true;
     setPrescriptionConfirmationBusy(true);
-    const previousPlans = window.localStorage.getItem("rpg-terra-cycle-plans");
-    const previousSubstitutions = window.localStorage.getItem("rpg-terra-exercise-substitutions");
+    const previousPlans = appStorage.getItem("rpg-terra-cycle-plans");
+    const previousSubstitutions = appStorage.getItem("rpg-terra-exercise-substitutions");
     const totalCycles = confirmation.totalCycles;
     const workoutIds = [...confirmation.workoutIds];
     const updatedAt = new Date().toISOString();
@@ -1830,8 +1831,8 @@ export function useAppController() {
     delete nextSubstitutions[confirmation.studentName];
     let completed = false;
     try {
-      window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(next));
-      window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
+      appStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(next));
+      appStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
       setCyclePlans(next);
       if (exerciseSubstitutions[confirmation.studentName]?.length) setExerciseSubstitutions(nextSubstitutions);
       setDoneBlocks([]);
@@ -1843,10 +1844,10 @@ export function useAppController() {
       prescriptionEditedStudents.current.delete(confirmation.studentName);
       setPendingPrescriptionConfirmation(null);
     } catch {
-      if (previousPlans === null) window.localStorage.removeItem("rpg-terra-cycle-plans");
-      else window.localStorage.setItem("rpg-terra-cycle-plans", previousPlans);
-      if (previousSubstitutions === null) window.localStorage.removeItem("rpg-terra-exercise-substitutions");
-      else window.localStorage.setItem("rpg-terra-exercise-substitutions", previousSubstitutions);
+      if (previousPlans === null) appStorage.removeItem("rpg-terra-cycle-plans");
+      else appStorage.setItem("rpg-terra-cycle-plans", previousPlans);
+      if (previousSubstitutions === null) appStorage.removeItem("rpg-terra-exercise-substitutions");
+      else appStorage.setItem("rpg-terra-exercise-substitutions", previousSubstitutions);
       setPrescriptionConfirmationError("Não foi possível concluir a prescrição. Nenhuma confirmação foi concluída; tente novamente.");
     } finally {
       if (!completed) prescriptionConfirmationLock.current = false;
@@ -1951,7 +1952,7 @@ export function useAppController() {
       const quarantinedStudents = adminStudents.map((item, itemIndex) => itemIndex === pendingPractitionerRemoval.index ? { ...item, active: false, quarantined: true } : item);
       const nextActiveStudent = quarantinedStudents.find(item => item.active && !item.quarantined);
       setAdminStudents(quarantinedStudents);
-      window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(quarantinedStudents));
+      appStorage.setItem("rpg-terra-practitioners", JSON.stringify(quarantinedStudents));
       if (cyclePrescription.student === name) setCyclePrescription({ ...cyclePrescription, student: nextActiveStudent?.name || "" });
       setPendingPractitionerRemoval(null);
       setRemovingPractitioner(false);
@@ -1967,7 +1968,7 @@ export function useAppController() {
     if (!matchesPermanentDeleteConfirmation(practitionerDeleteConfirmation)) return;
     const historyEntries = workoutHistory[name] || [];
     const remoteDeletes = await Promise.allSettled(historyEntries.map(async entry => {
-      const response = await fetch(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
+      const response = await workoutHistoryApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`history-delete-${response.status}`);
     }));
     if (remoteDeletes.some(result => result.status === "rejected")) {
@@ -1994,12 +1995,12 @@ export function useAppController() {
     setCyclePlans(nextCyclePlans);
     setExerciseLoadHistory(nextLoadHistory);
     setExerciseSubstitutions(nextSubstitutions);
-    window.localStorage.setItem("rpg-terra-practitioners", JSON.stringify(remainingStudents));
-    window.localStorage.setItem("rpg-terra-training-log", JSON.stringify(nextTrainingLog));
-    window.localStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextWorkoutHistory));
-    window.localStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextCyclePlans));
-    window.localStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
-    window.localStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
+    appStorage.setItem("rpg-terra-practitioners", JSON.stringify(remainingStudents));
+    appStorage.setItem("rpg-terra-training-log", JSON.stringify(nextTrainingLog));
+    appStorage.setItem("rpg-terra-workout-history", JSON.stringify(nextWorkoutHistory));
+    appStorage.setItem("rpg-terra-cycle-plans", JSON.stringify(nextCyclePlans));
+    appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory));
+    appStorage.setItem("rpg-terra-exercise-substitutions", JSON.stringify(nextSubstitutions));
 
     const nextActiveStudent = remainingStudents.find(item => item.active) || remainingStudents[0];
     if (cyclePrescription.student === name) setCyclePrescription({ ...cyclePrescription, student: nextActiveStudent?.name || "" });
@@ -2037,7 +2038,7 @@ export function useAppController() {
       return;
     }
     try {
-      persistWorkoutLibrary(window.localStorage, result.library);
+      persistWorkoutLibrary(appStorage, result.library);
       setWorkoutLibrary(result.library as WorkoutTemplate[]);
       setWorkoutLibraryNotice(`${result.copy.name} foi adicionada à Biblioteca.`);
       notifyTrainingSync({ type: "library", sentAt: Date.now() });
@@ -2114,7 +2115,7 @@ export function useAppController() {
     setSavingWorkout(true);
     try {
       const editingExistingWorkout = Boolean(workoutDraft.id);
-      const result = saveWorkoutToStorage(window.localStorage, workoutDraft, createId, workoutLibrary);
+      const result = saveWorkoutToStorage(appStorage, workoutDraft, createId, workoutLibrary);
       setWorkoutLibrary(result.library as WorkoutTemplate[]);
       setWorkoutDraft(result.workout as WorkoutTemplate);
       setWorkoutDraftInitial(JSON.stringify(result.workout));
@@ -2156,7 +2157,7 @@ export function useAppController() {
     if (!pendingWorkoutRemoval) return;
     try {
       const result = archiveWorkout(
-        window.localStorage,
+        appStorage,
         workoutLibrary,
         workoutQuarantine,
         pendingWorkoutRemoval.workoutId,
@@ -2179,7 +2180,7 @@ export function useAppController() {
   function restoreQuarantinedWorkout(id: string) {
     if (currentRole !== "guild-master") return;
     try {
-      const result = restoreWorkout(window.localStorage, workoutLibrary, workoutQuarantine, id);
+      const result = restoreWorkout(appStorage, workoutLibrary, workoutQuarantine, id);
       if (!result.applied) {
         setWorkoutLibraryNotice("reason" in result && result.reason === "id-conflict" ? "Já existe um treino ativo com este ID. O item continua na quarentena." : "O treino arquivado não foi encontrado.");
         return;
@@ -2198,7 +2199,7 @@ export function useAppController() {
     if (currentRole !== "guild-master") return;
     if (!pendingWorkoutPermanentDelete) return;
     try {
-      const result = permanentlyDeleteWorkout(window.localStorage, workoutLibrary, workoutQuarantine, pendingWorkoutPermanentDelete, workoutDeleteConfirmation);
+      const result = permanentlyDeleteWorkout(appStorage, workoutLibrary, workoutQuarantine, pendingWorkoutPermanentDelete, workoutDeleteConfirmation);
       if (!result.applied) {
         setWorkoutLibraryNotice("reason" in result && result.reason === "essential" ? "Treinos essenciais de demonstração não podem ser excluídos permanentemente." : "Digite exatamente excluir para confirmar.");
         return;

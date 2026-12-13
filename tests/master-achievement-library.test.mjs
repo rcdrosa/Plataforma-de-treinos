@@ -99,7 +99,7 @@ test("regras sazonais são legíveis e preservam meses, datas e IDs",()=>{
 
 test("integração exige autenticação do Mestre e não oferece acesso forjado",async()=>{
   const page=await readAppSource(),component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8");
-  assert.match(page,/allowedTrainerTab\(currentRole,"achievements"\)/);assert.match(page,/adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized/);assert.match(page,/if\(currentRole!=="guild-master"\|\|!trainerAuthorized\)return/);assert.doesNotMatch(page,/ensureAchievementCatalog\(window\.localStorage\)/);assert.doesNotMatch(component,/localStorage|sessionStorage|processTestAchievementCompletion|evaluateAchievementEngine/);
+  assert.match(page,/allowedTrainerTab\(currentRole,"achievements"\)/);assert.match(page,/adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized/);assert.match(page,/if\(currentRole!=="guild-master"\|\|!trainerAuthorized\)return/);assert.doesNotMatch(page,/ensureAchievementCatalog\((?:window\.localStorage|appStorage)\)/);assert.doesNotMatch(component,/localStorage|sessionStorage|processTestAchievementCompletion|evaluateAchievementEngine/);
 });
 
 test("UI protege campos estruturais, confirma ações sensíveis e não oferece exclusão",async()=>{

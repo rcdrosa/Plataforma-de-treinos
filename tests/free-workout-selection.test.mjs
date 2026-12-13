@@ -100,5 +100,5 @@ test("integração visual é acessível, responsiva, sem modal e isolada das con
 });
 
 test("integração conclui antes de avaliar conquistas e seleção livre permanece isolada",async()=>{
-  const page=await readAppSource(),commit=page.indexOf("commitWorkoutCompletion(window.localStorage, result, nextLoadHistory)"),controlled=page.indexOf("processTestAchievementCompletion({",commit),real=page.indexOf("processRealAchievementCompletion({",commit);assert.ok(commit>=0&&controlled>commit&&real>commit);assert.match(page,/isEligibleAchievementProfile\(achievementGalleryProfile\)/);assert.doesNotMatch(await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8"),/special-achievement|achievement-inventory|evaluatorActivationDate/);
+  const page=await readAppSource(),commit=page.indexOf("commitWorkoutCompletion(appStorage, result, nextLoadHistory)"),controlled=page.indexOf("processTestAchievementCompletion({",commit),real=page.indexOf("processRealAchievementCompletion({",commit);assert.ok(commit>=0&&controlled>commit&&real>commit);assert.match(page,/isEligibleAchievementProfile\(achievementGalleryProfile\)/);assert.doesNotMatch(await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8"),/special-achievement|achievement-inventory|evaluatorActivationDate/);
 });
