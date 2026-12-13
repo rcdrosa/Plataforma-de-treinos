@@ -9,6 +9,7 @@
     "install:ci": "node scripts/install-ci.mjs",
     "check:install": "node scripts/check-install.mjs",
     "dev": "node scripts/run-tool.mjs vite",
+    "dev:nuvem": "node scripts/run-tool.mjs vite --mode cloud",
     "build": "node scripts/build-verified.mjs",
     "start": "node scripts/run-tool.mjs vinext start",
     "typecheck": "tsc --noEmit",

@@ -5,6 +5,7 @@ import { MasterReadOnlyConsultation } from "../components/practitioners/MasterRe
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { AchievementNotificationDialog } from "../components/achievements/AchievementNotificationDialog";
 import { useAppController } from "./hooks/use-app-controller";
+import { CloudGate } from "../components/cloud/CloudGate";
 import { PractitionerScreen } from "../components/screens/PractitionerScreen";
 import { AppTopBar } from "../components/screens/AppTopBar";
 import { HallScreen } from "../components/screens/HallScreen";
@@ -143,5 +144,5 @@ export default function Home() {
   if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p></main>;
   if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
   if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
-  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<RPGTerraApplication/></>;
+  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><RPGTerraApplication/></CloudGate></>;
 }

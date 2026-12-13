@@ -2,6 +2,7 @@
 
 import { DataSecurityBackup } from "../security/DataSecurityBackup";
 import { DemoPractitionerControl } from "../security/DemoPractitionerControl";
+import { CloudPanel } from "../cloud/CloudPanel";
 import { can } from "../../app/access-control.mjs";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
@@ -15,6 +16,6 @@ export function TrainerSecurityTab({ ctx }: { ctx: AppController }) {
     workoutLibrary,
   } = ctx;
   return (
-    <><DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoPractitionerControl authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")} workouts={workoutLibrary} exerciseCatalog={adminExercises} catalog={masterAchievementCatalog}/>}</>
+    <><DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/><CloudPanel authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoPractitionerControl authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")} workouts={workoutLibrary} exerciseCatalog={adminExercises} catalog={masterAchievementCatalog}/>}</>
   );
 }
