@@ -8,8 +8,11 @@ import { readFile, readdir } from "node:fs/promises";
 
 const root = new URL("../../", import.meta.url);
 
+// Ordem do texto concatenado: espelha o arquivo original (utilitários e dados, componentes, lógica,
+// telas/modais e, por último, a página que coordena). Testes que conferem ORDEM de trechos dependem disso.
 // Pastas varridas por inteiro.
-const WHOLE_DIRECTORIES = ["lib", "app/hooks", "components/screens", "components/modals"];
+const WHOLE_DIRECTORIES_BEFORE_COMPONENTS = ["lib"];
+const WHOLE_DIRECTORIES_AFTER_COMPONENTS = ["app/hooks", "components/screens", "components/modals"];
 
 // Pastas onde já existiam componentes antes da refatoração. Os arquivos antigos são lidos
 // diretamente pelos testes que os afetam e ficam FORA do conjunto (para não duplicar texto);
@@ -39,9 +42,11 @@ async function listFiles(relativeDirectory, excluded = []) {
 }
 
 export async function appSourceFiles() {
-  const files = ["app/page.tsx"];
-  for (const directory of WHOLE_DIRECTORIES) files.push(...await listFiles(directory));
+  const files = [];
+  for (const directory of WHOLE_DIRECTORIES_BEFORE_COMPONENTS) files.push(...await listFiles(directory));
   for (const [directory, excluded] of Object.entries(MIXED_DIRECTORIES)) files.push(...await listFiles(directory, excluded));
+  for (const directory of WHOLE_DIRECTORIES_AFTER_COMPONENTS) files.push(...await listFiles(directory));
+  files.push("app/page.tsx");
   return files;
 }
 
