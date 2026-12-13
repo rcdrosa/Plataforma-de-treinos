@@ -1,7 +1,9 @@
 // Publicação no GitHub Pages: site estático em /Plataforma-de-treinos/, sem chave secreta.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { avatarAssetPath } from "../app/avatar-catalog.mjs";
 import { assetUrl } from "../lib/asset-url.ts";
 
@@ -88,6 +90,25 @@ test("build do Pages confere subcaminho e recusa chave que não é a publicável
   const pkg = JSON.parse(await read("package.json"));
   assert.equal(pkg.scripts["build:pages"], "node scripts/build-pages.mjs");
   assert.equal(pkg.scripts.build, "node scripts/build-verified.mjs", "o build normal não mudou");
+});
+
+test("build do Pages no GitHub Actions recusa, antes de compilar, variáveis faltando ou fora do formato", () => {
+  const script = fileURLToPath(new URL("../scripts/build-pages.mjs", import.meta.url));
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(NEXT_PUBLIC_SUPABASE_|TERRA_PAGES)/.test(name)));
+  const run = (extra) => spawnSync(process.execPath, [script], { env: { ...clean, GITHUB_ACTIONS: "true", ...extra }, encoding: "utf8", timeout: 30000 });
+  const missing = run({});
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Faltam as Variables NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  const onlyUrl = run({ NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co" });
+  assert.equal(onlyUrl.status, 1);
+  assert.match(onlyUrl.stderr, /Falta NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  const badUrl = run({ NEXT_PUBLIC_SUPABASE_URL: "x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_teste" });
+  assert.equal(badUrl.status, 1);
+  assert.match(badUrl.stderr, /não parece o endereço do projeto/);
+  const secret = run({ NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_secret_abcdefghijkl" });
+  assert.equal(secret.status, 1);
+  assert.match(secret.stderr, /não é a chave publicável/);
+  for (const result of [missing, onlyUrl, badUrl, secret]) assert.doesNotMatch(result.stdout, /vite|Build do Pages pronto/i, "falha antes de compilar");
 });
 
 test("guia de publicação cobre os passos manuais e os avisos de segurança", async () => {

@@ -23,7 +23,8 @@ const out = path.join(projectRoot, "dist", "client");
 
 function loadPublicSupabaseEnv() {
   const file = path.join(projectRoot, ".env.cloud.local");
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.TERRA_PAGES_SEM_NUVEM === "1" || !existsSync(file)) return;
+  // no GitHub Actions valem só as Variables do repositório
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.TERRA_PAGES_SEM_NUVEM === "1" || process.env.GITHUB_ACTIONS === "true" || !existsSync(file)) return;
   for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
     const match = /^\s*(NEXT_PUBLIC_SUPABASE_(?:URL|PUBLISHABLE_KEY))\s*=\s*(.*?)\s*$/.exec(line);
     if (match) process.env[match[1]] ??= match[2].replace(/^["']|["']$/g, "");
@@ -38,6 +39,24 @@ function assertBrowserSafeKey(key) {
     if (payload && JSON.parse(Buffer.from(payload, "base64url").toString("utf8")).role === "anon") return;
   } catch { /* cai no erro abaixo */ }
   throw new Error("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY não é a chave publicável. O site só pode usar a chave publicável (sb_publishable_...).");
+}
+
+/**
+ * Confere as duas variáveis públicas antes do build. Uma sem a outra, ou URL fora do formato, sempre falha.
+ * No GitHub Actions (GITHUB_ACTIONS=true) faltar as duas também falha: senão o site seria publicado em modo
+ * local, sem nuvem, sem ninguém perceber. Para publicar de propósito sem nuvem: TERRA_PAGES_SEM_NUVEM=1.
+ */
+function publicSupabaseEnvProblem(env) {
+  const url = env.NEXT_PUBLIC_SUPABASE_URL, key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url && !key) {
+    if (env.GITHUB_ACTIONS === "true" && env.TERRA_PAGES_SEM_NUVEM !== "1") {
+      return "Faltam as Variables NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY do repositório (Settings > Secrets and variables > Actions > aba Variables). Sem elas o site seria publicado sem a nuvem. Veja docs/PUBLICACAO.md.";
+    }
+    return null;
+  }
+  if (!url || !key) return `Falta ${url ? "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" : "NEXT_PUBLIC_SUPABASE_URL"}: as duas variáveis do Supabase precisam estar preenchidas juntas.`;
+  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(url)) return `NEXT_PUBLIC_SUPABASE_URL não parece o endereço do projeto (esperado algo como https://xxxx.supabase.co): ${url}`;
+  return null;
 }
 
 function freePort() {
@@ -102,6 +121,8 @@ function verify(html) {
 
 try {
   loadPublicSupabaseEnv();
+  const envProblem = publicSupabaseEnvProblem(process.env);
+  if (envProblem) throw new Error(envProblem);
   assertBrowserSafeKey(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   process.env.TERRA_PAGES = "1";
   process.env.NEXT_PUBLIC_TERRA_BASE_PATH = BASE;
