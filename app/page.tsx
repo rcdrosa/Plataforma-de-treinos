@@ -3,24 +3,15 @@
 
 import { useEffect, useState } from "react";
 import { GameAvatar } from "../components/shared/GameAvatar";
-import { TeamAvatarSelector } from "../components/avatars/TeamAvatarSelector";
-import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
-import { DEFAULT_COUNSELOR_AVATAR, DEFAULT_MASTER_AVATAR, counselorAvatarPath, chooseMasterAvatar } from "./team-avatar-catalog.mjs";
 import { PractitionerAnnualFrequency } from "../components/practitioners/AnnualFrequency";
 import { LoadHistory } from "../components/practitioners/LoadHistory";
 import { PractitionerWorkoutHistory } from "../components/practitioners/PractitionerWorkoutHistory";
 import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
-import { PinFields } from "../components/auth/PinFields";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
-import { AVATAR_SEASON } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import { splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
-import { formatExercisePrescription, prescriptionFieldsFromCatalog } from "./exercise-prescription.mjs";
-import { profileRole } from "./hall-profiles.mjs";
-import { numericPin } from "./assisted-profile-access.mjs";
-import { practitionerFirstName } from "./practitioner-registration.mjs";
-import { allowedTrainerTab, can } from "./access-control.mjs";
+import { formatExercisePrescription } from "./exercise-prescription.mjs";
 import { EXERCISE_NOTE_MAX_LENGTH, exerciseNoteFor } from "./exercise-notes.mjs";
 import { PractitionerAchievementGallery } from "../components/achievements/PractitionerAchievementGallery";
 import { PractitionerEarnedEmblems } from "../components/achievements/PractitionerEarnedEmblems";
@@ -28,16 +19,16 @@ import { AchievementNotificationDialog } from "../components/achievements/Achiev
 import { XP_REWARDS } from "./xp-progression.mjs";
 import { workoutHistoryCompletion } from "./partial-workout-completion.mjs";
 import { executionLoadSubmissionAllowed, prescriptionProgressLabel, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
-import { updateCounselorAvatar } from "./teacher-profiles.mjs";
-import type { WorkoutTier } from "../types";
 import { useAppController } from "./hooks/use-app-controller";
-import { TrainerAchievementsTab } from "../components/trainer/TrainerAchievementsTab";
-import { TrainerTrackingTab } from "../components/trainer/TrainerTrackingTab";
-import { TrainerExercisesTab } from "../components/trainer/TrainerExercisesTab";
-import { TrainerWorkoutsTab } from "../components/trainer/TrainerWorkoutsTab";
-import { TrainerTeachersTab } from "../components/trainer/TrainerTeachersTab";
-import { TrainerPractitionersTab } from "../components/trainer/TrainerPractitionersTab";
-import { TrainerSecurityTab } from "../components/trainer/TrainerSecurityTab";
+import { AppTopBar } from "../components/screens/AppTopBar";
+import { HallScreen } from "../components/screens/HallScreen";
+import { AccessLoadingScreen } from "../components/screens/AccessLoadingScreen";
+import { AccessDeniedScreen } from "../components/screens/AccessDeniedScreen";
+import { PinScreen } from "../components/screens/PinScreen";
+import { CompleteScreen } from "../components/screens/CompleteScreen";
+import { WorkoutEditLoadingScreen } from "../components/screens/WorkoutEditLoadingScreen";
+import { WorkoutCreatorScreen } from "../components/screens/WorkoutCreatorScreen";
+import { TrainerPanel } from "../components/trainer/TrainerPanel";
 import { NewPractitionerModal } from "../components/modals/NewPractitionerModal";
 import { PractitionerPinModal } from "../components/modals/PractitionerPinModal";
 import { TeacherActionModal } from "../components/modals/TeacherActionModal";
@@ -53,12 +44,8 @@ import { ExerciseRemovalModal } from "../components/modals/ExerciseRemovalModal"
 import { ExercisePermanentDeleteModal } from "../components/modals/ExercisePermanentDeleteModal";
 import { WorkoutCompletionConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
 import { HistoryDeleteModal } from "../components/modals/HistoryDeleteModal";
-import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
-import { ExercisePrescriptionEditor } from "../components/workout/ExercisePrescriptionEditor";
 import { WorkoutLoadHistoryStrip } from "../components/workout/WorkoutLoadHistoryStrip";
-import { normalizeCyclePlan } from "../lib/normalizers";
-import { workoutTiers } from "../lib/seed-data";
-import { normalizeExerciseSearch, sequenceLabel, workoutLetters } from "../lib/utils";
+import { workoutLetters } from "../lib/utils";
 
 function RPGTerraApplication() {
   const ctx = useAppController();
@@ -69,119 +56,75 @@ function RPGTerraApplication() {
     achievementNotificationBusy,
     achievementNotificationItems,
     achievementShowcaseModel,
-    activeTeachers,
-    addExerciseToBlock,
-    addWorkoutBlock,
     adminExercises,
-    adminStudents,
-    adminTab,
     administrativeAuthPhase,
-    advanceWorkoutCompletion,
     allWorkoutHistory,
     assistedAccessActive,
     assistedAccessInvalid,
-    assistedTargetProfile,
     blockCompletion,
     canSelectProjectedWorkout,
-    changeMasterPin,
-    changeTrainerTab,
     chooseProjectedWorkout,
-    chooseStudent,
     closeExerciseNote,
-    closeTrainerArea,
-    closeWorkoutBuilder,
     completedBlocks,
     completionAchievementItems,
     completionNotice,
     completionPhase,
     confirmAchievementNotifications,
     confirmWorkoutAchievementCelebration,
-    currentAdminStudents,
     currentBlocks,
     currentRole,
     currentWorkout,
     currentWorkoutArchived,
     currentWorkoutChanges,
     currentWorkoutTier,
-    cyclePlans,
     cycleProjection,
     deferAchievementNotifications,
     deleteExerciseNote,
     doneBlocks,
-    duplicatingWorkoutName,
     editingExerciseNotes,
     editingLoad,
-    enterAssistedMode,
-    enterDigit,
     exerciseNoteDrafts,
     exerciseNotes,
     exitSession,
-    hallSearch,
     highlightedHistoryId,
     historyDeleteTriggerRef,
     historyNotice,
     historyStorage,
     isPractitionerTab,
-    lastCompletedWorkout,
     lastXpReward,
-    leavePinScreen,
     levelXpTarget,
     loadDraft,
     loadEditButtons,
     loadHistoryForExercise,
-    masterAchievementCatalog,
     masterConsultation,
-    masterPin,
-    masterPinMessage,
-    masterPinSubmitting,
-    masterProfile,
     mountAdministrativePanel,
     nextWorkoutLetter,
     noteKeyFor,
     openCompletedWorkoutRecord,
-    openExerciseAdminTab,
     openExerciseEditor,
     openExerciseNote,
-    openWorkoutAdminTab,
     persistExerciseNote,
-    pin,
-    pinError,
-    pinSubmitting,
     preferredExerciseLoad,
-    profileCompletedCyclePlans,
     profileTab,
     progress,
-    ranking,
     recentWorkouts,
-    removeBlockExercise,
-    removeWorkoutBlock,
     route,
-    routedAdministrativeProfile,
     routedPractitionerProfile,
     saveExerciseLoad,
-    saveGrimoireWorkout,
-    savingWorkout,
     screen,
     setDoneBlocks,
     setEditingLoad,
     setExerciseNoteDrafts,
     setHadCoffee,
     setHadTea,
-    setHallSearch,
     setHighlightedHistoryId,
     setHistoryDeleteConfirmation,
     setHistoryDeleteStep,
     setHistoryNotice,
     setLoadDraft,
-    setMasterVisual,
     setPendingHistoryDelete,
-    setPin,
-    setPinError,
     setProfileTab,
     setShowWorkoutCompletionConfirmation,
-    setTeachers,
-    setWorkoutDraft,
-    sortedActiveStudents,
     student,
     studentAvatarStage,
     studentCycle,
@@ -189,22 +132,14 @@ function RPGTerraApplication() {
     studentSequence,
     studentWorkoutCount,
     studentWorkoutHistory,
-    submitProfilePin,
     totalCycleWorkouts,
     totalWorkouts,
     totalXp,
-    trackingDashboards,
     trainerAuthorized,
     trainerStandalone,
-    updateBlockExercise,
-    updateWorkoutBlock,
     workoutBuilderVisible,
     workoutCreatorStandalone,
-    workoutDraft,
     workoutEditLoading,
-    workoutLibrary,
-    workoutSaveAttempted,
-    workoutSaveNotice,
     xpProgress,
     xpView,
   } = ctx;
@@ -212,69 +147,20 @@ function RPGTerraApplication() {
 
   return (
     <main className={`app-shell ${screen === "workout" && profileTab !== "training" ? "practitioner-neutral-shell" : ""}`}>
-      <header className="topbar">
-        <button className="brand" onClick={workoutCreatorStandalone ? closeWorkoutBuilder : exitSession} aria-label={workoutCreatorStandalone ? "Fechar criador de treino" : trainerStandalone ? "Fechar área do treinador" : "Voltar ao início"}>
-          <img className="brand-logo" src="/terra-logo.png" alt="TERRA" />
-        </button>
-        {workoutCreatorStandalone ? (
-          <button className="admin-link trainer-close-tab" onClick={closeWorkoutBuilder}>Fechar criador</button>
-        ) : trainerStandalone ? (
-          <button className="admin-link trainer-close-tab" onClick={closeTrainerArea}>Fechar aba</button>
-        ) : screen !== "select" && (!route.accessRole || administrativeAuthPhase === "authenticated") ? (
-          <button className="admin-link" onClick={exitSession}>Encerrar sessão</button>
-        ) : null}
-      </header>
+      <AppTopBar ctx={ctx} />
 
       {assistedAccessActive&&screen!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span><button type="button" onClick={exitSession}>Sair do modo Mestre</button></aside>}
 
-      {screen === "select" && !trainerStandalone && !workoutCreatorStandalone && (
-        <section className="select-screen page-enter">
-          <div className="eyebrow">RPG TERRA · ESTAÇÃO DE TREINO</div>
-          <h1>Quem está cruzando os Portões da Força?</h1>
-          <p className="lead">Escolha um perfil para entrar no RPG TERRA.</p>
-          <label className="hall-search"><span>LOCALIZAR PERFIL</span><input type="search" value={hallSearch} onChange={event => setHallSearch(event.target.value)} placeholder="Digite um nome" /></label>
-          <div className="student-grid">
-            {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
-              <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
-                {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
-                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
-                <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "guild-master" ? "RR" : profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span>{profileRole(item) === "practitioner" && <span className="student-stats"><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></span>}</span>
-              </button>
-            )})}
-            {!sortedActiveStudents.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
-          </div>
-          <div className="station-note"><span>●</span> Estação disponível</div>
-          {profileCompletedCyclePlans.length > 0 && <section className="completion-notices" aria-label="Notificações de tarefas concluídas"><div className="completion-heading"><p className="eyebrow">FEITOS RECENTES</p><h2>Tarefas concluídas</h2></div><div className="completion-balloon-list">{profileCompletedCyclePlans.map(([name,rawPlan]) => { const practitioner=adminStudents.find(item=>item.name===name); const plan=normalizeCyclePlan(rawPlan); return <article className="completion-balloon" key={name}>{practitioner && <GameAvatar className={practitioner.className} gender={practitioner.avatarGender} level={practitioner.level} size="tiny" />}<span className="completion-mark">✓</span><div><small>TAREFA CONCLUÍDA</small><strong>{name}</strong><p>{plan.totalCycles} ciclos {sequenceLabel(plan.workoutIds.length)} finalizados</p></div></article> })}</div></section>}
-          <div className="home-summaries">
-            <section className="loot-ranking"><div className="ranking-title"><div><p className="eyebrow">FREQUÊNCIA DO MÊS</p><h2>Dias treinados</h2></div><p>Zera no primeiro dia de cada mês.</p></div><div className="ranking-list">{ranking.map((item,index) => <div className={`ranking-row place-${index+1}`} key={item.name}><span className="rank-position">{index+1}</span><GameAvatar className={item.className} gender={item.avatarGender} level={item.level} size="tiny" /><div className="rank-name"><strong>{item.name}</strong><small>{item.className}</small></div><div className="loot-gems"><span>{Array.from({length:Math.min(item.points,8)}).map((_,pointIndex) => <i key={pointIndex}>◆</i>)}</span><b>{item.points}</b><small>dias</small></div></div>)}</div></section>
-          </div>
-        </section>
-      )}
+      {screen === "select" && !trainerStandalone && !workoutCreatorStandalone && <HallScreen ctx={ctx} />}
 
-      {route.accessRole && administrativeAuthPhase === "loading" && <section className="access-loading page-enter" aria-live="polite"><p className="eyebrow">VERIFICANDO ACESSO</p><h1>Validando sessão…</h1></section>}
+      {route.accessRole && administrativeAuthPhase === "loading" && <AccessLoadingScreen />}
 
-      {route.accessRole && administrativeAuthPhase === "denied" && <section className="access-denied page-enter" role="alert"><p className="eyebrow">ACESSO INVÁLIDO</p><h1>Perfil administrativo não encontrado</h1><p>O papel e o identificador do professor precisam corresponder a um perfil ativo.</p><button className="primary" onClick={() => window.location.assign(window.location.pathname)}>Voltar ao Hall</button></section>}
+      {route.accessRole && administrativeAuthPhase === "denied" && <AccessDeniedScreen />}
 
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && masterConsultation.authorized && <MasterReadOnlyConsultation consultation={masterConsultation} records={allWorkoutHistory.filter(entry=>entry.studentId===masterConsultation.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && !masterConsultation.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
 
-      {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && (
-        <section className="pin-screen page-enter">
-          <button className="back" onClick={leavePinScreen}>← Voltar</button>
-          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
-          <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
-          <h1>Digite seu PIN</h1>
-          <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
-          {pinError && <p className="pin-error" id="profile-pin-error">PIN incorreto. Tente novamente.</p>}
-          <div className="keypad">
-            {["1","2","3","4","5","6","7","8","9","", "0", "⌫"].map((key, i) =>
-              key ? <button key={i} disabled={pinSubmitting} onClick={() => {if(key === "⌫"){setPinError(false);setPin(current => current.slice(0,-1));}else enterDigit(key);}}>{key}</button> : <span key={i} />
-            )}
-          </div>
-          <small className="prototype-hint">Digite o PIN definido pelo treinador.</small>
-          {assistedTargetProfile&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={masterPin} onChange={changeMasterPin} onSubmit={enterAssistedMode} error={masterPinMessage} disabled={masterPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre da Guilda.</small>{masterPinMessage&&<em id="assisted-master-message" role="alert">{masterPinMessage}</em>}</section>}
-        </section>
-      )}
+      {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinScreen ctx={ctx} />}
 
       {screen === "workout" && !assistedAccessInvalid && (
         <section className="workout-screen page-enter">
@@ -385,16 +271,7 @@ function RPGTerraApplication() {
 
       <WorkoutCompletionConfirmationModal ctx={ctx} />
 
-      {screen === "complete" && !assistedAccessInvalid && (
-        <section className="complete-screen page-enter">
-          <div className="complete-icon">✓</div>
-          <p className="eyebrow">QUEST CONCLUÍDA</p>
-          <h1>O trabalho foi feito.</h1>
-          <p>{lastCompletedWorkout} foi concluído com sucesso.</p>
-          <div className="reward"><small>RECOMPENSA</small><strong>+{lastXpReward.total.toLocaleString("pt-BR")} XP</strong><span>{lastXpReward.achievements>0?`Treino: +${lastXpReward.workout.toLocaleString("pt-BR")} XP · Conquistas: +${lastXpReward.achievements.toLocaleString("pt-BR")} XP`:`Treino concluído: +${lastXpReward.workout.toLocaleString("pt-BR")} XP`}</span></div>
-          {completionPhase==="summary"&&<button className="primary" onClick={advanceWorkoutCompletion}>{completionAchievementItems.length>0?"Ver conquistas":isPractitionerTab?"Fechar treino":"Voltar \u00e0 sele\u00e7\u00e3o de personagens"}</button>}
-        </section>
-      )}
+      {screen === "complete" && !assistedAccessInvalid && <CompleteScreen ctx={ctx} />}
 
       {completionAchievementItems.length>0&&screen==="complete"&&completionPhase==="celebration"&&
         <AchievementNotificationDialog items={completionAchievementItems} completionXp={lastXpReward} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={confirmWorkoutAchievementCelebration} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
@@ -407,32 +284,9 @@ function RPGTerraApplication() {
 
       <ExerciseEditModal ctx={ctx} />
 
-      {workoutEditLoading && <section className="workout-creator-page page-enter"><div className="workout-creator-content workout-creator-loading" role="status"><p className="eyebrow">CRIADOR DE TREINOS</p><h1>Carregando treino selecionado…</h1></div></section>}
+      {workoutEditLoading && <WorkoutEditLoadingScreen />}
 
-      {workoutBuilderVisible && !workoutEditLoading && (!workoutCreatorStandalone || trainerAuthorized) && (
-        <div className={workoutCreatorStandalone ? "workout-creator-page page-enter" : "modal-backdrop"} onClick={workoutCreatorStandalone ? undefined : closeWorkoutBuilder}>
-          <section className={workoutCreatorStandalone ? "grimoire-modal workout-creator-content" : "grimoire-modal"} onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeWorkoutBuilder}>×</button>
-            <div className="grimoire-title"><span aria-hidden="true">📖</span><div><p className="eyebrow">BIBLIOTECA DE TREINOS</p><h2>{workoutDraft.id ? "Editar treino" : duplicatingWorkoutName ? "Duplicar treino" : "Novo treino"}</h2>{duplicatingWorkoutName && <small className="duplicate-workout-source">Baseado em “{duplicatingWorkoutName}” · edite antes de salvar a nova cópia</small>}</div></div>
-            <form className="grimoire-form" onSubmit={saveGrimoireWorkout}>
-              <div className="grimoire-fields">
-                <label>Nome do treino<input value={workoutDraft.name} onChange={e => setWorkoutDraft({...workoutDraft, name:e.target.value})} placeholder="Ex.: Força de Base" /></label>
-                <label>Nível do treino<select value={workoutDraft.tier} onChange={e => setWorkoutDraft({...workoutDraft, tier:e.target.value as WorkoutTier})}>{workoutTiers.map(tier => <option value={tier.value} key={tier.value}>{tier.label}</option>)}</select></label>
-              </div>
-              <div className="block-builder-list">
-                {workoutDraft.blocks.map((block,blockIndex) => <section className="block-builder-card" key={block.id}>
-                  <header><span>{String(blockIndex+1).padStart(2,"0")}</span><label>Nome do bloco<input value={block.name} onChange={e => updateWorkoutBlock(block.id,{name:e.target.value})} placeholder={`Bloco ${blockIndex+1}`} /></label><label className="rounds-field">Voltas<input type="number" min="1" max="20" value={block.rounds} onChange={e => updateWorkoutBlock(block.id,{rounds:Number(e.target.value)})} /></label>{workoutDraft.blocks.length > 1 && <button type="button" className="remove-button" onClick={() => removeWorkoutBlock(block.id)}>Remover bloco</button>}</header>
-                  <div className="builder-exercises">{block.exercises.map((exercise,index) => <div className="builder-exercise-row" key={exercise.id}><span>{index+1}</span><div className="builder-field"><span className="builder-field-label">Exercício</span><ExerciseAutocomplete exercise={exercise} catalog={adminExercises} onNameChange={(value) => { const exact=adminExercises.find(item => normalizeExerciseSearch(item.name) === normalizeExerciseSearch(value)); updateBlockExercise(block.id,exercise.id,exact ? prescriptionFieldsFromCatalog(exact,exercise) : {name:value,catalogExerciseId:undefined}); }} onSelect={(item) => updateBlockExercise(block.id,exercise.id,prescriptionFieldsFromCatalog(item,exercise))} /></div><ExercisePrescriptionEditor exercise={exercise} showValidation={workoutSaveAttempted} onChange={next => updateBlockExercise(block.id,exercise.id,next)} /><button type="button" className="remove-button" onClick={() => removeBlockExercise(block.id,exercise.id)}>Remover</button></div>)}</div>
-                  <button type="button" className="add-exercise-button" onClick={() => addExerciseToBlock(block.id)}>+ Adicionar exercício ao bloco</button>
-                </section>)}
-              </div>
-              <button type="button" className="add-block-button" onClick={addWorkoutBlock}>+ Adicionar novo bloco</button>
-              {workoutSaveNotice && <p className="history-notice" role="status">{workoutSaveNotice}</p>}
-              <div className="form-actions"><button type="button" className="secondary" onClick={closeWorkoutBuilder}>Voltar</button><button className="primary" type="submit" disabled={savingWorkout}>{savingWorkout ? "Salvando…" : workoutDraft.id ? "Salvar alterações" : duplicatingWorkoutName ? "Salvar cópia" : "Adicionar à biblioteca"}</button></div>
-            </form>
-          </section>
-        </div>
-      )}
+      {workoutBuilderVisible && !workoutEditLoading && (!workoutCreatorStandalone || trainerAuthorized) && <WorkoutCreatorScreen ctx={ctx} />}
 
       <NewPractitionerModal ctx={ctx} />
 
@@ -442,41 +296,7 @@ function RPGTerraApplication() {
 
       <PrescriptionConfirmationModal ctx={ctx} />
 
-      {!route.masterConsultation && !workoutCreatorStandalone && mountAdministrativePanel && (
-        <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
-          <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
-            {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
-            <p className="eyebrow">MODO TREINADOR</p>
-            <h2>Painel do treinador</h2>
-            {currentRole==="guild-master"&&<TeamAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{const choice=chooseMasterAvatar(id);if(choice)setMasterVisual(choice);}}/>}
-            {currentRole==="counselor"&&routedAdministrativeProfile&&<TeamAvatarSelector role="counselor" title="Meu avatar de Conselheiro" currentPath={counselorAvatarPath(routedAdministrativeProfile.avatarSrc)} onConfirm={(path)=>setTeachers(current=>updateCounselorAvatar(current,routedAdministrativeProfile.id,path,"counselor",route.accessProfileId))}/>}
-            <nav className="admin-tabs" aria-label="Abas administrativas">
-              {allowedTrainerTab(currentRole,"exercises") && <button className={adminTab === "exercises" ? "active" : ""} onClick={openExerciseAdminTab}>Exercícios <b>{adminExercises.length}</b></button>}
-              {allowedTrainerTab(currentRole,"workouts") && <button className={adminTab === "workouts" ? "active" : ""} onClick={openWorkoutAdminTab}>Treinos <b>{workoutLibrary.length}</b></button>}
-              {allowedTrainerTab(currentRole,"tracking") && <button className={adminTab === "tracking" ? "active" : ""} onClick={() => changeTrainerTab("tracking")}>Acompanhamento <b>{trackingDashboards.length}</b></button>}
-              {allowedTrainerTab(currentRole,"teachers") && <button className={adminTab === "teachers" ? "active" : ""} onClick={() => changeTrainerTab("teachers")}>Professores <b>{activeTeachers.length}</b></button>}
-              {allowedTrainerTab(currentRole,"practitioners") && <button className={adminTab === "practitioners" ? "active" : ""} onClick={() => changeTrainerTab("practitioners")}>Praticantes <b>{currentAdminStudents.length}</b></button>}
-              {allowedTrainerTab(currentRole,"achievements") && <button className={adminTab === "achievements" ? "active" : ""} onClick={() => changeTrainerTab("achievements")}>Biblioteca de Conquistas <b>{masterAchievementCatalog.definitions.length}</b></button>}
-              {allowedTrainerTab(currentRole,"avatars") && <button className={adminTab === "avatars" ? "active" : ""} onClick={() => changeTrainerTab("avatars")}>Avatares <b>{AVATAR_SEASON.totalAvatars}</b></button>}
-              {allowedTrainerTab(currentRole,"security") && <button className={adminTab === "security" ? "active" : ""} onClick={() => changeTrainerTab("security")}>Segurança dos Dados</button>}
-            </nav>
-
-            {adminTab === "achievements" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"achievements:manage") && <TrainerAchievementsTab ctx={ctx} />}
-            {adminTab === "tracking" && <TrainerTrackingTab ctx={ctx} />}
-
-            {adminTab === "exercises" && <TrainerExercisesTab ctx={ctx} />}
-
-            {adminTab === "workouts" && <TrainerWorkoutsTab ctx={ctx} />}
-
-            {adminTab === "teachers" && currentRole === "guild-master" && <TrainerTeachersTab ctx={ctx} />}
-
-            {adminTab === "practitioners" && <TrainerPractitionersTab ctx={ctx} />}
-
-            {adminTab === "avatars" && currentRole === "guild-master" && trainerAuthorized && can(currentRole,"avatars:view") && <AvatarLibrary />}
-            {adminTab === "security" && <TrainerSecurityTab ctx={ctx} />}
-          </section>
-        </div>
-      )}
+      {!route.masterConsultation && !workoutCreatorStandalone && mountAdministrativePanel && <TrainerPanel ctx={ctx} />}
 
       <TeacherActionModal ctx={ctx} />
 
