@@ -34,6 +34,12 @@ const localBindingConfig = {
 };
 
 export default defineConfig(async () => {
+  // GitHub Pages (npm run build:pages): site estático, sem Worker/D1 (os dados vêm do Supabase).
+  // O Worker e o D1 continuam no projeto e no build normal; só não entram neste.
+  if (process.env.TERRA_PAGES === "1") {
+    return { plugins: [vinext()] };
+  }
+
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";

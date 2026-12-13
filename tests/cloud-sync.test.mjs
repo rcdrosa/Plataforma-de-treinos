@@ -41,6 +41,19 @@ test("primeira abertura numa máquina vazia carrega tudo da nuvem e não envia n
   assert.equal(storage.getItem(LOCAL_BEFORE_CLOUD_KEY), null, "sem dado local, não há cópia a guardar");
 });
 
+test("nuvem vazia e navegador vazio: o que for criado aqui (até restaurar um backup) não sobe sozinho", async () => {
+  const cloud = fakeCloud();
+  const storage = memoryStorage();
+  const { engine } = engineFor(storage, cloud);
+  assert.equal((await engine.hydrate()).status, "needs-initial-upload");
+  storage.setItem(PRACTITIONERS, JSON.stringify(ana));
+  engine.markDirty(PRACTITIONERS);
+  await engine.flush();
+  await engine.refresh();
+  assert.deepEqual(cloud.writes(), []);
+  assert.equal(engine.status().state, "initial-upload");
+});
+
 test("nuvem vazia e dados neste computador: não envia nada sozinho e não mexe no local", async () => {
   const cloud = fakeCloud();
   const before = { [PRACTITIONERS]: JSON.stringify(ana), [HISTORY_KEY]: JSON.stringify({ Ana: [entry("h1")] }) };

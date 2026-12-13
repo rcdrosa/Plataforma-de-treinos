@@ -12,6 +12,7 @@
     "dev:nuvem": "node scripts/run-tool.mjs vite --mode cloud",
     "smoke:nuvem": "node scripts/smoke-cloud.mjs",
     "build": "node scripts/build-verified.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "start": "node scripts/run-tool.mjs vinext start",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run test:all",

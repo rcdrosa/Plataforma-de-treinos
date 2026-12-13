@@ -440,7 +440,8 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       return { status: isNetworkFailure(error) ? "offline" : "error", error };
     }
     const remoteEmpty = docs.length === 0 && rows.length === 0;
-    if (remoteEmpty && !base.initialUploadDone && localHasData()) {
+    // nuvem vazia: nada sobe sozinho (nem dados de demonstração de um navegador novo) até o envio confirmado
+    if (remoteEmpty && !base.initialUploadDone) {
       setState("initial-upload");
       return { status: "needs-initial-upload" };
     }

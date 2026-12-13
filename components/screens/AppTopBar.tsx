@@ -2,6 +2,7 @@
 
 import type { AppController } from "../../app/hooks/use-app-controller";
 
+import { assetUrl } from "../../lib/asset-url";
 // Barra superior: marca, navegação e ações da sessão.
 export function AppTopBar({ ctx }: { ctx: AppController }) {
   const {
@@ -17,7 +18,7 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
   return (
     <header className="topbar">
         <button className="brand" onClick={workoutCreatorStandalone ? closeWorkoutBuilder : exitSession} aria-label={workoutCreatorStandalone ? "Fechar criador de treino" : trainerStandalone ? "Fechar área do treinador" : "Voltar ao início"}>
-          <img className="brand-logo" src="/terra-logo.png" alt="TERRA" />
+          <img className="brand-logo" src={assetUrl("/terra-logo.png")} alt="TERRA" />
         </button>
         {workoutCreatorStandalone ? (
           <button className="admin-link trainer-close-tab" onClick={closeWorkoutBuilder}>Fechar criador</button>
