@@ -26,7 +26,7 @@ export function NewPractitionerModal({ ctx }: { ctx: AppController }) {
     <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePractitionerRegistration(); }}>
           <section className="practitioner-modal" role="dialog" aria-modal="true" aria-labelledby="practitioner-form-title">
             <button type="button" className="modal-close" aria-label="Fechar cadastro" disabled={practitionerSaving} onClick={closePractitionerRegistration}>×</button>
-            <p className="eyebrow">GESTÃO DE PERFIS</p>
+            <p className="eyebrow">Gestão de perfis</p>
             <h2 id="practitioner-form-title">{practitionerDraft.id ? "Editar praticante" : "Novo praticante"}</h2>
             <form className="practitioner-form" onSubmit={addStudent} noValidate>
               <div className="practitioner-form-grid"><div className="practitioner-form-data">

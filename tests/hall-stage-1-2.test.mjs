@@ -260,7 +260,7 @@ test("Tank permanece classe válida e a tradução vive na origem do cartão", a
   assert.match(page, /"Tank"/);
   assert.doesNotMatch(page, /ACHIEVEMENT DESBLOQUEADO/);
   assert.doesNotMatch(page, /CONQUISTA DESBLOQUEADA/);
-  assert.match(page, /TAREFA CONCLUÍDA/);
+  assert.match(page, /Tarefa concluída/);
   assert.match(page, /Quem está cruzando os Portões da Força\?/);
   assert.doesNotMatch(page, /role-access\">ENTRAR/);
   assert.match(page, /pin-role-avatar/);

@@ -30,7 +30,7 @@ test("modal de praticante não apresenta contadores ou textos visuais do legado"
 });
 
 test("feed de tarefas continua presente sem se apresentar como conquista",()=>{
-  assert.match(page,/completion-notices/);assert.match(page,/TAREFA CONCLUÍDA/);assert.match(page,/Tarefas concluídas/);assert.doesNotMatch(page,/CONQUISTA DESBLOQUEADA|achievement-trophy/);
+  assert.match(page,/completion-notices/);assert.match(page,/Tarefa concluída/);assert.match(page,/Tarefas concluídas/);assert.doesNotMatch(page,/CONQUISTA DESBLOQUEADA|achievement-trophy/);
 });
 
 test("estilos exclusivos do legado saíram e layout restante ocupa a largura",()=>{

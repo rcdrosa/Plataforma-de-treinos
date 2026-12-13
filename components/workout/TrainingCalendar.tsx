@@ -65,7 +65,7 @@ export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }
     {selectedEntries.length > 0 && <div className="modal-backdrop calendar-session-backdrop" onMouseDown={event => closeOnDirectBackdrop(event, closeSelectedDay)}>
       <section className="calendar-session-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-session-title">
         <button ref={closeRef} type="button" className="modal-close" aria-label="Fechar treinos do dia" onClick={closeSelectedDay}>×</button>
-        <p className="eyebrow">REGISTRO DO CALENDÁRIO</p>
+        <p className="eyebrow">Registro do calendário</p>
         <h2 id="calendar-session-title">{formatCalendarDate(new Date(view.year,view.month,selectedDay!,12))}</h2>
         <small className="calendar-session-count">{calendarCountLabel(selectedEntries.length)}</small>
         <div className="calendar-session-list">{selectedEntries.map(entry => { const tier=normalizeWorkoutTier(entry.workoutTier); const completion=workoutHistoryCompletion(entry); return <article className={`calendar-session-card tier-${tier}`} key={entry.id}>

@@ -16,7 +16,7 @@ export function WorkoutPreviewModal({ ctx }: { ctx: AppController }) {
     <div className="modal-backdrop workout-preview-backdrop" onClick={() => setPreviewWorkout(null)}>
           <section className="workout-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-preview-title" onClick={event => event.stopPropagation()}>
             <button ref={previewCloseRef} type="button" className="modal-close" aria-label="Fechar visualização do treino" onClick={() => setPreviewWorkout(null)}>×</button>
-            <p className="eyebrow">VISUALIZAÇÃO DO TREINO</p>
+            <p className="eyebrow">Visualização do treino</p>
             <h2 id="workout-preview-title">{previewWorkout.name}</h2>
             <small className="workout-preview-summary">{workoutTierMeta(normalizeWorkoutTier(previewWorkout.tier)).label} · {previewWorkout.blocks.length} {previewWorkout.blocks.length === 1 ? "bloco" : "blocos"}</small>
             <div className="workout-preview-blocks">{previewWorkout.blocks.map((block, blockIndex) => (

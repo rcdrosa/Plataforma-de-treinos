@@ -20,7 +20,7 @@ export function AdminExerciseEditModal({ ctx }: { ctx: AppController }) {
     <div className="modal-backdrop library-exercise-backdrop" onClick={() => setEditingAdminExercise(null)}>
           <section className="library-exercise-modal" role="dialog" aria-modal="true" aria-labelledby="library-exercise-edit-title" onClick={event => event.stopPropagation()}>
             <button type="button" className="modal-close" aria-label="Fechar edição" onClick={() => setEditingAdminExercise(null)}>×</button>
-            <p className="eyebrow">BIBLIOTECA DE EXERCÍCIOS</p>
+            <p className="eyebrow">Biblioteca de exercícios</p>
             <h2 id="library-exercise-edit-title">Editar exercício</h2>
             <p className="library-exercise-note">A alteração vale para a biblioteca e para as próximas prescrições. Treinos já registrados permanecem como foram executados.</p>
             <form className="library-exercise-form" onSubmit={saveAdminExerciseEdit}>
