@@ -18,7 +18,7 @@ import { buildPractitionerDashboard } from "./practitioner-dashboard.mjs";
 import { MASTER_CONSULTATION_GRANT, MASTER_CONSULTATION_READY, authorizeMasterConsultation, consultationRequest } from "./master-calendar-consultation.mjs";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { seasonAvatarStageForLevel } from "./avatar-progression.mjs";
-import { AVATAR_SEASON, AVATAR_STAGES, resolveAvatarClass } from "./avatar-catalog.mjs";
+import { AVATAR_SEASON, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import {
@@ -43,12 +43,12 @@ import {
 } from "./exercise-memory.mjs";
 import { filterHallProfiles, guildMasterProfile, profileRole, sortHallProfiles } from "./hall-profiles.mjs";
 import { assistedAccessContext, clearAssistedAttempts, isAssistedAccessActive, numericPin, readAssistedAttemptState, recordAssistedFailure } from "./assisted-profile-access.mjs";
-import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, preparePractitionerPinChange, filterPractitionerEntries, sortPractitionerProfiles, TRAINING_CLASSES, validCounselors } from "./practitioner-registration.mjs";
+import { canManagePractitionerRegistration, civilToday, comparePractitionerProfiles, formatCivilBirthDate, practitionerAge, practitionerFirstName, practitionerRegistrationDraft, preparePractitionerRegistration, preparePractitionerRegistrationEdit, preparePractitionerPinChange, filterPractitionerEntries, sortPractitionerProfiles, validCounselors } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
-import { historicalWorkoutTier, normalizeWorkoutTier, WORKOUT_TIERS, workoutTierMeta } from "./workout-tiers.mjs";
+import { historicalWorkoutTier, normalizeWorkoutTier, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
 import { INITIAL_ACHIEVEMENT_CATALOG } from "./achievement-catalog.mjs";
 import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readAchievementCatalogForLibrary } from "./achievement-library.mjs";
@@ -104,41 +104,14 @@ import {
 import type {
   AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType,
-  ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
-  PractitionerProfile, PractitionerRemovalState, QuarantinedWorkout, Screen,
+  ExerciseSubstitution, ExerciseSubstitutions, PractitionerRemovalState, QuarantinedWorkout, Screen,
   TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import { avatarStages, blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students, trainingClasses, workoutTiers } from "../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
 import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, normalizeIdentityForId, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
-
-const trainingClasses = TRAINING_CLASSES;
-const avatarStages = AVATAR_STAGES;
-
-const students = [
-  { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember", pin: INITIAL_PROFILE_PIN },
-  { name: "Carlos", className: "Corredor", level: 4, initials: "CA", color: "stone", pin: INITIAL_PROFILE_PIN },
-  { name: "Luiza", className: "Sábio", level: 9, initials: "LU", color: "moss", pin: INITIAL_PROFILE_PIN },
-  { name: "Marcos", className: "Lutador", level: 6, initials: "MA", color: "iron", pin: INITIAL_PROFILE_PIN },
-  { name: "Beatriz", className: "Calis", level: 14, initials: "BE", color: "moss", pin: INITIAL_PROFILE_PIN },
-  { name: "Davi", className: "Tank", level: 5, initials: "DA", color: "stone", pin: INITIAL_PROFILE_PIN },
-];
-
-function createDefaultPractitionerProfiles() {
-  return students.map((item, index) => ({
-    ...item,
-    id: `practitioner-${normalizeIdentityForId(item.name)}`,
-    birthDate: "",
-    role: "practitioner" as const,
-    active: true,
-    quarantined: false,
-    avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
-    xpBalance: 0,
-    xpTotal: 0,
-    progressionSeasonId: CURRENT_SEASON.id,
-  }));
-}
 
 function ExerciseListHeading({exercise,families,showLaterality=false}:{exercise:AdminExercise;families:ExerciseFilterOption[];showLaterality?:boolean}) {
   const badges=exerciseListBadges(exercise,families);
@@ -158,7 +131,6 @@ function AchievementFamilyChoice({selectedIds,options,onChange}:{selectedIds:str
   </details>;
 }
 
-const defaultPractitionerProfiles: PractitionerProfile[] = createDefaultPractitionerProfiles();
 const storedStateListeners = new Map<string, Set<() => void>>();
 
 function emitStoredState(key: string) {
@@ -216,141 +188,11 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
   })) as AdminStudent[];
 }
 
-const exercises = [
-  { block: "A", name: "Levantamento terra", prescription: "4 × 6" },
-  { block: "A", name: "Stiff com halteres", prescription: "3 × 10" },
-  { block: "A", name: "Prancha frontal", prescription: "4 × 30s" },
-  { block: "B", name: "Remada no TRX", prescription: "3 × 10" },
-  { block: "B", name: "Passada com suporte", prescription: "3 × 8" },
-  { block: "C", name: "Kettlebell swing", prescription: "5 × 15" },
-];
-
-const defaultMovementPatterns: Record<string, MovementPattern> = {
-  "Levantamento terra": "Dominante de quadril",
-  "Stiff com halteres": "Dominante de quadril",
-  "Prancha frontal": "Anti-hiperextensão",
-  "Remada no TRX": "Puxar horizontal",
-  "Passada com suporte": "Dominante de joelho base alternada",
-  "Kettlebell swing": "Dominante de quadril",
-};
-
-const defaultAdminExercises: AdminExercise[] = exercises.map((item,index) => ({
-  id: `catalog-exercise-${index}`,
-  name: item.name,
-  category: item.block === "A" ? "Força" : item.block === "B" ? "Auxiliar" : "Metabólico",
-  movementPattern: defaultMovementPatterns[item.name] || "",
-  prescription: item.prescription,
-  laterality: "bilateral",
-}));
-
-const blankAdminExercise = (): Omit<AdminExercise,"id"> => ({ name:"", category:"", movementPattern:"", prescription:"", laterality:"bilateral", measureType:"repetitions", equipmentId:"", movementPatternId:"", categoryId:"", achievementFamilyIds:[], isTestData:false, instruction:"" });
-
 function normalizeAdminExercises(value: unknown): AdminExercise[] {
   if (!Array.isArray(value)) return defaultAdminExercises;
   return value.map((item, index) => ({ ...normalizeCatalogExercise(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercise[];
 }
 
-const defaultCatalogExerciseIds: Record<string, string> = {
-  "Levantamento terra": "catalog-exercise-0",
-  "Stiff com halteres": "catalog-exercise-1",
-  "Prancha frontal": "catalog-exercise-2",
-  "Remada no TRX": "catalog-exercise-3",
-  "Passada com suporte": "catalog-exercise-4",
-  "Kettlebell swing": "catalog-exercise-5",
-};
-
-const workoutTiers = WORKOUT_TIERS as { value: WorkoutTier; label: string; description: string }[];
-
-const rawDefaultWorkoutLibrary: WorkoutTemplate[] = [
-  {
-    id: "workout-forja",
-    name: "Fundamentos da Forja",
-    tier: "escudeiro",
-    blocks: [
-      { id: "forja-principal", name: "Força principal", rounds: 4, exercises: [
-        { id: "forja-terra", name: "Levantamento terra", repetitions: "6 rep" },
-        { id: "forja-prancha", name: "Prancha frontal", repetitions: "30s" },
-      ] },
-      { id: "forja-auxiliar", name: "Força auxiliar", rounds: 3, exercises: [
-        { id: "forja-remada", name: "Remada no TRX", repetitions: "10 rep" },
-        { id: "forja-passada", name: "Passada com suporte", repetitions: "8 cada" },
-      ] },
-      { id: "forja-final", name: "Finalizador", rounds: 5, exercises: [
-        { id: "forja-swing", name: "Kettlebell swing", repetitions: "15 rep" },
-      ] },
-    ],
-  },
-  {
-    id: "workout-corredor",
-    name: "Base do Corredor",
-    tier: "escudeiro",
-    assignmentType: "class",
-    target: "Corredor",
-    blocks: [
-      { id: "corredor-estabilidade", name: "Estabilidade", rounds: 3, exercises: [
-        { id: "corredor-passada", name: "Passada com suporte", repetitions: "8 cada" },
-        { id: "corredor-prancha", name: "Prancha frontal", repetitions: "35s" },
-      ] },
-      { id: "corredor-puxada", name: "Puxada e quadril", rounds: 4, exercises: [
-        { id: "corredor-remada", name: "Remada no TRX", repetitions: "10 rep" },
-        { id: "corredor-swing", name: "Kettlebell swing", repetitions: "12 rep" },
-      ] },
-    ],
-  },
-  {
-    id: "workout-sabio",
-    name: "Conhecimento em Movimento",
-    tier: "aventureiro",
-    assignmentType: "class",
-    target: "Sábio",
-    blocks: [
-      { id: "sabio-controle", name: "Controle corporal", rounds: 3, exercises: [
-        { id: "sabio-prancha", name: "Prancha frontal", repetitions: "40s" },
-        { id: "sabio-remada", name: "Remada no TRX", repetitions: "12 rep" },
-      ] },
-      { id: "sabio-forca", name: "Força consciente", rounds: 4, exercises: [
-        { id: "sabio-terra", name: "Levantamento terra", repetitions: "5 rep" },
-        { id: "sabio-passada", name: "Passada com suporte", repetitions: "8 cada" },
-      ] },
-    ],
-  },
-  {
-    id: "workout-ritmo",
-    name: "Ritmo da Terra",
-    tier: "lendario",
-    assignmentType: "class",
-    target: "Todas",
-    blocks: [
-      { id: "ritmo-potencia", name: "Potência", rounds: 5, exercises: [
-        { id: "ritmo-swing", name: "Kettlebell swing", repetitions: "15 rep" },
-      ] },
-      { id: "ritmo-resistencia", name: "Resistência", rounds: 3, exercises: [
-        { id: "ritmo-remada", name: "Remada no TRX", repetitions: "12 rep" },
-        { id: "ritmo-prancha", name: "Prancha frontal", repetitions: "45s" },
-      ] },
-    ],
-  },
-];
-
-const defaultWorkoutLibrary: WorkoutTemplate[] = rawDefaultWorkoutLibrary.map(workout => ({
-  ...workout,
-  blocks: workout.blocks.map(block => ({
-    ...block,
-    exercises: block.exercises.map(exercise => ({
-      ...exercise,
-      catalogExerciseId: defaultCatalogExerciseIds[exercise.name],
-      laterality: "bilateral",
-    })),
-  })),
-}));
-
-const defaultSequenceIds = defaultWorkoutLibrary.slice(0, 3).map(workout => workout.id);
-const demoSequenceLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
-const demoSequenceMigrationKey = "rpg-terra-demo-sequences-v22";
-const demoPractitionerMigrationKey = "rpg-terra-demo-practitioners-v44";
-const defaultPinMigrationKey = "rpg-terra-default-pin-v1";
-const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
-const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
 const trainingSyncChannelName = "rpg-terra-training-sync";
 function notifyTrainingSync(message: TrainingSyncMessage) {
   window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
@@ -360,15 +202,6 @@ function notifyTrainingSync(message: TrainingSyncMessage) {
     channel.postMessage(message);
     channel.close();
   }
-}
-
-function blankWorkout(): WorkoutTemplate {
-  return {
-    id: "",
-    name: "",
-    tier: "escudeiro",
-    blocks: [{ id: "", name: "Bloco 1", rounds: 3, exercises: [] }],
-  };
 }
 
 function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
