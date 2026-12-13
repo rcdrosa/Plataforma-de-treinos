@@ -1,4 +1,6 @@
 export const SPECIAL_ACHIEVEMENT_DB_NAME="rpg-terra-special-achievements-v1";
+/** Conexão IndexedDB do app: fecha quando outra aba pede versão nova (senão a outra aba fica bloqueada). */
+export function closeOnVersionChange(db){if(db&&typeof db==="object")db.onversionchange=()=>{try{db.close();}catch{/* já fechada */}};return db;}
 export const SPECIAL_ACHIEVEMENT_STORE_NAME="definitions";
 export const SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME="grants";
 export const SPECIAL_ACHIEVEMENT_DATABASE_VERSION=2;
@@ -139,7 +141,7 @@ const transactionDone=transaction=>new Promise((resolve,reject)=>{transaction.on
 
 async function databaseInfo(factory) {
   if(typeof factory?.databases==="function")return(await factory.databases()).find(item=>item.name===SPECIAL_ACHIEVEMENT_DB_NAME)||null;
-  return new Promise((resolve,reject)=>{let missing=false;const request=factory.open(SPECIAL_ACHIEVEMENT_DB_NAME);request.onupgradeneeded=()=>{missing=true;request.transaction.abort();};request.onsuccess=()=>{const db=request.result,info={name:db.name,version:db.version};db.close();resolve(info);};request.onerror=()=>missing?resolve(null):reject(request.error||new Error("indexeddb-open-failed"));});
+  return new Promise((resolve,reject)=>{let missing=false;const request=factory.open(SPECIAL_ACHIEVEMENT_DB_NAME);request.onupgradeneeded=()=>{missing=true;request.transaction.abort();};request.onsuccess=()=>{const db=closeOnVersionChange(request.result),info={name:db.name,version:db.version};db.close();resolve(info);};request.onerror=()=>missing?resolve(null):reject(request.error||new Error("indexeddb-open-failed"));request.onblocked=()=>reject(new Error("indexeddb-blocked"));});
 }
 
 async function openDatabase(factory,{create=false}={}) {
@@ -147,7 +149,7 @@ async function openDatabase(factory,{create=false}={}) {
   const info=await databaseInfo(factory);
   if(!info&&!create)return null;
   if(info?.version>SPECIAL_ACHIEVEMENT_DATABASE_VERSION)throw Object.assign(new Error("schema-future"),{code:"schema-future"});
-  return new Promise((resolve,reject)=>{const request=factory.open(SPECIAL_ACHIEVEMENT_DB_NAME,SPECIAL_ACHIEVEMENT_DATABASE_VERSION);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_STORE_NAME))db.createObjectStore(SPECIAL_ACHIEVEMENT_STORE_NAME,{keyPath:"id"});if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME)){const grants=db.createObjectStore(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME,{keyPath:"id"});grants.createIndex("achievementPractitioner",["achievementId","practitionerId"],{unique:true});}};request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_STORE_NAME)||!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME)){db.close();reject(Object.assign(new Error("store-missing"),{code:"store-missing"}));return;}resolve(db);};request.onerror=()=>reject(request.error||new Error("indexeddb-open-failed"));request.onblocked=()=>reject(new Error("indexeddb-blocked"));});
+  return new Promise((resolve,reject)=>{const request=factory.open(SPECIAL_ACHIEVEMENT_DB_NAME,SPECIAL_ACHIEVEMENT_DATABASE_VERSION);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_STORE_NAME))db.createObjectStore(SPECIAL_ACHIEVEMENT_STORE_NAME,{keyPath:"id"});if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME)){const grants=db.createObjectStore(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME,{keyPath:"id"});grants.createIndex("achievementPractitioner",["achievementId","practitionerId"],{unique:true});}};request.onsuccess=()=>{const db=closeOnVersionChange(request.result);if(!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_STORE_NAME)||!db.objectStoreNames.contains(SPECIAL_ACHIEVEMENT_GRANT_STORE_NAME)){db.close();reject(Object.assign(new Error("store-missing"),{code:"store-missing"}));return;}resolve(db);};request.onerror=()=>reject(request.error||new Error("indexeddb-open-failed"));request.onblocked=()=>reject(new Error("indexeddb-blocked"));});
 }
 
 export function createIndexedDbSpecialAchievementBackend(factory=globalThis.indexedDB) {

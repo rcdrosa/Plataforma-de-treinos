@@ -40,6 +40,7 @@ export interface CloudSpecialAdapter {
 export type CloudHydrateResult =
   | { status: "ok"; notices: string[] }
   | { status: "needs-initial-upload" }
+  | { status: "timeout" }
   | { status: "offline" | "error"; error: unknown };
 
 export interface CloudSyncEngine {
