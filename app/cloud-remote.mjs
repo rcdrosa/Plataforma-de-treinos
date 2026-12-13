@@ -85,6 +85,48 @@ export function createSupabaseRemote(client) {
   };
 }
 
+/**
+ * "Writer" do envio inicial (app/cloud-import.mjs runImport) pelo supabase-js, com o login da equipe.
+ * Sem `overwrite`, NADA que já está na nuvem é trocado: documento existente fica de fora (runImport),
+ * registro de histórico com o mesmo id é ignorado e imagem com o mesmo nome é mantida.
+ */
+export function createSupabaseImportWriter(client, { overwrite = false } = {}) {
+  const documents = () => client.from("app_documents");
+  const history = () => client.from("workout_history_entries");
+  async function ids(table, column) {
+    const found = [];
+    for (let from = 0; ; from += PAGE) {
+      const page = await run(`ler ${table}`, client.from(table).select(column).order(column, { ascending: true }).range(from, from + PAGE - 1));
+      found.push(...page.map((item) => item[column]));
+      if (page.length < PAGE) return found;
+    }
+  }
+  return {
+    async existingVersions() {
+      return new Map((await run("ler documentos", documents().select("key,version"))).map((doc) => [doc.key, doc.version]));
+    },
+    async insertDocument(doc) {
+      await run(`inserir ${doc.key}`, documents().insert({ key: doc.key, value: doc.value }));
+    },
+    async updateDocument(doc, expectedVersion) {
+      const rows = await run(`atualizar ${doc.key}`, documents().update({ value: doc.value, version: expectedVersion + 1 }).eq("key", doc.key).eq("version", expectedVersion).select("version"));
+      if (!rows?.length) throw new Error(`${doc.key}: outra pessoa salvou durante o envio; nada foi trocado`);
+    },
+    async upsertHistory(rows) {
+      if (rows.length) await run("gravar histórico", history().upsert(rows, { onConflict: "id", ignoreDuplicates: !overwrite }));
+    },
+    async uploadImage(image) {
+      const result = await client.storage.from(SPECIAL_BUCKET).upload(image.path, base64ToBytes(image.base64), { contentType: image.mime, upsert: overwrite });
+      const exists = result.error && (String(result.error.statusCode) === "409" || /already exists|duplicate/i.test(result.error.message || ""));
+      if (result.error && !exists) throw failure(`enviar imagem ${image.path}`, result.error);
+    },
+    /** Para conferir depois do envio: quais chaves e registros a nuvem tem agora. */
+    async inventory() {
+      return { keys: new Set(await ids("app_documents", "key")), historyIds: new Set(await ids("workout_history_entries", "id")) };
+    },
+  };
+}
+
 async function sha256Hex(bytes, cryptoApi) {
   const digest = await cryptoApi.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");

@@ -36,6 +36,8 @@ export declare function specialDocumentsFromDatabase(database: unknown): {
 };
 export declare function planImport(payload: unknown): CloudImportPlan;
 export declare function summarize(plan: CloudImportPlan): CloudImportSummary;
+export type CloudUploadCheck = { ok: boolean; missingDocs: string[]; missingHistory: string[]; documentos: number; historico: number };
+export declare function verifyUpload(plan: CloudImportPlan, inventory: { keys: Set<string>; historyIds: Set<string> }): CloudUploadCheck;
 export declare function createRestWriter(options: {
   url: string;
   key: string;

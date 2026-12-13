@@ -446,8 +446,9 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     }
     const firstContact = !Object.keys(base.docs).length && !Object.keys(base.history).length && !base.special;
     if (firstContact && !remoteEmpty && localHasData()) {
-      if (!saveLocalBeforeCloud()) { setState("error"); return { status: "error", error: new Error("local-copy-failed") }; }
-      addNotice("Os dados deste computador foram guardados numa cópia de segurança local antes de carregar os da nuvem.");
+      // sem espaço para a cópia: segue, mas nada daqui é trocado sem antes caber na fila de conflitos
+      if (saveLocalBeforeCloud()) addNotice("Os dados deste computador foram guardados numa cópia de segurança local antes de carregar os da nuvem.");
+      else log("cópia local antes da nuvem não coube no navegador; valores daqui só são trocados se couberem na fila");
     }
     const remoteDocs = new Map(docs.map((doc) => [doc.key, doc]));
     for (const key of SYNCED_DOCUMENT_KEYS) reconcileDocument(key, remoteDocs.get(key), firstContact);

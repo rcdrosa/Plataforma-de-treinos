@@ -117,6 +117,13 @@ export function summarize(plan) {
   };
 }
 
+/** Confere, depois do envio, se cada documento e cada registro do plano está na nuvem. */
+export function verifyUpload(plan, inventory) {
+  const missingDocs = plan.docs.map((doc) => doc.key).filter((key) => !inventory.keys.has(key));
+  const missingHistory = plan.history.map((row) => row.id).filter((id) => !inventory.historyIds.has(id));
+  return { ok: !missingDocs.length && !missingHistory.length, missingDocs, missingHistory, documentos: plan.docs.length - missingDocs.length, historico: plan.history.length - missingHistory.length };
+}
+
 /** Grava pelo REST do Supabase com o login da equipe (RLS). */
 export function createRestWriter({ url, key, email, password, fetchImpl = fetch }) {
   const base = url.replace(/\/$/, "");

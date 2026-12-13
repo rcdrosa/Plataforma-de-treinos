@@ -11,81 +11,11 @@ import { createSpecialAchievementsAdapter, createSupabaseRemote } from "../app/c
 import { specialDocumentsFromDatabase } from "../app/cloud-import.mjs";
 import { BACKUP_STORAGE_CATALOG } from "../app/backup-contract.mjs";
 import { createBackupPayload } from "../app/backup-export.mjs";
+import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const PRACTITIONERS = "rpg-terra-practitioners";
 const MASTER = "rpg-terra-master-profile-v1";
 const NOTES = "rpg-terra-exercise-notes";
-const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
-
-function memoryStorage(initial = {}) {
-  const data = new Map(Object.entries(initial));
-  return {
-    get length() { return data.size; },
-    key: (index) => [...data.keys()][index] ?? null,
-    getItem: (key) => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => { data.set(key, String(value)); },
-    removeItem: (key) => { data.delete(key); },
-    dump: () => Object.fromEntries(data),
-  };
-}
-
-/** Supabase falso: mesmas regras do banco real (versão otimista, histórico com updated_at, nada é apagado). */
-function fakeCloud({ docs = {}, history = [] } = {}) {
-  let clock = 0;
-  const tick = () => new Date(Date.UTC(2026, 0, 1, 0, 0, clock++)).toISOString();
-  const state = {
-    docs: new Map(Object.entries(docs).map(([key, value]) => [key, { key, value: clone(value), version: 1 }])),
-    history: new Map(history.map((row) => [row.id, { ...clone(row), deleted_at: row.deleted_at ?? null, updated_at: tick() }])),
-    images: new Map(),
-    calls: [],
-    offline: false,
-  };
-  const call = (name, detail) => {
-    state.calls.push(detail === undefined ? name : `${name}:${detail}`);
-    if (state.offline) throw Object.assign(new Error("TypeError: Failed to fetch"), { offline: true });
-  };
-  const writes = () => state.calls.filter((item) => /^(insert|update|upsert|softDelete|upload)/.test(item));
-  const remote = {
-    async listDocuments() { call("listDocuments"); return [...state.docs.values()].map(clone); },
-    async listVersions() { call("listVersions"); return [...state.docs.values()].map(({ key, version }) => ({ key, version })); },
-    async getDocument(key) { call("getDocument", key); return clone(state.docs.get(key) ?? null); },
-    async insertDocument(key, value) {
-      call("insert", key);
-      if (state.docs.has(key)) return { conflict: true };
-      state.docs.set(key, { key, value: clone(value), version: 1 });
-      return { version: 1 };
-    },
-    async updateDocument(key, value, version) {
-      call("update", key);
-      const doc = state.docs.get(key);
-      if (!doc || doc.version !== version) return { conflict: true };
-      doc.value = clone(value); doc.version += 1;
-      return { version: doc.version };
-    },
-    async listHistory({ since }) {
-      call("listHistory");
-      return [...state.history.values()].filter((row) => !since || row.updated_at >= since).map(clone);
-    },
-    async upsertHistory(rows) {
-      call("upsert", rows.map((row) => row.id).join(","));
-      for (const row of rows) state.history.set(row.id, { ...clone(row), updated_at: tick() });
-    },
-    async softDeleteHistory(ids) {
-      call("softDelete", ids.join(","));
-      for (const id of ids) { const row = state.history.get(id); if (row) Object.assign(row, { deleted_at: tick(), updated_at: tick() }); }
-    },
-    async uploadImage(path, base64) { call("upload", path); state.images.set(path, base64); },
-    async downloadImage(path) { call("download", path); return Uint8Array.from(Buffer.from(state.images.get(path) || "", "base64")); },
-  };
-  /** Outra máquina da equipe gravando direto na nuvem. */
-  const other = {
-    setDoc(key, value) { const doc = state.docs.get(key); if (doc) { doc.value = clone(value); doc.version += 1; } else state.docs.set(key, { key, value: clone(value), version: 1 }); },
-    putHistory(row) { state.history.set(row.id, { ...clone(row), deleted_at: null, updated_at: tick() }); },
-    deleteHistory(id) { Object.assign(state.history.get(id), { deleted_at: tick(), updated_at: tick() }); },
-  };
-  return { state, remote, other, writes };
-}
-
 const noTimers = { set: () => 0, clear: () => {} };
 function engineFor(storage, cloud, extra = {}) {
   const notified = [];
@@ -143,6 +73,20 @@ test("primeiro contato com dados diferentes: guarda a cópia local antes de apli
   const savedAt = copy.savedAt;
   await engineFor(storage, cloud).engine.hydrate();
   assert.equal(JSON.parse(storage.getItem(LOCAL_BEFORE_CLOUD_KEY)).savedAt, savedAt);
+});
+
+test("navegador sem espaço para a cópia e para a fila: o valor daqui é mantido e o app abre", async () => {
+  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: ana }, history: [row(entry("h1"))] });
+  const localNow = JSON.stringify([{ id: "p-novo", name: "Novo" }]);
+  const localHistory = JSON.stringify({ Ana: [{ ...entry("h1"), workoutName: "editado aqui" }] });
+  const inner = memoryStorage({ [PRACTITIONERS]: localNow, [HISTORY_KEY]: localHistory });
+  const full = new Set([LOCAL_BEFORE_CLOUD_KEY, SYNC_QUEUE_KEY]);
+  const storage = { ...inner, get length() { return inner.length; }, setItem(key, value) { if (full.has(key)) throw new Error("QuotaExceededError"); inner.setItem(key, value); } };
+  const { engine } = engineFor(storage, cloud);
+  assert.equal((await engine.hydrate()).status, "ok");
+  assert.equal(storage.getItem(PRACTITIONERS), localNow);
+  assert.equal(storage.getItem(HISTORY_KEY), localHistory, "registro diferente e sem cópia: mantido");
+  assert.equal(engine.status().state, "conflict");
 });
 
 test("primeiro contato com uma cópia antiga de outra vez: o valor daqui vai para a fila antes de ser trocado", async () => {
