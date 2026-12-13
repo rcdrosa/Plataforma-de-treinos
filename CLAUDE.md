@@ -28,7 +28,7 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 
 ## Mapa de pastas
 
-- `app/page.tsx` — só monta a tela (~150 linhas). A lógica está em `app/hooks/use-app-controller.tsx` (arquivo grande, ~2.500 linhas; estados e ações de tudo).
+- `app/page.tsx` — só monta a tela (~150 linhas). A lógica está em `app/hooks/use-app-controller.tsx` (arquivo grande, ~2.480 linhas; estados e ações de tudo); os Professores estão em `app/hooks/use-teacher-management.tsx`.
 - `components/screens/` (Hall, PIN, Praticante, conclusão, criador de treino), `components/trainer/` (painel e abas do treinador) e `components/modals/` (janelas) — uma tela ou janela por arquivo. **Mapa completo em `docs/TELAS.md`: comece por ele para achar onde mexer.**
 - `components/cloud/` — portão da nuvem (login da equipe, carga inicial, aviso no topo) e cartão "Nuvem" da aba Segurança dos Dados (envio inicial e sair).
 - `lib/` — tipos, dados iniciais, utilitários, armazenamento e normalizadores. Nuvem: `app-storage.ts` (porta única de gravação), `cloud-sync-client.ts` (liga a sincronização no navegador), `supabase-client.ts` (cliente com a chave publicável), `asset-url.ts` (prefixo do Pages ao exibir imagens).
@@ -39,7 +39,7 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 - `db/` — schema Drizzle e acesso ao histórico de treinos (Cloudflare D1). `drizzle/` guarda as migrações SQL. Com a nuvem ligada o app não usa mais o D1 (continua no projeto).
 - `worker/` — entrada do Cloudflare Worker. `build/` — plugin do Vite. `types/` — tipos compartilhados.
 - `scripts/` — instalação, builds (normal e Pages), validação, checagem de avatares, envio de backup por linha de comando e teste real da nuvem.
-- `tests/` — testes `*.test.mjs` (`node:test`). A nuvem é testada com um Supabase falso (`tests/helpers/fake-cloud.mjs`), sem rede. Muitos testes leem o código-fonte por expressão regular via `tests/helpers/app-source.mjs`; se um deles reclamar de ordem/contagem depois de mover código, aponte a asserção para o arquivo novo (nunca afrouxe) — ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`. Os testes de navegador (`workout-celebration-flow`) às vezes estouram o tempo na suíte completa e passam quando rodados sozinhos.
+- `tests/` — testes `*.test.mjs` (`node:test`). A nuvem é testada com um Supabase falso (`tests/helpers/fake-cloud.mjs`), sem rede. Muitos testes leem o código-fonte por expressão regular via `tests/helpers/app-source.mjs`; se um deles reclamar de ordem/contagem depois de mover código, aponte a asserção para o arquivo novo (nunca afrouxe) — ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`. Os testes de navegador (`workout-celebration-flow`, `avatar-floating-preview`) usam `tests/helpers/browser.mjs` (aquece o Vite, espera o Chrome fechar e repete a limpeza da pasta temporária); se um deles falhar, rode-o sozinho antes de concluir que quebrou.
 - `public/` — imagens (conquistas em `achievements/`, avatares em `avatars/`, logo). Ao exibir, use `assetUrl(caminho)`; nos dados salvos o caminho continua sem prefixo.
 - `docs/` — arquitetura, backup, publicação (`PUBLICACAO.md`) e fechamentos de etapas.
 - `.github/workflows/pages.yml` — publica no GitHub Pages a cada push na `main`.
