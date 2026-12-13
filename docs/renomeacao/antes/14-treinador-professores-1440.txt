@@ -1,0 +1,81 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+
+Dia a dia
+
+Acompanhamento
+8
+Treinos
+6
+
+Biblioteca
+
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+
+Gestão
+
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Professores
+
+Conselheiros da equipe e seus acessos.
+
+Professores ativos
+Cadastre professores e administre seus vínculos.
++ Novo professor
+▣ Quarentena 0
+Cadastrar professor
+Todo perfil é criado com PIN inicial 0000.
+Nome
+Forma de apresentação
+Conselheiro
+Conselheira
+Avatar do Conselheiro
+Baxo
+Em uso
+Prô Dai
+Cadastrar professor
+Praticantes vinculados
+Nenhum selecionado
+Ana
+Forjador · nível 1
+Com Conselheira
++
+Carlos
+Corredor · nível 1
++
+Luiza
+Sábio · nível 1
++
+Marcos
+Lutador · nível 1
++
+Beatriz
+Calis · nível 1
++
+Davi
+Tank · nível 1
+Com Conselheira
++
+Teste Inicial
+Aprendiz · nível 1
++
+Teste Avançado
+Forjador · nível 13
++
+Professores cadastrados
+Quarentena encerra vínculos sem apagar registros
+Conselheira
+Conselheira
+2 praticantes vinculados
+Editar
+⋯

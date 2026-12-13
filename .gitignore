@@ -23,6 +23,9 @@
 
 # local RPG TERRA data
 *.rpgterra
+*.terra
+# Única exceção: backup de DEMONSTRAÇÃO (sem dado real) usado nos testes da renomeação.
+!docs/renomeacao/backup-antigo-demo.rpgterra
 *.db
 *.sqlite
 *.sqlite3
