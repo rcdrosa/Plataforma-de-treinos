@@ -19,7 +19,7 @@ import { AVATAR_SEASON, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import { splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
-import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, prescriptionFieldsFromCatalog, validateExercisePrescription } from "./exercise-prescription.mjs";
+import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, prescriptionFieldsFromCatalog } from "./exercise-prescription.mjs";
 import { profileRole } from "./hall-profiles.mjs";
 import { numericPin } from "./assisted-profile-access.mjs";
 import { canManagePractitionerRegistration, civilToday, formatCivilBirthDate, practitionerAge, practitionerFirstName, validCounselors } from "./practitioner-registration.mjs";
@@ -47,6 +47,10 @@ import type {
   AdminExercise, ExerciseMeasureType, WorkoutTier,
 } from "../types";
 import { useAppController } from "./hooks/use-app-controller";
+import { ExerciseEditModal } from "../components/modals/ExerciseEditModal";
+import { AdminExerciseEditModal } from "../components/modals/AdminExerciseEditModal";
+import { ExerciseRemovalModal } from "../components/modals/ExerciseRemovalModal";
+import { ExercisePermanentDeleteModal } from "../components/modals/ExercisePermanentDeleteModal";
 import { WorkoutCompletionConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
 import { HistoryDeleteModal } from "../components/modals/HistoryDeleteModal";
 import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
@@ -105,8 +109,6 @@ function RPGTerraApplication() {
     completionPhase,
     confirmAchievementNotifications,
     confirmCyclePrescription,
-    confirmExerciseRemoval,
-    confirmExerciseReplacement,
     confirmPermanentWorkoutDelete,
     confirmPractitionerRemoval,
     confirmTeacherAction,
@@ -125,31 +127,24 @@ function RPGTerraApplication() {
     cycleProjection,
     deferAchievementNotifications,
     deleteExerciseNote,
-    deleteQuarantinedExercise,
     doneBlocks,
     duplicateAdminExercise,
     duplicateTeacherLinks,
     duplicateWorkout,
     duplicatingWorkoutName,
     editTeacher,
-    editingAdminExercise,
     editingExerciseNotes,
     editingLoad,
     enterAssistedMode,
     enterDigit,
-    exerciseDeleteConfirmation,
-    exerciseEdit,
     exerciseFilterOptions,
     exerciseFilters,
     exerciseFormResetKey,
     exerciseLibraryNotice,
     exerciseLibraryView,
-    exerciseMasterPin,
-    exerciseMasterPinError,
     exerciseNoteDrafts,
     exerciseNotes,
     exerciseQuarantine,
-    exerciseReferences,
     exerciseSearch,
     exerciseSortMode,
     exitSession,
@@ -193,8 +188,6 @@ function RPGTerraApplication() {
     openTrackedWorkoutRecord,
     openWorkoutAdminTab,
     openWorkoutBuilder,
-    pendingExercisePermanentDelete,
-    pendingExerciseRemoval,
     pendingPractitionerRemoval,
     pendingPrescriptionConfirmation,
     pendingRemovalStudent,
@@ -258,14 +251,12 @@ function RPGTerraApplication() {
     route,
     routedAdministrativeProfile,
     routedPractitionerProfile,
-    saveAdminExerciseEdit,
     saveExerciseLoad,
     saveGrimoireWorkout,
     savePractitionerPin,
     saveTeacher,
     savingWorkout,
     screen,
-    selectExerciseReplacement,
     selectPrescriptionStudent,
     selectedPickerWorkouts,
     setCyclePrescription,
@@ -273,10 +264,7 @@ function RPGTerraApplication() {
     setEditingAdminExercise,
     setEditingLoad,
     setExerciseDeleteConfirmation,
-    setExerciseEdit,
     setExerciseLibraryView,
-    setExerciseMasterPin,
-    setExerciseMasterPinError,
     setExerciseNoteDrafts,
     setExerciseSearch,
     setExerciseSortMode,
@@ -350,9 +338,7 @@ function RPGTerraApplication() {
     trainerStandalone,
     trainingLog,
     updateBlockExercise,
-    updateExerciseEditName,
     updateWorkoutBlock,
-    verifyExerciseMasterPin,
     visibleAdminExercises,
     visibleAdminStudents,
     visibleWorkoutLibrary,
@@ -572,39 +558,7 @@ function RPGTerraApplication() {
 
       <HistoryDeleteModal ctx={ctx} />
 
-      {exerciseEdit && (
-        <div className="modal-backdrop exercise-edit-backdrop" onClick={() => setExerciseEdit(null)}>
-          <section className="exercise-edit-modal" role="dialog" aria-modal="true" aria-labelledby="exercise-edit-title" onClick={event => event.stopPropagation()}>
-            <button type="button" className="modal-close" aria-label="Fechar edição de exercício" onClick={() => setExerciseEdit(null)}>×</button>
-            {exerciseEdit.step === "first-confirmation" ? <>
-              <div className="exercise-edit-heading"><span aria-hidden="true">↻</span><div><p className="eyebrow">ALTERAÇÃO DE PRESCRIÇÃO · 1ª CONFIRMAÇÃO</p><h2 id="exercise-edit-title">Editar exercício?</h2></div></div>
-              <div className="exercise-current-card"><small>EXERCÍCIO PRESCRITO</small><strong>{exerciseEdit.original.name}</strong><span>{formatExercisePrescription(exerciseEdit.original)}</span></div>
-              <p className="exercise-edit-copy">Esta ação abre a troca somente para a prescrição atual de <b>{student.name}</b>. Todos os treinos já registrados continuam intactos.</p>
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit(null)}>Cancelar</button><button type="button" className="primary" onClick={() => setExerciseEdit({...exerciseEdit,step:"master-pin"})}>Continuar com o Mestre</button></div>
-            </> : exerciseEdit.step === "master-pin" ? <>
-              <div className="exercise-edit-heading"><span aria-hidden="true">⌾</span><div><p className="eyebrow">AUTORIZAÇÃO DO MESTRE</p><h2 id="exercise-edit-title">Digite o PIN do Mestre</h2></div></div>
-              <p className="exercise-edit-copy">O praticante pode solicitar a adaptação, mas somente o Mestre pode liberar a alteração desta prescrição.</p>
-              <label className="exercise-master-pin">PIN do Mestre<input autoFocus type="password" inputMode="numeric" maxLength={4} value={exerciseMasterPin} onChange={event => { setExerciseMasterPin(event.target.value.replace(/\D/g, "")); setExerciseMasterPinError(false); }} onKeyDown={event => { if (event.key === "Enter") verifyExerciseMasterPin(); }} /></label>
-              {exerciseMasterPinError && <p className="field-error" role="alert">PIN do Mestre incorreto. Tente novamente.</p>}
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={exerciseMasterPin.length !== 4} onClick={verifyExerciseMasterPin}>Autorizar edição</button></div>
-            </> : exerciseEdit.step === "selection" ? <>
-              <div className="exercise-edit-heading"><span aria-hidden="true">⌕</span><div><p className="eyebrow">ESCOLHA DO SUBSTITUTO</p><h2 id="exercise-edit-title">Buscar novo exercício</h2></div></div>
-              <p className="exercise-edit-copy">Digite qualquer parte do nome. A lista será filtrada a cada letra.</p>
-              <div className="exercise-replacement-form">
-                <div className="builder-field"><span className="builder-field-label">Novo exercício</span><ExerciseAutocomplete autoFocus exercise={exerciseEdit.draft} catalog={adminExercises} onNameChange={updateExerciseEditName} onSelect={selectExerciseReplacement} /></div>
-                <ExercisePrescriptionEditor exercise={exerciseEdit.draft} onChange={draft => setExerciseEdit({...exerciseEdit,draft})} />
-              </div>
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={!exerciseEdit.draft.name.trim() || !validateExercisePrescription(exerciseEdit.draft).valid || normalizeExerciseSearch(exerciseEdit.draft.name) === normalizeExerciseSearch(exerciseEdit.original.name)} onClick={() => setExerciseEdit({...exerciseEdit,step:"final-confirmation"})}>Continuar</button></div>
-            </> : <>
-              <div className="exercise-edit-heading"><span aria-hidden="true">!</span><div><p className="eyebrow">ALTERAÇÃO DE PRESCRIÇÃO · 2ª CONFIRMAÇÃO</p><h2 id="exercise-edit-title">Tem certeza?</h2></div></div>
-              <div className="exercise-change-preview"><div><small>EXERCÍCIO ATUAL</small><strong>{exerciseEdit.original.name}</strong><span>{formatExercisePrescription(exerciseEdit.original)}</span></div><b aria-hidden="true">→</b><div><small>NOVO EXERCÍCIO</small><strong>{exerciseEdit.draft.name.trim()}</strong><span>{formatExercisePrescription(exerciseEdit.draft)}</span></div></div>
-              <p className="exercise-edit-copy">Ao confirmar, o bloco será reaberto caso já esteja concluído. A mudança ficará registrada abaixo dele como uma alteração feita pelo treinador.</p>
-              <div className="history-safety-note"><span aria-hidden="true">◇</span><div><strong>O histórico está protegido</strong><small>Sessões anteriores com {exerciseEdit.original.name} não serão alteradas.</small></div></div>
-              <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExerciseEdit({...exerciseEdit,step:"selection"})}>Voltar</button><button type="button" className="primary" onClick={confirmExerciseReplacement}>Sim, confirmar alteração</button></div>
-            </>}
-          </section>
-        </div>
-      )}
+      <ExerciseEditModal ctx={ctx} />
 
       {workoutEditLoading && <section className="workout-creator-page page-enter"><div className="workout-creator-content workout-creator-loading" role="status"><p className="eyebrow">CRIADOR DE TREINOS</p><h1>Carregando treino selecionado…</h1></div></section>}
 
@@ -903,43 +857,11 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {editingAdminExercise && (
-        <div className="modal-backdrop library-exercise-backdrop" onClick={() => setEditingAdminExercise(null)}>
-          <section className="library-exercise-modal" role="dialog" aria-modal="true" aria-labelledby="library-exercise-edit-title" onClick={event => event.stopPropagation()}>
-            <button type="button" className="modal-close" aria-label="Fechar edição" onClick={() => setEditingAdminExercise(null)}>×</button>
-            <p className="eyebrow">BIBLIOTECA DE EXERCÍCIOS</p>
-            <h2 id="library-exercise-edit-title">Editar exercício</h2>
-            <p className="library-exercise-note">A alteração vale para a biblioteca e para as próximas prescrições. Treinos já registrados permanecem como foram executados.</p>
-            <form className="library-exercise-form" onSubmit={saveAdminExerciseEdit}>
-              <label>Nome do exercício<input autoFocus value={editingAdminExercise.name} onChange={event => setEditingAdminExercise({...editingAdminExercise,name:event.target.value})} /></label>
-              <label>Lateralidade<select value={exerciseLaterality(editingAdminExercise)} onChange={e=>setEditingAdminExercise({...editingAdminExercise,laterality:e.target.value as "bilateral"|"unilateral"})}><option value="bilateral">Bilateral</option><option value="unilateral">Unilateral</option></select></label>
-              <label>Tipo de medida<select value={editingAdminExercise.measureType||"repetitions"} onChange={e=>setEditingAdminExercise({...editingAdminExercise,measureType:e.target.value as ExerciseMeasureType})}><option value="repetitions">Repetições</option><option value="time">Tempo</option><option value="distance">Distância</option></select></label>
-              <details className="exercise-optional-fields" key={editingAdminExercise.id}><summary>Classificação e instrução</summary><div className="exercise-classification-fields">
-              {(["equipment","movementPattern","category"] as const).map(type=><label key={type}>{type==="equipment"?"Equipamento":type==="movementPattern"?"Padrão de movimento":"Categoria"}<select value={(editingAdminExercise as any)[`${type}Id`]||""} onChange={e=>setEditingAdminExercise({...editingAdminExercise,[`${type}Id`]:e.target.value})}><option value="">Sem classificação</option>{exerciseFilterOptions[type].filter((option:any)=>!option.archived||(editingAdminExercise as any)[`${type}Id`]===option.id).map((option:any)=><option key={option.id} value={option.id}>{option.label}{option.archived?" · ARQUIVADA":""}</option>)}</select></label>)}
-              <label className="checkbox-field"><input type="checkbox" checked={editingAdminExercise.isTestData===true} onChange={e=>setEditingAdminExercise({...editingAdminExercise,isTestData:e.target.checked})} />Dado de teste</label>
-              <label>Instrução <small>{String(editingAdminExercise.instruction||"").length}/{EXERCISE_INSTRUCTION_LIMIT}</small><textarea maxLength={EXERCISE_INSTRUCTION_LIMIT} value={editingAdminExercise.instruction||""} onChange={e=>setEditingAdminExercise({...editingAdminExercise,instruction:e.target.value})} /></label>
-              </div></details>
-              <AchievementFamilyChoice key={editingAdminExercise.id} selectedIds={editingAdminExercise.achievementFamilyIds||[]} options={exerciseFilterOptions.achievementFamily} onChange={ids=>setEditingAdminExercise({...editingAdminExercise,achievementFamilyIds:ids})} />
-              <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setEditingAdminExercise(null)}>Cancelar</button><button type="submit" className="primary">Salvar alterações</button></div>
-            </form>
-          </section>
-        </div>
-      )}
+      <AdminExerciseEditModal ctx={ctx} />
 
-      {pendingExerciseRemoval && (
-        <div className="modal-backdrop library-exercise-backdrop" onClick={() => setPendingExerciseRemoval(null)}>
-          <section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true" aria-labelledby="library-exercise-remove-title" onClick={event => event.stopPropagation()}>
-            <button type="button" className="modal-close" aria-label="Fechar confirmação" onClick={() => setPendingExerciseRemoval(null)}>×</button>
-            <div className="library-confirm-icon" aria-hidden="true">!</div>
-            <p className="eyebrow">CONFIRMAÇÃO NECESSÁRIA</p>
-            <h2 id="library-exercise-remove-title">Enviar para a quarentena?</h2>
-            <p><strong>{pendingExerciseRemoval.name}</strong> deixará de aparecer para novas montagens. ID, dados, cargas, treinos e históricos existentes serão preservados.</p>
-            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingExerciseRemoval(null)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={confirmExerciseRemoval}>Enviar para a quarentena</button></div>
-          </section>
-        </div>
-      )}
+      <ExerciseRemovalModal ctx={ctx} />
 
-      {pendingExercisePermanentDelete&&<div className="modal-backdrop library-exercise-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">AÇÃO IRREVERSÍVEL</p><h2>Excluir exercício definitivamente?</h2><p>{exerciseReferences(pendingExercisePermanentDelete).length?`Bloqueado: este exercício é usado em ${exerciseReferences(pendingExercisePermanentDelete).join(", ")}.`:"A exclusão só é permitida quando não existe nenhuma referência. Digite excluir para confirmar."}</p>{!exerciseReferences(pendingExercisePermanentDelete).length&&<label className="confirmation-word">Confirmação<input value={exerciseDeleteConfirmation} onChange={e=>setExerciseDeleteConfirmation(e.target.value)} placeholder="excluir" /></label>}<div className="library-exercise-actions"><button type="button" className="secondary" onClick={()=>setPendingExercisePermanentDelete(null)}>Cancelar</button><button type="button" className="remove-confirm-button" disabled={exerciseReferences(pendingExercisePermanentDelete).length>0||exerciseDeleteConfirmation.trim()!=="excluir"} onClick={deleteQuarantinedExercise}>Excluir definitivamente</button></div></section></div>}
+      <ExercisePermanentDeleteModal ctx={ctx} />
     </main>
   );
 }
