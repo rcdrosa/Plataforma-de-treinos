@@ -41,7 +41,8 @@ test("frequência mensal deduplica dias, respeita ano/mês e exclui papéis admi
   assert.equal(monthlyTrainingDays(["2026-08-01", "2026-08-01", "2026-08-02", "2026-07-31"], new Date(2026, 7, 19)), 2);
   assert.equal(monthlyTrainingDays(["2025-08-01"], new Date(2026, 7, 19)), 0);
   const profiles = [...administrativeProfiles, ...initialTeacherProfiles, { name: "Davi", role: "practitioner", active: true, quarantined: false }];
-  const ranking = practitionerMonthlyRanking(profiles, { "Mestre da Guilda": ["2026-08-01"], Davi: ["2026-08-02"] }, new Date(2026, 7, 19));
+  const done = date => ({ id: `h-${date}`, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A" });
+  const ranking = practitionerMonthlyRanking(profiles, { "Mestre da Guilda": [done("2026-08-01")], Davi: [done("2026-08-02")] }, new Date(2026, 7, 19));
   assert.deepEqual(ranking.map(item => [item.name, item.points]), [["Davi", 1]]);
 });
 
