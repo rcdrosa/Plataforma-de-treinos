@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { duplicateModeloTreino, saveTreinoToStorage, snapshotTreinosPrescricao, BIBLIOTECA_TREINOS_KEY } from "../app/workout-operations.mjs";
+import { duplicateModeloTreino, saveTreinoToStorage, snapshotTreinosPrescricao, BIBLIOTECA_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const workout = tier => ({ id: `workout-${tier}`, name: `Treino ${tier}`, tier, blocks: [{ id: `block-${tier}`, name: "Bloco", rounds: 3, exercises: [{ id: `slot-${tier}`, catalogExerciseId: "agachamento", name: "Agachamento", repetitions: "8 rep", laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "rep", exactValue: 8 }] }] });

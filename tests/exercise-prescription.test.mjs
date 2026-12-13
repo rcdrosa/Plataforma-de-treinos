@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, validatePrescricaoExercicio } from "../app/exercise-prescription.mjs";
-import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../app/prescription-customization.mjs";
-import { duplicateModeloTreino, snapshotTreinosPrescricao } from "../app/workout-operations.mjs";
-import { lastExecutedCarga, registroExecutedCarga } from "../app/exercise-memory.mjs";
+import { formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, validatePrescricaoExercicio } from "../src/funcionalidades/treinos/prescricao-exercicio.mjs";
+import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../src/funcionalidades/treinos/personalizacao-prescricao.mjs";
+import { duplicateModeloTreino, snapshotTreinosPrescricao } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
+import { lastExecutedCarga, registroExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("bilateral e número exato são padrões compatíveis com dados antigos", () => {
@@ -83,8 +83,8 @@ test("memória acompanha ID canônico após renomeação e não é transferida n
 test("interface expõe lateralidade, modos, prévia e histórico ancorado à direita", async () => {
   const [page, css, calendario] = await Promise.all([
     readAppSource(),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(page, /Exercício unilateral/);
   assert.match(page, /Número exato/);

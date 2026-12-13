@@ -21,13 +21,13 @@ async function sourceFiles(dir) {
 }
 
 test("toda chamada a /api/workout-history no navegador passa pela porta que respeita a nuvem", async () => {
-  const files = [...await sourceFiles("app/"), ...await sourceFiles("components/"), ...await sourceFiles("lib/")];
+  const files = await sourceFiles("src/"); // Etapa 5: app/, components/, lib/ e types/ moram em src/
   let calls = 0;
   for (const file of files) {
     const text = (await readFile(new URL(file, root), "utf8")).replace(/\r\n/g, "\n");
     for (const match of text.matchAll(/[^\n]*\/api\/workout-history[^\n]*/g)) {
       const line = match[0];
-      if (file === "lib/storage.ts") continue; // conferido no teste abaixo
+      if (file === "src/compartilhado/armazenamento/armazenamento.ts") continue; // conferido no teste abaixo
       calls++;
       assert.match(line, /historicoTreinosApi\(\s*[`"]\/api\/workout-history/, `${file}: chamada fora de historicoTreinosApi: ${line.trim()}`);
     }
@@ -35,11 +35,11 @@ test("toda chamada a /api/workout-history no navegador passa pela porta que resp
   assert.ok(calls >= 3, "o controlador carrega e exclui pelo historicoTreinosApi");
 });
 
-test("lib/storage.ts: com a nuvem ligada, nem a leitura nem a gravação chegam ao fetch do D1", async () => {
-  const text = (await readFile(new URL("lib/storage.ts", root), "utf8")).replace(/\r\n/g, "\n");
+test("src/compartilhado/armazenamento/armazenamento.ts: com a nuvem ligada, nem a leitura nem a gravação chegam ao fetch do D1", async () => {
+  const text = (await readFile(new URL("src/compartilhado/armazenamento/armazenamento.ts", root), "utf8")).replace(/\r\n/g, "\n");
   assert.match(text, /export async function historicoTreinosApi\(input: string, init\?: RequestInit\): Promise<Response> \{\n  if \(appStorageSyncedToCloud\(\)\) \{\n    return new Response\(/);
   assert.match(text, /export async function persistHistoricoTreinos\(entries: RegistroTreino\[\]\) \{\n  if \(appStorageSyncedToCloud\(\)\) return;[^\n]*\n  const response = await fetch\("\/api\/workout-history"/);
   assert.equal((text.match(/fetch\("\/api\/workout-history"/g) ?? []).length, 1, "um único fetch direto, o de persistHistoricoTreinos");
-  const app = await readFile(new URL("lib/app-storage.ts", root), "utf8");
+  const app = await readFile(new URL("src/compartilhado/armazenamento/app-storage.ts", root), "utf8");
   assert.ok(app.includes("export function appStorageSyncedToCloud() {\n  return writeListener !== null;\n}".replace(/\n/g, app.includes("\r\n") ? "\r\n" : "\n")));
 });

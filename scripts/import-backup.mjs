@@ -21,10 +21,10 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { readValidatedBackupFile } from "../app/backup-verification.mjs";
-import { createRestWriter, planImport, runImport, summarize } from "../app/cloud-import.mjs";
+import { readValidatedBackupFile } from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import { createRestWriter, planImport, runImport, summarize } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
-export { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+export { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
 function ask(question, { hidden = false } = {}) {
   return new Promise((resolve) => {

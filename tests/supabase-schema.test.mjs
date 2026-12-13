@@ -1,4 +1,4 @@
-// Esquema do Supabase (supabase/001_schema.sql) num Postgres em memória (PGlite), com imitações
+// Esquema do Supabase (supabase/migrations/001_esquema.sql) num Postgres em memória (PGlite), com imitações
 // mínimas do que o Supabase fornece: auth.users, auth.uid(), papéis anon/authenticated e storage.
 // Não acessa o Supabase real.
 import test from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-const SCHEMA = await readFile(new URL("../supabase/001_schema.sql", import.meta.url), "utf8");
+const SCHEMA = await readFile(new URL("../supabase/migrations/001_esquema.sql", import.meta.url), "utf8");
 const MEMBRO = "11111111-1111-4111-8111-111111111111";
 const INTRUDER = "22222222-2222-4222-8222-222222222222";
 

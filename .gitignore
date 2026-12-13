@@ -52,3 +52,6 @@ next-env.d.ts
 /.sites-runtime/
 /outputs/
 /work/
+
+# gerado pelo vinext (fontes do next/font, que o app não usa mais); não é lido pelo build
+/.vinext/

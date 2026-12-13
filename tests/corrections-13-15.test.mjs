@@ -6,8 +6,8 @@ import {
   saveTreinoToBiblioteca,
   snapshotTreinosPrescricao,
   BIBLIOTECA_TREINOS_KEY,
-} from "../app/workout-operations.mjs";
-import { lastExecutedCarga } from "../app/exercise-memory.mjs";
+} from "../src/funcionalidades/treinos/operacoes-treino.mjs";
+import { lastExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const versionA = {
@@ -34,7 +34,7 @@ function memoryStorage(initial = {}) {
 
 test("Treino de hoje oculta a apresentação prescrita sem apagar o dado do modelo e criador", async () => {
   const page = await readAppSource();
-  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
   assert.doesNotMatch(page, /CARGA PRESCRITA/);
   assert.doesNotMatch(page, /className="prescribed-load"/);
   assert.doesNotMatch(css, /\.prescribed-load/);

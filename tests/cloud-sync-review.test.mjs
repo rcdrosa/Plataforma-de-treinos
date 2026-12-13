@@ -1,13 +1,13 @@
 // Revisão da sincronização com a nuvem (dezembro de 2026): cada teste reproduz um defeito achado
-// na leitura crítica de app/cloud-sync.mjs e do cliente do navegador. Supabase FALSO, sem rede.
+// na leitura crítica de src/funcionalidades/nuvem/sincronizacao-nuvem.mjs e do cliente do navegador. Supabase FALSO, sem rede.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   createCloudSync, HISTORICO_KEY, historicoRow, isAuthFailure, LOCAL_BEFORE_CLOUD_KEY, SYNC_MESSAGES, SYNC_QUEUE_KEY, syncStatusMessage,
-} from "../app/cloud-sync.mjs";
-import { createSupabaseRemote } from "../app/cloud-remote.mjs";
-import { planImport } from "../app/cloud-import.mjs";
+} from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
+import { createSupabaseRemote } from "../src/funcionalidades/nuvem/remoto-nuvem.mjs";
+import { planImport } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -60,7 +60,7 @@ test("hidratação que quebra no meio (navegador sem espaço) não derruba o por
 });
 
 test("o cliente do navegador liga a fila de envio mesmo quando a primeira hidratação falha", async () => {
-  const source = await readFile(new URL("../lib/cloud-sync-client.ts", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/funcionalidades/nuvem/cliente-sincronizacao.ts", import.meta.url), "utf8");
   const start = source.indexOf("starting = (async () => {");
   const body = source.slice(start, source.indexOf("return starting;", start));
   assert.match(body, /created\.hydrate\(\)\.catch\(/, "um erro inesperado na hidratação não pode pular a ligação da fila");

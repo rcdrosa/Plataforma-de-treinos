@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../app/prescription-draft-guard.mjs";
-import { INITIAL_PERFIL_PIN, isPerfilPinValid } from "../app/profile-pin.mjs";
+import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../src/funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
+import { INITIAL_PERFIL_PIN, isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const ana = { student: "Ana", totalCycles: 6, workoutIds: ["a", "b"] };

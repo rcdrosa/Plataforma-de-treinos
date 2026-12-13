@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { createBackupPayload, canonicalStringify, sha256Hex } from "../app/backup-export.mjs";
-import { decryptValidatedEnvelope, parseAndValidateEnvelope } from "../app/backup-verification.mjs";
-import { lerPacoteLegado, verificarIntegridadeLegado } from "../app/backup-legado.mjs";
-import { createMemoryActiveStore, createMemoryRecoveryStore, recoverPendingRestoration } from "../app/backup-restoration.mjs";
-import { documentosComNomesNovos, planImport } from "../app/cloud-import.mjs";
-import { MARCA_MIGRACAO, chaveNova } from "../app/mapa-legado.mjs";
-import { migracaoConcluida, migrarNavegador } from "../app/migracao-navegador.mjs";
+import { createBackupPayload, canonicalStringify, sha256Hex } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { decryptValidatedEnvelope, parseAndValidateEnvelope } from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import { lerPacoteLegado, verificarIntegridadeLegado } from "../src/funcionalidades/backup/backup-legado.mjs";
+import { createMemoryActiveStore, createMemoryRecoveryStore, recoverPendingRestoration } from "../src/funcionalidades/backup/restauracao-backup.mjs";
+import { documentosComNomesNovos, planImport } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
+import { MARCA_MIGRACAO, chaveNova } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
+import { migracaoConcluida, migrarNavegador } from "../src/compartilhado/armazenamento/migracao-navegador.mjs";
 
 // Backup de demonstração gerado pelo app ANTIGO (Etapa 0), sem dado real.
 const BACKUP_ANTIGO = new URL("../docs/renomeacao/backup-antigo-demo.rpgterra", import.meta.url);
@@ -156,10 +156,10 @@ test("restauração antiga com registro adulterado: a migração falha, a marca 
 });
 
 test("abertura do app: migração antes da recuperação de restauração e do portão da nuvem", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8");
   const migracao = page.indexOf("void migrarNavegador({storage:appStorage"), recuperacao = page.indexOf("recoverPendingRestoration({storage:appStorage"), nuvem = page.indexOf("<CloudGate>");
   assert.ok(migracao > 0 && migracao < recuperacao && recuperacao < nuvem);
   assert.match(page, /\.catch\(\(\)=>mounted&&setGate\("blocked"\)\)/, "falha leva ao aviso de bloqueio que já existia");
-  const modulo = await readFile(new URL("../app/migracao-navegador.mjs", import.meta.url), "utf8");
+  const modulo = await readFile(new URL("../src/compartilhado/armazenamento/migracao-navegador.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(modulo, /window\.localStorage|removeItem/);
 });

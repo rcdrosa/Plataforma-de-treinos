@@ -8,7 +8,7 @@ import {
   mergeHistoricalExecutedCargas,
   registroExecutedCarga,
   stageExecutedCarga,
-} from "../app/exercise-memory.mjs";
+} from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
 
 const deadlift = { id: "occurrence-new", catalogExerciseId: "catalog-deadlift", name: "Levantamento terra" };
 const deadliftElsewhere = { id: "occurrence-other", catalogExerciseId: "catalog-deadlift", name: "Levantamento terra" };

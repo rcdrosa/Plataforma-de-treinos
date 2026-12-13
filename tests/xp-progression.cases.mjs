@@ -1,7 +1,7 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {temporadaAvatarIdentity,temporadaAvatarStageForNivel} from "../app/avatar-progression.mjs";
-import {CURRENT_TEMPORADA} from "../app/season-config.mjs";
-import {applyXpAdjustment,applyXpProgressao,legitimateTotalXp,normalizeXpPerfil,progressaoFromTotalXp,totalXpToNivel,xpCostForNivel,XP_CURRENT_MAX_NIVEL,XP_NIVEL_CURVE,XP_RECOMPENSAS,XP_TEMPORADA_CAP_TOTAL} from "../app/xp-progression.mjs";
+import {temporadaAvatarIdentity,temporadaAvatarStageForNivel} from "../src/funcionalidades/gamificacao/progressao-avatar.mjs";
+import {CURRENT_TEMPORADA} from "../src/funcionalidades/gamificacao/configuracao-temporada.mjs";
+import {applyXpAdjustment,applyXpProgressao,legitimateTotalXp,normalizeXpPerfil,progressaoFromTotalXp,totalXpToNivel,xpCostForNivel,XP_CURRENT_MAX_NIVEL,XP_NIVEL_CURVE,XP_RECOMPENSAS,XP_TEMPORADA_CAP_TOTAL} from "../src/funcionalidades/gamificacao/progressao-xp.mjs";
 test("Temporada 1 e recompensas ficam centralizadas",()=>{assert.equal(CURRENT_TEMPORADA.id,"season-1");assert.equal(CURRENT_TEMPORADA.name,"Temporada 1 — Era dos Reinos");assert.equal(XP_CURRENT_MAX_NIVEL,35);assert.equal(XP_NIVEL_CURVE.length,5);assert.equal(CURRENT_TEMPORADA.maxLevelLabel,"Nível máximo da Temporada 1");assert.deepEqual(XP_RECOMPENSAS,{workout:900,automaticAchievement:1500,specialAchievement:3000});});
 test("curva possui custos corretos em todas as faixas",()=>{for(const [level,cost] of [[1,2000],[7,2000],[8,3000],[14,3000],[15,4000],[21,4000],[22,5000],[28,5000],[29,6000],[34,6000]])assert.equal(xpCostForNivel(level),cost);assert.equal(xpCostForNivel(35),null);});
 test("acumulados obrigatórios são matematicamente derivados",()=>{assert.deepEqual([8,15,22,29,35].map(totalXpToNivel),[14000,35000,63000,98000,134000]);assert.equal(XP_TEMPORADA_CAP_TOTAL,134000);});

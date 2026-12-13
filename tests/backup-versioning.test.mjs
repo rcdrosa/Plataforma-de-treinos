@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BACKUP_COMPONENT_VERSIONS,BACKUP_V1_HEADER} from "../app/backup-contract.mjs";
-import {BACKUP_COMPATIBILITY_MATRIX,BACKUP_PRODUCTION_CONVERTERS,assertEnvelopeCompatibility,assertPayloadCompatibility,backupConverterRegistry,createConverterRegistry} from "../app/backup-compatibility.mjs";
-import {canonicalStringify,generateEncryptedBackup} from "../app/backup-export.mjs";
-import {parseAndValidateEnvelope,verifyBackupFile} from "../app/backup-verification.mjs";
-import {RESTORATION_CONFIRMATION_PHRASE,createMemoryActiveStore,createMemoryRecoveryStore,executeBackupRestoration,prepareBackupRestoration,recoverPendingRestoration} from "../app/backup-restoration.mjs";
+import {BACKUP_COMPONENT_VERSIONS,BACKUP_V1_HEADER} from "../src/funcionalidades/backup/contrato-backup.mjs";
+import {BACKUP_COMPATIBILITY_MATRIX,BACKUP_PRODUCTION_CONVERTERS,assertEnvelopeCompatibility,assertPayloadCompatibility,backupConverterRegistry,createConverterRegistry} from "../src/funcionalidades/backup/compatibilidade-backup.mjs";
+import {canonicalStringify,generateEncryptedBackup} from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import {parseAndValidateEnvelope,verifyBackupFile} from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import {RESTORATION_CONFIRMATION_PHRASE,createMemoryActiveStore,createMemoryRecoveryStore,executeBackupRestoration,prepareBackupRestoration,recoverPendingRestoration} from "../src/funcionalidades/backup/restauracao-backup.mjs";
 
 const password="senha ficticia versionada 42",noDatabase={databases:async()=>[]};
 const memory=(initial={})=>{const data=new Map(Object.entries(initial));return{get length(){return data.size},key:index=>[...data.keys()][index]??null,getItem:key=>data.has(key)?data.get(key):null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key),snapshot:()=>Object.fromEntries(data)}};

@@ -15,7 +15,7 @@ import {
   saveTreinoToBiblioteca,
   TREINO_ARCHIVE_SNAPSHOTS_KEY,
   BIBLIOTECA_TREINOS_KEY,
-} from "../app/workout-operations.mjs";
+} from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const sourceTreino = {

@@ -2,7 +2,7 @@
 
 Esta pasta guarda o **esquema do banco** que o app usa na nuvem (Supabase).
 
-- `001_schema.sql` cria as tabelas, as regras de segurança (RLS), as views de leitura e o espaço privado das imagens das conquistas especiais.
+- `migrations/001_esquema.sql` (antes `001_schema.sql`, mesmo conteúdo) cria as tabelas, as regras de segurança (RLS), as views de leitura e o espaço privado das imagens das conquistas especiais.
 - **Este esquema já foi aplicado** no projeto do Ricardo ("rcdrosa's Project", ref `wcglsitykeiuuzztokst`) em 12/12/2026, como a migration `terra_cloud_storage_v1`. Não é preciso rodar de novo.
 - O arquivo serve como documentação e para reconstruir o banco um dia. Ele é **idempotente**: pode rodar mais de uma vez sem duplicar nada (usa `if not exists`, `create or replace` e `drop ... if exists`).
 
@@ -35,26 +35,18 @@ Para tirar o acesso, apague a linha da pessoa em `team_members` (ou o usuário e
 - O site usa só a **chave publicável** (pública por desenho). Ela não dá acesso a nada sozinha: o RLS só libera quem fez login **e** está em `team_members`.
 - Nunca coloque a chave `service_role` no site, no repositório ou em variáveis do GitHub.
 
-## Renomeação: aplicar o `migrations/002_terminologia.sql` (ANTES do merge da branch `renomeacao-terra`)
+## Renomeação: `migrations/002_terminologia.sql` — JÁ APLICADO (não aplicar de novo)
 
-O app novo grava os documentos com nomes novos (`terra-*`, em português). Hoje o banco real só aceita `rpg-terra-*`.
-Sem o 002, o app novo não consegue gravar na nuvem e não acha os dados já guardados lá. Por isso:
-**primeiro o SQL, depois o merge.**
+O 002 **já foi aplicado no Supabase real** em 13/12/2026, como migration `terra_terminologia_v2` (conferido pelo
+Claude do Vinicius). **Não rode este SQL de novo** e não o altere: ele é o registro do que está no banco.
 
-Quem aplica é o Claude do Vinicius, pelo conector do Supabase. Ninguém roda isto pelo Claude Code.
+O que ele fez: o banco passou a aceitar os nomes novos (`terra-*`, em português), cada documento `rpg-terra-*` (e as
+30 versões anteriores) foi copiado para o nome novo com a mesma versão, e um espelho de transição repete no nome novo
+o que o site antigo ainda gravar. Depois do merge, cada computador migra os próprios dados ao abrir o site (copia, não
+apaga).
 
-1. **Conferir o estado antes** (só leitura):
-   ```sql
-   select key, version from public.app_documents order by key;
-   ```
-   Guarde a lista. Ela deve ter só chaves `rpg-terra-*` e `special-achievements/*`.
-2. **Aplicar** o arquivo `supabase/migrations/002_terminologia.sql` inteiro, como migration `terra_terminologia_v2`.
-   Ele roda numa transação só (`begin` … `commit`) e pode ser aplicado de novo sem duplicar nada.
-3. **Conferir depois** (só leitura): rode a consulta comentada no fim do arquivo. Para cada chave antiga que existia,
-   a coluna `igual` deve dar `true` e `versao_nova` deve ser igual a `versao_antiga`. Nenhuma linha antiga some.
-4. **Só então** fazer o merge do PR. O site no ar continua funcionando durante todo o processo: até o merge, cada
-   gravação do site antigo é repetida no nome novo (espelho de transição).
-5. **Depois do merge**, cada computador migra os próprios dados ao abrir o site (copia, não apaga).
+Para conferir (só leitura, pelo conector): a consulta comentada no fim do arquivo. Para cada chave antiga, a coluna
+`igual` deve dar `true` e `versao_nova` deve ser igual a `versao_antiga`.
 
 O que o 002 NÃO faz: não apaga linha nenhuma, não muda tabelas, colunas, RLS nem permissões, não mexe no histórico
 de treinos (`workout_history_entries`) nem nas imagens. As linhas antigas `rpg-terra-*` ficam guardadas.

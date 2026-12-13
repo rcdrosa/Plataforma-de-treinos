@@ -138,7 +138,7 @@ try {
     writeFileSync(indexFile, await renderIndex({ ...process.env }));
   }
   // Rotas em português (/aluno/…, /treinador/…): o GitHub Pages não conhece esses caminhos e responde
-  // com o 404.html. Ele é idêntico ao index.html, então o app abre e lê o endereço (app/rotas.mjs).
+  // com o 404.html. Ele é idêntico ao index.html, então o app abre e lê o endereço (src/app/rotas.mjs).
   writeFileSync(path.join(out, "404.html"), readFileSync(indexFile));
   writeFileSync(path.join(out, ".nojekyll"), "");
   const problems = verify(readFileSync(indexFile, "utf8"));

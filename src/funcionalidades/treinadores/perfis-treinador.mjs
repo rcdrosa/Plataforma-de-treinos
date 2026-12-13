@@ -1,0 +1,183 @@
+import {TREINADOR_AVATARS} from "../gamificacao/catalogo-avatares-equipe.mjs";
+import { INITIAL_PERFIL_PIN } from "../alunos/pin-perfil.mjs";
+
+export const TREINADORES_STORAGE_KEY = "terra-treinadores-v1";
+export const ACCESS_SESSION_KEY = "terra-sessao-acesso-v1";
+
+export const initialPerfisTreinador = [
+  {
+    id: "counselor-initial",
+    name: "Conselheira",
+    role: "counselor",
+    presentation: "Conselheira",
+    roleLabel: "Conselheira",
+    className: "Mentora da Guilda",
+    level: 1,
+    initials: "CO",
+    color: "moss",
+    avatarGender: "female",
+    avatarSrc: "/avatars/conselheira-pro-dai.png",
+    pin: INITIAL_PERFIL_PIN,
+    practitionerIds: ["practitioner-ana", "practitioner-davi"],
+    active: true,
+    quarantined: false,
+    quarantinedAt: null,
+  },
+];
+
+export function normalizePerfisTreinador(value) {
+  if (!Array.isArray(value)) return initialPerfisTreinador;
+  return value.filter(item => item && item.role === "counselor").map((item, index) => {
+    const quarentenado = Boolean(item.quarantined || item.archived);
+    return {
+      id: String(item.id || `counselor-${index + 1}`),
+      name: String(item.name || "Professor"),
+      role: "counselor",
+      presentation: item.presentation === "Conselheiro" ? "Conselheiro" : "Conselheira",
+      roleLabel: item.presentation === "Conselheiro" ? "Conselheiro" : "Conselheira",
+      className: item.className || "Mentor da Guilda",
+      level: 1,
+      initials: item.initials || String(item.name || "PR").slice(0, 2).toUpperCase(),
+      color: item.color || "moss",
+      avatarGender: item.presentation === "Conselheiro" ? "male" : "female",
+      avatarSrc: item.avatarSrc || "/avatars/conselheira-pro-dai.png",
+      pin: typeof item.pin === "string" && /^\d{4}$/.test(item.pin) ? item.pin : INITIAL_PERFIL_PIN,
+      practitionerIds: Array.isArray(item.practitionerIds) ? [...new Set(item.practitionerIds.map(String))] : [],
+      active: quarentenado ? false : item.active !== false,
+      quarantined: quarentenado,
+      quarantinedAt: quarentenado ? item.quarantinedAt || item.archivedAt || null : null,
+    };
+  });
+}
+
+export function createPerfilTreinador(input, createId = () => `counselor-${Date.now()}`, actorRole) {
+  if (actorRole !== "guild-master") return null;
+  const presentation = input.presentation === "Conselheiro" ? "Conselheiro" : "Conselheira";
+  const name = String(input.name || "").trim();
+  if (!name) return null;
+  return normalizePerfisTreinador([{
+    id: createId(),
+    name,
+    role: "counselor",
+    presentation,
+    avatarSrc: TREINADOR_AVATARS.some(item=>item.path===input.avatarSrc) ? input.avatarSrc : TREINADOR_AVATARS[0].path,
+    practitionerIds: input.practitionerIds || [],
+    pin: INITIAL_PERFIL_PIN,
+  }])[0];
+}
+
+export function updatePerfilTreinador(treinadores, treinadorId, changes, actorRole) {
+  if (actorRole !== "guild-master") return treinadores;
+  const selected = new Set(changes.practitionerIds || []);
+  return normalizePerfisTreinador(treinadores.map(teacher => teacher.id === treinadorId ? { ...teacher, ...changes, avatarSrc: TREINADOR_AVATARS.some(item=>item.path===changes.avatarSrc) ? changes.avatarSrc : teacher.avatarSrc, role: "counselor" } : { ...teacher, practitionerIds: teacher.practitionerIds.filter(id => !selected.has(id)) }));
+}
+
+export function addPerfilTreinador(treinadores, profile) {
+  const selected = new Set(profile.practitionerIds);
+  return normalizePerfisTreinador([...treinadores.map(teacher => ({ ...teacher, practitionerIds: teacher.practitionerIds.filter(id => !selected.has(id)) })), profile]);
+}
+
+export function activeTreinadoresForAluno(treinadores, practitionerId) {
+  return treinadores.filter(teacher => teacher.active && !teacher.quarantined && teacher.practitionerIds.includes(practitionerId));
+}
+
+export function prescriptionPractitioners(alunos, role, perfilId, treinadores) {
+  return alunos.filter(item => {
+    if (!item.active || item.quarantined) return false;
+    const owners = activeTreinadoresForAluno(treinadores, item.id);
+    return role === "guild-master" ? owners.length === 0 : role === "counselor" && owners.length === 1 && owners[0].id === perfilId;
+  });
+}
+
+export function updateTreinadorAvatar(treinadores, treinadorId, path, actorRole, actorId) {
+  if (!TREINADOR_AVATARS.some(item=>item.path===path) || !(actorRole==="guild-master" || (actorRole==="counselor" && actorId===treinadorId))) return treinadores;
+  return treinadores.map(teacher=>teacher.id===treinadorId ? {...teacher,avatarSrc:path} : teacher);
+}
+
+export function alunoIdsForTreinador(treinadores, treinadorId) {
+  return new Set(treinadores.find(teacher => teacher.id === treinadorId && teacher.active && !teacher.quarantined)?.practitionerIds || []);
+}
+
+export function authorizedAlunosForSession(alunos, role, perfilId, treinadores) {
+  const active = alunos.filter(item => item.active && !item.quarantined);
+  if (role === "guild-master") return active;
+  if (role !== "counselor") return [];
+  const authorizedIds = alunoIdsForTreinador(treinadores, perfilId);
+  return active.filter(item => authorizedIds.has(item.id));
+}
+
+export function completedCiclosForAlunos(planosCiclo, alunos, normalizePlan) {
+  const authorizedNames = new Set(alunos.map(item => item.name));
+  return Object.entries(planosCiclo).filter(([name, rawPlan]) => {
+    if (!authorizedNames.has(name)) return false;
+    const plan = normalizePlan(rawPlan);
+    return plan.workoutIds.length > 0 && plan.completed.length >= plan.totalCycles * plan.workoutIds.length;
+  });
+}
+
+export function treinoIsPrescritoForAlunos(treinoId, planosCiclo, alunos, normalizePlan) {
+  const authorizedNames = new Set(alunos.map(item => item.name));
+  return Object.entries(planosCiclo).some(([name, plan]) => authorizedNames.has(name) && normalizePlan(plan).workoutIds.includes(treinoId));
+}
+
+export function alunoLinkLabel(count, preserved = false) {
+  if (count === 0) return preserved ? "Nenhum vínculo preservado" : "Nenhum praticante vinculado";
+  if (count === 1) return preserved ? "1 vínculo preservado" : "1 praticante vinculado";
+  return preserved ? `${count} vínculos preservados` : `${count} praticantes vinculados`;
+}
+
+export function treinadorQuarentena(treinadores, treinadorId, actorRole, quarentenadoAt) {
+  if (actorRole !== "guild-master") return treinadores;
+  return normalizePerfisTreinador(treinadores.map(teacher => teacher.id === treinadorId && !teacher.quarantined
+    ? { ...teacher, active: false, quarantined: true, quarantinedAt: quarentenadoAt, practitionerIds: [] }
+    : teacher));
+}
+
+export function restoreTreinador(treinadores, treinadorId, actorRole) {
+  if (actorRole !== "guild-master") return treinadores;
+  return normalizePerfisTreinador(treinadores.map(teacher => teacher.id === treinadorId && teacher.quarantined
+    ? { ...teacher, active: true, quarantined: false, quarantinedAt: null, practitionerIds: [] }
+    : teacher));
+}
+
+export function permanentlyDeleteTreinador(treinadores, treinadorId, confirmation, actorRole) {
+  if (actorRole !== "guild-master" || String(confirmation).trim() !== "excluir") return treinadores;
+  const target = treinadores.find(teacher => teacher.id === treinadorId);
+  if (!target?.quarantined) return treinadores;
+  return treinadores.filter(teacher => teacher.id !== treinadorId);
+}
+
+export function canAccessAluno(role, perfilId, practitionerId, treinadores) {
+  if (role === "guild-master") return true;
+  return role === "counselor" && alunoIdsForTreinador(treinadores, perfilId).has(practitionerId);
+}
+
+export function writeAccessSession(storage, profile) {
+  storage.setItem(ACCESS_SESSION_KEY, JSON.stringify({ role: profile.role, profileId: profile.id }));
+}
+
+export function readAccessSession(storage, treinadores) {
+  try {
+    const session = JSON.parse(storage.getItem(ACCESS_SESSION_KEY) || "null");
+    if (session?.role === "guild-master" && session.profileId === "guild-master") return session;
+    const teacher = treinadores.find(item => item.id === session?.profileId && item.role === "counselor" && item.active && !item.quarantined);
+    return teacher && session.role === "counselor" ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAccessSession(storage) {
+  storage.removeItem(ACCESS_SESSION_KEY);
+}
+
+export function resolveAdministrativeAuthPhase({ ready, profile, session, role, profileId: perfilId }) {
+  if (!ready) return "loading";
+  if (!profile || !["guild-master", "counselor"].includes(role)) return "denied";
+  if (session?.role === role && session?.profileId === perfilId) return "authenticated";
+  return "pin";
+}
+
+export function shouldMountAdministrativePainel(phase, requested) {
+  return phase === "authenticated" && Boolean(requested);
+}

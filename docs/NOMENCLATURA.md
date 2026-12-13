@@ -1,7 +1,7 @@
 # Nomenclatura do TERRA (nomes técnicos)
 
 Lista oficial dos nomes técnicos do motor depois da renomeação de 14/12/2026. A fonte da verdade é
-`app/mapa-legado.mjs`; um teste (`tests/nomenclatura.test.mjs`) confere que esta página e o mapa são iguais.
+`src/compartilhado/armazenamento/mapa-legado.mjs`; um teste (`tests/nomenclatura.test.mjs`) confere que esta página e o mapa são iguais.
 
 Regras dos nomes novos: português do Brasil, sem acento, minúsculas, palavras separadas por hífen, prefixo `terra-`.
 A interface (todo texto que aparece na tela) não mudou.

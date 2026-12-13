@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { executionCargaSubmissionAllowed, prescricaoProgressLabel, recentTreinoStatus, semanalChartDensity } from "../app/practitioner-experience-clarity.mjs";
-import { validateCargaExercicioNumber } from "../app/exercise-load.mjs";
+import { executionCargaSubmissionAllowed, prescricaoProgressLabel, recentTreinoStatus, semanalChartDensity } from "../src/funcionalidades/alunos/clareza-experiencia-aluno.mjs";
+import { validateCargaExercicioNumber } from "../src/funcionalidades/exercicios/carga-exercicio.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("progresso da prescrição descreve zero, parcial, completo e singular",()=>{
@@ -25,7 +25,7 @@ test("últimos treinos distinguem parcial sem poluir o completo",()=>{
 });
 
 test("execução mantém progresso acessível, ação fixa e estados da 1.8.2B",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   for(const marker of['className="workout-action-bar"','aria-label="Progresso dos blocos"','aria-valuenow={completedBlocos}','block-complete-status','Encerrar ou abandonar','Encerrar treino mesmo assim','Abandonar treino'])assert.ok(page.includes(marker),marker);
   assert.match(css,/\.workout-action-bar\{position:sticky/);
   assert.match(css,/@media\(max-width:410px\)/);
@@ -33,7 +33,7 @@ test("execução mantém progresso acessível, ação fixa e estados da 1.8.2B",
 });
 
 test("perfil oferece próximo treino canônico, matriz, registros e Galeria",async()=>{
-  const [page,emblemas]=await Promise.all([readAppSource(),readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8")]);
+  const [page,emblemas]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8")]);
   assert.ok(page.includes('{cicloProjection.nextWorkoutId ? <>'));
   assert.ok(page.includes('onClick={()=>setAbaPerfil("training")}>Iniciar treino {nextLetraTreino}</button>'));
   assert.ok(page.includes('{ordinal(position)} de {totalTreinosCiclo} na sequência {sequenciaAluno}'));
@@ -53,21 +53,21 @@ test("Editar exercício continua sendo substituição protegida da prescrição 
 });
 
 test("praticante sozinho não vê 'Editar exercício'; só o Mestre no acesso assistido",async()=>{
-  const aba=(await readFile(new URL("../components/screens/PractitionerTrainingTab.tsx",import.meta.url),"utf8")).replace(/\r\n/g,"\n");
+  const aba=(await readFile(new URL("../src/funcionalidades/alunos/componentes/AbaTreinoAluno.tsx",import.meta.url),"utf8")).replace(/\r\n/g,"\n");
   const buttons=aba.match(/>Editar exercício<\/button>/g)??[];
   assert.equal(buttons.length,1,"um único botão 'Editar exercício' na aba Treino");
   assert.ok(aba.includes('{assistidoAccessActive && <button type="button" className="exercise-edit-button" onClick={() => openExercicioEditor(bloco.id,exercicio)}>Editar exercício</button>}'),"o botão só existe com assistidoAccessActive verdadeiro");
   assert.match(aba,/const \{\s*assistidoAccessActive,[\s\S]*?\} = ctx;/,"assistidoAccessActive vem do controlador");
-  const controller=await readFile(new URL("../app/hooks/use-app-controller.tsx",import.meta.url),"utf8");
+  const controller=await readFile(new URL("../src/app/hooks/use-app-controller.tsx",import.meta.url),"utf8");
   assert.ok(controller.includes("const assistidoAccessActive=isAssistidoAccessActive(assistidoAccess,{authorizer:guildMasterProfile,target:assistidoTargetPerfil});"),"modo assistido depende da validação do PIN do Mestre");
   // O modal e os handlers continuam (o Mestre ainda usa).
   assert.ok(controller.includes("openExercicioEditor"));
-  const modal=await readFile(new URL("../components/modals/ExerciseEditModal.tsx",import.meta.url),"utf8");
+  const modal=await readFile(new URL("../src/funcionalidades/treinos/componentes/ExercicioEditModal.tsx",import.meta.url),"utf8");
   assert.ok(modal.includes("Editar exercício?"));
 });
 
 test("cargas, observações e gráfico preservam confirmação e estados vazios",async()=>{
-  const [page,frequencia,cargas,css]=await Promise.all([readAppSource(),readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/LoadHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,frequencia,cargas,css]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/exercicios/componentes/HistoricoCargas.tsx",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   for(const marker of['Registrar carga','Observação pessoal','persistNotaExercicio(notaExercicioKeyValue)'])assert.ok(page.includes(marker));
   assert.ok(frequencia.includes('semanalChartDensity(model.total)'));
   assert.ok(frequencia.includes('Linha de referência: 5'));
@@ -81,7 +81,7 @@ test("perfil não renderiza resíduo literal entre próximo treino e ciclo",asyn
 });
 
 test("emblemas recentes limitam três sem alterar interação",async()=>{
-  const [component,css]=await Promise.all([readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [component,css]=await Promise.all([readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   assert.ok(component.includes("model.items.slice(0,3)"));
   assert.ok(component.includes('aria-haspopup="dialog"'));
   assert.ok(component.includes('event.key==="Escape"'));

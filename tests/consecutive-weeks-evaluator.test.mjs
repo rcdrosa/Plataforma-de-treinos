@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../app/achievement-catalog.mjs";
-import { civilDay, civilWeekIdentity, evaluateConsecutiveWeeks } from "../app/consecutive-weeks-evaluator.mjs";
+import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { civilDay, civilWeekIdentity, evaluateConsecutiveWeeks } from "../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2026-01-01"};
@@ -45,5 +45,5 @@ test("semana totalmente congelada é neutra",()=>{const source={...catalogo,eval
 test("semana parcialmente ativa após congelamento fica pendente e pode avançar",()=>{const source={...catalogo,evaluatorActivationDate:"2026-12-14"},pending=evaluate([registro("d20","2026-12-20")],"2027-01-01",source),treinado=evaluate([registro("d20","2026-12-20"),registro("jan1","2027-01-01")],"2027-01-01",source);assert.equal(person(pending).currentStreak,1);assert.equal(person(treinado).currentStreak,2)});
 test("treino congelado não compensa semana ativa anterior",()=>{const source={...catalogo,evaluatorActivationDate:"2026-12-07"},result=evaluate([registro("first","2026-12-10"),registro("frozen","2026-12-21")],"2026-12-25",source);assert.equal(person(result).currentStreak,0);assert.equal(person(result).lastBreakWeekId,"2026-12-14")});
 test("definições contínuas e sazonais são ignoradas sem erro",()=>{const result=evaluate([],"2026-01-01");assert.equal(result.definitions.find(item=>item.achievementId===CONQUISTA_DEFINITION_IDS.completedWorkouts).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===MODELO_TEMPORADA_IDS.summer).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===CONQUISTA_DEFINITION_IDS.consecutiveWeeks).state,"evaluated")});
-test("núcleo não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("sistema antigo, catálogo e telas permanecem isolados",async()=>{const [page,catalogoSource]=await Promise.all([readAppSource(),readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/consecutive-weeks-evaluator/);assert.match(catalogoSource,/evaluatorActivationDate: null/)});
+test("núcleo não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
+test("sistema antigo, catálogo e telas permanecem isolados",async()=>{const [page,catalogoSource]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/catalogo-conquistas.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/consecutive-weeks-evaluator/);assert.match(catalogoSource,/evaluatorActivationDate: null/)});

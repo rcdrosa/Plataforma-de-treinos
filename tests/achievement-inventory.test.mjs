@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { INITIAL_CATALOGO_CONQUISTAS, validateConquistaDefinitionChange } from "../app/achievement-catalog.mjs";
+import { INITIAL_CATALOGO_CONQUISTAS, validateConquistaDefinitionChange } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import {
   INVENTARIO_CONQUISTAS_SCHEMA_VERSION,
   INVENTARIO_CONQUISTAS_STORAGE_KEY,
@@ -10,7 +10,7 @@ import {
   incorporateConquistaCandidates,
   normalizeInventarioConquistas,
   validateInventarioConquistas,
-} from "../app/achievement-inventory.mjs";
+} from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
 
 const candidate = (id="candidate-1", overrides={}) => ({
   id,
@@ -100,6 +100,6 @@ test("ausência de itens válidos mantém alterações estruturais liberadas",()
 });
 
 test("módulo técnico declara chave mas não acessa armazenamento ou relógio",async()=>{
-  const source=await readFile(new URL("../app/achievement-inventory.mjs",import.meta.url),"utf8");
+  const source=await readFile(new URL("../src/funcionalidades/gamificacao/inventario-conquistas.mjs",import.meta.url),"utf8");
   assert.doesNotMatch(source,/localStorage|getItem\(|setItem\(|window\.|Date\.now|new Date\(\)|react|page\.tsx|<section|<button/);
 });

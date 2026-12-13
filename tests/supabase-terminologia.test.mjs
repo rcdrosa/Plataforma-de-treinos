@@ -4,11 +4,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { BACKUP_STORAGE_CATALOGO } from "../app/backup-contract.mjs";
-import { MAPA_CHAVES } from "../app/mapa-legado.mjs";
+import { BACKUP_STORAGE_CATALOGO } from "../src/funcionalidades/backup/contrato-backup.mjs";
+import { MAPA_CHAVES } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
 
 const APLICADO = await readFile(new URL("./fixtures/supabase-001-aplicado-2026-12-12.sql", import.meta.url), "utf8");
-const ATUAL_001 = await readFile(new URL("../supabase/001_schema.sql", import.meta.url), "utf8");
+const ATUAL_001 = await readFile(new URL("../supabase/migrations/001_esquema.sql", import.meta.url), "utf8");
 const MIGRACAO = await readFile(new URL("../supabase/migrations/002_terminologia.sql", import.meta.url), "utf8");
 const MEMBRO = "11111111-1111-4111-8111-111111111111";
 
@@ -59,7 +59,7 @@ async function bancoComoOReal() {
   return db;
 }
 
-test("002: mapa do SQL é igual ao de app/mapa-legado.mjs (todo documento que vai para a nuvem)", () => {
+test("002: mapa do SQL é igual ao de src/compartilhado/armazenamento/mapa-legado.mjs (todo documento que vai para a nuvem)", () => {
   const pares = [...MIGRACAO.matchAll(/\('(rpg-terra-[a-z0-9-]+)', '(terra-[a-z0-9-]+)'\)/g)].map((m) => [m[1], m[2]]);
   const esperado = Object.entries(MAPA_CHAVES).filter(([, nova]) => BACKUP_STORAGE_CATALOGO[nova] === "include" && nova !== "terra-historico-treinos");
   assert.deepEqual(pares, esperado);

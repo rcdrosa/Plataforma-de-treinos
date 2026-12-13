@@ -4,10 +4,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../app/cloud-load-guard.mjs";
-import { createCloudSync, HISTORICO_KEY, SYNC_MESSAGES } from "../app/cloud-sync.mjs";
-import { collectConquistasEspeciais } from "../app/backup-export.mjs";
-import { CONQUISTA_ESPECIAL_DB_NAME } from "../app/special-achievements.mjs";
+import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../src/funcionalidades/nuvem/limite-carga-nuvem.mjs";
+import { createCloudSync, HISTORICO_KEY, SYNC_MESSAGES } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
+import { collectConquistasEspeciais } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { CONQUISTA_ESPECIAL_DB_NAME } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -46,7 +46,7 @@ test("withTimeout não chama o temporizador como método (no navegador isso dá 
   };
   assert.deepEqual(await withTimeout(Promise.resolve(1), 50, browserLike), { ok: true, value: 1 });
   assert.deepEqual(await withTimeout(never(), 20, browserLike), { ok: false, timedOut: true });
-  const source = await readFile(new URL("../app/cloud-load-guard.mjs", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/funcionalidades/nuvem/limite-carga-nuvem.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(source, /set: setTimeout|clear: clearTimeout|timers\.set\(|timers\.clear\(/);
 });
 
@@ -118,7 +118,7 @@ test("toda conexão IndexedDB do app fecha quando outra aba pede versão nova", 
   assert.equal(closeOnVersionChange(db), db);
   db.onversionchange();
   assert.equal(db.closed, true);
-  const sources = await Promise.all(["../app/backup-export.mjs", "../app/special-achievements.mjs", "../app/backup-restoration.mjs"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const sources = await Promise.all(["../src/funcionalidades/backup/exportacao-backup.mjs", "../src/funcionalidades/gamificacao/conquistas-especiais.mjs", "../src/funcionalidades/backup/restauracao-backup.mjs"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const opens = sources.join("\n").match(/\.open\(/g).length;
   const guarded = sources.join("\n").match(/closeOnVersionChange\(re(?:q|quest)\.result\)/g)?.length || 0;
   assert.ok(guarded >= opens, `cada abertura de banco precisa de closeOnVersionChange (${guarded} de ${opens})`);
@@ -128,10 +128,10 @@ test("toda conexão IndexedDB do app fecha quando outra aba pede versão nova", 
 
 test("portão: as três telas de carga oferecem saída depois de 12 s e registram cada etapa", async () => {
   const [gate, page, client, slow] = await Promise.all([
-    readFile(new URL("../components/cloud/CloudGate.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../lib/cloud-sync-client.ts", import.meta.url), "utf8"),
-    readFile(new URL("../components/cloud/SlowLoadingActions.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudGate.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/cliente-sincronizacao.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/SlowLoadingActions.tsx", import.meta.url), "utf8"),
   ]);
   // o aviso é um componente só, ligado ao limite SLOW_STAGE_MS, com as duas saídas
   assert.match(slow, /setTimeout\(\(\) => setSlow\(true\), SLOW_STAGE_MS\)/);

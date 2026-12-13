@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { MAPA_CHAVES, MAPA_FORMATO_BACKUP, MAPA_NOMES_TECNICOS, MARCA_MIGRACAO } from "../app/mapa-legado.mjs";
+import { MAPA_CHAVES, MAPA_FORMATO_BACKUP, MAPA_NOMES_TECNICOS, MARCA_MIGRACAO } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
 
 const doc = await readFile(new URL("../docs/NOMENCLATURA.md", import.meta.url), "utf8");
 /** Linhas "| `antigo` | `novo` | ... |" de uma seção (do título até o próximo "## "). */
@@ -28,7 +28,7 @@ test("docs/NOMENCLATURA.md cita a marca da migração", () => {
 
 test("docs/NOMENCLATURA.md: os nomes novos de tipos e componentes existem no código", async () => {
   const { readdir } = await import("node:fs/promises");
-  const pastas = ["app", "components", "lib", "types"];
+  const pastas = ["src"]; // Etapa 5: app/, components/, lib/ e types/ moram em src/
   let codigo = "";
   for (const pasta of pastas) for (const item of await readdir(new URL(`../${pasta}/`, import.meta.url), { recursive: true })) {
     if (/\.(ts|tsx|mjs|mts)$/.test(item)) codigo += await readFile(new URL(`../${pasta}/${item.replaceAll("\\", "/")}`, import.meta.url), "utf8");

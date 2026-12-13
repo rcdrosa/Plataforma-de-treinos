@@ -6,11 +6,11 @@ import {
   CONQUISTA_DEFINITION_IDS,
   INITIAL_CATALOGO_CONQUISTAS,
   MODELO_TEMPORADA_IDS,
-} from "../app/achievement-catalog.mjs";
-import { buildGaleriaConquistasAlunos, formatConquistaGaleriaAmount, formatGaleriaCivilDate, formatGaleriaCivilMonth, formatGaleriaCivilPeriod } from "../app/achievement-gallery.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { TEST_ATIVACOES_CONQUISTA_STORAGE_KEY } from "../app/test-achievement-persistence.mjs";
-import { INITIAL_TEST_PERFIS, TEST_PERFIL_IDS } from "../app/test-scenarios.mjs";
+} from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { buildGaleriaConquistasAlunos, formatConquistaGaleriaAmount, formatGaleriaCivilDate, formatGaleriaCivilMonth, formatGaleriaCivilPeriod } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
+import { TEST_ATIVACOES_CONQUISTA_STORAGE_KEY } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
+import { INITIAL_TEST_PERFIS, TEST_PERFIL_IDS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const profile = key => structuredClone(INITIAL_TEST_PERFIS.find(item => item.id === TEST_PERFIL_IDS[key]));
@@ -136,17 +136,17 @@ test("perfil avançado usa somente seu próprio histórico e inventário",()=>{
 });
 
 test("integração da aba é restrita por modelo técnico e continua disponível ao treinador que abre o perfil controlado",async()=>{
-  const page=await readAppSource(),component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
+  const page=await readAppSource(),component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8");
   assert.match(page,/galeriaConquistasVisible && <button/);assert.match(page,/Galeria de conquistas/);assert.doesNotMatch(page,/currentRole\s*===\s*["']practitioner["'].*galeriaConquistasVisible/);assert.match(component,/Galeria de conquistas/);assert.match(component,/marcos conquistados/);
 });
 
 test("UI usa emblemas oficiais de forma responsiva e continua sem ações de escrita",async()=>{
-  const component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),adapter=await readFile(new URL("../app/achievement-gallery.mjs",import.meta.url),"utf8");
-  assert.match(component,/AchievementEmblem/);assert.doesNotMatch(component,/<img|localStorage|setItem|removeItem|incorporateConquistaCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestConquistaPersistence|processTestConclusaoConquista/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/var\(--panel\)/);assert.match(css,/var\(--rust\)/);
+  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),adapter=await readFile(new URL("../src/funcionalidades/gamificacao/galeria-conquistas.mjs",import.meta.url),"utf8");
+  assert.match(component,/EmblemaConquista/);assert.doesNotMatch(component,/<img|localStorage|setItem|removeItem|incorporateConquistaCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestConquistaPersistence|processTestConclusaoConquista/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/var\(--panel\)/);assert.match(css,/var\(--rust\)/);
 });
 
 test("microetapa não cria Biblioteca Mestra, notificação, ativação real ou concessão visual",async()=>{
-  const sources=(await Promise.all(["../app/achievement-gallery.mjs","../components/achievements/PractitionerAchievementGallery.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
+  const sources=(await Promise.all(["../src/funcionalidades/gamificacao/galeria-conquistas.mjs","../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
   assert.doesNotMatch(sources,/Biblioteca Mestra|toast|notification|grantAchievement|awardAchievement|Supabase|migration|fetch\(/i);assert.doesNotMatch(sources,/evaluatorActivationDate\s*:\s*["']\d{4}/);
 });
 
@@ -168,7 +168,7 @@ test("cartões preservam datas e IDs técnicos internamente, mas não os deixam 
 });
 
 test("descrições e marcos futuros recebem regras maiores e continuam responsivos",async()=>{
-  const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  const css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
   assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:var\(--fs2\);[^}]*overflow-wrap:anywhere/);
   assert.match(css,/\.achievement-gallery-earned li,[^}]*font-size:var\(--fs1\)/);
   assert.match(css,/\.achievement-gallery-grid\{grid-template-columns:minmax\(0,1fr\)\}/);assert.match(css,/\.achievement-gallery-months\{grid-template-columns:1fr\}/);
@@ -207,7 +207,7 @@ test("estados sazonais e dependências de Quatro Estações usam texto específi
 });
 
 test("interface fornece busca sem acentos, filtros inclusivos, cartões e detalhe acessíveis sem escrita",async()=>{
-  const component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
+  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8");
   assert.match(component,/normalize\("NFD"\)/);assert.match(component,/\\u0300-\\u036f/);assert.match(component,/Todas/);assert.match(component,/Em progresso/);assert.match(component,/Conquistadas/);assert.match(component,/Limpar filtros/);assert.match(component,/Nenhuma família corresponde/);
   assert.match(component,/aria-expanded/);assert.match(component,/aria-controls/);assert.match(component,/role="progressbar"/);assert.match(component,/aria-valuenow/);
   assert.match(component,/event\.key==="Escape"/);assert.match(component,/event\.target===event\.currentTarget/);assert.match(component,/originRef\.current\?\.focus/);
@@ -215,7 +215,7 @@ test("interface fornece busca sem acentos, filtros inclusivos, cartões e detalh
 });
 
 test("layout móvel mantém tipografia legível, reflow e rolagem normal da página",async()=>{
-  const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  const css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
   assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:var\(--fs2\)/);assert.match(css,/\.achievement-gallery-objective\{[^}]*font-size:var\(--fs2\)/);
   assert.match(css,/@media\(max-width:620px\).*\.achievement-gallery-months,\.achievement-gallery-seasons\{grid-template-columns:1fr\}/s);
   assert.doesNotMatch(css,/achievement-gallery-(?:card|months|seasons)[^}]*overflow-y:(?:auto|scroll)/);
@@ -268,7 +268,7 @@ test("Estações, Quatro Estações e especiais preservam suas estruturas legít
 });
 
 test("cartão aberto renderiza listas verticais completas e não limita coleções",async()=>{
-  const [component,css]=await Promise.all([readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [component,css]=await Promise.all([readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   assert.match(component,/card\.futureItems\.map\(item=><li/);assert.match(component,/item\.name\|\|card\.name/);assert.match(component,/item\.stateLabel/);assert.doesNotMatch(component,/futureItems\.slice|earnedItems\.slice/);
   assert.match(css,/\.achievement-gallery-future ul\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css,/\.achievement-gallery-emblems \.achievement-emblem-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);overflow:visible/);
@@ -278,7 +278,7 @@ test("cartão aberto renderiza listas verticais completas e não limita coleçõ
 });
 
 test("todos os cartões nascem recolhidos e busca ou filtros não abrem o primeiro resultado",async()=>{
-  const component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
+  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8");
   assert.match(component,/function GaleriaCardView\(\{card\}:\{card:GaleriaCard\}\) \{ const \[open,setOpen\]=useState\(false\)/);
   assert.doesNotMatch(component,/initiallyOpen|sectionIndex|cardIndex|===0&&/);
   assert.match(component,/aria-expanded=\{open\}/);assert.match(component,/onClick=\{\(\)=>setOpen\(value=>!value\)\}/);
@@ -289,7 +289,7 @@ test("todos os cartões nascem recolhidos e busca ou filtros não abrem o primei
 });
 
 test("minicartão conquistado mostra somente imagem e data, mantendo nome acessível e diálogo completo",async()=>{
-  const [component,emblema,css]=await Promise.all([readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),readFile(new URL("../components/achievements/AchievementEmblem.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [component,emblema,css]=await Promise.all([readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/gamificacao/componentes/EmblemaConquista.tsx",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   const collection=component.match(/function EarnedEmblemas[\s\S]*?function GaleriaCardView/)?.[0]||"";
   assert.match(collection,/aria-label=\{\`Abrir detalhe de \$\{emblema\.label\}\`\}/);assert.match(collection,/<EmblemaConquista emblema=\{emblema\}\/>/);
   assert.doesNotMatch(collection,/<strong>\{emblem\.label\}<\/strong>|emblem\.displayValue&&<span>/);

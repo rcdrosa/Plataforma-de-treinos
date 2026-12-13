@@ -5,12 +5,12 @@ import {
   CONQUISTA_SHOWCASE_CATEGORIA_ORDER,
   buildConquistaAlunoShowcase,
   projectConquistaShowcaseSources,
-} from "../app/achievement-showcase.mjs";
-import { buildGaleriaConquistasAlunos } from "../app/achievement-gallery.mjs";
-import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../app/achievement-catalog.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { TEST_ATIVACOES_CONQUISTA_STORAGE_KEY } from "../app/test-achievement-persistence.mjs";
-import { INITIAL_TEST_PERFIS } from "../app/test-scenarios.mjs";
+} from "../src/funcionalidades/gamificacao/vitrine-conquistas.mjs";
+import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
+import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
+import { TEST_ATIVACOES_CONQUISTA_STORAGE_KEY } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
+import { INITIAL_TEST_PERFIS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const emblema=(id,earnedAt,state="earned")=>({
@@ -100,17 +100,17 @@ test("os dois perfis controlados com isTestData recebem a seção e recarga pres
 });
 
 test("componente é somente leitura, acessível e fecha por X, fora e Escape",async()=>{
-  const source=await readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8");
+  const source=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8");
   assert.match(source,/aria-haspopup="dialog"/);assert.match(source,/role="dialog"/);assert.match(source,/aria-expanded/);assert.match(source,/aria-controls/);assert.match(source,/event\.key==="Escape"/);assert.match(source,/pointerdown/);assert.match(source,/Fechar detalhes do emblema/);assert.match(source,/requestAnimationFrame\(\(\)=>trigger\?\.focus\(\)\)/);
   assert.doesNotMatch(source,/localStorage|sessionStorage|setItem|removeItem|fetch\(|grant|award|incorporate|notification|toast/i);
 });
 
 test("seção fica abaixo do contador, preserva duas colunas e painel móvel seguro",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/className="avatar-evolution"[\s\S]*AlunoEarnedEmblemas/);assert.match(css,/\.practitioner-earned-emblems-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/width:min\(108px,100%\)/);assert.match(css,/@media\(max-width:620px\)[^{]*\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/position:fixed;z-index:100/);assert.match(css,/:focus-visible/);
 });
 
 test("estado vazio é discreto e Café ou Chá não são materializados pelo componente",async()=>{
-  const source=await readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8");
+  const source=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8");
   assert.match(source,/Nenhum emblema conquistado ainda\./);assert.doesNotMatch(source,/Café|Chá|special\.png|upload|concessão manual/i);
 });

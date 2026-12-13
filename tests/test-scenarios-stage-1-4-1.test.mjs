@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { TEST_EXERCICIO_IDS } from "../app/exercise-library.mjs";
-import { mensalAlunoRanking } from "../app/monthly-frequency.mjs";
+import { TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { mensalAlunoRanking } from "../src/funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import {
   INITIAL_TEST_PERFIS,
   INITIAL_TEST_TREINOS,
@@ -12,7 +12,7 @@ import {
   seedTestPlanosCiclo,
   seedTestPerfis,
   seedTestTreinos,
-} from "../app/test-scenarios.mjs";
+} from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("cria exatamente os dois perfis de teste com IDs estáveis",()=>{assert.deepEqual(INITIAL_TEST_PERFIS.map(item=>[item.id,item.name]),[[TEST_PERFIL_IDS.initial,"Teste Inicial"],[TEST_PERFIL_IDS.advanced,"Teste Avançado"]])});
@@ -33,4 +33,4 @@ test("planos vinculam cada perfil ao treino correspondente sem progresso fictíc
 test("hidratação de planos é idempotente e preserva execução posterior",()=>{const existing={totalCycles:2,workoutIds:[TEST_TREINO_IDS.initial],completed:[{workout:"A"}],assignedAt:"later"};const first=seedTestPlanosCiclo({"Teste Inicial":existing},INITIAL_TEST_TREINOS);const second=seedTestPlanosCiclo(first,INITIAL_TEST_TREINOS);assert.strictEqual(first["Teste Inicial"],existing);assert.strictEqual(second,first)});
 test("Hall inclui selo e sementes sem criar ambiente separado",async()=>{const page=await readAppSource();assert.match(page,/seedTestPerfis/);assert.match(page,/Perfil de teste/);assert.match(page,/test-profile-badge/);assert.doesNotMatch(page,/ambiente de testes/i)});
 test("cenário não cria histórico, XP, kudos ou conquistas",()=>{const serialized=JSON.stringify({profiles:INITIAL_TEST_PERFIS,workouts:INITIAL_TEST_TREINOS,plans:seedTestPlanosCiclo({},INITIAL_TEST_TREINOS)});assert.doesNotMatch(serialized,/xpGranted|achievementId|kudos|workoutHistory|trainingLog/)});
-test("não existe integração geral nova com o Criador de Treino",async()=>{const [criador,operations]=await Promise.all([readFile(new URL("../app/workout-creator-route.mjs",import.meta.url),"utf8"),readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(criador,/test-scenarios|TEST_EXERCICIO_IDS/);assert.doesNotMatch(operations,/test-scenarios|TEST_EXERCICIO_IDS/)});
+test("não existe integração geral nova com o Criador de Treino",async()=>{const [criador,operations]=await Promise.all([readFile(new URL("../src/funcionalidades/treinos/rota-criador-treino.mjs",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/treinos/operacoes-treino.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(criador,/test-scenarios|TEST_EXERCICIO_IDS/);assert.doesNotMatch(operations,/test-scenarios|TEST_EXERCICIO_IDS/)});

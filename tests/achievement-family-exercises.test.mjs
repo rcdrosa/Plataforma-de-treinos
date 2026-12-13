@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
-import { familiaConquistaSelectionSummary, exercicioListBadges } from "../app/exercise-list-badges.mjs";
+import { familiaConquistaSelectionSummary, exercicioListBadges } from "../src/funcionalidades/exercicios/selos-lista-exercicios.mjs";
 import {
   FAMILIA_CONQUISTA_IDS,
   CATALOGO_EXERCICIOS_KEY,
@@ -20,7 +20,7 @@ import {
   exercicioQuarentena,
   restoreExercicio,
   seedInitialTestExercicios,
-} from "../app/exercise-library.mjs";
+} from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const exercicio = overrides => normalizeExercicioCatalogo({ id:"exercise-real", name:"Exercício real", laterality:"bilateral", measureType:"repetitions", ...overrides });
@@ -49,7 +49,7 @@ test("seed é idempotente e não duplica em recargas",()=>{const first=seedIniti
 test("seed não recria exercício que está na quarentena",()=>{const archived=INITIAL_TEST_EXERCICIOS[0];const seeded=seedInitialTestExercicios([], [archived]);assert.equal(seeded.length,7);assert.equal(seeded.some(item=>item.id===archived.id),false)});
 test("seed respeita nome único preexistente sem alterar exercício real",()=>{const existing=exercicio({id:"custom",name:"Teste de swing",isTestData:false});const seeded=seedInitialTestExercicios([existing]);assert.equal(seeded.filter(item=>item.name==="Teste de swing").length,1);assert.strictEqual(seeded[0],existing)});
 test("Biblioteca expõe famílias, filtro múltiplo e identificação TESTE",async()=>{const page=await readAppSource();assert.match(page,/Família de conquista/);assert.match(page,/exercicioFilters\[type\]\.includes/);assert.match(page,/test-data-badge">TESTE/);assert.match(page,/Dado de teste/)});
-test("classificação de conquista não foi integrada às operações do Criador",async()=>{const operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");assert.doesNotMatch(operations,/achievementFamilyIds|isTestData/)});
+test("classificação de conquista não foi integrada às operações do Criador",async()=>{const operations=await readFile(new URL("../src/funcionalidades/treinos/operacoes-treino.mjs",import.meta.url),"utf8");assert.doesNotMatch(operations,/achievementFamilyIds|isTestData/)});
 test("criar, persistir e hidratar mantém exercício ativo com família e dado de teste",()=>{const storage=memoryStorage();const created=exercicio({id:"created",name:"Criado manualmente",achievementFamilyIds:[FAMILIA_CONQUISTA_IDS.squat],isTestData:true});persistCatalogoExercicios(storage,[created]);const reloaded=hydrateAndSeedCatalogoExercicios(storage,[]).active.find(item=>item.id===created.id);assert.deepEqual(reloaded.achievementFamilyIds,[FAMILIA_CONQUISTA_IDS.squat]);assert.equal(reloaded.isTestData,true)});
 test("hidratação semeia sem sobrescrever exercícios criados",()=>{const storage=memoryStorage();const created=exercicio({id:"created",name:"Criado manualmente"});persistCatalogoExercicios(storage,[created]);const result=hydrateAndSeedCatalogoExercicios(storage,[]);assert.equal(result.active.some(item=>item.id===created.id),true);assert.equal(result.active.length,9)});
 test("quarentenar, recarregar e restaurar preserva as duas coleções",()=>{const storage=memoryStorage();const created=exercicio({id:"created",name:"Criado manualmente",achievementFamilyIds:[FAMILIA_CONQUISTA_IDS.deadlift],isTestData:true});const archived=exercicioQuarentena([created],[],created.id,"now");commitCatalogoExerciciosTransfer(storage,archived.active,archived.quarantine);let reloaded=hydrateAndSeedCatalogoExercicios(storage,[]);assert.equal(reloaded.quarantine.some(entry=>entry.exercise.id===created.id),true);assert.equal(reloaded.active.some(item=>item.id===created.id),false);const restored=restoreExercicio(reloaded.active,reloaded.quarantine,created.id);commitCatalogoExerciciosTransfer(storage,restored.active,restored.quarantine);reloaded=hydrateAndSeedCatalogoExercicios(storage,[]);const active=reloaded.active.find(item=>item.id===created.id);assert.ok(active);assert.deepEqual(active.achievementFamilyIds,[FAMILIA_CONQUISTA_IDS.deadlift]);assert.equal(active.isTestData,true);assert.equal(reloaded.quarantine.some(entry=>entry.exercise.id===created.id),false)});
@@ -85,7 +85,7 @@ test("etiquetas respeitam opção arquivada e ignoram ID sem nome oficial",()=>{
   assert.deepEqual(badges.families,[{id:FAMILIA_CONQUISTA_IDS.deadlift,label:"Levantamento terra"}]);
 });
 test("Biblioteca, filtros e Quarentena usam o mesmo cabeçalho informativo",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   const heading=page.split("function ExercicioListHeading(")[1].split("\n}")[0];
   assert.match(heading,/badges\.showTest&&<em className="test-data-badge">TESTE<\/em>/);
   assert.match(heading,/badges\.families\.map\(familia=><em/);
@@ -134,7 +134,7 @@ test("Família de conquista começa recolhida e preserva seleção ao fechar",as
   assert.match(page,/selectedIds=\{editingAdminExercicio\.achievementFamilyIds\|\|\[\]\}/);
 });
 test("famílias ficam em uma coluna, com checkbox e rótulo completo clicável",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   const choice=page.split("function FamiliaConquistaChoice(")[1].split("type SingleExercicioFilterType")[0];
   assert.match(choice,/options\.filter\([\s\S]*?\.map\(option=><label key=\{option\.id\}><input type="checkbox"/);
   assert.match(choice,/<span>\{option\.label\}/);
@@ -145,7 +145,7 @@ test("famílias ficam em uma coluna, com checkbox e rótulo completo clicável",
   assert.match(css,/\.exercise-optional-fields>summary:focus-visible/);
 });
 test("Biblioteca flui sem rolagem vertical interna ou altura limitadora",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/<div className="admin-list exercise-library-list">/);
   assert.match(css,/\.admin-list\.exercise-library-list\{height:auto;max-height:none;overflow:visible\}/);
   assert.match(css,/\.admin-modal\.trainer-page\{[^}]*overflow:visible/);
@@ -183,7 +183,7 @@ test("Classificação e Família são details irmãos consecutivos nos dois form
   }
 });
 test("títulos das duas seções usam caixa alta sem alterar nomes acessíveis",async()=>{
-  const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  const css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
   assert.match(css,/\.exercise-optional-fields>summary\{[^}]*text-transform:uppercase/);
   assert.match(css,/\.achievement-family-choice summary\{[^}]*text-transform:uppercase/);
   assert.match(css,/\.exercise-optional-fields>summary:focus-visible/);

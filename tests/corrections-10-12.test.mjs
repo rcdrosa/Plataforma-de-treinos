@@ -7,13 +7,13 @@ import {
   migrateLegacyCargasExercicio,
   practitionerMemoryId,
   stageExecutedCarga,
-} from "../app/exercise-memory.mjs";
+} from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
 import {
   commitConclusaoTreino,
   saveTreinoToBiblioteca,
   snapshotTreinosPrescricao,
   sortTreinosForDisplay,
-} from "../app/workout-operations.mjs";
+} from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const goblet = { id: "instance-a", catalogExerciseId: "catalog-goblet", name: "Agachamento Goblet" };

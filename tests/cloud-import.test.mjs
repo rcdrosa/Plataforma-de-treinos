@@ -3,9 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { generateEncryptedBackup, sha256Hex } from "../app/backup-export.mjs";
-import { readValidatedBackupFile } from "../app/backup-verification.mjs";
-import { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+import { generateEncryptedBackup, sha256Hex } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { readValidatedBackupFile } from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
 const password = "frase secreta longa do teste!";
 const storage = (initial = {}) => {
@@ -174,7 +174,7 @@ test("createRestWriter: apikey no login, Bearer do login, upsert por id, x-upser
 });
 
 test("o código do envio nunca menciona service-role", async () => {
-  for (const file of ["../app/cloud-import.mjs", "../scripts/import-backup.mjs"]) {
+  for (const file of ["../src/funcionalidades/nuvem/importacao-nuvem.mjs", "../scripts/import-backup.mjs"]) {
     const source = await readFile(new URL(file, import.meta.url), "utf8");
     const code = source.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
     assert.doesNotMatch(code, /service[_-]?role/i, file);

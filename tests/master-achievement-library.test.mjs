@@ -4,13 +4,13 @@ import test from "node:test";
 import {
   CATALOGO_CONQUISTAS_STORAGE_KEY, CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS,
   MODELO_TEMPORADA_IDS,
-} from "../app/achievement-catalog.mjs";
+} from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import {
   buildBibliotecaConquistasAdministrador, canManageBibliotecaConquistas, filterBibliotecaConquistasCards,
   persistCatalogoConquistasChange, prepareCatalogoConquistasChange, readCatalogoConquistasForBiblioteca,
-} from "../app/achievement-library.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { allowedAbaTreinador, safeAbaTreinador } from "../app/access-control.mjs";
+} from "../src/funcionalidades/gamificacao/biblioteca-conquistas.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
+import { allowedAbaTreinador, safeAbaTreinador } from "../src/app/controle-acesso.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 function storage(initial={}) { const values=new Map(Object.entries(initial)),writes=[];return{values,writes,getItem:key=>values.get(key)??null,setItem(key,value){writes.push([key,value]);values.set(key,value)},removeItem:key=>values.delete(key)}; }
@@ -98,16 +98,16 @@ test("regras sazonais são legíveis e preservam meses, datas e IDs",()=>{
 });
 
 test("integração exige autenticação do Mestre e não oferece acesso forjado",async()=>{
-  const page=await readAppSource(),component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8");
+  const page=await readAppSource(),component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8");
   assert.match(page,/allowedAbaTreinador\(currentRole,"achievements"\)/);assert.match(page,/adminAba === "achievements" && currentRole === "guild-master" && treinadorAuthorized/);assert.match(page,/if\(currentRole!=="guild-master"\|\|!treinadorAuthorized\)return/);assert.doesNotMatch(page,/ensureCatalogoConquistas\((?:window\.localStorage|appStorage)\)/);assert.doesNotMatch(component,/localStorage|sessionStorage|processTestConclusaoConquista|evaluateConquistaEngine/);
 });
 
 test("UI protege campos estruturais, confirma ações sensíveis e não oferece exclusão",async()=>{
-  const component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8"),domain=await readFile(new URL("../app/achievement-library.mjs",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
-  assert.match(component,/ID técnico/);assert.match(component,/Somente leitura/);assert.match(component,/Protegid[oa]/);assert.match(component,/Alterar este marco poderá modificar o progresso calculado/);assert.match(component,/Arquivar conquista/);assert.match(component,/Restaurar conquista/);assert.match(component,/AchievementEmblem/);assert.doesNotMatch(component,/Excluir permanentemente|grantAchievement|awardAchievement|toast|notification|<img/);assert.doesNotMatch(domain,/Supabase|fetch\(|processTestConclusaoConquista|incorporateConquistaCandidates/);assert.match(css,/achievement-library-grid/);assert.match(css,/@media\(max-width:680px\)/);
+  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8"),domain=await readFile(new URL("../src/funcionalidades/gamificacao/biblioteca-conquistas.mjs",import.meta.url),"utf8"),css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
+  assert.match(component,/ID técnico/);assert.match(component,/Somente leitura/);assert.match(component,/Protegid[oa]/);assert.match(component,/Alterar este marco poderá modificar o progresso calculado/);assert.match(component,/Arquivar conquista/);assert.match(component,/Restaurar conquista/);assert.match(component,/EmblemaConquista/);assert.doesNotMatch(component,/Excluir permanentemente|grantAchievement|awardAchievement|toast|notification|<img/);assert.doesNotMatch(domain,/Supabase|fetch\(|processTestConclusaoConquista|incorporateConquistaCandidates/);assert.match(css,/achievement-library-grid/);assert.match(css,/@media\(max-width:680px\)/);
 });
 
 test("cancelar e abrir são locais da interface; perfis, XP, ranking e Galeria ficam isolados",async()=>{
-  const component=await readFile(new URL("../components/achievements/MasterAchievementLibrary.tsx",import.meta.url),"utf8"),page=await readAppSource();
+  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8"),page=await readAppSource();
   assert.match(component,/onClick=\{\(\)=>setEditing\(false\)\}>Cancelar/);assert.doesNotMatch(component,/setItem|removeItem|workoutHistory|trainingLog|xpGranted|ranking/);assert.match(page,/isAuthorizedTestPerfilConquista\(perfilConquista\)/);assert.match(page,/completedTreinoSessions\.current\.has\(executionId\)/);assert.match(page,/galeriaConquistasVisible && <button/);
 });

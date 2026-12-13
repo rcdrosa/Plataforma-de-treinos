@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CATALOGO_CONQUISTAS_STORAGE_KEY, CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../app/achievement-catalog.mjs";
-import { buildGaleriaConquistasAlunos } from "../app/achievement-gallery.mjs";
-import { initializeNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../app/achievement-notifications.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../app/exercise-library.mjs";
-import { processTestConclusaoConquista } from "../app/test-achievement-persistence.mjs";
-import { INITIAL_TEST_PERFIS, INITIAL_TEST_TREINOS, TEST_PERFIL_IDS, TEST_TREINO_IDS, seedTestPlanosCiclo } from "../app/test-scenarios.mjs";
-import { CARGAS_EXERCICIO_KEY, commitConclusaoTreino, createConclusaoTreino } from "../app/workout-operations.mjs";
+import { CATALOGO_CONQUISTAS_STORAGE_KEY, CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
+import { initializeNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../src/funcionalidades/gamificacao/notificacoes-conquista.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
+import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { processTestConclusaoConquista } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
+import { INITIAL_TEST_PERFIS, INITIAL_TEST_TREINOS, TEST_PERFIL_IDS, TEST_TREINO_IDS, seedTestPlanosCiclo } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
+import { CARGAS_EXERCICIO_KEY, commitConclusaoTreino, createConclusaoTreino } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 function memoryStorage(initial = {}) {
@@ -118,7 +118,7 @@ test("perfil real continua impedido de ultrapassar o total canônico do ciclo",(
 });
 
 test("interface usa identidade de sessão e trava o callback antes de qualquer escrita",async()=>{
-  const page=await readAppSource(),operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");
+  const page=await readAppSource(),operations=await readFile(new URL("../src/funcionalidades/treinos/operacoes-treino.mjs",import.meta.url),"utf8");
   const guard=page.indexOf("completedTreinoSessions.current.has(executionId)"),commit=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)");
   assert.ok(guard>=0&&guard<commit);assert.match(page,/expectedCompletedCount:cicloAluno\.completed\.length/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestPerfilConquista\(perfilConquista\)/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.match(operations,/plan\.completed\.length >= plan\.totalCycles \* plan\.workoutIds\.length/);assert.match(operations,/allowCompletedCicloRepeat !== true/);
 });

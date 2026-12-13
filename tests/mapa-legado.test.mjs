@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { BACKUP_STORAGE_CATALOGO } from "../app/backup-contract.mjs";
-import { createMemoryActiveStore, createMemoryRecoveryStore, executeBackupRestoration, prepareBackupRestoration, RESTORATION_CONFIRMATION_PHRASE } from "../app/backup-restoration.mjs";
-import { CHAVES_ANTIGAS_PROIBIDAS, CHAVES_SEM_COPIA, MAPA_CHAVES, MARCA_MIGRACAO, chaveAntiga, chaveAntigaConhecida, chaveNova, migrarLegado } from "../app/mapa-legado.mjs";
+import { BACKUP_STORAGE_CATALOGO } from "../src/funcionalidades/backup/contrato-backup.mjs";
+import { createMemoryActiveStore, createMemoryRecoveryStore, executeBackupRestoration, prepareBackupRestoration, RESTORATION_CONFIRMATION_PHRASE } from "../src/funcionalidades/backup/restauracao-backup.mjs";
+import { CHAVES_ANTIGAS_PROIBIDAS, CHAVES_SEM_COPIA, MAPA_CHAVES, MARCA_MIGRACAO, chaveAntiga, chaveAntigaConhecida, chaveNova, migrarLegado } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
 
 // Backup de demonstração gerado pelo app ANTIGO (Etapa 0 da renomeação), sem dado real.
 const BACKUP_ANTIGO = new URL("../docs/renomeacao/backup-antigo-demo.rpgterra", import.meta.url);

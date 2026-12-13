@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, measureTypeFromExercicio, mutateFilterOption, normalizeExercicioCatalogo, normalizeExercicioFilterOptions, normalizeBibliotecaNome, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../app/exercise-library.mjs";
+import { duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, measureTypeFromExercicio, mutateFilterOption, normalizeExercicioCatalogo, normalizeExercicioFilterOptions, normalizeBibliotecaNome, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 
 const base={id:"ex-1",name:"Flexão",laterality:"bilateral",measureType:"repetitions",equipmentId:"equipment-peso-corporal",movementPatternId:"movementPattern-empurrar",categoryId:"category-forca",instruction:"Mantenha o tronco firme",prescription:"4 × 8",prescriptionUnit:"rep"};
 const valid=overrides=>({...base,...overrides});

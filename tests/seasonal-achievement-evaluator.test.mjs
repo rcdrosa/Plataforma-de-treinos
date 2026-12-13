@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../app/achievement-catalog.mjs";
-import { evaluateConquistasSazonais } from "../app/seasonal-achievement-evaluator.mjs";
+import { INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { evaluateConquistasSazonais } from "../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const activeCatalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2025-12-01"};
@@ -59,8 +59,8 @@ test("Quatro Estações não mistura edições de anos diferentes",()=>{const re
 test("dependências anuais vêm do catálogo",()=>{const custom={...activeCatalogo,definitions:activeCatalogo.definitions.map(item=>item.id===MODELO_TEMPORADA_IDS.fourSeasons?{...item,seasonal:{...item.seasonal,requires:[MODELO_TEMPORADA_IDS.summer]}}:item)},anual=person(evaluate(registrosTemporada(MODELO_TEMPORADA_IDS.summer,2026),"2026-12-01",custom)).annualEditions.find(item=>item.year===2026);assert.deepEqual(anual.requiredEditionIds,[`${MODELO_TEMPORADA_IDS.summer}:2026`]);assert.equal(anual.mathematicallyCompleted,true)});
 
 test("definições alheias são ignoradas explicitamente",()=>{const result=evaluate([registro("x","2025-12-01")]);for(const definition of result.definitions.filter(item=>![...Object.values(MODELO_TEMPORADA_IDS)].includes(item.achievementId)))assert.equal(definition.state,"ignored_by_other_evaluator")});
-test("avaliador não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("avaliador semanal permanece inalterado e isolado",async()=>{const [sazonal,semanal,page]=await Promise.all([readFile(new URL("../app/seasonal-achievement-evaluator.mjs",import.meta.url),"utf8"),readFile(new URL("../app/consecutive-weeks-evaluator.mjs",import.meta.url),"utf8"),readAppSource()]);assert.doesNotMatch(semanal,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(sazonal,/localStorage|kudos/)});
+test("avaliador não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
+test("avaliador semanal permanece inalterado e isolado",async()=>{const [sazonal,semanal,page]=await Promise.all([readFile(new URL("../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs",import.meta.url),"utf8"),readAppSource()]);assert.doesNotMatch(semanal,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(sazonal,/localStorage|kudos/)});
 
 test("cada último dia da janela inicial mantém a edição elegível",()=>{
   const cases=[

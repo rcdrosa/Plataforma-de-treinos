@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { normalizePickerSearch, prescricaoPickerGroups } from "../app/prescription-picker.mjs";
+import { normalizePickerSearch, prescricaoPickerGroups } from "../src/funcionalidades/treinos/seletor-prescricao.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const page = () => readAppSource();
-const css = () => readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+const css = () => readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
 test("busca ignora caixa e acentos sem alterar nomes", () => {
   const name = "Lendário Força";

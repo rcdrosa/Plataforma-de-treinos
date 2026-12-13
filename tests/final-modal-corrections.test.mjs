@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "../app/modal-interactions.mjs";
-import { formatPrescricaoExercicio, validatePrescricaoExercicio } from "../app/exercise-prescription.mjs";
-import { isPerfilPinValid } from "../app/profile-pin.mjs";
+import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "../src/compartilhado/ui/interacoes-modal.mjs";
+import { formatPrescricaoExercicio, validatePrescricaoExercicio } from "../src/funcionalidades/treinos/prescricao-exercicio.mjs";
+import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
 
-const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-const calendario = readFileSync(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8");
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const calendario = readFileSync(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx", import.meta.url), "utf8");
 
 test("backdrop do calendário fecha somente na interação direta e preserva snapshots", () => {
   const snapshots = [{ id: "snapshot-1", blocks: [{ id: "block-1" }] }];

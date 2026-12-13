@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ABAS_TREINADOR, canonicalizarEndereco, enderecoCanonico, escreverRota, lerRota } from "../app/rotas.mjs";
+import { ABAS_TREINADOR, canonicalizarEndereco, enderecoCanonico, escreverRota, lerRota } from "../src/app/rotas.mjs";
 
 const BASE = "/Plataforma-de-treinos";
 const interno = (pathname, search = "", base = "") => Object.fromEntries(lerRota(pathname, search, base));

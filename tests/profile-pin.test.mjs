@@ -5,7 +5,7 @@ import {
   isPerfilPinValid,
   migrateDemoPerfilPins,
   withInitialPerfilPin,
-} from "../app/profile-pin.mjs";
+} from "../src/funcionalidades/alunos/pin-perfil.mjs";
 
 test("keeps the canonical initial profile PIN as four digits with leading zeros", () => {
   assert.equal(INITIAL_PERFIL_PIN, "0000");

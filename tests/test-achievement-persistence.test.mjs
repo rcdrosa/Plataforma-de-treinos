@@ -5,16 +5,16 @@ import {
   CATALOGO_CONQUISTAS_STORAGE_KEY,
   CONQUISTA_DEFINITION_IDS,
   INITIAL_CATALOGO_CONQUISTAS,
-} from "../app/achievement-catalog.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
+} from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
 import {
   TEST_ATIVACOES_CONQUISTA_STORAGE_KEY,
   clearTestConquistaPersistence,
   hydrateTestConquistaPersistence,
   isAuthorizedTestPerfilConquista,
   processTestConclusaoConquista,
-} from "../app/test-achievement-persistence.mjs";
-import { INITIAL_TEST_PERFIS, TEST_PERFIL_IDS } from "../app/test-scenarios.mjs";
+} from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
+import { INITIAL_TEST_PERFIS, TEST_PERFIL_IDS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 function memoryStorage(initial = {}, failKey = "") {
@@ -213,7 +213,7 @@ test("limpeza ausente é no-op e nunca executa automaticamente",()=>{
 });
 
 test("persistência integra após o commit e a Galeria separada não cria notificação",async()=>{
-  const [page,runtime,css]=await Promise.all([readAppSource(),readFile(new URL("../app/test-achievement-persistence.mjs",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,runtime,css]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
   const commitIndex=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)");const conquistaIndex=page.indexOf("processTestConclusaoConquista({");
   assert.ok(commitIndex>=0&&conquistaIndex>commitIndex);assert.match(page,/if \(conclusaoBloco\.kind === "empty"\) return/);assert.match(page,/completionResult: result/);
   assert.doesNotMatch(runtime,/supabase|fetch\(|<section|<button|toast|notification/i);assert.doesNotMatch(css,/test-achievement|achievement-inventory/);assert.match(page,/Galeria de conquistas/);assert.match(page,/>Conquistas <b>\{catalogoConquistasAdministrador\.definitions\.length\}<\/b>/);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
-import {filterAlunoEntries, prepareAlunoPinChange} from '../app/practitioner-registration.mjs';
+import {filterAlunoEntries, prepareAlunoPinChange} from '../src/funcionalidades/alunos/cadastro-aluno.mjs';
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const access={role:'guild-master',authenticated:true,panelAuthorized:true,hasManagementPermission:true};
@@ -53,7 +53,7 @@ test('search preserves order, ignores case and accents, and excludes quarantine 
 });
 
 const page=await readAppSource();
-const css=await readFile(new URL('../app/globals.css',import.meta.url),'utf8');
+const css=await readFile(new URL('../src/app/globals.css',import.meta.url),'utf8');
 const sf=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 function walk(node,predicate,out=[]){if(predicate(node))out.push(node);ts.forEachChild(node,child=>{walk(child,predicate,out)});return out;}
 function className(node){const attrs=node.openingElement?.attributes?.properties||[];return attrs.find(attr=>ts.isJsxAttribute(attr)&&attr.name.getText(sf)==='className')?.getText(sf)||'';}

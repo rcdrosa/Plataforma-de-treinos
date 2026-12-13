@@ -9,8 +9,8 @@ const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("D-06: o Registro do praticante só recebe a ação de excluir no modo Mestre assistido", async () => {
   const [history, tela] = await Promise.all([
-    read("components/practitioners/PractitionerWorkoutHistory.tsx"),
-    read("components/screens/PractitionerScreen.tsx"),
+    read("src/funcionalidades/treinos/componentes/HistoricoTreinosAlunos.tsx"),
+    read("src/funcionalidades/alunos/componentes/TelaAluno.tsx"),
   ]);
   const historicoCall = tela.split("<HistoricoTreinosAlunos")[1].split("/>")[0];
   assert.equal((historicoCall.match(/onDelete=/g) || []).length, 1);
@@ -23,14 +23,14 @@ test("D-06: o Registro do praticante só recebe a ação de excluir no modo Mest
 });
 
 test("D-06: a janela de exclusão continua montada (usada só pelo Mestre assistido)", async () => {
-  const page = await read("app/page.tsx");
+  const page = await read("src/app/page.tsx");
   assert.match(page, /<HistoricoDeleteModal ctx=\{ctx\} \/>/);
   assert.match(page, /\{tela === "workout" && !assistidoAccessInvalid && <TelaAluno ctx=\{ctx\} \/>\}/);
   assert.equal((page.match(/<TelaAluno /g) || []).length, 1);
 });
 
 test("D-06: a consulta somente leitura do Mestre continua igual e sem excluir", async () => {
-  const consulta = await read("components/practitioners/MasterReadOnlyConsultation.tsx");
+  const consulta = await read("src/funcionalidades/acompanhamento/componentes/AdministradorReadOnlyConsulta.tsx");
   assert.doesNotMatch(consulta, /onDelete|Excluir|deleteHistoricoTreinosEntry/);
   assert.match(consulta, /CONSULTA DO MESTRE · SOMENTE LEITURA/);
   assert.match(consulta, /Nenhuma sessão de praticante foi criada\./);

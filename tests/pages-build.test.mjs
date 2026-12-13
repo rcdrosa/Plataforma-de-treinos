@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { avatarAssetPath } from "../app/avatar-catalog.mjs";
-import { assetUrl } from "../lib/asset-url.ts";
+import { avatarAssetPath } from "../src/funcionalidades/gamificacao/catalogo-avatares.mjs";
+import { assetUrl } from "../src/compartilhado/utilitarios/asset-url.ts";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -44,10 +44,9 @@ test("toda imagem exibida passa por assetUrl (menos blob: e data:)", async () =>
       }
     }
   }
-  await walk("components");
-  await walk("app");
+  await walk("src"); // Etapa 5: app/ e components/ moram em src/
   assert.deepEqual(offenders, []);
-  assert.match(await read("components/achievements/SpecialAchievementBlobImage.tsx"), /createObjectURL|blob/i, "a exceção 'source' é a imagem em blob");
+  assert.match(await read("src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx"), /createObjectURL|blob/i, "a exceção 'source' é a imagem em blob");
 });
 
 test("modo Pages: export estático com subcaminho, sem Worker/D1; o modo normal não muda", async () => {

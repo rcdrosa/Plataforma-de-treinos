@@ -4,18 +4,18 @@ import {
   replaceCargaExercicioNumber,
   splitCargaExercicio,
   validateCargaExercicioNumber,
-} from "../app/exercise-load.mjs";
+} from "../src/funcionalidades/exercicios/carga-exercicio.mjs";
 import {
   createAlunoWithNivel,
   DEFAULT_INITIAL_NIVEL,
   validateInitialNivel,
-} from "../app/practitioner-level.mjs";
+} from "../src/funcionalidades/gamificacao/nivel-aluno.mjs";
 import {
   LEGACY_MENSTRUAL_STORAGE_KEY,
   LEGACY_MENSTRUAL_SEED_KEY,
   PRIVACY_CLEANUP_MIGRATION_KEY,
   removeLegacyMenstrualData,
-} from "../app/privacy-migrations.mjs";
+} from "../src/compartilhado/armazenamento/migracoes-privacidade.mjs";
 
 test("separa o número e preserva referências de carga, duração e distância", () => {
   assert.deepEqual(splitCargaExercicio("20 kg"), { editable: true, number: "20", reference: "kg", original: "20 kg" });

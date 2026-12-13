@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   saveTreinoToStorage,
   BIBLIOTECA_TREINOS_KEY,
-} from "../app/workout-operations.mjs";
+} from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const original = {
@@ -97,7 +97,7 @@ test("interface retorna à Biblioteca somente após confirmação e preserva for
 
 test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pelas três formas", async () => {
   const page = await readAppSource();
-  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
   assert.match(page, /aria-label={`Visualizar \$\{workout\.name\}`}/);
   assert.match(page, /onClick=\{\(\)=>setPreviewTreino\(workout\)\}>Visualizar/);
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="workout-preview-title"/);

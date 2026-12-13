@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { administrativePerfis, filterPerfisSelecao, sortPerfisSelecao } from "../app/hall-profiles.mjs";
-import { allowedAbaTreinador, can, safeAbaTreinador } from "../app/access-control.mjs";
-import { treinoMensalDays, mensalAlunoRanking } from "../app/monthly-frequency.mjs";
+import { administrativePerfis, filterPerfisSelecao, sortPerfisSelecao } from "../src/funcionalidades/alunos/perfis-selecao.mjs";
+import { allowedAbaTreinador, can, safeAbaTreinador } from "../src/app/controle-acesso.mjs";
+import { treinoMensalDays, mensalAlunoRanking } from "../src/funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import {
   authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos,
   createPerfilTreinador, initialPerfisTreinador, normalizePerfisTreinador, alunoLinkLabel,
   permanentlyDeleteTreinador, treinadorQuarentena, readAccessSession, resolveAdministrativeAuthPhase, restoreTreinador,
   shouldMountAdministrativePainel, updatePerfilTreinador, treinoIsPrescritoForAlunos, writeAccessSession,
-} from "../app/teacher-profiles.mjs";
-import { isPerfilPinValid } from "../app/profile-pin.mjs";
+} from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
+import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () => {
@@ -272,7 +272,7 @@ test("cartões administrativos usam o botão inteiro, RR e avatar no padrão do 
   const {readFile}=await import("node:fs/promises");
   const [page,css]=await Promise.all([
     readAppSource(),
-    readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
+    readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),
   ]);
   const selecaoPerfil=page.slice(page.indexOf('<div className="student-grid">'),page.indexOf('{!sortedActiveAlunos.length'));
   assert.equal((selecaoPerfil.match(/<button\b/g)||[]).length,1);

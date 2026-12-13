@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { editTreinoInCurrentAba, openWorkoutCreator, readCriadorTreinoRoute, treinadorReturnRoute } from "../app/workout-creator-route.mjs";
-import { saveTreinoToStorage, BIBLIOTECA_TREINOS_KEY } from "../app/workout-operations.mjs";
+import { editTreinoInCurrentAba, openWorkoutCreator, readCriadorTreinoRoute, treinadorReturnRoute } from "../src/funcionalidades/treinos/rota-criador-treino.mjs";
+import { saveTreinoToStorage, BIBLIOTECA_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
-import { lerRota } from "../app/rotas.mjs";
+import { lerRota } from "../src/app/rotas.mjs";
 
 // endereço novo (/treinador/treinos/novo…) -> parâmetros internos de sempre (area, papel, treino…)
 const interno = (url, base = "http://localhost:5173") => { const parsed = new URL(url, base); return lerRota(parsed.pathname, parsed.search); };

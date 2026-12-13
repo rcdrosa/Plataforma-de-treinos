@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {allowedAbaTreinador} from "../app/access-control.mjs";
+import {allowedAbaTreinador} from "../src/app/controle-acesso.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("oito abas do Mestre ficam no menu lateral em três grupos, com contadores, estado ativo e permissões",async()=>{
@@ -17,16 +17,16 @@ test("oito abas do Mestre ficam no menu lateral em três grupos, com contadores,
   assert.match(abas,/onClick=\{\(\) => changeAbaTreinador\("tracking"\)\}/);
 });
 test("menu lateral de 256 px ao lado do conteúdo e foco visível",async()=>{
-  const css=await readFile(new URL("../app/styles/grimorio/telas.css",import.meta.url),"utf8"),tokens=await readFile(new URL("../app/styles/grimorio/tokens.css",import.meta.url),"utf8");
+  const css=await readFile(new URL("../src/tema/grimorio/telas.css",import.meta.url),"utf8"),tokens=await readFile(new URL("../src/tema/grimorio/tokens.css",import.meta.url),"utf8");
   assert.match(css,/\.admin-modal\.gr-trainer\.trainer-page\{display:grid;grid-template-columns:256px minmax\(0,1fr\)/);
   assert.match(css,/\.gr-trainer \.gr-trainer-nav,\.role-guild-master \.gr-trainer-nav\{display:grid;grid-template-columns:1fr/);
   assert.match(tokens,/:focus-visible\{\s*outline:3px solid var\(--bronze\)!important;outline-offset:2px/);
 });
 test("Acompanhamento conserva a estrutura funcional e amplia textos auxiliares",async()=>{
   const [acompanhamento,anual,css]=await Promise.all([
-    readFile(new URL("../components/practitioners/PractitionerTracking.tsx",import.meta.url),"utf8"),
-    readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),
-    readFile(new URL("../app/globals.css",import.meta.url),"utf8")
+    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/AcompanhamentoAluno.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")
   ]);
   assert.match(acompanhamento,/FrequenciaAnualAluno registros=\{item.records\} practitionerName=\{p.name\} showCalendario allowExport/);
   assert.match(acompanhamento,/HistoricoCargas registros=\{item.records\}/);

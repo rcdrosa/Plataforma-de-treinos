@@ -6,11 +6,11 @@ import { readdir, readFile } from "node:fs/promises";
 import {
   createCloudSync, documentHash, HISTORICO_KEY, historicoRow, LOCAL_BEFORE_CLOUD_KEY, SYNC_BASE_KEY, SYNC_QUEUE_KEY,
   SYNCED_DOCUMENT_KEYS, syncStatusMessage, SYNC_MESSAGES,
-} from "../app/cloud-sync.mjs";
-import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "../app/cloud-remote.mjs";
-import { especialDocumentsFromDatabase } from "../app/cloud-import.mjs";
-import { BACKUP_STORAGE_CATALOGO } from "../app/backup-contract.mjs";
-import { createBackupPayload } from "../app/backup-export.mjs";
+} from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
+import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "../src/funcionalidades/nuvem/remoto-nuvem.mjs";
+import { especialDocumentsFromDatabase } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
+import { BACKUP_STORAGE_CATALOGO } from "../src/funcionalidades/backup/contrato-backup.mjs";
+import { createBackupPayload } from "../src/funcionalidades/backup/exportacao-backup.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -348,10 +348,9 @@ test("o app só grava no localStorage pela porta única (appStorage)", async () 
       }
     }
   }
-  for (const dir of ["app/hooks", "components", "lib"]) await walk(dir);
-  await walk("app").catch(() => {});
-  const allowed = new Set(["lib/app-storage.ts", "lib/cloud-sync-client.ts"]);
-  assert.deepEqual([...new Set(offenders)].filter((path) => !allowed.has(path) && !/^app\/[^/]+\.mjs$/.test(path)), []);
+  await walk("src"); // Etapa 5: app/, components/ e lib/ moram em src/
+  const allowed = new Set(["src/compartilhado/armazenamento/app-storage.ts", "src/funcionalidades/nuvem/cliente-sincronizacao.ts"]);
+  assert.deepEqual([...new Set(offenders)].filter((path) => !allowed.has(path) && !/\.mjs$/.test(path)), []);
 });
 
 test("aviso do topo só aparece quando algo não está sincronizado", () => {

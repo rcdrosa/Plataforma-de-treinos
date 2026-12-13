@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canManageCadastroAluno, civilToday, comparePerfisAluno, formatCivilNascimentoDate, normalizeAlunoNome, parseCivilNascimentoDate, alunoAge, alunoFirstName, cadastroAlunoDraft, prepareCadastroAluno, prepareCadastroAlunoEdit, sortPerfisAluno, TREINO_CLASSES, validateCadastroAluno } from "../app/practitioner-registration.mjs";
+import { canManageCadastroAluno, civilToday, comparePerfisAluno, formatCivilNascimentoDate, normalizeAlunoNome, parseCivilNascimentoDate, alunoAge, alunoFirstName, cadastroAlunoDraft, prepareCadastroAluno, prepareCadastroAlunoEdit, sortPerfisAluno, TREINO_CLASSES, validateCadastroAluno } from "../src/funcionalidades/alunos/cadastro-aluno.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const administrador={role:"guild-master",authenticated:true,panelAuthorized:true,hasManagementPermission:true};

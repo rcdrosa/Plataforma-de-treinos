@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { NOT_MEMBRO_EQUIPE_MESSAGE, OFFLINE_LOGIN_MESSAGE, checkEquipeMembership, cloudLoginErrorMessage, signInEquipe } from "../app/cloud-auth.mjs";
+import { NOT_MEMBRO_EQUIPE_MESSAGE, OFFLINE_LOGIN_MESSAGE, checkEquipeMembership, cloudLoginErrorMessage, signInEquipe } from "../src/funcionalidades/nuvem/autenticacao-nuvem.mjs";
 
 function fakeClient({ signInError = null, session = { user: { id: "u1" } }, memberRows: membroRows = [{ user_id: "u1" }], memberError: membroError = null } = {}) {
   const calls = [];
@@ -60,7 +60,7 @@ test("sessão salva: membro, não membro, sem rede e sem sessão", async () => {
 });
 
 test("o site só aceita a chave publicável; sem variáveis, modo local", async () => {
-  const { cloudConfig, isBrowserSafeKey } = await import("../lib/supabase-client.ts");
+  const { cloudConfig, isBrowserSafeKey } = await import("../src/funcionalidades/nuvem/cliente-supabase.ts");
   assert.equal(isBrowserSafeKey("sb_publishable_abc"), true);
   assert.equal(isBrowserSafeKey("sb_secret_abc"), false);
   const jwt = (role) => `x.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.y`;
@@ -88,10 +88,10 @@ test("o site só aceita a chave publicável; sem variáveis, modo local", async 
 
 test("portão de login usa só classes que já existem no CSS e fica depois da restauração", async () => {
   const [gate, painel, css, page] = await Promise.all([
-    readFile(new URL("../components/cloud/CloudGate.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/cloud/CloudPanel.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudGate.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudPainel.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8"),
   ]);
   for (const source of [gate, painel]) {
     for (const [, classes] of source.matchAll(/className="([^"]+)"/g)) {

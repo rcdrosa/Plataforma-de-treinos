@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { buildGaleriaConquistasAlunos } from "../app/achievement-gallery.mjs";
-import { buildConquistaAlunoShowcase } from "../app/achievement-showcase.mjs";
+import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
+import { buildConquistaAlunoShowcase } from "../src/funcionalidades/gamificacao/vitrine-conquistas.mjs";
 import {
   CONQUISTA_ESPECIAL_CONTROLLED_PERFIS,
   authorizedPerfisConcessaoEspeciais,
@@ -15,9 +15,9 @@ import {
   concessaoConquistaEspecialId,
   concessaoEspecialCivilDate,
   validateConcessaoConquistaEspecial,
-} from "../app/special-achievement-grants.mjs";
-import { CONQUISTA_ESPECIAL_DATABASE_VERSION,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,createMemoryConquistaEspecialBackend } from "../app/special-achievements.mjs";
-import { INITIAL_TEST_PERFIS,TEST_PERFIL_IDS } from "../app/test-scenarios.mjs";
+} from "../src/funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs";
+import { CONQUISTA_ESPECIAL_DATABASE_VERSION,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,createMemoryConquistaEspecialBackend } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
+import { INITIAL_TEST_PERFIS,TEST_PERFIL_IDS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 
 const access={role:"guild-master",hasManagementPermission:true,authenticated:true,panelAuthorized:true};
 const perfis=structuredClone(INITIAL_TEST_PERFIS);
@@ -130,17 +130,17 @@ test("especiais são ordenadas por data decrescente com desempate técnico",()=>
 });
 
 test("banco evolui sem duplicar PNG e usa store e índice composto de concessões",async()=>{
-  const source=await readFile(new URL("../app/special-achievements.mjs",import.meta.url),"utf8");assert.equal(CONQUISTA_ESPECIAL_DATABASE_VERSION,2);assert.equal(CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,"grants");assert.match(source,/createIndex\("achievementPractitioner",\["achievementId","practitionerId"\],\{unique:true\}\)/);assert.match(source,/transaction\(\[CONQUISTA_ESPECIAL_STORE_NAME,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME\],"readwrite"\)/);
+  const source=await readFile(new URL("../src/funcionalidades/gamificacao/conquistas-especiais.mjs",import.meta.url),"utf8");assert.equal(CONQUISTA_ESPECIAL_DATABASE_VERSION,2);assert.equal(CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,"grants");assert.match(source,/createIndex\("achievementPractitioner",\["achievementId","practitionerId"\],\{unique:true\}\)/);assert.match(source,/transaction\(\[CONQUISTA_ESPECIAL_STORE_NAME,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME\],"readwrite"\)/);
 });
 
 test("UI lista somente perfis controlados, confirma ações e revoga object URLs",async()=>{
-  const [biblioteca,galeria,showcase,image,css]=await Promise.all(["../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/PractitionerAchievementGallery.tsx","../components/achievements/PractitionerEarnedEmblems.tsx","../components/achievements/SpecialAchievementBlobImage.tsx","../app/globals.css"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
+  const [biblioteca,galeria,showcase,image,css]=await Promise.all(["../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasEspecial.tsx","../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx","../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx","../src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx","../src/app/globals.css"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
   assert.match(biblioteca,/Praticantes elegíveis/);assert.match(biblioteca,/concessaoError&&<p className="special-achievement-error" role="alert">/);assert.match(biblioteca,/busy\?"Processando…":"Confirmar"/);assert.match(biblioteca,/setConcessaoError\(""\)/);
   assert.match(biblioteca,/Conceder/);assert.match(biblioteca,/Gerenciar concessões/);assert.match(biblioteca,/Teste Inicial|controlledPerfis/);assert.match(biblioteca,/type="date"/);assert.match(biblioteca,/role="alertdialog"/);assert.match(galeria,/Conquistas especiais[\s\S]*model\.sections/);assert.match(showcase,/Conquista especial concedida pelo Mestre/);assert.match(showcase,/selected\.category==="special"\?<p>Conquista especial concedida pelo Mestre<\/p>:selected\.completedEdition/);assert.match(image,/URL\.createObjectURL/);assert.match(image,/URL\.revokeObjectURL/);assert.match(css,/\.special-grant-modal/);assert.match(css,/@media\(max-width:680px\).*special-grant/s);
 });
 
 test("concessões preservam inventários automáticos, XP, ranking e histórico",async()=>{
-  const domain=await readFile(new URL("../app/special-achievement-grants.mjs",import.meta.url),"utf8"),source=(await Promise.all(["../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
+  const domain=await readFile(new URL("../src/funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs",import.meta.url),"utf8"),source=(await Promise.all(["../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasEspecial.tsx","../src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
   assert.doesNotMatch(domain,/terra-conquistas-inventario-v1|terra-conquistas-ativacoes-teste-v1|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|toast|Supabase|fetch\(|data:image|base64/i);
   assert.doesNotMatch(source,/xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|Supabase|fetch\(|data:image|base64/i);assert.match(source,/initializeNotificacaoConquistaBaseline/);assert.match(source,/reconcileNotificacoesConquista/);
 });

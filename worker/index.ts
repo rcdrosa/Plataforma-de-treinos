@@ -88,7 +88,7 @@ const worker = {
     }
 
     // Rotas em português (/aluno/…, /treinador/…, /entrar/…): o app tem uma página só, que lê o
-    // endereço no navegador (app/rotas.mjs). Caminho sem extensão de arquivo recebe a página principal;
+    // endereço no navegador (src/app/rotas.mjs). Caminho sem extensão de arquivo recebe a página principal;
     // rota desconhecida também (o app mostra a seleção de perfil).
     if (paginaDoApp(request, url)) {
       const principal = new URL(request.url);

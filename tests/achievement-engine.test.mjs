@@ -5,9 +5,9 @@ import {
   CONQUISTA_DEFINITION_IDS,
   INITIAL_CATALOGO_CONQUISTAS,
   MODELO_TEMPORADA_IDS,
-} from "../app/achievement-catalog.mjs";
-import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../app/exercise-library.mjs";
-import { conquistaCandidateId, evaluateConquistaEngine } from "../app/achievement-engine.mjs";
+} from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { conquistaCandidateId, evaluateConquistaEngine } from "../src/funcionalidades/gamificacao/motor-conquistas.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalogo=(ativacao="2025-01-01")=>({...structuredClone(INITIAL_CATALOGO_CONQUISTAS),evaluatorActivationDate:ativacao});
@@ -142,17 +142,17 @@ test("motor não usa nome visível como identidade estável",()=>{
 });
 
 test("módulos permanecem puros, sem persistência, concessão real, React ou relógio",async()=>{
-  const [engine,inventario,page,css]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")).concat([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]));
+  const [engine,inventario,page,css]=await Promise.all(["motor-conquistas.mjs","inventario-conquistas.mjs"].map(name=>readFile(new URL(`../src/funcionalidades/gamificacao/${name}`,import.meta.url),"utf8")).concat([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]));
   for(const source of [engine,inventario])assert.doesNotMatch(source,/localStorage|getItem\(|setItem\(|window\.|Date\.now|new Date\(\)|AchievementAward|xpGranted|react|<section|<button/);
   assert.doesNotMatch(page,/achievement-engine|achievement-inventory-v1/);assert.doesNotMatch(css,/achievement-inventory|achievement-engine/);assert.doesNotMatch(page,/card-badges|home-badge-feed|sidebar-achievements|received-kudos|achievement-feed/);
 });
 
 test("chave técnica nova permanece isolada da chave antiga e de perfis",async()=>{
-  const [engine,inventario]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));const page=await readAppSource();
+  const [engine,inventario]=await Promise.all(["motor-conquistas.mjs","inventario-conquistas.mjs"].map(name=>readFile(new URL(`../src/funcionalidades/gamificacao/${name}`,import.meta.url),"utf8")));const page=await readAppSource();
   assert.match(inventario,/terra-conquistas-inventario-v1/);assert.doesNotMatch(engine,/terra-alunos|Teste Inicial|Teste Avançado/);assert.doesNotMatch(page,/terra-conquistas-inventario-v1/);
 });
 
 test("XP, níveis, ranking, testes controlados e Família de conquista continuam fora do motor",async()=>{
-  const [page,scenarios]=await Promise.all([readAppSource(),readFile(new URL("../app/test-scenarios.mjs",import.meta.url),"utf8")]);
+  const [page,scenarios]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/cenarios-teste.mjs",import.meta.url),"utf8")]);
   assert.match(page,/totalXp/);assert.match(page,/mensalAlunoRanking/);assert.match(page,/Família de conquista/);assert.match(scenarios,/Teste Inicial/);assert.match(scenarios,/Teste Avançado/);assert.match(scenarios,/isTestData/);
 });

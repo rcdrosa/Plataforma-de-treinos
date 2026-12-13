@@ -77,7 +77,7 @@ Desde a renomeação (Etapa 4), as telas têm endereço próprio em português, 
 
 **Atualizar a página (F5) funciona em qualquer um deles.** O GitHub Pages não conhece esses caminhos e responde com o `404.html`; o build copia o `index.html` para o `404.html`, então o app abre e lê o endereço. O `npm.cmd run build:pages` falha se os dois arquivos ficarem diferentes.
 
-**Favoritos e links antigos continuam valendo** (`?papel=guild-master`, `?area=treinador&aba=treinos`, `?area=criador-treino…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…`): o app abre o mesmo destino e troca o endereço pelo novo, sem recarregar. Caminho desconhecido abre a seleção de perfil. Regras em `app/rotas.mjs`; lista completa em `docs/TELAS.md` > Endereços.
+**Favoritos e links antigos continuam valendo** (`?papel=guild-master`, `?area=treinador&aba=treinos`, `?area=criador-treino…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…`): o app abre o mesmo destino e troca o endereço pelo novo, sem recarregar. Caminho desconhecido abre a seleção de perfil. Regras em `src/app/rotas.mjs`; lista completa em `docs/TELAS.md` > Endereços.
 
 ## 8. O que continua igual
 

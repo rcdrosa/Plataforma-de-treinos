@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {absorbXpRecompensaBaseline,initializeXpRecompensaBaseline,reconcileXpRecompensas,setEspecialXpContributionActive,conquistaEspecialXpRecompensaId,XP_RECOMPENSA_STATE_STORAGE_KEY} from "../app/xp-rewards.mjs";
+import {absorbXpRecompensaBaseline,initializeXpRecompensaBaseline,reconcileXpRecompensas,setEspecialXpContributionActive,conquistaEspecialXpRecompensaId,XP_RECOMPENSA_STATE_STORAGE_KEY} from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
 const profile=(id="p1",extra={})=>({id,name:id,role:"practitioner",level:1,...extra});
 const memory=(perfis=[profile()])=>{const data=new Map([["terra-alunos",JSON.stringify(perfis)]]);return{getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),data};};const read=s=>JSON.parse(s.getItem("terra-alunos"));
 test("linha de base não paga eventos antigos",()=>{const s=memory(),p=profile();assert.equal(reconcileXpRecompensas({storage:s,profile:p,sources:{workout:[{id:"w"}],automatic:[{id:"a"}],special:[{achievementId:"s"}]}}).credited,0);});

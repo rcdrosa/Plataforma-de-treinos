@@ -2,9 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { CLOUD_UPLOAD_CONFIRMATION, executeCloudUpload, prepareCloudUpload } from "../app/cloud-upload.mjs";
-import { createSupabaseImportWriter } from "../app/cloud-remote.mjs";
-import { createCloudSync, HISTORICO_KEY } from "../app/cloud-sync.mjs";
+import { CLOUD_UPLOAD_CONFIRMATION, executeCloudUpload, prepareCloudUpload } from "../src/funcionalidades/nuvem/envio-nuvem.mjs";
+import { createSupabaseImportWriter } from "../src/funcionalidades/nuvem/remoto-nuvem.mjs";
+import { createCloudSync, HISTORICO_KEY } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
 import { clone, fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -138,7 +138,7 @@ test("gravador supabase-js: sem substituir, registro repetido é ignorado e imag
 });
 
 test("botão de envio: confirmação obrigatória, só no painel do Mestre e com classes que já existiam", async () => {
-  const [painel, css, aba] = await Promise.all(["../components/cloud/CloudPanel.tsx", "../app/globals.css", "../components/trainer/TrainerSecurityTab.tsx"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const [painel, css, aba] = await Promise.all(["../src/funcionalidades/nuvem/componentes/CloudPainel.tsx", "../src/app/globals.css", "../src/funcionalidades/treinadores/componentes/TreinadorSecurityAba.tsx"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   assert.match(painel, /Enviar os dados deste computador para a nuvem/);
   assert.match(painel, /disabled=\{busy \|\| !confirmed\}/);
   assert.match(painel, /CLOUD_UPLOAD_CONFIRMATION/);

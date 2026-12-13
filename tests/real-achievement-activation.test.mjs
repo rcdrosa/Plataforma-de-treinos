@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CATALOGO_CONQUISTAS_STORAGE_KEY,CONQUISTA_DEFINITION_IDS,INITIAL_CATALOGO_CONQUISTAS } from "../app/achievement-catalog.mjs";
-import { buildGaleriaConquistasAlunos } from "../app/achievement-gallery.mjs";
-import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../app/achievement-inventory.mjs";
-import { initializeNotificacaoConquistaBaseline,readAutomaticInventarioConquistas,reconcileNotificacoesConquista } from "../app/achievement-notifications.mjs";
-import { isAuthorizedControlledPerfilConquista,isAuthorizedRealConquistaSession,isEligiblePerfilConquista,isEligibleRealPerfilConquista } from "../app/achievement-profile-access.mjs";
-import { prepareFreeTreinoSelection } from "../app/free-workout-selection.mjs";
-import { REAL_ATIVACOES_CONQUISTA_STORAGE_KEY,hydrateRealConquistaPersistence,processRealConclusaoConquista,readRealAtivacaoConquista,realRegistrosConquistaFromAnchor } from "../app/real-achievement-persistence.mjs";
-import { authorizedPerfisConcessaoEspeciais,prepareConcessaoConquistaEspecialBatch,projectConquistasEspeciaisForPerfil } from "../app/special-achievement-grants.mjs";
-import { INITIAL_TEST_PERFIS } from "../app/test-scenarios.mjs";
-import { FAMILIA_CONQUISTA_IDS } from "../app/exercise-library.mjs";
-import { commitConclusaoTreino,createConclusaoTreino,HISTORICO_TREINOS_KEY } from "../app/workout-operations.mjs";
-import { hydrateConquistaHistoricoTreinoSnapshots } from "../app/workout-history-achievement-compatibility.mjs";
+import { CATALOGO_CONQUISTAS_STORAGE_KEY,CONQUISTA_DEFINITION_IDS,INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
+import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
+import { initializeNotificacaoConquistaBaseline,readAutomaticInventarioConquistas,reconcileNotificacoesConquista } from "../src/funcionalidades/gamificacao/notificacoes-conquista.mjs";
+import { isAuthorizedControlledPerfilConquista,isAuthorizedRealConquistaSession,isEligiblePerfilConquista,isEligibleRealPerfilConquista } from "../src/funcionalidades/gamificacao/acesso-perfil-conquistas.mjs";
+import { prepareFreeTreinoSelection } from "../src/funcionalidades/treinos/selecao-treino-livre.mjs";
+import { REAL_ATIVACOES_CONQUISTA_STORAGE_KEY,hydrateRealConquistaPersistence,processRealConclusaoConquista,readRealAtivacaoConquista,realRegistrosConquistaFromAnchor } from "../src/funcionalidades/gamificacao/persistencia-conquistas-reais.mjs";
+import { authorizedPerfisConcessaoEspeciais,prepareConcessaoConquistaEspecialBatch,projectConquistasEspeciaisForPerfil } from "../src/funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs";
+import { INITIAL_TEST_PERFIS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
+import { FAMILIA_CONQUISTA_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { commitConclusaoTreino,createConclusaoTreino,HISTORICO_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
+import { hydrateConquistaHistoricoTreinoSnapshots } from "../src/funcionalidades/gamificacao/compatibilidade-historico-conquistas.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const real=(extra={})=>({id:"practitioner-real-new",name:"Perfil Real Novo",role:"practitioner",active:true,quarantined:false,isTestData:false,className:"Forjador",pin:"0000",...extra});
@@ -119,5 +119,5 @@ test("integração mantém commit antes de ativação, inventário e notificaç�
 });
 
 test("legado, ranking, Café e Chá permanecem isolados",async()=>{
-  const [page,persistence]=await Promise.all([readAppSource(),readFile(new URL("../app/real-achievement-persistence.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
+  const [page,persistence]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/persistencia-conquistas-reais.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
 });

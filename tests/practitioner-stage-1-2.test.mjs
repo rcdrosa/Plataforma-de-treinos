@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { calendarioCountLabel, calendarioMonth, calendarioYears, entriesByDay, formatCalendarioDate, shiftMonth } from "../app/training-calendar.mjs";
-import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../app/prescription-customization.mjs";
-import { historicalNivelTreino, normalizeNivelTreino, TERRA_INSTITUTIONAL_ORANGE, NIVEIS_TREINO, nivelTreinoMeta } from "../app/workout-tiers.mjs";
-import { matchesPermanentDeleteConfirmation } from "../app/workout-operations.mjs";
-import { isPerfilPinValid } from "../app/profile-pin.mjs";
+import { calendarioCountLabel, calendarioMonth, calendarioYears, entriesByDay, formatCalendarioDate, shiftMonth } from "../src/funcionalidades/acompanhamento/calendario-treinos.mjs";
+import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../src/funcionalidades/treinos/personalizacao-prescricao.mjs";
+import { historicalNivelTreino, normalizeNivelTreino, TERRA_INSTITUTIONAL_ORANGE, NIVEIS_TREINO, nivelTreinoMeta } from "../src/funcionalidades/treinos/niveis-treino.mjs";
+import { matchesPermanentDeleteConfirmation } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
+import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 test("categorias possuem uma fonte única e Escudeiro não reutiliza o laranja institucional", () => {
@@ -72,9 +72,9 @@ test("exclusão permanente exige excluir e edição exige PIN correto do Mestre"
 test("interface mantém fundos, aplica categorias e oferece proteções e calendário acessível", async () => {
   const [page, css, calendario, historicoTreinos] = await Promise.all([
     readAppSource(),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../components/practitioners/PractitionerWorkoutHistory.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/treinos/componentes/HistoricoTreinosAlunos.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(css, /\.history-session-card\[class\*="tier-"\][^{]*\{[^}]*border-left/);
   assert.match(css, /\.workout-history-view\{background:transparent\}/);

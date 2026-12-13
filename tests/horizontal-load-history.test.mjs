@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { latestCargaScrollTarget, registroCargaIdentity, positionLatestCargaInView, previousExecutionCargas } from "../app/practitioner-experience-clarity.mjs";
+import { latestCargaScrollTarget, registroCargaIdentity, positionLatestCargaInView, previousExecutionCargas } from "../src/funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const entry = (load, recordedAt) => ({ load, date:recordedAt.slice(0,10), recordedAt });
@@ -94,7 +94,7 @@ test("Enter, clique, foco, duplicação e persistência permanecem no fluxo can�
 test("cartões exibem rótulo completo em até duas linhas sem cortar data ou carga", async () => {
   const [page,css] = await Promise.all([
     readAppSource(),
-    readFile(new URL("../app/globals.css",import.meta.url),"utf8"),
+    readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),
   ]);
   assert.ok(page.includes('"execução anterior mais recente" : "execução anterior"'));
   assert.ok(page.includes('aria-label={`${formattedDate}, ${entry.load}, ${status}`}'));

@@ -9,8 +9,8 @@ import {
   readFreeTreinoSelection,
   selectedOrRecommendedTreinoId,
   prescricaoTreinoSignature,
-} from "../app/free-workout-selection.mjs";
-import { commitConclusaoTreino, createConclusaoTreino } from "../app/workout-operations.mjs";
+} from "../src/funcionalidades/treinos/selecao-treino-livre.mjs";
+import { commitConclusaoTreino, createConclusaoTreino } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const profile={id:"practitioner-safe",name:"Perfil Seguro",isTestData:false};
@@ -96,9 +96,9 @@ test("prescrição permanece imutável e abertura da projeção não produz escr
 });
 
 test("integração visual é acessível, responsiva, sem modal e isolada das conquistas",async()=>{
-  const page=await readAppSource(),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),domain=await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8");assert.match(page,/chooseProjectedTreino\(item\.workoutId\)/);assert.match(page,/aria-current=\{item\.selected\?"step":undefined\}/);assert.match(page,/setAbaPerfil\("training"\)/);assert.doesNotMatch(page,/Confirmar escolha|pendingWorkoutSelection/);assert.match(css,/cycle-future:focus-visible|cycle-row button:focus-visible/);assert.match(css,/@media\(max-width:650px\)/);assert.doesNotMatch(domain,/achievement|notification\b|toast|Supabase|indexedDB|\bXP\b|ranking/i);
+  const page=await readAppSource(),css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),domain=await readFile(new URL("../src/funcionalidades/treinos/selecao-treino-livre.mjs",import.meta.url),"utf8");assert.match(page,/chooseProjectedTreino\(item\.workoutId\)/);assert.match(page,/aria-current=\{item\.selected\?"step":undefined\}/);assert.match(page,/setAbaPerfil\("training"\)/);assert.doesNotMatch(page,/Confirmar escolha|pendingWorkoutSelection/);assert.match(css,/cycle-future:focus-visible|cycle-row button:focus-visible/);assert.match(css,/@media\(max-width:650px\)/);assert.doesNotMatch(domain,/achievement|notification\b|toast|Supabase|indexedDB|\bXP\b|ranking/i);
 });
 
 test("integração conclui antes de avaliar conquistas e seleção livre permanece isolada",async()=>{
-  const page=await readAppSource(),commit=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)"),controlled=page.indexOf("processTestConclusaoConquista({",commit),real=page.indexOf("processRealConclusaoConquista({",commit);assert.ok(commit>=0&&controlled>commit&&real>commit);assert.match(page,/isEligiblePerfilConquista\(perfilGaleriaConquista\)/);assert.doesNotMatch(await readFile(new URL("../app/free-workout-selection.mjs",import.meta.url),"utf8"),/special-achievement|achievement-inventory|evaluatorActivationDate/);
+  const page=await readAppSource(),commit=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)"),controlled=page.indexOf("processTestConclusaoConquista({",commit),real=page.indexOf("processRealConclusaoConquista({",commit);assert.ok(commit>=0&&controlled>commit&&real>commit);assert.match(page,/isEligiblePerfilConquista\(perfilGaleriaConquista\)/);assert.doesNotMatch(await readFile(new URL("../src/funcionalidades/treinos/selecao-treino-livre.mjs",import.meta.url),"utf8"),/special-achievement|achievement-inventory|evaluatorActivationDate/);
 });

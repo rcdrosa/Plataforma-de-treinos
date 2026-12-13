@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { NOTA_EXERCICIO_MAX_LENGTH, notaExercicioFor, notaExercicioKey, normalizeNotaExercicio, normalizeNotasExercicio, saveNotaExercicio } from "../app/exercise-notes.mjs";
-import { registroExecutedCarga } from "../app/exercise-memory.mjs";
-import { snapshotTreinosPrescricao } from "../app/workout-operations.mjs";
+import { NOTA_EXERCICIO_MAX_LENGTH, notaExercicioFor, notaExercicioKey, normalizeNotaExercicio, normalizeNotasExercicio, saveNotaExercicio } from "../src/funcionalidades/exercicios/notas-exercicio.mjs";
+import { registroExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
+import { snapshotTreinosPrescricao } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const scope = overrides => ({ practitionerId: "ana-id", prescriptionId: "prescription-1", workoutId: "workout-a", blockId: "block-a", exerciseSlotId: "slot-1", ...overrides });
@@ -49,7 +49,7 @@ test("nota não entra em Biblioteca nem snapshot e memória de carga segue isola
 });
 
 test("interface limita controles ao Treino de hoje, usa texto React e protege rascunho", async () => {
-  const [page, css] = await Promise.all([readAppSource(), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
+  const [page, css] = await Promise.all([readAppSource(), readFile(new URL("../src/app/globals.css", import.meta.url), "utf8")]);
   const treinoStart = page.indexOf('className="gr-training');
   const training = page.slice(treinoStart, page.indexOf("{pendingHistoricoEntry", treinoStart));
   assert.match(training, /\+ Observação/);

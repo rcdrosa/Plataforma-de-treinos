@@ -4,8 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { mensalAlunoRanking } from "../app/monthly-frequency.mjs";
-import { monthView } from "../app/annual-frequency.mjs";
+import { mensalAlunoRanking } from "../src/funcionalidades/acompanhamento/frequencia-mensal.mjs";
+import { monthView } from "../src/funcionalidades/acompanhamento/frequencia-anual.mjs";
 
 const december = new Date(2026, 11, 14);
 const done = (id, date, extra = {}) => ({ id, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A", ...extra });
@@ -46,7 +46,7 @@ test("histórico ausente ou ilegível dá zero, sem erro e sem alterar o objeto 
 });
 
 test("o Hall usa o histórico de treinos e espera ele carregar antes de mostrar números", async () => {
-  const controller = await readFile(new URL("../app/hooks/use-app-controller.tsx", import.meta.url), "utf8");
+  const controller = await readFile(new URL("../src/app/hooks/use-app-controller.tsx", import.meta.url), "utf8");
   assert.match(controller, /const ranking = useMemo\(\(\) => \(historicoTreinosLoaded \? mensalAlunoRanking\(adminAlunos, historicoTreinos\) : \[\]\) as RankedAluno\[\], \[adminAlunos, historicoTreinos, historicoTreinosLoaded\]\);/);
   assert.doesNotMatch(controller, /mensalAlunoRanking\(adminStudents, trainingLog\)/);
   assert.match(controller, /setHistoricoTreinos\(cachedHistorico\);\s*setHistoricoTreinosLoaded\(true\);/);

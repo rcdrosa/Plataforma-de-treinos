@@ -7,12 +7,12 @@ import {
   saveTreinoToStorage,
   snapshotTreinosPrescricao,
   BIBLIOTECA_TREINOS_KEY,
-} from "../app/workout-operations.mjs";
+} from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import {
   commitExecutedCargas,
   lastExecutedCarga,
   stageExecutedCarga,
-} from "../app/exercise-memory.mjs";
+} from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const legacyTreino = {

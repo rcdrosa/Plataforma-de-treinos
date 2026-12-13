@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../app/achievement-catalog.mjs";
-import { FAMILIA_CONQUISTA_IDS, INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../app/exercise-library.mjs";
-import { INITIAL_TEST_TREINOS } from "../app/test-scenarios.mjs";
-import { CONTINUOUS_EVALUATION_STATES, evaluateContinuousConquistas, marcoProgress, prescritoValue, projectCompletedExercicioVolume, resolveFamiliasConquistaExercicio } from "../app/continuous-achievement-evaluator.mjs";
-import { formatConquistaGaleriaAmount } from "../app/achievement-gallery.mjs";
+import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
+import { FAMILIA_CONQUISTA_IDS, INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { INITIAL_TEST_TREINOS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
+import { CONTINUOUS_EVALUATION_STATES, evaluateContinuousConquistas, marcoProgress, prescritoValue, projectCompletedExercicioVolume, resolveFamiliasConquistaExercicio } from "../src/funcionalidades/gamificacao/avaliador-conquistas-continuas.mjs";
+import { formatConquistaGaleriaAmount } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const activeCatalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2026-08-01"};
@@ -62,5 +62,5 @@ test("não altera a entrada e é independente da ordem",()=>{const registros=[re
 test("tolera registros corrompidos e expõe diagnósticos",()=>{const result=evaluate([null,{},registro("bad-date",{date:"x",completedAt:"x"}),registro()]);assert.equal(metric(result,"completedWorkouts"),1);assert.ok(diagnosticCodes(result).includes("identity_missing"));assert.ok(diagnosticCodes(result).includes("workout_not_completed"))});
 test("cenário controlado inicial usa prescrições reais",()=>{const item=fromTreino(INITIAL_TEST_TREINOS[0],"initial");item.blocks[0].rounds=3;item.blocks[0].exercises.find(entry=>entry.catalogExerciseId===TEST_EXERCICIO_IDS.squat).load=40;const result=evaluate([item]);assert.equal(metric(result,"squat"),600);assert.deepEqual([metric(result,"swing"),metric(result,"pullUp"),metric(result,"supports"),metric(result,"abdominalRepetitions")],[30,9,15,30]);assert.equal(metric(result,"farmerWalk"),0);assert.equal(metric(result,"abdominalIsometry"),0)});
 test("cenário controlado avançado usa prescrições reais",()=>{const item=fromTreino(INITIAL_TEST_TREINOS[1],"advanced");item.blocks[0].rounds=2;item.blocks[0].exercises.find(entry=>entry.catalogExerciseId===TEST_EXERCICIO_IDS.deadlift).load=60;const result=evaluate([item]);assert.equal(metric(result,"deadlift"),600);assert.equal(metric(result,"farmerWalk"),40);assert.deepEqual([metric(result,"pullUp"),metric(result,"supports"),metric(result,"abdominalRepetitions"),metric(result,"abdominalIsometry")],[10,20,30,40])});
-test("núcleo não persiste, concede, importa React ou altera interface",async()=>{const source=await readFile(new URL("../app/continuous-achievement-evaluator.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|react|page\.tsx|globals\.css|<section|<button/)});
-test("sistema legado e ativação oficial permanecem isolados",async()=>{const [page,catalogo]=await Promise.all([readAppSource(),readFile(new URL("../app/achievement-catalog.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/continuous-achievement-evaluator/);assert.match(catalogo,/evaluatorActivationDate: null/) });
+test("núcleo não persiste, concede, importa React ou altera interface",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/avaliador-conquistas-continuas.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|react|page\.tsx|globals\.css|<section|<button/)});
+test("sistema legado e ativação oficial permanecem isolados",async()=>{const [page,catalogo]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/catalogo-conquistas.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/continuous-achievement-evaluator/);assert.match(catalogo,/evaluatorActivationDate: null/) });
