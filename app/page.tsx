@@ -29,7 +29,7 @@ import {
 import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
 import {  } from "./workout-history-achievement-compatibility.mjs";
 import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, normalizeStructuredPrescription, prescriptionFieldsFromCatalog, prescriptionMode, prescriptionUnit, validateExercisePrescription } from "./exercise-prescription.mjs";
-import { achievementFamilySelectionSummary, exerciseListBadges } from "./exercise-list-badges.mjs";
+import {  } from "./exercise-list-badges.mjs";
 import {
   canonicalExerciseId,
   commitExecutedLoads,
@@ -109,29 +109,13 @@ import type {
   WorkoutHistoryEntry, WorkoutBlock, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import { ExerciseListHeading } from "../components/shared/ExerciseListHeading";
+import { AchievementFamilyChoice } from "../components/shared/AchievementFamilyChoice";
 import { flattenWorkoutHistory, mergeWorkoutHistory, normalizeAdminExercises, normalizeCyclePlan, normalizePractitionerProfiles, normalizeWorkoutHistory, snapshotWorkoutBlocks } from "../lib/normalizers";
 import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState } from "../lib/storage";
 import { avatarStages, blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students, trainingClasses, workoutTiers } from "../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
 import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
-
-function ExerciseListHeading({exercise,families,showLaterality=false}:{exercise:AdminExercise;families:ExerciseFilterOption[];showLaterality?:boolean}) {
-  const badges=exerciseListBadges(exercise,families);
-  return <strong className="exercise-list-heading">
-    <span className="exercise-list-name">{exercise.name}</span>
-    {badges.showTest&&<em className="test-data-badge">TESTE</em>}
-    {badges.families.map(family=><em key={family.id} className="achievement-family-badge" aria-label={"Família de conquista: "+family.label}>{family.label}</em>)}
-    {showLaterality&&exerciseLaterality(exercise)==="unilateral"&&<em className="unilateral-badge">UNILATERAL</em>}
-  </strong>;
-}
-function AchievementFamilyChoice({selectedIds,options,onChange}:{selectedIds:string[];options:ExerciseFilterOption[];onChange:(ids:string[])=>void}) {
-  return <details className="achievement-family-choice">
-    <summary>{achievementFamilySelectionSummary(selectedIds)}</summary>
-    <div className="achievement-family-options">
-      {options.filter(option=>!option.archived||selectedIds.includes(option.id)).map(option=><label key={option.id}><input type="checkbox" checked={selectedIds.includes(option.id)} onChange={()=>onChange(selectedIds.includes(option.id)?selectedIds.filter(id=>id!==option.id):[...selectedIds,option.id])} /><span>{option.label}{option.archived?" · ARQUIVADA":""}</span></label>)}
-    </div>
-  </details>;
-}
 
 function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
   exercise: WorkoutExercise;
