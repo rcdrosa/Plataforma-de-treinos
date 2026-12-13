@@ -52,5 +52,6 @@ export async function appSourceFiles() {
 
 export async function readAppSource() {
   const parts = await Promise.all((await appSourceFiles()).map(file => readFile(new URL(file, root), "utf8")));
-  return parts.join("\n");
+  // No Windows o git pode entregar os arquivos com CRLF (core.autocrlf); os testes procuram "\n".
+  return parts.join("\n").replace(/\r\n/g, "\n");
 }
