@@ -28,12 +28,13 @@ function publicConfig() {
   return { url, key };
 }
 
+const NOT_INTERACTIVE = "Rode no PowerShell (ou no Prompt de Comando), digitando a resposta. Este script não aceita dados vindos de arquivo ou de outro programa.";
+const interactiveTerminal = () => process.stdin.isTTY === true && typeof process.stdin.setRawMode === "function";
+
 /** Lê uma linha do terminal. Com `hidden`, nada do que é digitado aparece na tela. */
 function ask(question, { hidden = false } = {}) {
   const input = process.stdin;
-  if (!input.isTTY || typeof input.setRawMode !== "function") {
-    throw new Error("Rode no PowerShell (ou no Prompt de Comando), digitando a resposta. Este script não aceita dados vindos de arquivo ou de outro programa.");
-  }
+  if (!interactiveTerminal()) throw new Error(NOT_INTERACTIVE);
   process.stdout.write(question);
   return new Promise((resolve, reject) => {
     let value = "";
@@ -66,6 +67,8 @@ const ok = (text) => { steps.push(`OK    ${text}`); console.log(`OK    ${text}`)
 const fail = (text) => { steps.push(`FALHA ${text}`); console.log(`FALHA ${text}`); };
 
 async function main() {
+  // primeiro o terminal: sem ele o script recusa antes de ler qualquer configuração (vale também no GitHub Actions)
+  if (!interactiveTerminal()) throw new Error(NOT_INTERACTIVE);
   const { url, key } = publicConfig();
   console.log(`Supabase: ${url}`);
   console.log(`Este teste mexe só no documento "${TEST_KEY}".\n`);
