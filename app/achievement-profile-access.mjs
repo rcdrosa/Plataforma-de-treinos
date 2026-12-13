@@ -34,4 +34,3 @@ export function isAuthorizedRealAchievementSession(access, profile) {
     && access?.targetPractitionerId === profile.id);
 }
 
-export const isControlledAchievementProfileId = practitionerId => CONTROLLED_PROFILE_IDS.has(practitionerId);
