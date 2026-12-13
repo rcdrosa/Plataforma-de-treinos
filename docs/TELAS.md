@@ -16,9 +16,26 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 
 | Quem | Como chega | Telas |
 | --- | --- | --- |
-| Praticante | Hall → escolhe o nome → PIN | Hall, PIN, Praticante (4 abas), Treino concluído |
-| Mestre / Conselheiro | `?papel=guild-master` ou `?papel=counselor` (+ PIN administrativo) | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
-| Mestre em consulta | Calendário do Mestre → "consulta" | Consulta somente leitura |
+| Praticante | Hall → escolhe o nome → PIN (`/aluno/:id`) | Hall, PIN, Praticante (4 abas), Treino concluído |
+| Mestre / Conselheiro | `/entrar/administrador` ou `/entrar/treinador/:id` (+ PIN administrativo) → `/treinador/...` | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
+| Mestre em consulta | Calendário do Mestre → "consulta" (`/treinador/alunos/:id/consulta`) | Consulta somente leitura |
+
+## Endereços (rotas)
+
+O app tem uma página só. O endereço é lido no navegador por `app/rotas.mjs`: `lerRota` traduz o caminho novo para os parâmetros internos de sempre (`papel`, `area`, `aba`, `perfil`…) e `escreverRota` faz o caminho inverso. No GitHub Pages tudo fica depois de `/Plataforma-de-treinos`.
+
+| Endereço | Tela |
+| --- | --- |
+| `/` | Hall (seleção de perfil) |
+| `/aluno/:id` (+ `/perfil`, `/treino-de-hoje`, `/registros`, `/conquistas`) | PIN do praticante e, depois, a aba pedida |
+| `/entrar/administrador`, `/entrar/treinador/:id` | PIN do Mestre / de um Conselheiro |
+| `/treinador` (+ `/acompanhamento`, `/treinos`, `/exercicios`, `/treinadores`, `/alunos`, `/conquistas`, `/avatares`, `/seguranca-dados`) `?perfil=administrador` ou `?perfil=<id>` | Painel do treinador na aba pedida |
+| `/treinador/treinos/novo`, `/treinador/treinos/:id/editar` | Criador de treino |
+| `/treinador/alunos/:id/consulta?chave=<nonce>` | Consulta do Mestre (somente leitura) |
+| `/administracao` | Reservado: hoje abre o Hall |
+| Qualquer outro caminho | Hall |
+
+**Links antigos** (`?papel=guild-master`, `?papel=counselor&perfil-admin=…`, `?area=treinador&aba=…`, `?area=criador-treino&treino=…&retorno-nivel=…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…&consulta-chave=…`) continuam funcionando: o app abre o mesmo destino e troca o endereço pelo novo sem recarregar (`canonicalizarEndereco`, `history.replaceState`). O nível no endereço usa `iniciante`/`intermediario`/`avancado`; o valor gravado nos dados não muda. Testes: `tests/rotas.test.mjs` (cada link antigo) e `tests/rotas-navegador.test.mjs` (F5 no Chrome).
 
 ## Estilo (Grimório)
 

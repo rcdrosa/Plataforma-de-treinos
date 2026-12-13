@@ -283,7 +283,9 @@ test("cartões administrativos usam o botão inteiro, RR e avatar no padrão do 
   assert.doesNotMatch(selecaoPerfil,/ENTRAR/);
   assert.match(selecaoPerfil,/perfilRole\(item\) === "practitioner" && <span className="student-stats">/);
   assert.match(page,/params = new URLSearchParams\(\{ papel: perfilRole\(item\) \}\)/);
-  assert.match(page,/window.open\(`\$\{window.location.pathname\}\?\$\{params.toString\(\)\}`, "_blank"\)/);
+  // Etapa 4: o endereço sai no formato novo (/entrar/administrador, /entrar/treinador/:id, /aluno/:id), em nova aba.
+  assert.match(page,/window.open\(escreverRota\(params, baseDoSite\(\)\), "_blank"\)/);
+  assert.doesNotMatch(page,/window.open\(`\$\{window.location.pathname\}\?\$\{params.toString\(\)\}`/);
   assert.match(page,/PinFields value=\{pin\}/);
   assert.match(css,/\.student-card:focus-visible\{outline:3px solid var\(--orange-light\)/);
   assert.match(css,/\.game-avatar\.card\.chromatic-hall,\.role-avatar\.card\{top:-4px;width:239px;height:273px\}/);
