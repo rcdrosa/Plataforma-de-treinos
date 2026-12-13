@@ -35,7 +35,7 @@ Os tipos cobrem treinos e blocos, histórico, ciclos de treino, cargas, substitu
 - Biblioteca universal e quarentena persistente de treinos, com snapshots para prescrições antigas.
 - Edição de modelos por rota e ID estáveis; cada nova prescrição guarda seu próprio snapshot, e a Biblioteca é ordenada apenas na apresentação com locale `pt-BR`.
 - Evolução do avatar a cada seis níveis.
-- Ranking mensal, XP, conquistas, kudos e quarentena.
+- Ranking mensal (dias com treino concluído no histórico de treinos, mesma fonte do Perfil), XP, conquistas, kudos e quarentena.
 
 ### Estado e efeitos React
 
@@ -121,7 +121,8 @@ O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cach
   - uma gravação feita durante o envio da mesma chave continua na fila e sobe na rodada seguinte;
   - uma chave recusada pela nuvem fica na fila sem impedir as outras; sem rede ou sem sessão, a rodada para e tudo fica guardado;
   - sessão expirada ou login sem acesso (401/403/42501) mostra o aviso `SYNC_MESSAGES.auth` ("Recarregue a página e entre de novo"); conflito de versão (40001) continua indo para a fila de conflitos.
-- **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`lib/storage.ts`) não chamam mais a API do Worker. O Worker e o D1 continuam no projeto e no build do Cloudflare.
+- **Carga com limite de tempo (14/12/2026, `app/cloud-load-guard.mjs`, `tests/cloud-load-guard.test.mjs`):** conferência da sessão, conquistas especiais (IndexedDB) e hidratação têm limite de 15 s; estourado, o app abre com o cache local e a fila liga do mesmo jeito (a próxima atualização refaz a carga). Toda conexão IndexedDB fecha ao receber `onversionchange` e trata `onblocked`. Falhas vão para `console.error` em vez de serem engolidas.
+- **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`lib/storage.ts`) não chamam mais a API do Worker (`tests/cloud-no-d1-history-api.test.mjs`). Exceção: em "Abrir com os dados deste computador", antes de a sincronização ligar, a leitura pode ir ao endereço uma vez; no Pages ela responde 404 e o app fica no cache local, sem gravar nada. O Worker e o D1 continuam no projeto e no build do Cloudflare.
 - **Publicação:** `npm run build:pages` gera o site estático (output `export`, basePath `/Plataforma-de-treinos`). Imagens exibidas passam por `assetUrl()`. O workflow `.github/workflows/pages.yml` publica a cada push na `main`. Passo a passo em `docs/PUBLICACAO.md`.
 - **Segurança:** só a chave publicável no navegador e no build. O acesso é decidido pelo banco (RLS + `team_members`).
 
