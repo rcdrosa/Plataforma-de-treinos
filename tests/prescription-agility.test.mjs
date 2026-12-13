@@ -18,7 +18,7 @@ test("Mestre e Conselheiro usam o mesmo fluxo com responsabilidade revalidada", 
   const source = await page();
   for (const fragment of [
     "prescriptionPractitioners(adminStudents, currentRole, route.accessProfileId, teachers)",
-    'adminTab === "workouts" && (',
+    'adminTab === "workouts" && <TrainerWorkoutsTab',
     "canAccessPractitioner(currentRole, expectedAdministrativeId, target.id, teachers)",
     "canAccessPractitioner(currentRole, expectedAdministrativeId, item.id, teachers)",
     "completedCyclePlans.filter(([name]) => prescriptionStudents.some"
