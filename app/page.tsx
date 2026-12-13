@@ -109,6 +109,7 @@ import type {
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState } from "../lib/storage";
 import { avatarStages, blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students, trainingClasses, workoutTiers } from "../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
 import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, normalizeIdentityForId, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
@@ -131,51 +132,6 @@ function AchievementFamilyChoice({selectedIds,options,onChange}:{selectedIds:str
   </details>;
 }
 
-const storedStateListeners = new Map<string, Set<() => void>>();
-
-function emitStoredState(key: string) {
-  storedStateListeners.get(key)?.forEach((listener) => listener());
-}
-
-function subscribeStoredState(key: string, listener: () => void) {
-  const listeners = storedStateListeners.get(key) || new Set<() => void>();
-  listeners.add(listener);
-  storedStateListeners.set(key, listeners);
-  return () => {
-    listeners.delete(listener);
-    if (!listeners.size) storedStateListeners.delete(key);
-  };
-}
-
-function readStoredJson<T>(raw: string | null, fallback: T, normalize: (value: unknown) => T) {
-  if (!raw) return fallback;
-  try {
-    return normalize(JSON.parse(raw));
-  } catch {
-    return fallback;
-  }
-}
-
-function useStoredJsonState<T>(
-  key: string,
-  fallback: T,
-  normalize: (value: unknown) => T,
-): [T, (update: StoredStateUpdate<T>) => void] {
-  const subscribe = useCallback((listener: () => void) => subscribeStoredState(key, listener), [key]);
-  const getSnapshot = useCallback(() => window.localStorage.getItem(key), [key]);
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
-  const value = useMemo(() => readStoredJson(raw, fallback, normalize), [fallback, normalize, raw]);
-  const setValue = useCallback((update: StoredStateUpdate<T>) => {
-    const current = readStoredJson(window.localStorage.getItem(key), fallback, normalize);
-    const next = typeof update === "function"
-      ? (update as (current: T) => T)(current)
-      : update;
-    window.localStorage.setItem(key, JSON.stringify(next));
-    emitStoredState(key);
-  }, [fallback, key, normalize]);
-  return [value, setValue];
-}
-
 function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
   if (!Array.isArray(value)) return defaultPractitionerProfiles;
   return value.map((item, index) => normalizeXpProfile({
@@ -191,17 +147,6 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
 function normalizeAdminExercises(value: unknown): AdminExercise[] {
   if (!Array.isArray(value)) return defaultAdminExercises;
   return value.map((item, index) => ({ ...normalizeCatalogExercise(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercise[];
-}
-
-const trainingSyncChannelName = "rpg-terra-training-sync";
-function notifyTrainingSync(message: TrainingSyncMessage) {
-  window.localStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
-  window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
-  if ("BroadcastChannel" in window) {
-    const channel = new BroadcastChannel(trainingSyncChannelName);
-    channel.postMessage(message);
-    channel.close();
-  }
 }
 
 function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
@@ -343,15 +288,6 @@ function mergeWorkoutHistory(primary: WorkoutHistory, secondary: WorkoutHistory)
   const entries = [...flattenWorkoutHistory(primary), ...flattenWorkoutHistory(secondary)];
   const unique = Array.from(new Map(entries.map((entry) => [entry.id, entry])).values());
   return normalizeWorkoutHistory(unique, defaultWorkoutLibrary, {});
-}
-
-async function persistWorkoutHistory(entries: WorkoutHistoryEntry[]) {
-  const response = await fetch("/api/workout-history", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ entries }),
-  });
-  if (!response.ok) throw new Error("Não foi possível salvar o registro de treinos.");
 }
 
 function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
