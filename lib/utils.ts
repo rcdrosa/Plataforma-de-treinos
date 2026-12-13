@@ -1,12 +1,12 @@
 // Funções puras e pequenas, sem dependência de outros módulos de lib/ (exceto tipos).
-import type { ExerciseMovementPattern, ExerciseSubstitution, WorkoutLetter, WorkoutTemplate } from "../types";
-import type { SingleExerciseFilterType, StoredStateUpdate } from "./types";
+import type { MovimentoExercicioPattern, SubstituicaoExercicio, LetraTreino, ModeloTreino } from "../types";
+import type { SingleExercicioFilterType, StoredStateUpdate } from "./types";
 
 export function normalizeIdentityForId(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export const exerciseFilterField = (type:SingleExerciseFilterType):"equipmentId"|"movementPatternId"|"categoryId" => `${type}Id` as "equipmentId"|"movementPatternId"|"categoryId";
+export const exercicioFilterField = (type:SingleExercicioFilterType):"equipmentId"|"movementPatternId"|"categoryId" => `${type}Id` as "equipmentId"|"movementPatternId"|"categoryId";
 
 export function subscribeLocation(listener: () => void) {
   window.addEventListener("popstate", listener);
@@ -23,17 +23,17 @@ export function resolveStateUpdate<T>(update: StoredStateUpdate<T>, current: T) 
     : update;
 }
 
-export const workoutLetters: WorkoutLetter[] = ["A", "B", "C", "D"];
+export const letrasTreino: LetraTreino[] = ["A", "B", "C", "D"];
 
-export function sequenceLabel(count: number) {
-  return workoutLetters.slice(0, Math.max(1, Math.min(4, count))).join("");
+export function sequenciaLabel(count: number) {
+  return letrasTreino.slice(0, Math.max(1, Math.min(4, count))).join("");
 }
 
 export function createId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function movementPatternLabel(pattern: ExerciseMovementPattern) {
+export function movimentoPatternLabel(pattern: MovimentoExercicioPattern) {
   return pattern || "Sem padrão de movimento";
 }
 
@@ -44,20 +44,20 @@ export function localIsoDate(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-export function normalizeExerciseSearch(value: string) {
+export function normalizeExercicioSearch(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 }
 
-export function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutions: ExerciseSubstitution[]) {
-  if (!substitutions.length) return workout;
+export function applySubstituicoesExercicio(workout: ModeloTreino, substituicoes: SubstituicaoExercicio[]) {
+  if (!substituicoes.length) return workout;
   return {
     ...workout,
-    blocks: workout.blocks.map((block) => ({
-      ...block,
-      exercises: block.exercises.map((exercise) => {
-        const latest = [...substitutions].reverse().find((change) => change.blockId === block.id && change.exerciseId === exercise.id);
+    blocks: workout.blocks.map((bloco) => ({
+      ...bloco,
+      exercises: bloco.exercises.map((exercicio) => {
+        const latest = [...substituicoes].reverse().find((change) => change.blockId === bloco.id && change.exerciseId === exercicio.id);
         return latest ? {
-          ...exercise,
+          ...exercicio,
           catalogExerciseId: latest.replacementCatalogExerciseId,
           name: latest.replacementName,
           repetitions: latest.repetitions,
@@ -67,7 +67,7 @@ export function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutio
           exactValue: latest.exactValue,
           rangeMin: latest.rangeMin,
           rangeMax: latest.rangeMax,
-        } : exercise;
+        } : exercicio;
       }),
     })),
   };

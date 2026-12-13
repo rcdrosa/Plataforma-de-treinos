@@ -3,13 +3,13 @@
 //     (chave publicável + sessão; nunca chave de administrador). As regras de acesso ficam no banco (RLS).
 //   createSpecialAchievementsAdapter(...): lê e grava as conquistas especiais do IndexedDB no mesmo
 //     formato do envio de backup (app/cloud-import.mjs), para que os dois lados comparem igual.
-import { specialDocumentsFromDatabase } from "./cloud-import.mjs";
+import { especialDocumentsFromDatabase } from "./cloud-import.mjs";
 import { valueHash, isNetworkFailure } from "./cloud-sync.mjs";
 
-export const SPECIAL_BUCKET = "special-achievements";
+export const ESPECIAL_BUCKET = "special-achievements";
 const PAGE = 1000; // o PostgREST do Supabase devolve no máximo 1000 linhas por pedido
 const DOCUMENT_COLUMNS = "key,value,version";
-const HISTORY_COLUMNS = "id,practitioner_id,practitioner_name,workout_id,workout_name,letter,completed_date,completed_at,entry,updated_at,deleted_at";
+const HISTORICO_COLUMNS = "id,practitioner_id,practitioner_name,workout_id,workout_name,letter,completed_date,completed_at,entry,updated_at,deleted_at";
 
 /** Erro do supabase-js -> Error com `offline` quando é falta de rede (o motor guarda e tenta depois). */
 function failure(what, error) {
@@ -63,7 +63,7 @@ export function createSupabaseRemote(client) {
     async listHistory({ since = null } = {}) {
       const rows = [];
       for (let from = 0; ; from += PAGE) {
-        let query = history().select(HISTORY_COLUMNS);
+        let query = history().select(HISTORICO_COLUMNS);
         if (since) query = query.gte("updated_at", since);
         const page = await run("ler histórico", query.order("updated_at", { ascending: true }).order("id", { ascending: true }).range(from, from + PAGE - 1));
         rows.push(...page);
@@ -78,10 +78,10 @@ export function createSupabaseRemote(client) {
       if (ids.length) await run("marcar histórico removido", history().update({ deleted_at: new Date().toISOString() }).in("id", ids));
     },
     async uploadImage(path, base64, mime) {
-      await run(`enviar imagem ${path}`, client.storage.from(SPECIAL_BUCKET).upload(path, base64ToBytes(base64), { contentType: mime, upsert: true }));
+      await run(`enviar imagem ${path}`, client.storage.from(ESPECIAL_BUCKET).upload(path, base64ToBytes(base64), { contentType: mime, upsert: true }));
     },
     async downloadImage(path) {
-      const blob = await run(`baixar imagem ${path}`, client.storage.from(SPECIAL_BUCKET).download(path));
+      const blob = await run(`baixar imagem ${path}`, client.storage.from(ESPECIAL_BUCKET).download(path));
       return new Uint8Array(await blob.arrayBuffer());
     },
   };
@@ -118,7 +118,7 @@ export function createSupabaseImportWriter(client, { overwrite = false } = {}) {
       if (rows.length) await run("gravar histórico", history().upsert(rows, { onConflict: "id", ignoreDuplicates: !overwrite }));
     },
     async uploadImage(image) {
-      const result = await client.storage.from(SPECIAL_BUCKET).upload(image.path, base64ToBytes(image.base64), { contentType: image.mime, upsert: overwrite });
+      const result = await client.storage.from(ESPECIAL_BUCKET).upload(image.path, base64ToBytes(image.base64), { contentType: image.mime, upsert: overwrite });
       const exists = result.error && (String(result.error.statusCode) === "409" || /already exists|duplicate/i.test(result.error.message || ""));
       if (result.error && !exists) throw failure(`enviar imagem ${image.path}`, result.error);
     },
@@ -138,26 +138,26 @@ async function sha256Hex(bytes, cryptoApi) {
  * `collect()` devolve a seção do IndexedDB no formato do backup (collectSpecialAchievements);
  * `replace(state)` troca o conteúdo ativo numa transação só (createIndexedDbActiveStore().replace).
  */
-export function createSpecialAchievementsAdapter({ collect, replace, cryptoApi = globalThis.crypto }) {
+export function createConquistasEspeciaisAdapter({ collect, replace, cryptoApi = globalThis.crypto }) {
   return {
     async snapshot() {
       const database = await collect();
-      const { definitions, grants, images } = specialDocumentsFromDatabase(database);
-      return { definitions, grants, images, hash: valueHash({ definitions, grants }) };
+      const { definitions, grants: concessoes, images } = especialDocumentsFromDatabase(database);
+      return { definitions, grants: concessoes, images, hash: valueHash({ definitions, grants: concessoes }) };
     },
     /** Só troca se TODAS as imagens chegaram e conferem; senão nada muda aqui. */
-    async apply({ definitions, grants }, loadImage) {
-      const records = [];
+    async apply({ definitions, grants: concessoes }, loadImage) {
+      const registros = [];
       for (const definition of Array.isArray(definitions) ? definitions : []) {
         if (!definition?.imagePath) throw new Error(`conquista especial ${definition?.id} sem imagem na nuvem`);
         const bytes = await loadImage(definition.imagePath);
         if (definition.imageSha256 && (await sha256Hex(bytes, cryptoApi)) !== definition.imageSha256) throw new Error(`imagem de ${definition.id} não confere`);
-        const record = { ...definition, imageBlob: new Blob([bytes], { type: definition.imageMime || "image/png" }) };
-        delete record.imagePath;
-        delete record.imageBinaryId;
-        records.push(record);
+        const registro = { ...definition, imageBlob: new Blob([bytes], { type: definition.imageMime || "image/png" }) };
+        delete registro.imagePath;
+        delete registro.imageBinaryId;
+        registros.push(registro);
       }
-      await replace({ definitions: records, grants: Array.isArray(grants) ? grants : [] });
+      await replace({ definitions: registros, grants: Array.isArray(concessoes) ? concessoes : [] });
     },
   };
 }

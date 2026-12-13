@@ -14,18 +14,18 @@ export const guildMasterProfile = {
     quarantined: false,
   };
 
-export const administrativeProfiles = [guildMasterProfile];
+export const administrativePerfis = [guildMasterProfile];
 
 const rolePriority = new Map([["guild-master", 0], ["counselor", 1], ["practitioner", 2]]);
 
-export function profileRole(profile) {
+export function perfilRole(profile) {
   return profile?.role || "practitioner";
 }
 
-export function sortHallProfiles(profiles) {
-  return [...profiles].sort((left, right) => {
-    const leftRole = profileRole(left);
-    const rightRole = profileRole(right);
+export function sortPerfisSelecao(perfis) {
+  return [...perfis].sort((left, right) => {
+    const leftRole = perfilRole(left);
+    const rightRole = perfilRole(right);
     const priority = (rolePriority.get(leftRole) ?? 99) - (rolePriority.get(rightRole) ?? 99);
     if (priority) return priority;
     if (leftRole === "practitioner" && rightRole === "practitioner") {
@@ -36,8 +36,8 @@ export function sortHallProfiles(profiles) {
   });
 }
 
-export function filterHallProfiles(profiles, query) {
+export function filterPerfisSelecao(perfis, query) {
   const normalized = String(query || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  if (!normalized) return profiles;
-  return profiles.filter(profile => `${profile.name} ${profile.roleLabel || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
+  if (!normalized) return perfis;
+  return perfis.filter(profile => `${profile.name} ${profile.roleLabel || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
 }

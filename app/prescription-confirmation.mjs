@@ -1,16 +1,16 @@
-export function buildPrescriptionConfirmation({ studentName, totalCycles, workoutIds, workoutLibrary }) {
-  const cycles = Number(totalCycles);
-  if (!String(studentName || "").trim() || !Number.isInteger(cycles) || cycles < 1 || cycles > 20 || !Array.isArray(workoutIds) || !Array.isArray(workoutLibrary)) return null;
-  const orderedIds = [...new Set(workoutIds)].slice(0, 4);
-  const workouts = orderedIds.map(id => workoutLibrary.find(workout => workout.id === id)).filter(Boolean);
-  if (!workouts.length || workouts.length !== orderedIds.length) return null;
-  return { studentName: String(studentName), totalCycles: cycles, workoutIds: workouts.map(workout => workout.id), workouts: structuredClone(workouts) };
+export function buildPrescricaoConfirmation({ studentName, totalCycles: totalCiclos, workoutIds: treinoIds, workoutLibrary: bibliotecaTreinos }) {
+  const ciclos = Number(totalCiclos);
+  if (!String(studentName || "").trim() || !Number.isInteger(ciclos) || ciclos < 1 || ciclos > 20 || !Array.isArray(treinoIds) || !Array.isArray(bibliotecaTreinos)) return null;
+  const orderedIds = [...new Set(treinoIds)].slice(0, 4);
+  const treinos = orderedIds.map(id => bibliotecaTreinos.find(workout => workout.id === id)).filter(Boolean);
+  if (!treinos.length || treinos.length !== orderedIds.length) return null;
+  return { studentName: String(studentName), totalCycles: ciclos, workoutIds: treinos.map(workout => workout.id), workouts: structuredClone(treinos) };
 }
 
-export function prescriptionWorkoutNames(confirmation) {
+export function treinoPrescricaoNomes(confirmation) {
   return (confirmation?.workouts || []).map(workout => workout.name);
 }
 
-export function prescriptionCountLabel(count) {
+export function prescricaoCountLabel(count) {
   return `${count} ${count === 1 ? "treino" : "treinos"}`;
 }

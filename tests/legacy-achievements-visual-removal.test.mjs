@@ -20,7 +20,7 @@ test("perfil não renderiza Salão, cartões, kudos ou feed antigo",()=>{
 });
 
 test("painel do Mestre não oferece aba, concessão ou administração visual do legado",()=>{
-  for(const marker of ["achievement-admin","Lançar conquista","Conceder insígnia","Conquistas lançadas","setAdminTab\(\"achievements\"\)"])assert.doesNotMatch(page,new RegExp(marker));
+  for(const marker of ["achievement-admin","Lançar conquista","Conceder insígnia","Conquistas lançadas","setAdminAba\(\"achievements\"\)"])assert.doesNotMatch(page,new RegExp(marker));
   assert.match(page,/Painel do treinador/);assert.match(page,/Praticantes/);assert.match(page,/Avatares/);
 });
 
@@ -45,6 +45,6 @@ test("dados, estado, migração e tipo exclusivos do legado foram removidos",asy
 });
 
 test("novo sistema continua desativado, isolado e sem inventário visual",async()=>{
-  const [catalog,continuous,weekly,seasonal]=await Promise.all(["achievement-catalog.mjs","continuous-achievement-evaluator.mjs","consecutive-weeks-evaluator.mjs","seasonal-achievement-evaluator.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));
-  assert.match(catalog,/evaluatorActivationDate: null/);for(const name of ["continuous-achievement-evaluator","consecutive-weeks-evaluator","seasonal-achievement-evaluator"])assert.doesNotMatch(page,new RegExp(name));assert.doesNotMatch(page,/achievement inventory|achievement-inventory|Biblioteca visual de Conquistas/i);assert.match(weekly,/freezeFromDay/);assert.match(seasonal,/decemberMinimumCompletedWorkouts/);assert.match(continuous,/evaluateContinuousAchievements/);
+  const [catalogo,continuous,semanal,sazonal]=await Promise.all(["achievement-catalog.mjs","continuous-achievement-evaluator.mjs","consecutive-weeks-evaluator.mjs","seasonal-achievement-evaluator.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));
+  assert.match(catalogo,/evaluatorActivationDate: null/);for(const name of ["continuous-achievement-evaluator","consecutive-weeks-evaluator","seasonal-achievement-evaluator"])assert.doesNotMatch(page,new RegExp(name));assert.doesNotMatch(page,/achievement inventory|achievement-inventory|Biblioteca visual de Conquistas/i);assert.match(semanal,/freezeFromDay/);assert.match(sazonal,/decemberMinimumCompletedWorkouts/);assert.match(continuous,/evaluateContinuousConquistas/);
 });

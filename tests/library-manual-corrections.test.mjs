@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { duplicateWorkoutTemplate, saveWorkoutToStorage, snapshotPrescriptionWorkouts, WORKOUT_LIBRARY_KEY } from "../app/workout-operations.mjs";
+import { duplicateModeloTreino, saveTreinoToStorage, snapshotTreinosPrescricao, BIBLIOTECA_TREINOS_KEY } from "../app/workout-operations.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const workout = tier => ({ id: `workout-${tier}`, name: `Treino ${tier}`, tier, blocks: [{ id: `block-${tier}`, name: "Bloco", rounds: 3, exercises: [{ id: `slot-${tier}`, catalogExerciseId: "agachamento", name: "Agachamento", repetitions: "8 rep", laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "rep", exactValue: 8 }] }] });
@@ -12,8 +12,8 @@ function storage(initial) {
 
 test("Criador standalone exclui estruturalmente o Painel do Treinador", async () => {
   const page = await readAppSource();
-  assert.match(page, /!workoutCreatorStandalone && mountAdministrativePanel/);
-  assert.match(page, /workoutCreatorStandalone \? "workout-creator-page page-enter"/);
+  assert.match(page, /!criadorTreinoStandalone && mountAdministrativePainel/);
+  assert.match(page, /criadorTreinoStandalone \? "workout-creator-page page-enter"/);
   assert.match(page, /Fechar criador/);
 });
 
@@ -22,40 +22,40 @@ test("validação de prescrição espera blur ou tentativa de salvar", async () 
   assert.match(page, /const \[touched, setTouched\] = useState\(false\)/);
   assert.match(page, /onBlur=\{\(\) => setTouched\(true\)\}/);
   assert.match(page, /\(touched \|\| showValidation\) && !validation\.valid/);
-  assert.match(page, /showValidation=\{workoutSaveAttempted\}/);
+  assert.match(page, /showValidation=\{treinoSaveAttempted\}/);
 });
 
 test("visualização traduz a configuração sem enumerar chaves internas", async () => {
   const page = await readAppSource();
-  const preview = page.slice(page.indexOf("workout-preview-blocks"), page.indexOf("editingAdminExercise &&"));
-  assert.match(preview, /exercisePrescriptionSummary\(exercise\)/);
-  assert.doesNotMatch(preview, /Object\.entries\(exercise\)/);
+  const preview = page.slice(page.indexOf("workout-preview-blocks"), page.indexOf("editingAdminExercicio &&"));
+  assert.match(preview, /prescricaoExercicioSummary\(exercicio\)/);
+  assert.doesNotMatch(preview, /Object\.entries\(exercicio\)/);
 });
 
 test("duplicação das três categorias preserva estrutura sem alterar filtros da interface", async () => {
   for (const tier of ["escudeiro", "aventureiro", "lendario"]) {
     const source = workout(tier);
-    const result = duplicateWorkoutTemplate([source], source.id, prefix => `${prefix}-novo`);
+    const result = duplicateModeloTreino([source], source.id, prefix => `${prefix}-novo`);
     assert.notEqual(result.copy.id, source.id);
     assert.match(result.copy.name, /cópia/i);
-    const { id: copyExerciseId, ...copyExercise } = result.copy.blocks[0].exercises[0];
-    const { id: sourceExerciseId, ...sourceExercise } = source.blocks[0].exercises[0];
-    assert.notEqual(copyExerciseId, sourceExerciseId);
-    assert.deepEqual(copyExercise, sourceExercise);
+    const { id: copyExercicioId, ...copyExercicio } = result.copy.blocks[0].exercises[0];
+    const { id: sourceExercicioId, ...sourceExercicio } = source.blocks[0].exercises[0];
+    assert.notEqual(copyExercicioId, sourceExercicioId);
+    assert.deepEqual(copyExercicio, sourceExercicio);
   }
   const page = await readAppSource();
-  const duplicateHandler = page.slice(page.indexOf("function duplicateWorkout"), page.indexOf("function closeWorkoutBuilder"));
-  assert.doesNotMatch(duplicateHandler, /setWorkoutTierFilter/);
+  const duplicateHandler = page.slice(page.indexOf("function duplicateTreino"), page.indexOf("function closeCriadorTreino"));
+  assert.doesNotMatch(duplicateHandler, /setNivelTreinoFilter/);
 });
 
 test("edição preserva ID e snapshots anteriores enquanto atualiza a Biblioteca", () => {
   const original = workout("escudeiro");
-  const oldSnapshots = snapshotPrescriptionWorkouts([original], [original.id]);
+  const oldSnapshots = snapshotTreinosPrescricao([original], [original.id]);
   const edited = structuredClone(original);
   edited.name = "Treino editado";
   edited.blocks[0].rounds = 5;
-  const local = storage({ [WORKOUT_LIBRARY_KEY]: JSON.stringify([original]) });
-  const result = saveWorkoutToStorage(local, edited, prefix => `${prefix}-inesperado`);
+  const local = storage({ [BIBLIOTECA_TREINOS_KEY]: JSON.stringify([original]) });
+  const result = saveTreinoToStorage(local, edited, prefix => `${prefix}-inesperado`);
   assert.equal(result.workout.id, original.id);
   assert.equal(result.library.length, 1);
   assert.equal(result.library[0].blocks[0].rounds, 5);

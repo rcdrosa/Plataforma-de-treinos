@@ -5,11 +5,11 @@
 //   - mudança que chega da nuvem é avisada ao app como um evento "storage" (o mesmo de outra aba), sem eco;
 //   - a primeira carga e a leitura das conquistas especiais (IndexedDB) têm limite de tempo: ao estourar,
 //     o app abre com os dados deste computador, mostra o aviso de nuvem sem resposta e a carga segue sozinha.
-import { createCloudSync, SPECIAL_SYNC_KEY, type CloudHydrateResult, type CloudSyncEngine, type CloudSyncStatus } from "../app/cloud-sync.mjs";
-import { createSpecialAchievementsAdapter, createSupabaseRemote } from "../app/cloud-remote.mjs";
-import { collectSpecialAchievements } from "../app/backup-export.mjs";
+import { createCloudSync, ESPECIAL_SYNC_KEY, type CloudHydrateResult, type CloudSyncEngine, type CloudSyncStatus } from "../app/cloud-sync.mjs";
+import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "../app/cloud-remote.mjs";
+import { collectConquistasEspeciais } from "../app/backup-export.mjs";
 import { createIndexedDbActiveStore } from "../app/backup-restoration.mjs";
-import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT } from "../app/special-achievement-grants.mjs";
+import { CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT } from "../app/special-achievement-grants.mjs";
 import { setAppStorageWriteListener } from "./app-storage";
 import { emitStoredState } from "./storage";
 import { CLOUD_STEP_TIMEOUT_MS, hydrateWithLimit, rejectAfter } from "../app/cloud-load-guard.mjs";
@@ -32,19 +32,19 @@ export function subscribeCloudSyncStatus(listener: () => void) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function startCloudSync(client: any): Promise<CloudHydrateResult> {
   if (starting) return starting;
-  let applyingSpecial = false;
-  const special = typeof indexedDB === "undefined" ? null : createSpecialAchievementsAdapter({
-    collect: () => rejectAfter(collectSpecialAchievements(indexedDB), CLOUD_STEP_TIMEOUT_MS, "conquistas especiais"),
+  let applyingEspecial = false;
+  const especial = typeof indexedDB === "undefined" ? null : createConquistasEspeciaisAdapter({
+    collect: () => rejectAfter(collectConquistasEspeciais(indexedDB), CLOUD_STEP_TIMEOUT_MS, "conquistas especiais"),
     replace: (state) => createIndexedDbActiveStore(indexedDB).replace(state),
   });
   const created = createCloudSync({
     storage: window.localStorage, // o motor grava direto (sem passar pela fachada) para não gerar eco
     remote: createSupabaseRemote(client),
-    special,
+    special: especial,
     notify(key, oldValue, newValue) {
-      if (key === SPECIAL_SYNC_KEY) {
-        applyingSpecial = true;
-        try { window.dispatchEvent(new Event(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT)); } finally { applyingSpecial = false; }
+      if (key === ESPECIAL_SYNC_KEY) {
+        applyingEspecial = true;
+        try { window.dispatchEvent(new Event(CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT)); } finally { applyingEspecial = false; }
         return;
       }
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue, storageArea: window.localStorage }));
@@ -67,7 +67,7 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
       if (current.state === "idle") { current = { ...current, state: "error" }; listeners.forEach((listener) => listener(current)); }
     }
     setAppStorageWriteListener((key) => created.markDirty(key));
-    window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT, () => { if (!applyingSpecial) created.markSpecialDirty(); });
+    window.addEventListener(CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT, () => { if (!applyingEspecial) created.markSpecialDirty(); });
     const refresh = () => { if (document.visibilityState !== "hidden") void created.refresh(); };
     window.setInterval(refresh, CLOUD_REFRESH_MS);
     window.addEventListener("focus", refresh);

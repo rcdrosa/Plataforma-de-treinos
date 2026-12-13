@@ -80,8 +80,8 @@ async function main() {
   if (login.error || !login.data.session) { fail(`login: ${login.error?.message || "sem sessão"}`); return 1; }
   ok("login da equipe");
   try {
-    const member = await supabase.from("team_members").select("user_id").eq("user_id", login.data.user.id).limit(1);
-    if (member.error || !member.data?.length) { fail(`acesso da equipe (team_members): ${member.error?.message || "este login não está na equipe"}`); return 1; }
+    const membro = await supabase.from("team_members").select("user_id").eq("user_id", login.data.user.id).limit(1);
+    if (membro.error || !membro.data?.length) { fail(`acesso da equipe (team_members): ${membro.error?.message || "este login não está na equipe"}`); return 1; }
     ok("login está em team_members");
 
     const stamp = new Date().toISOString();

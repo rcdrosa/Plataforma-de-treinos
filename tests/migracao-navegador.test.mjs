@@ -123,13 +123,13 @@ test("envio para a nuvem nunca sobe nome antigo: backup antigo convertido e docu
 
 test("restauração interrompida no app antigo: o registro é convertido, ganha id novo e a recuperação termina com os nomes novos", async () => {
   const pacote = await pacoteAntigo();
-  const record = { schemaVersion: 1, operationId: "op-antiga", phase: "committed", createdAt: "2026-12-13T10:00:00.000Z", previousPayload: pacote, candidatePayload: pacote, previousIdentity: { localStorageSha256: pacote.localStorage.sha256, indexedDBSha256: pacote.indexedDB.databases[0].sha256 }, candidateIdentity: { localStorageSha256: pacote.localStorage.sha256, indexedDBSha256: pacote.indexedDB.databases[0].sha256 }, recordSha256: "" };
-  const semHash = structuredClone(record);
+  const registro = { schemaVersion: 1, operationId: "op-antiga", phase: "committed", createdAt: "2026-12-13T10:00:00.000Z", previousPayload: pacote, candidatePayload: pacote, previousIdentity: { localStorageSha256: pacote.localStorage.sha256, indexedDBSha256: pacote.indexedDB.databases[0].sha256 }, candidateIdentity: { localStorageSha256: pacote.localStorage.sha256, indexedDBSha256: pacote.indexedDB.databases[0].sha256 }, recordSha256: "" };
+  const semHash = structuredClone(registro);
   delete semHash.recordSha256;
-  record.recordSha256 = await sha256Hex(canonicalStringify(semHash));
+  registro.recordSha256 = await sha256Hex(canonicalStringify(semHash));
   const recoveryStore = createMemoryRecoveryStore();
-  await recoveryStore.put(record);
-  const diarioAntigo = JSON.stringify({ schemaVersion: 1, operationId: "op-antiga", phase: "committed", recordSha256: record.recordSha256 });
+  await recoveryStore.put(registro);
+  const diarioAntigo = JSON.stringify({ schemaVersion: 1, operationId: "op-antiga", phase: "committed", recordSha256: registro.recordSha256 });
   const storage = memory({ ...documentosAntigos(pacote), "rpg-terra-pending-data-restoration-v1": diarioAntigo });
   assert.equal((await migrarNavegador({ storage, indexedDB: noDatabase, recoveryStore })).status, "migrado");
   assert.equal(storage.getItem("rpg-terra-pending-data-restoration-v1"), diarioAntigo, "diário antigo fica intacto");

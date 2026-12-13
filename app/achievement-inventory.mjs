@@ -1,6 +1,6 @@
-export const ACHIEVEMENT_INVENTORY_STORAGE_KEY = "terra-conquistas-inventario-v1";
-export const ACHIEVEMENT_INVENTORY_SCHEMA_VERSION = 1;
-export const ACHIEVEMENT_INVENTORY_ITEM_STATE = "earned";
+export const INVENTARIO_CONQUISTAS_STORAGE_KEY = "terra-conquistas-inventario-v1";
+export const INVENTARIO_CONQUISTAS_SCHEMA_VERSION = 1;
+export const INVENTARIO_CONQUISTAS_ITEM_STATE = "earned";
 
 const diagnostic = (code, context = {}) => ({ code, ...context });
 const clone = value => structuredClone(value);
@@ -18,18 +18,18 @@ const stableValue = value => Array.isArray(value)
     : value;
 const stableJson = value => JSON.stringify(stableValue(value));
 
-export function createEmptyAchievementInventory(practitionerId) {
+export function createEmptyInventarioConquistas(practitionerId) {
   const identity = nonEmptyString(practitionerId);
   if (!identity) throw new Error("practitioner_identity_invalid");
   return {
-    schemaVersion: ACHIEVEMENT_INVENTORY_SCHEMA_VERSION,
+    schemaVersion: INVENTARIO_CONQUISTAS_SCHEMA_VERSION,
     practitionerId: identity,
     items: [],
     firstEarnedAt: null,
   };
 }
 
-export function validateAchievementInventoryItem(item) {
+export function validateInventarioConquistasItem(item) {
   const diagnostics = [];
   if (!item || typeof item !== "object" || Array.isArray(item)) return [diagnostic("inventory_item_invalid")];
   if (!nonEmptyString(item.id)) diagnostics.push(diagnostic("inventory_item_id_invalid"));
@@ -41,30 +41,30 @@ export function validateAchievementInventoryItem(item) {
   if (!Number.isFinite(item.requiredValue) || item.requiredValue <= 0) diagnostics.push(diagnostic("inventory_item_required_value_invalid", { itemId: item.id }));
   if (!civilDate(item.earnedAt)) diagnostics.push(diagnostic("inventory_item_earned_at_invalid", { itemId: item.id }));
   if (!Number.isInteger(item.structuralVersion) || item.structuralVersion < 1) diagnostics.push(diagnostic("inventory_item_structural_version_invalid", { itemId: item.id }));
-  if (item.state !== ACHIEVEMENT_INVENTORY_ITEM_STATE) diagnostics.push(diagnostic("inventory_item_state_invalid", { itemId: item.id }));
+  if (item.state !== INVENTARIO_CONQUISTAS_ITEM_STATE) diagnostics.push(diagnostic("inventory_item_state_invalid", { itemId: item.id }));
   if (!item.source || typeof item.source !== "object" || Array.isArray(item.source)) diagnostics.push(diagnostic("inventory_item_source_invalid", { itemId: item.id }));
   return diagnostics;
 }
 
-export function validateAchievementInventory(inventory) {
+export function validateInventarioConquistas(inventario) {
   const diagnostics = [];
-  if (!inventory || typeof inventory !== "object" || Array.isArray(inventory)) return [diagnostic("inventory_invalid")];
-  if (inventory.schemaVersion !== ACHIEVEMENT_INVENTORY_SCHEMA_VERSION) diagnostics.push(diagnostic("inventory_schema_unsupported", { schemaVersion: inventory.schemaVersion }));
-  if (!nonEmptyString(inventory.practitionerId)) diagnostics.push(diagnostic("inventory_practitioner_invalid"));
-  if (!Array.isArray(inventory.items)) return [...diagnostics, diagnostic("inventory_items_invalid")];
+  if (!inventario || typeof inventario !== "object" || Array.isArray(inventario)) return [diagnostic("inventory_invalid")];
+  if (inventario.schemaVersion !== INVENTARIO_CONQUISTAS_SCHEMA_VERSION) diagnostics.push(diagnostic("inventory_schema_unsupported", { schemaVersion: inventario.schemaVersion }));
+  if (!nonEmptyString(inventario.practitionerId)) diagnostics.push(diagnostic("inventory_practitioner_invalid"));
+  if (!Array.isArray(inventario.items)) return [...diagnostics, diagnostic("inventory_items_invalid")];
   const seen = new Set();
-  for (const item of inventory.items) {
-    diagnostics.push(...validateAchievementInventoryItem(item));
+  for (const item of inventario.items) {
+    diagnostics.push(...validateInventarioConquistasItem(item));
     const itemId = nonEmptyString(item?.id);
     if (itemId && seen.has(itemId)) diagnostics.push(diagnostic("inventory_item_duplicate", { itemId }));
     if (itemId) seen.add(itemId);
   }
-  if (inventory.firstEarnedAt !== null && !civilDate(inventory.firstEarnedAt)) diagnostics.push(diagnostic("inventory_first_earned_at_invalid"));
+  if (inventario.firstEarnedAt !== null && !civilDate(inventario.firstEarnedAt)) diagnostics.push(diagnostic("inventory_first_earned_at_invalid"));
   return diagnostics;
 }
 
 function validItem(item) {
-  return validateAchievementInventoryItem(item).length === 0;
+  return validateInventarioConquistasItem(item).length === 0;
 }
 
 function compareItems(left, right) {
@@ -81,39 +81,39 @@ function derivedFirstEarnedAt(items) {
   return items.filter(validItem).map(item => item.earnedAt).sort()[0] || null;
 }
 
-export function normalizeAchievementInventory(input, practitionerId) {
-  const expectedPractitionerId = nonEmptyString(practitionerId);
+export function normalizeInventarioConquistas(input, practitionerId) {
+  const expectedAlunoId = nonEmptyString(practitionerId);
   if (input === null || input === undefined) return {
-    inventory: createEmptyAchievementInventory(expectedPractitionerId),
+    inventory: createEmptyInventarioConquistas(expectedAlunoId),
     diagnostics: [],
     compatible: true,
   };
   if (!input || typeof input !== "object" || Array.isArray(input)) return {
-    inventory: createEmptyAchievementInventory(expectedPractitionerId),
+    inventory: createEmptyInventarioConquistas(expectedAlunoId),
     diagnostics: [diagnostic("inventory_invalid")],
     compatible: true,
   };
-  if (Number.isInteger(input.schemaVersion) && input.schemaVersion !== ACHIEVEMENT_INVENTORY_SCHEMA_VERSION) return {
+  if (Number.isInteger(input.schemaVersion) && input.schemaVersion !== INVENTARIO_CONQUISTAS_SCHEMA_VERSION) return {
     inventory: clone(input),
     diagnostics: [diagnostic("inventory_schema_unsupported", { schemaVersion: input.schemaVersion })],
     compatible: false,
   };
-  if (input.schemaVersion !== ACHIEVEMENT_INVENTORY_SCHEMA_VERSION) return {
-    inventory: createEmptyAchievementInventory(expectedPractitionerId),
+  if (input.schemaVersion !== INVENTARIO_CONQUISTAS_SCHEMA_VERSION) return {
+    inventory: createEmptyInventarioConquistas(expectedAlunoId),
     diagnostics: [diagnostic("inventory_schema_invalid", { schemaVersion: input.schemaVersion })],
     compatible: true,
   };
   const diagnostics = [];
-  const storedPractitionerId = nonEmptyString(input.practitionerId);
-  const identity = expectedPractitionerId || storedPractitionerId;
+  const storedAlunoId = nonEmptyString(input.practitionerId);
+  const identity = expectedAlunoId || storedAlunoId;
   if (!identity) throw new Error("practitioner_identity_invalid");
-  if (storedPractitionerId && expectedPractitionerId && storedPractitionerId !== expectedPractitionerId) diagnostics.push(diagnostic("inventory_practitioner_mismatch", { storedPractitionerId, expectedPractitionerId }));
+  if (storedAlunoId && expectedAlunoId && storedAlunoId !== expectedAlunoId) diagnostics.push(diagnostic("inventory_practitioner_mismatch", { storedPractitionerId: storedAlunoId, expectedPractitionerId: expectedAlunoId }));
   const sourceItems = Array.isArray(input.items) ? input.items : [];
   if (!Array.isArray(input.items)) diagnostics.push(diagnostic("inventory_items_invalid"));
   const items = sourceItems.map(clone);
   const seen = new Set();
   for (const item of items) {
-    diagnostics.push(...validateAchievementInventoryItem(item));
+    diagnostics.push(...validateInventarioConquistasItem(item));
     const itemId = nonEmptyString(item?.id);
     if (itemId && seen.has(itemId)) diagnostics.push(diagnostic("inventory_item_duplicate", { itemId }));
     if (itemId) seen.add(itemId);
@@ -121,7 +121,7 @@ export function normalizeAchievementInventory(input, practitionerId) {
   items.sort(compareItems);
   return {
     inventory: {
-      schemaVersion: ACHIEVEMENT_INVENTORY_SCHEMA_VERSION,
+      schemaVersion: INVENTARIO_CONQUISTAS_SCHEMA_VERSION,
       practitionerId: identity,
       items,
       firstEarnedAt: derivedFirstEarnedAt(items),
@@ -157,40 +157,40 @@ function itemFromCandidate(candidate) {
     earnedAt: candidate.earnedAt,
     source: clone(candidate.trigger),
     structuralVersion: candidate.structuralVersion,
-    state: ACHIEVEMENT_INVENTORY_ITEM_STATE,
+    state: INVENTARIO_CONQUISTAS_ITEM_STATE,
   };
 }
 
-export function incorporateAchievementCandidates(input, candidates = [], practitionerId) {
-  const normalized = normalizeAchievementInventory(input, practitionerId);
+export function incorporateConquistaCandidates(input, candidates = [], practitionerId) {
+  const normalized = normalizeInventarioConquistas(input, practitionerId);
   if (!normalized.compatible) return { ...normalized, addedCandidateIds: [] };
-  const inventory = normalized.inventory;
+  const inventario = normalized.inventory;
   const diagnostics = [...normalized.diagnostics];
-  const existingById = new Map(inventory.items.map(item => [nonEmptyString(item?.id),item]).filter(([id])=>id));
+  const existingById = new Map(inventario.items.map(item => [nonEmptyString(item?.id),item]).filter(([id])=>id));
   const seenCandidates = new Set();
   const addedCandidateIds = [];
   const orderedCandidates = (Array.isArray(candidates) ? candidates : []).map(clone).sort((left, right) => String(left?.id || "").localeCompare(String(right?.id || "")) || String(left?.earnedAt || "").localeCompare(String(right?.earnedAt || "")));
   for (const candidate of orderedCandidates) {
     const error = validateCandidate(candidate);
     if (error) { diagnostics.push(diagnostic(error, { candidateId: candidate?.id })); continue; }
-    if (candidate.practitionerId !== inventory.practitionerId) { diagnostics.push(diagnostic("candidate_practitioner_mismatch", { candidateId: candidate.id })); continue; }
+    if (candidate.practitionerId !== inventario.practitionerId) { diagnostics.push(diagnostic("candidate_practitioner_mismatch", { candidateId: candidate.id })); continue; }
     if (seenCandidates.has(candidate.id)) { diagnostics.push(diagnostic("candidate_duplicate", { candidateId: candidate.id })); continue; }
     seenCandidates.add(candidate.id);
     const existing=existingById.get(candidate.id);
     if(existing){if(validItem(existing)&&candidate.earnedAt<existing.earnedAt){existing.earnedAt=candidate.earnedAt;existing.source=clone(candidate.trigger);diagnostics.push(diagnostic("inventory_item_date_corrected",{candidateId:candidate.id,earnedAt:candidate.earnedAt}));}continue;}
-    inventory.items.push(itemFromCandidate(candidate));
-    existingById.set(candidate.id,inventory.items.at(-1));
+    inventario.items.push(itemFromCandidate(candidate));
+    existingById.set(candidate.id,inventario.items.at(-1));
     addedCandidateIds.push(candidate.id);
   }
-  inventory.items.sort(compareItems);
-  inventory.firstEarnedAt = derivedFirstEarnedAt(inventory.items);
-  return { inventory, diagnostics, compatible: true, addedCandidateIds };
+  inventario.items.sort(compareItems);
+  inventario.firstEarnedAt = derivedFirstEarnedAt(inventario.items);
+  return { inventory: inventario, diagnostics, compatible: true, addedCandidateIds };
 }
 
-export function achievementInventoryStructuralContext(inventories) {
-  const documents = Array.isArray(inventories) ? inventories : inventories && typeof inventories === "object" ? Object.values(inventories) : [];
+export function inventarioConquistasStructuralContext(inventarios) {
+  const documents = Array.isArray(inventarios) ? inventarios : inventarios && typeof inventarios === "object" ? Object.values(inventarios) : [];
   const validById = new Map();
-  for (const item of documents.flatMap(document => document?.schemaVersion === ACHIEVEMENT_INVENTORY_SCHEMA_VERSION && Array.isArray(document.items) ? document.items.filter(validItem) : [])) if (!validById.has(item.id)) validById.set(item.id, item);
+  for (const item of documents.flatMap(document => document?.schemaVersion === INVENTARIO_CONQUISTAS_SCHEMA_VERSION && Array.isArray(document.items) ? document.items.filter(validItem) : [])) if (!validById.has(item.id)) validById.set(item.id, item);
   const validItems = [...validById.values()];
   const firstAwardAt = validItems.map(item => item.earnedAt).sort()[0] || null;
   return {

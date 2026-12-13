@@ -1,18 +1,18 @@
-export const INITIAL_PROFILE_PIN = "0000";
+export const INITIAL_PERFIL_PIN = "0000";
 
-export function withInitialProfilePin(profile) {
-  return { ...profile, pin: INITIAL_PROFILE_PIN };
+export function withInitialPerfilPin(profile) {
+  return { ...profile, pin: INITIAL_PERFIL_PIN };
 }
 
-export function isProfilePinValid(candidate, expected) {
+export function isPerfilPinValid(candidate, expected) {
   return candidate === expected;
 }
 
-export function migrateDemoProfilePins(profiles, demoProfileNames) {
-  const demoNames = new Set(demoProfileNames);
-  return profiles.map((profile) =>
+export function migrateDemoPerfilPins(perfis, demoPerfilNomes) {
+  const demoNames = new Set(demoPerfilNomes);
+  return perfis.map((profile) =>
     demoNames.has(profile.name)
-      ? { ...profile, pin: INITIAL_PROFILE_PIN }
+      ? { ...profile, pin: INITIAL_PERFIL_PIN }
       : profile
   );
 }

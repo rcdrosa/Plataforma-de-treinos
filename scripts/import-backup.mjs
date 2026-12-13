@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { readValidatedBackupFile } from "../app/backup-verification.mjs";
 import { createRestWriter, planImport, runImport, summarize } from "../app/cloud-import.mjs";
 
-export { HISTORY_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+export { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
 
 function ask(question, { hidden = false } = {}) {
   return new Promise((resolve) => {

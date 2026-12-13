@@ -1,14 +1,14 @@
-export function prescriptionDraftChanged(draft, baseline) {
+export function prescricaoDraftChanged(draft, baseline) {
   return Boolean(draft && baseline && draft.student === baseline.student
     && (draft.totalCycles !== baseline.totalCycles
       || draft.workoutIds.join("|") !== baseline.workoutIds.join("|")));
 }
 
-export function prescriptionNeedsExitWarning({ areaActive, role, currentDraft, drafts, baselines, editedStudents, availableStudents }) {
+export function prescricaoNeedsExitWarning({ areaActive, role, currentDraft, drafts, baselines, editedStudents: editedAlunos, availableStudents: availableAlunos }) {
   if (!areaActive || (role !== "guild-master" && role !== "counselor")) return false;
-  const available = new Set(availableStudents);
+  const available = new Set(availableAlunos);
   const changed = draft => draft && available.has(draft.student)
-    && editedStudents.has(draft.student)
-    && prescriptionDraftChanged(draft, baselines[draft.student]);
+    && editedAlunos.has(draft.student)
+    && prescricaoDraftChanged(draft, baselines[draft.student]);
   return changed(currentDraft) || Object.values(drafts).some(changed);
 }

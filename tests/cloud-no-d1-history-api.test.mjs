@@ -29,17 +29,17 @@ test("toda chamada a /api/workout-history no navegador passa pela porta que resp
       const line = match[0];
       if (file === "lib/storage.ts") continue; // conferido no teste abaixo
       calls++;
-      assert.match(line, /workoutHistoryApi\(\s*[`"]\/api\/workout-history/, `${file}: chamada fora de workoutHistoryApi: ${line.trim()}`);
+      assert.match(line, /historicoTreinosApi\(\s*[`"]\/api\/workout-history/, `${file}: chamada fora de historicoTreinosApi: ${line.trim()}`);
     }
   }
-  assert.ok(calls >= 3, "o controlador carrega e exclui pelo workoutHistoryApi");
+  assert.ok(calls >= 3, "o controlador carrega e exclui pelo historicoTreinosApi");
 });
 
 test("lib/storage.ts: com a nuvem ligada, nem a leitura nem a gravação chegam ao fetch do D1", async () => {
   const text = (await readFile(new URL("lib/storage.ts", root), "utf8")).replace(/\r\n/g, "\n");
-  assert.match(text, /export async function workoutHistoryApi\(input: string, init\?: RequestInit\): Promise<Response> \{\n  if \(appStorageSyncedToCloud\(\)\) \{\n    return new Response\(/);
-  assert.match(text, /export async function persistWorkoutHistory\(entries: WorkoutHistoryEntry\[\]\) \{\n  if \(appStorageSyncedToCloud\(\)\) return;[^\n]*\n  const response = await fetch\("\/api\/workout-history"/);
-  assert.equal((text.match(/fetch\("\/api\/workout-history"/g) ?? []).length, 1, "um único fetch direto, o de persistWorkoutHistory");
+  assert.match(text, /export async function historicoTreinosApi\(input: string, init\?: RequestInit\): Promise<Response> \{\n  if \(appStorageSyncedToCloud\(\)\) \{\n    return new Response\(/);
+  assert.match(text, /export async function persistHistoricoTreinos\(entries: RegistroTreino\[\]\) \{\n  if \(appStorageSyncedToCloud\(\)\) return;[^\n]*\n  const response = await fetch\("\/api\/workout-history"/);
+  assert.equal((text.match(/fetch\("\/api\/workout-history"/g) ?? []).length, 1, "um único fetch direto, o de persistHistoricoTreinos");
   const app = await readFile(new URL("lib/app-storage.ts", root), "utf8");
   assert.ok(app.includes("export function appStorageSyncedToCloud() {\n  return writeListener !== null;\n}".replace(/\n/g, app.includes("\r\n") ? "\r\n" : "\n")));
 });

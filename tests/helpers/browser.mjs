@@ -108,15 +108,15 @@ export async function startViteApp({ readyTimeoutMs = 120_000 } = {}) {
 }
 
 /** Abre o Chrome headless com um perfil temporário e conecta pelo DevTools. */
-export async function connectBrowser(profilePrefix = "terra-browser-") {
-  const profileDir = await mkdtemp(join(tmpdir(), profilePrefix));
-  const browser = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profileDir}`, "about:blank"], { stdio: "ignore" });
+export async function connectBrowser(perfilPrefix = "terra-browser-") {
+  const perfilDir = await mkdtemp(join(tmpdir(), perfilPrefix));
+  const browser = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${perfilDir}`, "about:blank"], { stdio: "ignore" });
   let socket;
   const close = async () => {
     try { if (socket?.readyState === WebSocket.OPEN) await Promise.race([send("Browser.close"), delay(1000)]); } catch { /* já fechado */ }
     try { socket?.close(); } catch { /* já fechado */ }
     await stopProcess(browser);
-    await removeTempDir(profileDir);
+    await removeTempDir(perfilDir);
   };
   let serial = 0;
   const pending = new Map();
@@ -124,7 +124,7 @@ export async function connectBrowser(profilePrefix = "terra-browser-") {
   try {
     let port;
     for (let attempt = 0; attempt < 200; attempt += 1) {
-      try { port = Number((await readFile(join(profileDir, "DevToolsActivePort"), "utf8")).split("\n")[0]); if (port) break; } catch { await delay(100); }
+      try { port = Number((await readFile(join(perfilDir, "DevToolsActivePort"), "utf8")).split("\n")[0]); if (port) break; } catch { await delay(100); }
     }
     if (!port) throw Error("Chrome DevTools did not start");
     const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
@@ -143,7 +143,7 @@ export async function connectBrowser(profilePrefix = "terra-browser-") {
     const navigate = async (url) => { await send("Page.navigate", { url }); await waitFor("document.readyState==='complete'", 30000); };
     await send("Page.enable");
     await send("Runtime.enable");
-    return { browser, profileDir, socket, send, evaluate, waitFor, navigate, close };
+    return { browser, profileDir: perfilDir, socket, send, evaluate, waitFor, navigate, close };
   } catch (error) {
     await close(); // falhou ao conectar: não deixa o Chrome aberto nem a pasta para trás
     throw error;

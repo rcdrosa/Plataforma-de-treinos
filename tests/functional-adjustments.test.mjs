@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  replaceExerciseLoadNumber,
-  splitExerciseLoad,
-  validateExerciseLoadNumber,
+  replaceCargaExercicioNumber,
+  splitCargaExercicio,
+  validateCargaExercicioNumber,
 } from "../app/exercise-load.mjs";
 import {
-  createPractitionerWithLevel,
-  DEFAULT_INITIAL_LEVEL,
-  validateInitialLevel,
+  createAlunoWithNivel,
+  DEFAULT_INITIAL_NIVEL,
+  validateInitialNivel,
 } from "../app/practitioner-level.mjs";
 import {
   LEGACY_MENSTRUAL_STORAGE_KEY,
@@ -18,44 +18,44 @@ import {
 } from "../app/privacy-migrations.mjs";
 
 test("separa o número e preserva referências de carga, duração e distância", () => {
-  assert.deepEqual(splitExerciseLoad("20 kg"), { editable: true, number: "20", reference: "kg", original: "20 kg" });
-  assert.equal(replaceExerciseLoadNumber("20 kg", "25"), "25 kg");
-  assert.equal(replaceExerciseLoadNumber("30 segundos", "45"), "45 segundos");
-  assert.equal(replaceExerciseLoadNumber("24 metros", "30,5"), "30,5 metros");
-  assert.equal(replaceExerciseLoadNumber("12 repetições", "14"), "14 repetições");
-  assert.equal(replaceExerciseLoadNumber("", "20"), "20 kg");
+  assert.deepEqual(splitCargaExercicio("20 kg"), { editable: true, number: "20", reference: "kg", original: "20 kg" });
+  assert.equal(replaceCargaExercicioNumber("20 kg", "25"), "25 kg");
+  assert.equal(replaceCargaExercicioNumber("30 segundos", "45"), "45 segundos");
+  assert.equal(replaceCargaExercicioNumber("24 metros", "30,5"), "30,5 metros");
+  assert.equal(replaceCargaExercicioNumber("12 repetições", "14"), "14 repetições");
+  assert.equal(replaceCargaExercicioNumber("", "20"), "20 kg");
 });
 
 test("mantém dados antigos legíveis e rejeita alterações inseguras", () => {
-  assert.deepEqual(splitExerciseLoad("Corpo"), { editable: false, number: "", reference: "", original: "Corpo" });
-  assert.equal(replaceExerciseLoadNumber("Corpo", "10"), null);
-  assert.equal(replaceExerciseLoadNumber("20 kg", ""), null);
-  assert.equal(replaceExerciseLoadNumber("20 kg", "-1"), null);
-  assert.equal(validateExerciseLoadNumber("2.5").valid, true);
-  assert.equal(validateExerciseLoadNumber("texto").valid, false);
+  assert.deepEqual(splitCargaExercicio("Corpo"), { editable: false, number: "", reference: "", original: "Corpo" });
+  assert.equal(replaceCargaExercicioNumber("Corpo", "10"), null);
+  assert.equal(replaceCargaExercicioNumber("20 kg", ""), null);
+  assert.equal(replaceCargaExercicioNumber("20 kg", "-1"), null);
+  assert.equal(validateCargaExercicioNumber("2.5").valid, true);
+  assert.equal(validateCargaExercicioNumber("texto").valid, false);
   assert.equal("20 kg", "20 kg"); // cancelar mantém o valor original
 });
 
 test("interpreta cargas inteiras, decimais e milhares no parser compartilhado", () => {
-  assert.equal(splitExerciseLoad("200 kg").number, "200");
-  assert.equal(splitExerciseLoad("800 kg").number, "800");
-  assert.equal(splitExerciseLoad("1.000 kg").number, "1000");
-  assert.equal(splitExerciseLoad("1.000,5 kg").number, "1000.5");
-  assert.equal(validateExerciseLoadNumber("1.000").number, 1000);
-  assert.equal(validateExerciseLoadNumber("12,5").number, 12.5);
+  assert.equal(splitCargaExercicio("200 kg").number, "200");
+  assert.equal(splitCargaExercicio("800 kg").number, "800");
+  assert.equal(splitCargaExercicio("1.000 kg").number, "1000");
+  assert.equal(splitCargaExercicio("1.000,5 kg").number, "1000.5");
+  assert.equal(validateCargaExercicioNumber("1.000").number, 1000);
+  assert.equal(validateCargaExercicioNumber("12,5").number, 12.5);
 });
 
 test("aceita nível inicial positivo e rejeita zero, negativo e decimal", () => {
-  assert.equal(DEFAULT_INITIAL_LEVEL, 1);
-  assert.equal(validateInitialLevel("0").valid, false);
-  assert.deepEqual(validateInitialLevel("14"), { valid: true, level: 14 });
-  assert.equal(validateInitialLevel("-1").valid, false);
-  assert.equal(validateInitialLevel("1.5").valid, false);
+  assert.equal(DEFAULT_INITIAL_NIVEL, 1);
+  assert.equal(validateInitialNivel("0").valid, false);
+  assert.deepEqual(validateInitialNivel("14"), { valid: true, level: 14 });
+  assert.equal(validateInitialNivel("-1").valid, false);
+  assert.equal(validateInitialNivel("1.5").valid, false);
 });
 
 test("novo praticante começa no nível 1 sem modificar perfis existentes", () => {
   const existing = { name: "Ana", level: 4 };
-  const created = createPractitionerWithLevel({ name: "Nova" }, "9");
+  const created = createAlunoWithNivel({ name: "Nova" }, "9");
   assert.deepEqual(created, { name: "Nova", level: 1 });
   assert.deepEqual(existing, { name: "Ana", level: 4 });
   assert.equal(Object.keys(created).some(key => /menstr/i.test(key)), false);

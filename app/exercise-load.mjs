@@ -1,24 +1,24 @@
-const numericLoadPattern = /^\s*(\d[\d.,]*)\s*(.*?)\s*$/;
+const numericCargaPattern = /^\s*(\d[\d.,]*)\s*(.*?)\s*$/;
 const groupedBrazilianNumberPattern = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/;
 const simpleNumberPattern = /^\d+(?:[.,]\d+)?$/;
 
-function normalizeExerciseLoadNumber(value) {
+function normalizeCargaExercicioNumber(value) {
   const text = String(value).trim();
   if (groupedBrazilianNumberPattern.test(text)) return text.replaceAll(".", "").replace(",", ".");
   if (simpleNumberPattern.test(text)) return text.replace(",", ".");
   return null;
 }
 
-export function splitExerciseLoad(load) {
+export function splitCargaExercicio(load) {
   const original = typeof load === "string" ? load : "";
-  const match = original.match(numericLoadPattern);
-  const number = match ? normalizeExerciseLoadNumber(match[1]) : null;
+  const match = original.match(numericCargaPattern);
+  const number = match ? normalizeCargaExercicioNumber(match[1]) : null;
   if (!match || number === null) return { editable: false, number: "", reference: "", original };
   return { editable: true, number, reference: match[2], original };
 }
 
-export function validateExerciseLoadNumber(value) {
-  const normalized = normalizeExerciseLoadNumber(value);
+export function validateCargaExercicioNumber(value) {
+  const normalized = normalizeCargaExercicioNumber(value);
   if (normalized === null) {
     return { valid: false, message: "Informe um número válido e não negativo." };
   }
@@ -29,9 +29,9 @@ export function validateExerciseLoadNumber(value) {
   return { valid: true, number };
 }
 
-export function replaceExerciseLoadNumber(load, value) {
-  const parts = splitExerciseLoad(load);
-  const validation = validateExerciseLoadNumber(value);
+export function replaceCargaExercicioNumber(load, value) {
+  const parts = splitCargaExercicio(load);
+  const validation = validateCargaExercicioNumber(value);
   if (!validation.valid || (parts.original && !parts.editable)) return null;
   const reference = parts.reference || "kg";
   return `${String(value).trim()} ${reference}`;

@@ -27,7 +27,7 @@ function uploadErrorMessage(error: unknown) {
   return `O envio parou: ${text.slice(0, 200)}. O que já foi enviado continua na nuvem e nada deste computador foi alterado.`;
 }
 
-export function CloudPanel({ authorized }: { authorized: boolean }) {
+export function CloudPainel({ authorized }: { authorized: boolean }) {
   const supabase = getSupabase();
   const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
   const [busy, setBusy] = useState(false);

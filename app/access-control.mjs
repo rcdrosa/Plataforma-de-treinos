@@ -8,8 +8,8 @@ export function can(role, permission) {
   return Boolean(ROLE_PERMISSIONS[role]?.has(permission));
 }
 
-export function allowedTrainerTab(role, tab) {
-  const permissionByTab = {
+export function allowedAbaTreinador(role, aba) {
+  const permissionByAba = {
     exercises: "exercises:manage",
     workouts: "workouts:manage",
     practitioners: "practitioners:manage",
@@ -19,10 +19,10 @@ export function allowedTrainerTab(role, tab) {
     security: "data-security:export",
     tracking: "tracking:view",
   };
-  return can(role, permissionByTab[tab]);
+  return can(role, permissionByAba[aba]);
 }
 
-export function safeTrainerTab(role, requested) {
-  if (allowedTrainerTab(role, requested)) return requested;
-  return allowedTrainerTab(role, "workouts") ? "workouts" : null;
+export function safeAbaTreinador(role, requested) {
+  if (allowedAbaTreinador(role, requested)) return requested;
+  return allowedAbaTreinador(role, "workouts") ? "workouts" : null;
 }

@@ -1,3 +1,3 @@
-import {CURRENT_SEASON} from "./season-config.mjs";
-export function seasonAvatarStageForLevel(level){const numeric=Number(level),safe=Number.isFinite(numeric)?Math.floor(numeric):CURRENT_SEASON.minLevel,clamped=Math.min(CURRENT_SEASON.maxLevel,Math.max(CURRENT_SEASON.minLevel,safe));return Math.min(CURRENT_SEASON.avatarStageCount,Math.floor((clamped-CURRENT_SEASON.minLevel)/CURRENT_SEASON.levelsPerAvatarStage)+1);}
-export function seasonAvatarIdentity({classId,gender,level}={}){return{seasonId:CURRENT_SEASON.id,classId:String(classId||""),gender:String(gender||""),stage:seasonAvatarStageForLevel(level)};}
+import {CURRENT_TEMPORADA} from "./season-config.mjs";
+export function temporadaAvatarStageForNivel(level){const numeric=Number(level),safe=Number.isFinite(numeric)?Math.floor(numeric):CURRENT_TEMPORADA.minLevel,clamped=Math.min(CURRENT_TEMPORADA.maxLevel,Math.max(CURRENT_TEMPORADA.minLevel,safe));return Math.min(CURRENT_TEMPORADA.avatarStageCount,Math.floor((clamped-CURRENT_TEMPORADA.minLevel)/CURRENT_TEMPORADA.levelsPerAvatarStage)+1);}
+export function temporadaAvatarIdentity({classId,gender: genero,level}={}){return{seasonId:CURRENT_TEMPORADA.id,classId:String(classId||""),gender:String(genero||""),stage:temporadaAvatarStageForNivel(level)};}

@@ -1,7 +1,7 @@
-export function substitutionsForPrescription(substitutions, workoutId, prescriptionId) {
-  return (substitutions || []).filter(change => change.workoutId === workoutId && (!change.prescriptionId || change.prescriptionId === prescriptionId));
+export function substituicoesForPrescricao(substituicoes, treinoId, prescricaoId) {
+  return (substituicoes || []).filter(change => change.workoutId === treinoId && (!change.prescriptionId || change.prescriptionId === prescricaoId));
 }
 
-export function createPrescriptionSubstitution(change, prescriptionId) {
-  return { ...change, prescriptionId };
+export function createSubstituicaoPrescricao(change, prescricaoId) {
+  return { ...change, prescriptionId: prescricaoId };
 }

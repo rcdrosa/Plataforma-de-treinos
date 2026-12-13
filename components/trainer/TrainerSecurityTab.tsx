@@ -1,21 +1,21 @@
 "use client";
 
 import { DataSecurityBackup } from "../security/DataSecurityBackup";
-import { DemoPractitionerControl } from "../security/DemoPractitionerControl";
-import { CloudPanel } from "../cloud/CloudPanel";
+import { DemoAlunoControl } from "../security/DemoPractitionerControl";
+import { CloudPainel } from "../cloud/CloudPanel";
 import { can } from "../../app/access-control.mjs";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
 // Aba Segurança dos Dados: backup e restauração.
-export function TrainerSecurityTab({ ctx }: { ctx: AppController }) {
+export function TreinadorSecurityAba({ ctx }: { ctx: AppController }) {
   const {
-    adminExercises,
+    adminExercicios,
     currentRole,
-    masterAchievementCatalog,
-    trainerAuthorized,
-    workoutLibrary,
+    catalogoConquistasAdministrador,
+    treinadorAuthorized,
+    bibliotecaTreinos,
   } = ctx;
   return (
-    <><DataSecurityBackup authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/><CloudPanel authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoPractitionerControl authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"data-security:export")} workouts={workoutLibrary} exerciseCatalog={adminExercises} catalog={masterAchievementCatalog}/>}</>
+    <><DataSecurityBackup authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")}/><CloudPainel authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoAlunoControl authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")} treinos={bibliotecaTreinos} catalogoExercicios={adminExercicios} catalogo={catalogoConquistasAdministrador}/>}</>
   );
 }

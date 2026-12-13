@@ -1,139 +1,139 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
-import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
-import { AchievementNotificationDialog } from "../components/achievements/AchievementNotificationDialog";
+import { AdministradorReadOnlyConsulta } from "../components/practitioners/MasterReadOnlyConsultation";
+import { recoverPendingRestoration,sharedRestorationAbaCoordinator } from "./backup-restoration.mjs";
+import { NotificacaoConquistaDialog } from "../components/achievements/AchievementNotificationDialog";
 import { useAppController } from "./hooks/use-app-controller";
 import { CloudGate } from "../components/cloud/CloudGate";
 import { SlowLoadingActions } from "../components/cloud/SlowLoadingActions";
 import { BACKUP_RESTORATION_JOURNAL_KEY } from "./backup-contract.mjs";
 import { migracaoConcluida, migrarNavegador } from "./migracao-navegador.mjs";
-import { PractitionerScreen } from "../components/screens/PractitionerScreen";
+import { TelaAluno } from "../components/screens/PractitionerScreen";
 import { AppTopBar } from "../components/screens/AppTopBar";
-import { HallScreen } from "../components/screens/HallScreen";
-import { AccessLoadingScreen } from "../components/screens/AccessLoadingScreen";
-import { AccessDeniedScreen } from "../components/screens/AccessDeniedScreen";
-import { PinScreen } from "../components/screens/PinScreen";
-import { CompleteScreen } from "../components/screens/CompleteScreen";
-import { WorkoutEditLoadingScreen } from "../components/screens/WorkoutEditLoadingScreen";
-import { WorkoutCreatorScreen } from "../components/screens/WorkoutCreatorScreen";
-import { TrainerPanel } from "../components/trainer/TrainerPanel";
-import { NewPractitionerModal } from "../components/modals/NewPractitionerModal";
-import { PractitionerPinModal } from "../components/modals/PractitionerPinModal";
-import { TeacherActionModal } from "../components/modals/TeacherActionModal";
-import { PractitionerRemovalModal } from "../components/modals/PractitionerRemovalModal";
-import { WorkoutCreatorExitModal } from "../components/modals/WorkoutCreatorExitModal";
-import { PrescriptionConfirmationModal } from "../components/modals/PrescriptionConfirmationModal";
-import { WorkoutRemovalModal } from "../components/modals/WorkoutRemovalModal";
-import { WorkoutPermanentDeleteModal } from "../components/modals/WorkoutPermanentDeleteModal";
-import { WorkoutPreviewModal } from "../components/modals/WorkoutPreviewModal";
-import { ExerciseEditModal } from "../components/modals/ExerciseEditModal";
-import { AdminExerciseEditModal } from "../components/modals/AdminExerciseEditModal";
-import { ExerciseRemovalModal } from "../components/modals/ExerciseRemovalModal";
-import { ExercisePermanentDeleteModal } from "../components/modals/ExercisePermanentDeleteModal";
-import { WorkoutCompletionConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
-import { HistoryDeleteModal } from "../components/modals/HistoryDeleteModal";
+import { TelaSelecaoPerfil } from "../components/screens/HallScreen";
+import { AccessLoadingTela } from "../components/screens/AccessLoadingScreen";
+import { AccessDeniedTela } from "../components/screens/AccessDeniedScreen";
+import { PinTela } from "../components/screens/PinScreen";
+import { TelaTreinoConcluido } from "../components/screens/CompleteScreen";
+import { TreinoEditLoadingTela } from "../components/screens/WorkoutEditLoadingScreen";
+import { TelaCriadorTreino } from "../components/screens/WorkoutCreatorScreen";
+import { PainelTreinador } from "../components/trainer/TrainerPanel";
+import { NewAlunoModal } from "../components/modals/NewPractitionerModal";
+import { AlunoPinModal } from "../components/modals/PractitionerPinModal";
+import { TreinadorActionModal } from "../components/modals/TeacherActionModal";
+import { RemocaoAlunoModal } from "../components/modals/PractitionerRemovalModal";
+import { CriadorTreinoExitModal } from "../components/modals/WorkoutCreatorExitModal";
+import { PrescricaoConfirmationModal } from "../components/modals/PrescriptionConfirmationModal";
+import { RemocaoTreinoModal } from "../components/modals/WorkoutRemovalModal";
+import { TreinoPermanentDeleteModal } from "../components/modals/WorkoutPermanentDeleteModal";
+import { TreinoPreviewModal } from "../components/modals/WorkoutPreviewModal";
+import { ExercicioEditModal } from "../components/modals/ExerciseEditModal";
+import { AdminExercicioEditModal } from "../components/modals/AdminExerciseEditModal";
+import { RemocaoExercicioModal } from "../components/modals/ExerciseRemovalModal";
+import { ExercicioPermanentDeleteModal } from "../components/modals/ExercisePermanentDeleteModal";
+import { ConclusaoTreinoConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
+import { HistoricoDeleteModal } from "../components/modals/HistoryDeleteModal";
 import { appStorage } from "../lib/app-storage";
 
-function RPGTerraApplication() {
+function AplicacaoTerra() {
   const ctx = useAppController();
   const {
-    achievementGalleryProfile,
-    achievementNotificationBusy,
-    achievementNotificationItems,
+    perfilGaleriaConquista,
+    notificacaoConquistaBusy,
+    notificacaoConquistaItems,
     administrativeAuthPhase,
-    allWorkoutHistory,
-    assistedAccessActive,
-    assistedAccessInvalid,
-    completionAchievementItems,
-    completionPhase,
-    confirmAchievementNotifications,
-    confirmWorkoutAchievementCelebration,
+    allHistoricoTreinos,
+    assistidoAccessActive,
+    assistidoAccessInvalid,
+    conquistaConclusaoItems,
+    conclusaoPhase,
+    confirmNotificacoesConquista,
+    confirmCelebracaoConquistaTreino,
     currentRole,
-    deferAchievementNotifications,
+    deferNotificacoesConquista,
     exitSession,
-    isPractitionerTab,
-    lastXpReward,
-    masterConsultation,
-    mountAdministrativePanel,
-    profileTab,
+    isAbaAluno,
+    lastXpRecompensa,
+    consultaAdministrador,
+    mountAdministrativePainel,
+    abaPerfil,
     route,
-    routedPractitionerProfile,
-    screen,
+    routedPerfilAluno,
+    tela,
     student,
-    trainerAuthorized,
-    trainerStandalone,
-    workoutBuilderVisible,
-    workoutCreatorStandalone,
-    workoutEditLoading,
+    treinadorAuthorized,
+    treinadorStandalone,
+    criadorTreinoVisible,
+    criadorTreinoStandalone,
+    treinoEditLoading,
   } = ctx;
 
 
   return (
-    <main className={`app-shell ${screen === "workout" && profileTab !== "training" ? "practitioner-neutral-shell" : ""}`}>
+    <main className={`app-shell ${tela === "workout" && abaPerfil !== "training" ? "practitioner-neutral-shell" : ""}`}>
       <AppTopBar ctx={ctx} />
 
-      {assistedAccessActive&&screen!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span><button type="button" onClick={exitSession}>Sair do modo Mestre</button></aside>}
+      {assistidoAccessActive&&tela!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span><button type="button" onClick={exitSession}>Sair do modo Mestre</button></aside>}
 
-      {screen === "select" && !trainerStandalone && !workoutCreatorStandalone && <HallScreen ctx={ctx} />}
+      {tela === "select" && !treinadorStandalone && !criadorTreinoStandalone && <TelaSelecaoPerfil ctx={ctx} />}
 
-      {route.accessRole && administrativeAuthPhase === "loading" && <AccessLoadingScreen />}
+      {route.accessRole && administrativeAuthPhase === "loading" && <AccessLoadingTela />}
 
-      {route.accessRole && administrativeAuthPhase === "denied" && <AccessDeniedScreen />}
+      {route.accessRole && administrativeAuthPhase === "denied" && <AccessDeniedTela />}
 
-      {route.masterConsultation && administrativeAuthPhase === "authenticated" && masterConsultation.authorized && <MasterReadOnlyConsultation consultation={masterConsultation} records={allWorkoutHistory.filter(entry=>entry.studentId===masterConsultation.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
-      {route.masterConsultation && administrativeAuthPhase === "authenticated" && !masterConsultation.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && consultaAdministrador.authorized && <AdministradorReadOnlyConsulta consulta={consultaAdministrador} registros={allHistoricoTreinos.filter(entry=>entry.studentId===consultaAdministrador.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && !consultaAdministrador.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
 
-      {screen === "pin" && !assistedAccessInvalid && !route.accessRole && route.practitioner && <div className="gr-pin-backdrop" aria-hidden="true" inert><HallScreen ctx={ctx} /></div>}
-      {(screen === "pin"||assistedAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinScreen ctx={ctx} />}
+      {tela === "pin" && !assistidoAccessInvalid && !route.accessRole && route.practitioner && <div className="gr-pin-backdrop" aria-hidden="true" inert><TelaSelecaoPerfil ctx={ctx} /></div>}
+      {(tela === "pin"||assistidoAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinTela ctx={ctx} />}
 
-      {screen === "workout" && !assistedAccessInvalid && <PractitionerScreen ctx={ctx} />}
+      {tela === "workout" && !assistidoAccessInvalid && <TelaAluno ctx={ctx} />}
 
-      <WorkoutCompletionConfirmationModal ctx={ctx} />
+      <ConclusaoTreinoConfirmationModal ctx={ctx} />
 
-      {screen === "complete" && !assistedAccessInvalid && <CompleteScreen ctx={ctx} />}
+      {tela === "complete" && !assistidoAccessInvalid && <TelaTreinoConcluido ctx={ctx} />}
 
-      {completionAchievementItems.length>0&&screen==="complete"&&completionPhase==="celebration"&&
-        <AchievementNotificationDialog items={completionAchievementItems} completionXp={lastXpReward} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={confirmWorkoutAchievementCelebration} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
+      {conquistaConclusaoItems.length>0&&tela==="complete"&&conclusaoPhase==="celebration"&&
+        <NotificacaoConquistaDialog items={conquistaConclusaoItems} conclusaoXp={lastXpRecompensa} busy={notificacaoConquistaBusy} onDefer={deferNotificacoesConquista} onAcknowledge={confirmCelebracaoConquistaTreino} onOpenGaleria={()=>confirmNotificacoesConquista(true)}/>
       }
-      {achievementNotificationItems.length>0&&screen!=="complete"&&currentRole==="practitioner"&&isPractitionerTab&&routedPractitionerProfile?.id===achievementGalleryProfile?.id&&
-        <AchievementNotificationDialog items={achievementNotificationItems} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={()=>confirmAchievementNotifications(false)} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
+      {notificacaoConquistaItems.length>0&&tela!=="complete"&&currentRole==="practitioner"&&isAbaAluno&&routedPerfilAluno?.id===perfilGaleriaConquista?.id&&
+        <NotificacaoConquistaDialog items={notificacaoConquistaItems} busy={notificacaoConquistaBusy} onDefer={deferNotificacoesConquista} onAcknowledge={()=>confirmNotificacoesConquista(false)} onOpenGaleria={()=>confirmNotificacoesConquista(true)}/>
       }
 
-      <HistoryDeleteModal ctx={ctx} />
+      <HistoricoDeleteModal ctx={ctx} />
 
-      <ExerciseEditModal ctx={ctx} />
+      <ExercicioEditModal ctx={ctx} />
 
-      {workoutEditLoading && <WorkoutEditLoadingScreen />}
+      {treinoEditLoading && <TreinoEditLoadingTela />}
 
-      {workoutBuilderVisible && !workoutEditLoading && (!workoutCreatorStandalone || trainerAuthorized) && <WorkoutCreatorScreen ctx={ctx} />}
+      {criadorTreinoVisible && !treinoEditLoading && (!criadorTreinoStandalone || treinadorAuthorized) && <TelaCriadorTreino ctx={ctx} />}
 
-      <NewPractitionerModal ctx={ctx} />
+      <NewAlunoModal ctx={ctx} />
 
-      <PractitionerPinModal ctx={ctx} />
+      <AlunoPinModal ctx={ctx} />
 
-      <WorkoutCreatorExitModal ctx={ctx} />
+      <CriadorTreinoExitModal ctx={ctx} />
 
-      <PrescriptionConfirmationModal ctx={ctx} />
+      <PrescricaoConfirmationModal ctx={ctx} />
 
-      {!route.masterConsultation && !workoutCreatorStandalone && mountAdministrativePanel && <TrainerPanel ctx={ctx} />}
+      {!route.masterConsultation && !criadorTreinoStandalone && mountAdministrativePainel && <PainelTreinador ctx={ctx} />}
 
-      <TeacherActionModal ctx={ctx} />
+      <TreinadorActionModal ctx={ctx} />
 
-      <PractitionerRemovalModal ctx={ctx} />
+      <RemocaoAlunoModal ctx={ctx} />
 
-      <WorkoutRemovalModal ctx={ctx} />
+      <RemocaoTreinoModal ctx={ctx} />
 
-      <WorkoutPermanentDeleteModal ctx={ctx} />
+      <TreinoPermanentDeleteModal ctx={ctx} />
 
-      <WorkoutPreviewModal ctx={ctx} />
+      <TreinoPreviewModal ctx={ctx} />
 
-      <AdminExerciseEditModal ctx={ctx} />
+      <AdminExercicioEditModal ctx={ctx} />
 
-      <ExerciseRemovalModal ctx={ctx} />
+      <RemocaoExercicioModal ctx={ctx} />
 
-      <ExercisePermanentDeleteModal ctx={ctx} />
+      <ExercicioPermanentDeleteModal ctx={ctx} />
     </main>
   );
 }
@@ -141,7 +141,7 @@ function RPGTerraApplication() {
 export default function Home() {
   const [gate,setGate]=useState<"checking"|"ready"|"blocked"|"peer-locked">("checking"),[gateMessage,setGateMessage]=useState("");
   useEffect(()=>{
-    let mounted=true;sharedRestorationTabCoordinator();
+    let mounted=true;sharedRestorationAbaCoordinator();
     const lock=()=>{if(mounted)setGate("peer-locked");};window.addEventListener("terra:restauracao-bloqueio",lock);
     // 1º migração dos nomes antigos (copia, não apaga, marca por último); 2º recuperação de restauração; 3º nuvem.
     void migrarNavegador({storage:appStorage,indexedDB:window.indexedDB}).then(()=>recoverPendingRestoration({storage:appStorage,sessionStorage:window.sessionStorage,indexedDB:window.indexedDB})).then(result=>{if(!mounted)return;if(result.status==="blocked")setGate("blocked");else{if(result.status==="completed")setGateMessage("Restauração concluída e verificada. Será necessário entrar novamente.");if(result.status==="rolled-back"||window.location.hash==="#restoration-rolled-back"){setGateMessage("A restauração não pôde ser concluída. O estado anterior foi recuperado.");history.replaceState(null,"",location.pathname+location.search);}setGate("ready");}}).catch(()=>mounted&&setGate("blocked"));
@@ -152,8 +152,8 @@ export default function Home() {
   const pendingRestoration=gate==="checking"&&typeof window!=="undefined"&&appStorage.getItem(BACKUP_RESTORATION_JOURNAL_KEY)!==null;
   // sem a marca da migração, abrir agora leria chaves novas pela metade: só "Tentar de novo"
   const pendingMigration=gate==="checking"&&typeof window!=="undefined"&&!migracaoConcluida(appStorage);
-  if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p><SlowLoadingActions onRetry={()=>window.location.reload()} onLocal={pendingRestoration||pendingMigration?undefined:()=>setGate("ready")} localNote={pendingRestoration?"Há uma restauração de backup pela metade. Feche as outras abas do RPG TERRA e tente de novo.":undefined}/></main>;
+  if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p><SlowLoadingActions onRetry={()=>window.location.reload()} onLocal={pendingRestoration||pendingMigration?undefined:()=>setGate("ready")} localNota={pendingRestoration?"Há uma restauração de backup pela metade. Feche as outras abas do RPG TERRA e tente de novo.":undefined}/></main>;
   if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
   if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
-  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><RPGTerraApplication/></CloudGate></>;
+  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><AplicacaoTerra/></CloudGate></>;
 }

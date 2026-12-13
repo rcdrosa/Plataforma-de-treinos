@@ -1,74 +1,74 @@
-export const ACHIEVEMENT_SHOWCASE_CATEGORIES = Object.freeze({
+export const CONQUISTA_SHOWCASE_CATEGORIAS = Object.freeze({
   special:"special",
   progressive:"progressive",
   seasonal:"seasonal",
 });
 
-export const ACHIEVEMENT_SHOWCASE_CATEGORY_ORDER = Object.freeze([
-  ACHIEVEMENT_SHOWCASE_CATEGORIES.special,
-  ACHIEVEMENT_SHOWCASE_CATEGORIES.progressive,
-  ACHIEVEMENT_SHOWCASE_CATEGORIES.seasonal,
+export const CONQUISTA_SHOWCASE_CATEGORIA_ORDER = Object.freeze([
+  CONQUISTA_SHOWCASE_CATEGORIAS.special,
+  CONQUISTA_SHOWCASE_CATEGORIAS.progressive,
+  CONQUISTA_SHOWCASE_CATEGORIAS.seasonal,
 ]);
 
-const categoryRank = new Map(ACHIEVEMENT_SHOWCASE_CATEGORY_ORDER.map((category,index)=>[category,index]));
-const sectionCategory = sectionId => ["seasons","four-seasons"].includes(sectionId)
-  ? ACHIEVEMENT_SHOWCASE_CATEGORIES.seasonal
+const categoriaRank = new Map(CONQUISTA_SHOWCASE_CATEGORIA_ORDER.map((categoria,index)=>[categoria,index]));
+const sectionCategoria = sectionId => ["seasons","four-seasons"].includes(sectionId)
+  ? CONQUISTA_SHOWCASE_CATEGORIAS.seasonal
   : ["continuous","weeks"].includes(sectionId)
-    ? ACHIEVEMENT_SHOWCASE_CATEGORIES.progressive
+    ? CONQUISTA_SHOWCASE_CATEGORIAS.progressive
     : null;
-const earnedEmblems = card => (Array.isArray(card?.emblems) ? card.emblems : []).filter(emblem=>emblem?.visualState==="earned"&&emblem.earnedAt);
+const earnedEmblemas = card => (Array.isArray(card?.emblems) ? card.emblems : []).filter(emblema=>emblema?.visualState==="earned"&&emblema.earnedAt);
 const newestFirst = (left,right) => right.earnedAt.localeCompare(left.earnedAt) || left.stableOrder-right.stableOrder || left.id.localeCompare(right.id);
 
-function projectedItem(source, emblem, emblemOrder) {
-  const {card,category,stableOrder}=source;
-  const progressive=category===ACHIEVEMENT_SHOWCASE_CATEGORIES.progressive;
-  const seasonal=category===ACHIEVEMENT_SHOWCASE_CATEGORIES.seasonal;
+function projectedItem(source, emblema, emblemaOrder) {
+  const {card,category: categoria,stableOrder}=source;
+  const progressive=categoria===CONQUISTA_SHOWCASE_CATEGORIAS.progressive;
+  const sazonal=categoria===CONQUISTA_SHOWCASE_CATEGORIAS.seasonal;
   return {
-    id:`${category}:${emblem.id}`,
-    category,
-    stableOrder:stableOrder*100+emblemOrder,
-    title:progressive?`${card.name} — ${emblem.label}`:card.name,
-    earnedAt:emblem.earnedAt,
-    earnedAtLabel:emblem.earnedAtLabel,
-    emblem,
+    id:`${categoria}:${emblema.id}`,
+    category: categoria,
+    stableOrder:stableOrder*100+emblemaOrder,
+    title:progressive?`${card.name} — ${emblema.label}`:card.name,
+    earnedAt:emblema.earnedAt,
+    earnedAtLabel:emblema.earnedAtLabel,
+    emblem: emblema,
     currentLabel:progressive?card.currentLabel:null,
     nextLabel:progressive?card.nextLabel:null,
     progressPercent:progressive?card.progressPercent:null,
     maximum:progressive&&card.futureItems.length===0,
-    completedEdition:seasonal,
+    completedEdition:sazonal,
   };
 }
 
 // A projeção é deliberadamente orientada por categoria. Uma fonte oficial futura
 // poderá fornecer itens "special" sem mudar as regras progressivas ou sazonais.
-export function projectAchievementShowcaseSources(sources=[]) {
+export function projectConquistaShowcaseSources(sources=[]) {
   return sources.flatMap(source=>{
-    if(!categoryRank.has(source?.category))return[];
-    const emblems=earnedEmblems(source.card);
-    if(source.category===ACHIEVEMENT_SHOWCASE_CATEGORIES.progressive) {
-      const highest=emblems.at(-1);
-      return highest?[projectedItem(source,highest,emblems.length-1)]:[];
+    if(!categoriaRank.has(source?.category))return[];
+    const emblemas=earnedEmblemas(source.card);
+    if(source.category===CONQUISTA_SHOWCASE_CATEGORIAS.progressive) {
+      const highest=emblemas.at(-1);
+      return highest?[projectedItem(source,highest,emblemas.length-1)]:[];
     }
-    return emblems.map((emblem,index)=>projectedItem(source,emblem,index));
-  }).sort((left,right)=>(categoryRank.get(left.category)-categoryRank.get(right.category))||newestFirst(left,right));
+    return emblemas.map((emblema,index)=>projectedItem(source,emblema,index));
+  }).sort((left,right)=>(categoriaRank.get(left.category)-categoriaRank.get(right.category))||newestFirst(left,right));
 }
 
-export const HIDDEN_ACHIEVEMENT_SHOWCASE = Object.freeze({visible:false,items:[]});
+export const HIDDEN_CONQUISTA_SHOWCASE = Object.freeze({visible:false,items:[]});
 
-export function buildPractitionerAchievementShowcase(galleryModel) {
-  if(!galleryModel?.visible)return HIDDEN_ACHIEVEMENT_SHOWCASE;
-  const specialItems=(galleryModel.specialAchievements||[]).map((item,index)=>({
-    id:`special:${item.id}`,category:ACHIEVEMENT_SHOWCASE_CATEGORIES.special,stableOrder:index,title:item.name,edition:item.edition,
+export function buildConquistaAlunoShowcase(galeriaModel) {
+  if(!galeriaModel?.visible)return HIDDEN_CONQUISTA_SHOWCASE;
+  const especialItems=(galeriaModel.specialAchievements||[]).map((item,index)=>({
+    id:`special:${item.id}`,category:CONQUISTA_SHOWCASE_CATEGORIAS.special,stableOrder:index,title:item.name,edition:item.edition,
     earnedAt:item.grantedCivilDate,earnedAtLabel:item.grantedCivilDateLabel,imageBlob:item.imageBlob,emblem:null,currentLabel:null,nextLabel:null,
     progressPercent:null,maximum:false,completedEdition:false,
   }));
-  if(galleryModel.state!=="active")return{visible:true,items:specialItems};
+  if(galeriaModel.state!=="active")return{visible:true,items:especialItems};
   const sources=[];
   let stableOrder=0;
-  for(const section of galleryModel.sections||[]) {
-    const category=sectionCategory(section.id);
-    if(!category)continue;
-    for(const card of section.cards||[])sources.push({category,card,stableOrder:stableOrder++});
+  for(const section of galeriaModel.sections||[]) {
+    const categoria=sectionCategoria(section.id);
+    if(!categoria)continue;
+    for(const card of section.cards||[])sources.push({category: categoria,card,stableOrder:stableOrder++});
   }
-  return {visible:true,items:[...specialItems,...projectAchievementShowcaseSources(sources)]};
+  return {visible:true,items:[...especialItems,...projectConquistaShowcaseSources(sources)]};
 }

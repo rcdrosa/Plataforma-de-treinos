@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  duplicateWorkoutTemplate,
-  persistWorkoutLibrary,
-  removeWorkoutSourceLoads,
-  saveWorkoutToStorage,
-  snapshotPrescriptionWorkouts,
-  WORKOUT_LIBRARY_KEY,
+  duplicateModeloTreino,
+  persistBibliotecaTreinos,
+  removeTreinoSourceCargas,
+  saveTreinoToStorage,
+  snapshotTreinosPrescricao,
+  BIBLIOTECA_TREINOS_KEY,
 } from "../app/workout-operations.mjs";
 import {
-  commitExecutedLoads,
-  lastExecutedLoad,
-  stageExecutedLoad,
+  commitExecutedCargas,
+  lastExecutedCarga,
+  stageExecutedCarga,
 } from "../app/exercise-memory.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
-const legacyWorkout = {
+const legacyTreino = {
   id: "legacy-workout",
   name: "Treino legado",
   tier: "escudeiro",
@@ -48,69 +48,69 @@ function memoryStorage(initial = {}) {
 }
 
 test("normalização remove somente cargas estruturadas de origem e preserva estrutura válida", () => {
-  const normalized = removeWorkoutSourceLoads(legacyWorkout);
-  const exercise = normalized.blocks[0].exercises[0];
-  assert.equal(normalized.id, legacyWorkout.id);
-  assert.equal(exercise.id, "legacy-exercise");
-  assert.equal(exercise.repetitions, "20");
-  assert.equal(exercise.rest, "60s");
-  assert.equal(exercise.notes, "Sugestão textual: usar kettlebell de 20 kg");
-  for (const key of ["defaultLoad", "load", "weight", "carga"]) assert.equal(key in exercise, false);
-  assert.equal(legacyWorkout.blocks[0].exercises[0].defaultLoad, "20 kg", "normalização é imutável");
-  assert.deepEqual(removeWorkoutSourceLoads(normalized), normalized, "normalização é idempotente");
+  const normalized = removeTreinoSourceCargas(legacyTreino);
+  const exercicio = normalized.blocks[0].exercises[0];
+  assert.equal(normalized.id, legacyTreino.id);
+  assert.equal(exercicio.id, "legacy-exercise");
+  assert.equal(exercicio.repetitions, "20");
+  assert.equal(exercicio.rest, "60s");
+  assert.equal(exercicio.notes, "Sugestão textual: usar kettlebell de 20 kg");
+  for (const key of ["defaultLoad", "load", "weight", "carga"]) assert.equal(key in exercicio, false);
+  assert.equal(legacyTreino.blocks[0].exercises[0].defaultLoad, "20 kg", "normalização é imutável");
+  assert.deepEqual(removeTreinoSourceCargas(normalized), normalized, "normalização é idempotente");
 });
 
 test("salvar e duplicar um modelo legado não reintroduz nem propaga carga de origem", () => {
-  const storage = memoryStorage({ [WORKOUT_LIBRARY_KEY]: JSON.stringify([legacyWorkout]) });
-  const edited = structuredClone(legacyWorkout);
+  const storage = memoryStorage({ [BIBLIOTECA_TREINOS_KEY]: JSON.stringify([legacyTreino]) });
+  const edited = structuredClone(legacyTreino);
   edited.name = "Treino sem carga de origem";
-  const saved = saveWorkoutToStorage(storage, edited, () => "unused");
-  const persistedExercise = saved.workout.blocks[0].exercises[0];
-  assert.equal(saved.workout.id, legacyWorkout.id);
-  assert.equal("defaultLoad" in persistedExercise, false);
-  assert.equal(persistedExercise.notes, legacyWorkout.blocks[0].exercises[0].notes);
+  const saved = saveTreinoToStorage(storage, edited, () => "unused");
+  const persistedExercicio = saved.workout.blocks[0].exercises[0];
+  assert.equal(saved.workout.id, legacyTreino.id);
+  assert.equal("defaultLoad" in persistedExercicio, false);
+  assert.equal(persistedExercicio.notes, legacyTreino.blocks[0].exercises[0].notes);
 
-  const duplicated = duplicateWorkoutTemplate(saved.library, legacyWorkout.id, prefix => `${prefix}-copy`);
+  const duplicated = duplicateModeloTreino(saved.library, legacyTreino.id, prefix => `${prefix}-copy`);
   assert.ok(duplicated);
   assert.equal("defaultLoad" in duplicated.copy.blocks[0].exercises[0], false);
-  persistWorkoutLibrary(storage, duplicated.library);
-  assert.equal(JSON.parse(storage.getItem(WORKOUT_LIBRARY_KEY)).some(workout =>
-    workout.blocks.some(block => block.exercises.some(exercise => "defaultLoad" in exercise))
+  persistBibliotecaTreinos(storage, duplicated.library);
+  assert.equal(JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY)).some(workout =>
+    workout.blocks.some(bloco => bloco.exercises.some(exercicio => "defaultLoad" in exercicio))
   ), false);
 });
 
 test("nova prescrição recebe snapshot sem carga de origem e mantém IDs e observações", () => {
-  const snapshot = snapshotPrescriptionWorkouts([legacyWorkout], [legacyWorkout.id])[legacyWorkout.id];
-  const exercise = snapshot.blocks[0].exercises[0];
-  assert.equal(snapshot.id, legacyWorkout.id);
-  assert.equal(exercise.id, "legacy-exercise");
-  assert.equal("defaultLoad" in exercise, false);
-  assert.equal("load" in exercise, false);
-  assert.equal(exercise.notes, legacyWorkout.blocks[0].exercises[0].notes);
+  const snapshot = snapshotTreinosPrescricao([legacyTreino], [legacyTreino.id])[legacyTreino.id];
+  const exercicio = snapshot.blocks[0].exercises[0];
+  assert.equal(snapshot.id, legacyTreino.id);
+  assert.equal(exercicio.id, "legacy-exercise");
+  assert.equal("defaultLoad" in exercicio, false);
+  assert.equal("load" in exercicio, false);
+  assert.equal(exercicio.notes, legacyTreino.blocks[0].exercises[0].notes);
 });
 
 test("carga executada continua individual, persistente e independente do modelo", () => {
-  const exercise = removeWorkoutSourceLoads(legacyWorkout).blocks[0].exercises[0];
+  const exercicio = removeTreinoSourceCargas(legacyTreino).blocks[0].exercises[0];
   let memory = {};
-  assert.equal(lastExecutedLoad(memory, "ana", exercise), "");
-  assert.equal(lastExecutedLoad(memory, "bia", exercise), "");
-  memory = commitExecutedLoads(memory, "ana", stageExecutedLoad({}, exercise, "22 kg"), [exercise], "2026-07-25");
+  assert.equal(lastExecutedCarga(memory, "ana", exercicio), "");
+  assert.equal(lastExecutedCarga(memory, "bia", exercicio), "");
+  memory = commitExecutedCargas(memory, "ana", stageExecutedCarga({}, exercicio, "22 kg"), [exercicio], "2026-07-25");
   const reloaded = JSON.parse(JSON.stringify(memory));
-  assert.equal(lastExecutedLoad(reloaded, "ana", exercise), "22 kg");
-  assert.equal(lastExecutedLoad(reloaded, "bia", exercise), "");
-  assert.equal(legacyWorkout.blocks[0].exercises[0].defaultLoad, "20 kg", "fixture não é usada como memória");
+  assert.equal(lastExecutedCarga(reloaded, "ana", exercicio), "22 kg");
+  assert.equal(lastExecutedCarga(reloaded, "bia", exercicio), "");
+  assert.equal(legacyTreino.blocks[0].exercises[0].defaultLoad, "20 kg", "fixture não é usada como memória");
 });
 
 test("interface não cria, propaga ou visualiza carga estruturada no modelo", async () => {
   const page = await readAppSource();
-  const catalogStart = page.indexOf("const exercises = [");
-  const catalogEnd = page.indexOf("];", catalogStart);
-  const catalogSource = page.slice(catalogStart, catalogEnd);
-  assert.ok(catalogStart >= 0 && catalogEnd > catalogStart);
-  assert.doesNotMatch(catalogSource, /\bload\s*:/);
+  const catalogoStart = page.indexOf("const exercicios = [");
+  const catalogoEnd = page.indexOf("];", catalogoStart);
+  const catalogoSource = page.slice(catalogoStart, catalogoEnd);
+  assert.ok(catalogoStart >= 0 && catalogoEnd > catalogoStart);
+  assert.doesNotMatch(catalogoSource, /\bload\s*:/);
   assert.doesNotMatch(page, /defaultLoad:/);
   assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
   assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
-  assert.match(page, /lastExecutedLoad\(exerciseLoadHistory, studentMemoryId, exercise\)/);
+  assert.match(page, /lastExecutedCarga\(historicoCargasExercicios, studentMemoryId, exercicio\)/);
   assert.match(page, /Registrar a carga realmente utilizada nesta execução/);
 });

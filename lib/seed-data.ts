@@ -1,26 +1,26 @@
 // Dados iniciais/demonstração e constantes do app (valores idênticos aos que viviam em app/page.tsx).
 import { AVATAR_STAGES } from "../app/avatar-catalog.mjs";
-import { INITIAL_PROFILE_PIN } from "../app/profile-pin.mjs";
-import { TRAINING_CLASSES } from "../app/practitioner-registration.mjs";
-import { CURRENT_SEASON } from "../app/season-config.mjs";
-import { WORKOUT_TIERS } from "../app/workout-tiers.mjs";
-import type { AdminExercise, MovementPattern, PractitionerProfile, WorkoutTemplate, WorkoutTier } from "../types";
+import { INITIAL_PERFIL_PIN } from "../app/profile-pin.mjs";
+import { TREINO_CLASSES } from "../app/practitioner-registration.mjs";
+import { CURRENT_TEMPORADA } from "../app/season-config.mjs";
+import { NIVEIS_TREINO } from "../app/workout-tiers.mjs";
+import type { AdminExercicio, MovimentoPattern, PerfilAluno, ModeloTreino, NivelTreino } from "../types";
 import { normalizeIdentityForId } from "./utils";
 
-export const trainingClasses = TRAINING_CLASSES;
+export const treinoClasses = TREINO_CLASSES;
 export const avatarStages = AVATAR_STAGES;
 
-export const students = [
-  { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember", pin: INITIAL_PROFILE_PIN },
-  { name: "Carlos", className: "Corredor", level: 4, initials: "CA", color: "stone", pin: INITIAL_PROFILE_PIN },
-  { name: "Luiza", className: "Sábio", level: 9, initials: "LU", color: "moss", pin: INITIAL_PROFILE_PIN },
-  { name: "Marcos", className: "Lutador", level: 6, initials: "MA", color: "iron", pin: INITIAL_PROFILE_PIN },
-  { name: "Beatriz", className: "Calis", level: 14, initials: "BE", color: "moss", pin: INITIAL_PROFILE_PIN },
-  { name: "Davi", className: "Tank", level: 5, initials: "DA", color: "stone", pin: INITIAL_PROFILE_PIN },
+export const alunos = [
+  { name: "Ana", className: "Forjador", level: 7, initials: "AN", color: "ember", pin: INITIAL_PERFIL_PIN },
+  { name: "Carlos", className: "Corredor", level: 4, initials: "CA", color: "stone", pin: INITIAL_PERFIL_PIN },
+  { name: "Luiza", className: "Sábio", level: 9, initials: "LU", color: "moss", pin: INITIAL_PERFIL_PIN },
+  { name: "Marcos", className: "Lutador", level: 6, initials: "MA", color: "iron", pin: INITIAL_PERFIL_PIN },
+  { name: "Beatriz", className: "Calis", level: 14, initials: "BE", color: "moss", pin: INITIAL_PERFIL_PIN },
+  { name: "Davi", className: "Tank", level: 5, initials: "DA", color: "stone", pin: INITIAL_PERFIL_PIN },
 ];
 
-export function createDefaultPractitionerProfiles() {
-  return students.map((item, index) => ({
+export function createDefaultPerfisAluno() {
+  return alunos.map((item, index) => ({
     ...item,
     id: `practitioner-${normalizeIdentityForId(item.name)}`,
     birthDate: "",
@@ -30,13 +30,13 @@ export function createDefaultPractitionerProfiles() {
     avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
     xpBalance: 0,
     xpTotal: 0,
-    progressionSeasonId: CURRENT_SEASON.id,
+    progressionSeasonId: CURRENT_TEMPORADA.id,
   }));
 }
 
-export const defaultPractitionerProfiles: PractitionerProfile[] = createDefaultPractitionerProfiles();
+export const defaultPerfisAluno: PerfilAluno[] = createDefaultPerfisAluno();
 
-export const exercises = [
+export const exercicios = [
   { block: "A", name: "Levantamento terra", prescription: "4 × 6" },
   { block: "A", name: "Stiff com halteres", prescription: "3 × 10" },
   { block: "A", name: "Prancha frontal", prescription: "4 × 30s" },
@@ -45,7 +45,7 @@ export const exercises = [
   { block: "C", name: "Kettlebell swing", prescription: "5 × 15" },
 ];
 
-export const defaultMovementPatterns: Record<string, MovementPattern> = {
+export const defaultMovimentoPatterns: Record<string, MovimentoPattern> = {
   "Levantamento terra": "Dominante de quadril",
   "Stiff com halteres": "Dominante de quadril",
   "Prancha frontal": "Anti-hiperextensão",
@@ -54,18 +54,18 @@ export const defaultMovementPatterns: Record<string, MovementPattern> = {
   "Kettlebell swing": "Dominante de quadril",
 };
 
-export const defaultAdminExercises: AdminExercise[] = exercises.map((item,index) => ({
+export const defaultAdminExercicios: AdminExercicio[] = exercicios.map((item,index) => ({
   id: `catalog-exercise-${index}`,
   name: item.name,
   category: item.block === "A" ? "Força" : item.block === "B" ? "Auxiliar" : "Metabólico",
-  movementPattern: defaultMovementPatterns[item.name] || "",
+  movementPattern: defaultMovimentoPatterns[item.name] || "",
   prescription: item.prescription,
   laterality: "bilateral",
 }));
 
-export const blankAdminExercise = (): Omit<AdminExercise,"id"> => ({ name:"", category:"", movementPattern:"", prescription:"", laterality:"bilateral", measureType:"repetitions", equipmentId:"", movementPatternId:"", categoryId:"", achievementFamilyIds:[], isTestData:false, instruction:"" });
+export const blankAdminExercicio = (): Omit<AdminExercicio,"id"> => ({ name:"", category:"", movementPattern:"", prescription:"", laterality:"bilateral", measureType:"repetitions", equipmentId:"", movementPatternId:"", categoryId:"", achievementFamilyIds:[], isTestData:false, instruction:"" });
 
-export const defaultCatalogExerciseIds: Record<string, string> = {
+export const defaultExercicioCatalogoIds: Record<string, string> = {
   "Levantamento terra": "catalog-exercise-0",
   "Stiff com halteres": "catalog-exercise-1",
   "Prancha frontal": "catalog-exercise-2",
@@ -74,9 +74,9 @@ export const defaultCatalogExerciseIds: Record<string, string> = {
   "Kettlebell swing": "catalog-exercise-5",
 };
 
-export const workoutTiers = WORKOUT_TIERS as { value: WorkoutTier; label: string; description: string }[];
+export const niveisTreino = NIVEIS_TREINO as { value: NivelTreino; label: string; description: string }[];
 
-export const rawDefaultWorkoutLibrary: WorkoutTemplate[] = [
+export const rawDefaultBibliotecaTreinos: ModeloTreino[] = [
   {
     id: "workout-forja",
     name: "Fundamentos da Forja",
@@ -147,27 +147,27 @@ export const rawDefaultWorkoutLibrary: WorkoutTemplate[] = [
   },
 ];
 
-export const defaultWorkoutLibrary: WorkoutTemplate[] = rawDefaultWorkoutLibrary.map(workout => ({
+export const defaultBibliotecaTreinos: ModeloTreino[] = rawDefaultBibliotecaTreinos.map(workout => ({
   ...workout,
-  blocks: workout.blocks.map(block => ({
-    ...block,
-    exercises: block.exercises.map(exercise => ({
-      ...exercise,
-      catalogExerciseId: defaultCatalogExerciseIds[exercise.name],
+  blocks: workout.blocks.map(bloco => ({
+    ...bloco,
+    exercises: bloco.exercises.map(exercicio => ({
+      ...exercicio,
+      catalogExerciseId: defaultExercicioCatalogoIds[exercicio.name],
       laterality: "bilateral",
     })),
   })),
 }));
 
-export const defaultSequenceIds = defaultWorkoutLibrary.slice(0, 3).map(workout => workout.id);
-export const demoSequenceLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
-export const demoSequenceMigrationKey = "terra-demo-sequencias-v22";
-export const demoPractitionerMigrationKey = "terra-demo-alunos-v44";
+export const defaultSequenciaIds = defaultBibliotecaTreinos.slice(0, 3).map(workout => workout.id);
+export const demoSequenciaLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
+export const demoSequenciaMigrationKey = "terra-demo-sequencias-v22";
+export const demoAlunoMigrationKey = "terra-demo-alunos-v44";
 export const defaultPinMigrationKey = "terra-pin-padrao-v1";
-export const demoCycleMigrationKey = "terra-demo-ciclos-v44";
+export const demoCicloMigrationKey = "terra-demo-ciclos-v44";
 export const demoActivityMigrationKey = "terra-demo-atividades-v44";
 
-export function blankWorkout(): WorkoutTemplate {
+export function blankTreino(): ModeloTreino {
   return {
     id: "",
     name: "",

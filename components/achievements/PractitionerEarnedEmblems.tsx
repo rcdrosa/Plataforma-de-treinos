@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AchievementEmblem, type AchievementEmblemModel } from "./AchievementEmblem";
-import { SpecialAchievementBlobImage } from "./SpecialAchievementBlobImage";
+import { EmblemaConquista, type EmblemaConquistaModel } from "./AchievementEmblem";
+import { ConquistaEspecialBlobImage } from "./SpecialAchievementBlobImage";
 
-export type AchievementShowcaseItem = {
+export type ConquistaShowcaseItem = {
   id:string;
   category:"special"|"progressive"|"seasonal";
   title:string;
   earnedAt:string;
   earnedAtLabel:string | null;
-  emblem:AchievementEmblemModel | null;
+  emblem:EmblemaConquistaModel | null;
   imageBlob?:Blob;
   edition?:string;
   currentLabel:string | null;
@@ -20,9 +20,9 @@ export type AchievementShowcaseItem = {
   completedEdition:boolean;
 };
 
-export type AchievementShowcaseModel = {visible:boolean;items:AchievementShowcaseItem[]};
+export type ConquistaShowcaseModel = {visible:boolean;items:ConquistaShowcaseItem[]};
 
-export function PractitionerEarnedEmblems({model,onOpenGallery}:{model:AchievementShowcaseModel;onOpenGallery?:()=>void}) {
+export function AlunoEarnedEmblemas({model,onOpenGaleria}:{model:ConquistaShowcaseModel;onOpenGaleria?:()=>void}) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const rootRef=useRef<HTMLElement|null>(null);
   const triggerRefs=useRef(new Map<string,HTMLButtonElement>());
@@ -45,17 +45,17 @@ export function PractitionerEarnedEmblems({model,onOpenGallery}:{model:Achieveme
   if(!model.visible)return null;
   const visibleItems=model.items.slice(0,3);
   return <section className="practitioner-earned-emblems" aria-labelledby="practitioner-earned-emblems-title" ref={rootRef}>
-    <div className="practitioner-earned-emblems-heading"><h3 id="practitioner-earned-emblems-title">Emblemas recentes</h3>{onOpenGallery&&<button type="button" className="gr-link" onClick={onOpenGallery}>Ver galeria</button>}</div>
+    <div className="practitioner-earned-emblems-heading"><h3 id="practitioner-earned-emblems-title">Emblemas recentes</h3>{onOpenGaleria&&<button type="button" className="gr-link" onClick={onOpenGaleria}>Ver galeria</button>}</div>
     {!model.items.length?<p className="practitioner-earned-emblems-empty gr-mute gr-xs">Nenhum emblema conquistado ainda.</p>:<ul className="practitioner-earned-emblems-grid">
       {visibleItems.map(item=>{
-        const open=selectedId===item.id,panelId=`earned-emblem-panel-${item.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`;
+        const open=selectedId===item.id,painelId=`earned-emblem-panel-${item.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`;
         return <li key={item.id} className={`is-${item.category}`}>
-          <button type="button" className="practitioner-earned-emblem-button" aria-label={`Ver detalhes de ${item.title}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} onClick={()=>setSelectedId(open?null:item.id)} ref={node=>{if(node)triggerRefs.current.set(item.id,node);else triggerRefs.current.delete(item.id);}}>
-            {item.category==="special"&&item.imageBlob?<SpecialAchievementBlobImage blob={item.imageBlob} alt={`Emblema de ${item.title}`} sizes="108px"/>:item.emblem?<AchievementEmblem emblem={item.emblem} size="card" />:null}
+          <button type="button" className="practitioner-earned-emblem-button" aria-label={`Ver detalhes de ${item.title}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={painelId} onClick={()=>setSelectedId(open?null:item.id)} ref={node=>{if(node)triggerRefs.current.set(item.id,node);else triggerRefs.current.delete(item.id);}}>
+            {item.category==="special"&&item.imageBlob?<ConquistaEspecialBlobImage blob={item.imageBlob} alt={`Emblema de ${item.title}`} sizes="108px"/>:item.emblem?<EmblemaConquista emblema={item.emblem} size="card" />:null}
           </button>
-          {open&&selected&&<div className="practitioner-earned-emblem-panel" id={panelId} role="dialog" aria-modal="false" aria-labelledby={`${panelId}-title`}>
+          {open&&selected&&<div className="practitioner-earned-emblem-panel" id={painelId} role="dialog" aria-modal="false" aria-labelledby={`${painelId}-title`}>
             <button type="button" className="practitioner-earned-emblem-close" aria-label="Fechar detalhes do emblema" onClick={()=>close(true)}>×</button>
-            <strong id={`${panelId}-title`}>{selected.title}</strong>
+            <strong id={`${painelId}-title`}>{selected.title}</strong>
             {selected.category==="special"&&<p>Edição {selected.edition}</p>}
             <p>Conquistado em <time dateTime={selected.earnedAt}>{selected.earnedAtLabel}</time></p>
             {selected.category==="special"?<p>Conquista especial concedida pelo Mestre</p>:selected.completedEdition?<p>Edição concluída</p>:selected.category==="progressive"?<>

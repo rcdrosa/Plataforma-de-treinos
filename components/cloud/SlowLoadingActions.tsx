@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { SLOW_STAGE_MS } from "../../app/cloud-load-guard.mjs";
 
-export function SlowLoadingActions({ onRetry, onLocal, localNote }: { onRetry: () => void; onLocal?: () => void; localNote?: string }) {
+export function SlowLoadingActions({ onRetry, onLocal, localNota }: { onRetry: () => void; onLocal?: () => void; localNota?: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), SLOW_STAGE_MS);
@@ -15,7 +15,7 @@ export function SlowLoadingActions({ onRetry, onLocal, localNote }: { onRetry: (
   return (
     <>
       <p>Está demorando mais que o normal.</p>
-      {localNote && <p>{localNote}</p>}
+      {localNota && <p>{localNota}</p>}
       <button className="primary" type="button" onClick={onRetry}>Tentar de novo</button>
       {onLocal && <button className="secondary" type="button" onClick={onLocal}>Abrir com os dados deste computador</button>}
     </>

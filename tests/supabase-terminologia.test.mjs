@@ -4,13 +4,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { BACKUP_STORAGE_CATALOG } from "../app/backup-contract.mjs";
+import { BACKUP_STORAGE_CATALOGO } from "../app/backup-contract.mjs";
 import { MAPA_CHAVES } from "../app/mapa-legado.mjs";
 
 const APLICADO = await readFile(new URL("./fixtures/supabase-001-aplicado-2026-12-12.sql", import.meta.url), "utf8");
 const ATUAL_001 = await readFile(new URL("../supabase/001_schema.sql", import.meta.url), "utf8");
 const MIGRACAO = await readFile(new URL("../supabase/migrations/002_terminologia.sql", import.meta.url), "utf8");
-const MEMBER = "11111111-1111-4111-8111-111111111111";
+const MEMBRO = "11111111-1111-4111-8111-111111111111";
 
 const STUBS = `
 create role anon nologin;
@@ -31,11 +31,11 @@ create table storage.buckets (id text primary key, name text not null, public bo
   file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id bigserial primary key, bucket_id text references storage.buckets(id), name text not null);
 alter table storage.objects enable row level security;
-insert into auth.users values ('${MEMBER}', 'equipe@exemplo.com');
+insert into auth.users values ('${MEMBRO}', 'equipe@exemplo.com');
 `;
 
 async function as(db, fn) {
-  await db.exec(`select set_config('request.jwt.claim.sub', '${MEMBER}', false); set role authenticated;`);
+  await db.exec(`select set_config('request.jwt.claim.sub', '${MEMBRO}', false); set role authenticated;`);
   try { return await fn(); } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);"); }
 }
 const rows = async (db, sql) => (await db.query(sql)).rows;
@@ -61,7 +61,7 @@ async function bancoComoOReal() {
 
 test("002: mapa do SQL é igual ao de app/mapa-legado.mjs (todo documento que vai para a nuvem)", () => {
   const pares = [...MIGRACAO.matchAll(/\('(rpg-terra-[a-z0-9-]+)', '(terra-[a-z0-9-]+)'\)/g)].map((m) => [m[1], m[2]]);
-  const esperado = Object.entries(MAPA_CHAVES).filter(([, nova]) => BACKUP_STORAGE_CATALOG[nova] === "include" && nova !== "terra-historico-treinos");
+  const esperado = Object.entries(MAPA_CHAVES).filter(([, nova]) => BACKUP_STORAGE_CATALOGO[nova] === "include" && nova !== "terra-historico-treinos");
   assert.deepEqual(pares, esperado);
   assert.equal(pares.length, 27);
 });

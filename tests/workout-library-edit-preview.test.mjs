@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  saveWorkoutToStorage,
-  WORKOUT_LIBRARY_KEY,
+  saveTreinoToStorage,
+  BIBLIOTECA_TREINOS_KEY,
 } from "../app/workout-operations.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
@@ -39,7 +39,7 @@ function memoryStorage(initial = {}, failWrite = false) {
 }
 
 test("fluxo canônico edita nome, bloco, exercício e parâmetros sem trocar ID ou duplicar", () => {
-  const storage = memoryStorage({ [WORKOUT_LIBRARY_KEY]: JSON.stringify([original]) });
+  const storage = memoryStorage({ [BIBLIOTECA_TREINOS_KEY]: JSON.stringify([original]) });
   const draft = structuredClone(original);
   draft.name = "Treino Atualizado";
   draft.blocks[0].name = "Bloco Atualizado";
@@ -48,65 +48,65 @@ test("fluxo canônico edita nome, bloco, exercício e parâmetros sem trocar ID 
   draft.blocks[0].exercises[0].repetitions = "10";
   draft.blocks[0].exercises[0].rest = "90s";
 
-  const result = saveWorkoutToStorage(storage, draft, () => {
+  const result = saveTreinoToStorage(storage, draft, () => {
     throw new Error("edição não deve criar IDs");
   });
-  const restartedLibrary = JSON.parse(storage.getItem(WORKOUT_LIBRARY_KEY));
+  const restartedBiblioteca = JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY));
 
   assert.equal(result.workout.id, original.id);
-  assert.equal(restartedLibrary.length, 1);
-  assert.equal(restartedLibrary[0].name, "Treino Atualizado");
-  assert.equal(restartedLibrary[0].blocks[0].name, "Bloco Atualizado");
-  assert.equal(restartedLibrary[0].blocks[0].rounds, 4);
-  assert.equal(restartedLibrary[0].blocks[0].exercises[0].name, "Agachamento frontal");
-  assert.equal(restartedLibrary[0].blocks[0].exercises[0].repetitions, "10");
-  assert.equal(restartedLibrary[0].blocks[0].exercises[0].rest, "90s");
-  assert.equal("defaultLoad" in restartedLibrary[0].blocks[0].exercises[0], false);
-  assert.equal(restartedLibrary[0].description, original.description);
+  assert.equal(restartedBiblioteca.length, 1);
+  assert.equal(restartedBiblioteca[0].name, "Treino Atualizado");
+  assert.equal(restartedBiblioteca[0].blocks[0].name, "Bloco Atualizado");
+  assert.equal(restartedBiblioteca[0].blocks[0].rounds, 4);
+  assert.equal(restartedBiblioteca[0].blocks[0].exercises[0].name, "Agachamento frontal");
+  assert.equal(restartedBiblioteca[0].blocks[0].exercises[0].repetitions, "10");
+  assert.equal(restartedBiblioteca[0].blocks[0].exercises[0].rest, "90s");
+  assert.equal("defaultLoad" in restartedBiblioteca[0].blocks[0].exercises[0], false);
+  assert.equal(restartedBiblioteca[0].description, original.description);
 });
 
 test("falha de persistência propaga erro e mantém o modelo canônico anterior", () => {
-  const storage = memoryStorage({ [WORKOUT_LIBRARY_KEY]: JSON.stringify([original]) }, true);
+  const storage = memoryStorage({ [BIBLIOTECA_TREINOS_KEY]: JSON.stringify([original]) }, true);
   const draft = { ...structuredClone(original), name: "Não deve persistir" };
-  assert.throws(() => saveWorkoutToStorage(storage, draft, () => "unused"), /storage failure/);
-  assert.deepEqual(JSON.parse(storage.getItem(WORKOUT_LIBRARY_KEY)), [original]);
+  assert.throws(() => saveTreinoToStorage(storage, draft, () => "unused"), /storage failure/);
+  assert.deepEqual(JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY)), [original]);
 });
 
 test("edição de ID ausente é recusada sem criar uma cópia", () => {
-  const storage = memoryStorage({ [WORKOUT_LIBRARY_KEY]: JSON.stringify([original]) });
+  const storage = memoryStorage({ [BIBLIOTECA_TREINOS_KEY]: JSON.stringify([original]) });
   const missing = { ...structuredClone(original), id: "workout-arquivado" };
-  assert.throws(() => saveWorkoutToStorage(storage, missing, () => "copy"), /archived-or-missing/);
-  assert.deepEqual(JSON.parse(storage.getItem(WORKOUT_LIBRARY_KEY)), [original]);
+  assert.throws(() => saveTreinoToStorage(storage, missing, () => "copy"), /archived-or-missing/);
+  assert.deepEqual(JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY)), [original]);
 });
 
 test("interface retorna à Biblioteca somente após confirmação e preserva formulário na falha", async () => {
   const page = await readAppSource();
-  const saveCall = page.indexOf("saveWorkoutToStorage(appStorage");
-  const returnCall = page.indexOf('window.location.assign(trainerReturnRoute(', saveCall);
-  const catchCall = page.indexOf('setWorkoutSaveNotice("Não foi possível salvar.');
+  const saveCall = page.indexOf("saveTreinoToStorage(appStorage");
+  const returnCall = page.indexOf('window.location.assign(treinadorReturnRoute(', saveCall);
+  const catchCall = page.indexOf('setTreinoSaveNotice("Não foi possível salvar.');
   assert.ok(saveCall >= 0);
   assert.ok(returnCall > saveCall);
   assert.ok(catchCall > returnCall);
-  assert.match(page, /trainerReturnRoute\(\{ role: currentRole/);
-  assert.match(page, /setWorkoutDraftInitial\(JSON\.stringify\(result\.workout\)\)/);
+  assert.match(page, /treinadorReturnRoute\(\{ role: currentRole/);
+  assert.match(page, /setTreinoDraftInitial\(JSON\.stringify\(result\.workout\)\)/);
   assert.match(page, /O formulário foi preservado para uma nova tentativa/);
   assert.match(page, /trainerWorkoutLibrary: params\.get\("area"\) === "treinador" && params\.get\("aba"\) === "treinos"/);
-  assert.match(page, /adminTabOverride \?\? \(route\.trainerWorkoutLibrary \? "workouts" : "tracking"\)/);
+  assert.match(page, /adminAbaOverride \?\? \(route\.trainerWorkoutLibrary \? "workouts" : "tracking"\)/);
 });
 
 test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pelas três formas", async () => {
   const page = await readAppSource();
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(page, /aria-label={`Visualizar \$\{workout\.name\}`}/);
-  assert.match(page, /onClick=\{\(\)=>setPreviewWorkout\(workout\)\}>Visualizar/);
+  assert.match(page, /onClick=\{\(\)=>setPreviewTreino\(workout\)\}>Visualizar/);
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="workout-preview-title"/);
-  assert.match(page, /previewWorkout\.blocks\.map\(\(block, blockIndex\)/);
-  assert.match(page, /block\.exercises\.map\(exercise/);
+  assert.match(page, /previewTreino\.blocks\.map\(\(bloco, blocoIndex\)/);
+  assert.match(page, /bloco\.exercises\.map\(exercicio/);
   assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
   assert.match(page, /aria-label="Fechar visualização do treino"/);
-  assert.match(page, /workout-preview-backdrop" onClick=\{\(\) => setPreviewWorkout\(null\)\}/);
-  assert.match(page, /event\.key === "Escape"\) setPreviewWorkout\(null\)/);
-  assert.doesNotMatch(page, /workout-preview-dialog[\s\S]{0,2500}(duplicateWorkout|removeWorkout|openWorkoutBuilder)/);
+  assert.match(page, /workout-preview-backdrop" onClick=\{\(\) => setPreviewTreino\(null\)\}/);
+  assert.match(page, /event\.key === "Escape"\) setPreviewTreino\(null\)/);
+  assert.doesNotMatch(page, /workout-preview-dialog[\s\S]{0,2500}(duplicateTreino|removeTreino|openWorkoutBuilder)/);
   assert.match(css, /width:clamp\(340px,30vw,520px\)/);
   assert.match(css, /max-height:min\(86vh,900px\);overflow:auto/);
 });

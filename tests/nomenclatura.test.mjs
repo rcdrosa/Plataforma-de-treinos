@@ -25,3 +25,15 @@ test("docs/NOMENCLATURA.md lista exatamente os nomes técnicos e o formato do ba
 test("docs/NOMENCLATURA.md cita a marca da migração", () => {
   assert.match(doc, new RegExp("`" + MARCA_MIGRACAO + "`"));
 });
+
+test("docs/NOMENCLATURA.md: os nomes novos de tipos e componentes existem no código", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const pastas = ["app", "components", "lib", "types"];
+  let codigo = "";
+  for (const pasta of pastas) for (const item of await readdir(new URL(`../${pasta}/`, import.meta.url), { recursive: true })) {
+    if (/\.(ts|tsx|mjs|mts)$/.test(item)) codigo += await readFile(new URL(`../${pasta}/${item.replaceAll("\\", "/")}`, import.meta.url), "utf8");
+  }
+  const lista = pares("Nomes no código (tipos e componentes)");
+  assert.ok(lista.length > 100, "a seção lista os tipos e componentes renomeados");
+  for (const [, novo] of lista) assert.match(codigo, new RegExp(`\\b${novo}\\b`), novo);
+});

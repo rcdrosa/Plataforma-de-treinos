@@ -1,28 +1,28 @@
 "use client";
 import { useMemo, useState } from "react";
-import { movementPatternLabel, normalizeExerciseSearch } from "../../lib/utils";
-import type { AdminExercise, WorkoutExercise } from "../../types";
+import { movimentoPatternLabel, normalizeExercicioSearch } from "../../lib/utils";
+import type { AdminExercicio, ExercicioTreino } from "../../types";
 
-export function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
-  exercise: WorkoutExercise;
-  catalog: AdminExercise[];
+export function ExercicioAutocomplete({ exercicio, catalogo, onNameChange, onSelect, autoFocus = false }: {
+  exercicio: ExercicioTreino;
+  catalogo: AdminExercicio[];
   onNameChange: (value: string) => void;
-  onSelect: (item: AdminExercise) => void;
+  onSelect: (item: AdminExercicio) => void;
   autoFocus?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const query = normalizeExerciseSearch(exercise.name);
-  const listId = `exercise-suggestions-${exercise.id}`;
-  const suggestions = useMemo(() => catalog
-    .filter((item) => !query || normalizeExerciseSearch(item.name).includes(query))
+  const query = normalizeExercicioSearch(exercicio.name);
+  const listId = `exercise-suggestions-${exercicio.id}`;
+  const suggestions = useMemo(() => catalogo
+    .filter((item) => !query || normalizeExercicioSearch(item.name).includes(query))
     .sort((a, b) => {
-      const aName = normalizeExerciseSearch(a.name);
-      const bName = normalizeExerciseSearch(b.name);
+      const aName = normalizeExercicioSearch(a.name);
+      const bName = normalizeExercicioSearch(b.name);
       return Number(bName.startsWith(query)) - Number(aName.startsWith(query)) || a.name.localeCompare(b.name, "pt-BR");
-    }), [catalog, query]);
+    }), [catalogo, query]);
 
-  function choose(item: AdminExercise) {
+  function choose(item: AdminExercicio) {
     onSelect(item);
     setOpen(false);
     setActiveIndex(0);
@@ -59,7 +59,7 @@ export function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect
       aria-expanded={open}
       aria-controls={listId}
       aria-activedescendant={open && suggestions[activeIndex] ? `${listId}-${activeIndex}` : undefined}
-      value={exercise.name}
+      value={exercicio.name}
       placeholder="Digite para buscar um exercício"
       autoComplete="off"
       onFocus={(event) => { setOpen(true); setActiveIndex(0); event.currentTarget.select(); }}
@@ -79,7 +79,7 @@ export function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect
         onMouseDown={(event) => event.preventDefault()}
         onMouseEnter={() => setActiveIndex(index)}
         onClick={() => choose(item)}
-      ><span><strong>{item.name}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small></span><b>{item.prescription}</b></button>) : <div className="no-exercise-results"><strong>Nenhum exercício encontrado</strong><small>Continue digitando ou mantenha este nome como um novo exercício.</small></div>}
+      ><span><strong>{item.name}</strong><small>{item.category} · {movimentoPatternLabel(item.movementPattern)}</small></span><b>{item.prescription}</b></button>) : <div className="no-exercise-results"><strong>Nenhum exercício encontrado</strong><small>Continue digitando ou mantenha este nome como um novo exercício.</small></div>}
     </div>}
   </div>;
 }

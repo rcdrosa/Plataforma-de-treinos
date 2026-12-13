@@ -1,4 +1,4 @@
-export function workoutCreatorRoute(params, baseUrl) {
+export function criadorTreinoRoute(params, baseUrl) {
   const url = new URL(baseUrl);
   url.search = "";
   url.hash = "";
@@ -12,18 +12,18 @@ export function workoutCreatorRoute(params, baseUrl) {
 }
 
 export function openWorkoutCreator(browser, params) {
-  const url = workoutCreatorRoute(params, browser.location.href);
+  const url = criadorTreinoRoute(params, browser.location.href);
   browser.open(url, "_blank");
   return url;
 }
 
-export function editWorkoutInCurrentTab(browser, params) {
-  const url = workoutCreatorRoute(params, browser.location.href);
+export function editTreinoInCurrentAba(browser, params) {
+  const url = criadorTreinoRoute(params, browser.location.href);
   browser.location.assign(url);
   return url;
 }
 
-export function readWorkoutCreatorRoute(search) {
+export function readCriadorTreinoRoute(search) {
   const params = search instanceof URLSearchParams ? search : new URLSearchParams(search);
   return {
     standalone: params.get("area") === "criador-treino",
@@ -33,7 +33,7 @@ export function readWorkoutCreatorRoute(search) {
   };
 }
 
-export function trainerReturnRoute(params, pathname) {
+export function treinadorReturnRoute(params, pathname) {
   const search = new URLSearchParams({ area: "treinador", aba: "treinos", papel: params.role });
   if (params.profileId) search.set("perfil-admin", params.profileId);
   if (params.returnTier) search.set("nivel", params.returnTier);

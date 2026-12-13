@@ -3,42 +3,42 @@
 // criados na MESMA posição de antes (o controlador chama este hook onde eles ficavam), na mesma ordem,
 // e as funções são as mesmas, com o mesmo texto.
 import { useRef, useState } from "react";
-import { COUNSELOR_AVATARS } from "../team-avatar-catalog.mjs";
-import { activeCounselorsForPractitioner, addTeacherProfile, createTeacherProfile, permanentlyDeleteTeacher, quarantineTeacher, restoreTeacher, updateTeacherProfile } from "../teacher-profiles.mjs";
-import type { AdminStudent, StoredStateUpdate, TeacherProfile } from "../../lib/types";
+import { TREINADOR_AVATARS } from "../team-avatar-catalog.mjs";
+import { activeTreinadoresForAluno, addPerfilTreinador, createPerfilTreinador, permanentlyDeleteTreinador, treinadorQuarentena, restoreTreinador, updatePerfilTreinador } from "../teacher-profiles.mjs";
+import type { AdminAluno, StoredStateUpdate, PerfilTreinador } from "../../lib/types";
 import { createId } from "../../lib/utils";
 
-type TeacherManagementOptions = {
-  teachers: TeacherProfile[];
-  setTeachers: (update: StoredStateUpdate<TeacherProfile[]>) => void;
-  adminStudents: AdminStudent[];
+type TreinadorManagementOptions = {
+  teachers: PerfilTreinador[];
+  setTeachers: (update: StoredStateUpdate<PerfilTreinador[]>) => void;
+  adminStudents: AdminAluno[];
   currentRole: string;
   trainerAuthorized: boolean;
 };
 
-export function useTeacherManagement({ teachers, setTeachers, adminStudents, currentRole, trainerAuthorized }: TeacherManagementOptions) {
-  const teacherNameRef = useRef<HTMLInputElement>(null);
-  const [teacherDraft, setTeacherDraft] = useState<{id:string;name:string;presentation:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] as string[] });
-  const [teacherView, setTeacherView] = useState<"active" | "quarantine">("active");
-  const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
-  const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
-  const [teacherActionBusy, setTeacherActionBusy] = useState(false);
+export function useTreinadorManagement({ teachers: treinadores, setTeachers: setTreinadores, adminStudents: adminAlunos, currentRole, trainerAuthorized: treinadorAuthorized }: TreinadorManagementOptions) {
+  const treinadorNomeRef = useRef<HTMLInputElement>(null);
+  const [treinadorDraft, setTreinadorDraft] = useState<{id:string;name:string;presentation:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] as string[] });
+  const [treinadorView, setTreinadorView] = useState<"active" | "quarantine">("active");
+  const [pendingTreinadorAction, setPendingTreinadorAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
+  const [treinadorDeleteConfirmation, setTreinadorDeleteConfirmation] = useState("");
+  const [treinadorActionBusy, setTreinadorActionBusy] = useState(false);
 
-  function resetTeacherDraft() {
-    setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
-    window.setTimeout(() => teacherNameRef.current?.focus(), 0);
+  function resetTreinadorDraft() {
+    setTreinadorDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
+    window.setTimeout(() => treinadorNomeRef.current?.focus(), 0);
   }
 
-  function toggleTeacherPractitioner(practitionerId: string) {
-    if (!teacherDraft.practitionerIds.includes(practitionerId)) {
-      const previous = activeCounselorsForPractitioner(teachers, practitionerId).filter((item: TeacherProfile) => item.id !== teacherDraft.id);
+  function toggleAlunoTreinador(practitionerId: string) {
+    if (!treinadorDraft.practitionerIds.includes(practitionerId)) {
+      const previous = activeTreinadoresForAluno(treinadores, practitionerId).filter((item: PerfilTreinador) => item.id !== treinadorDraft.id);
       if (previous.length) {
-        const student = adminStudents.find(item => item.id === practitionerId);
-        const destination = teacherDraft.name.trim() || "este novo professor";
-        if (!window.confirm("Transferir " + (student?.name || "praticante") + " de " + previous.map((item: TeacherProfile) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
+        const student = adminAlunos.find(item => item.id === practitionerId);
+        const destination = treinadorDraft.name.trim() || "este novo professor";
+        if (!window.confirm("Transferir " + (student?.name || "praticante") + " de " + previous.map((item: PerfilTreinador) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
       }
     }
-    setTeacherDraft(current => ({
+    setTreinadorDraft(current => ({
       ...current,
       practitionerIds: current.practitionerIds.includes(practitionerId)
         ? current.practitionerIds.filter(id => id !== practitionerId)
@@ -46,56 +46,56 @@ export function useTeacherManagement({ teachers, setTeachers, adminStudents, cur
     }));
   }
 
-  function saveTeacher(event: React.FormEvent) {
+  function saveTreinador(event: React.FormEvent) {
     event.preventDefault();
-    if (currentRole !== "guild-master" || !trainerAuthorized) return;
-    const unresolved = teacherDraft.practitionerIds.filter(id => activeCounselorsForPractitioner(teachers, id).some((owner: TeacherProfile) => owner.id !== teacherDraft.id));
-    if (unresolved.length && !window.confirm("Confirmar transferencia exclusiva de " + unresolved.map(id => adminStudents.find(item => item.id === id)?.name || id).join(", ") + " para " + (teacherDraft.name.trim() || "este professor") + "?")) return;
-    if (teacherDraft.id) {
-      setTeachers(updateTeacherProfile(teachers, teacherDraft.id, teacherDraft, currentRole));
+    if (currentRole !== "guild-master" || !treinadorAuthorized) return;
+    const unresolved = treinadorDraft.practitionerIds.filter(id => activeTreinadoresForAluno(treinadores, id).some((owner: PerfilTreinador) => owner.id !== treinadorDraft.id));
+    if (unresolved.length && !window.confirm("Confirmar transferencia exclusiva de " + unresolved.map(id => adminAlunos.find(item => item.id === id)?.name || id).join(", ") + " para " + (treinadorDraft.name.trim() || "este professor") + "?")) return;
+    if (treinadorDraft.id) {
+      setTreinadores(updatePerfilTreinador(treinadores, treinadorDraft.id, treinadorDraft, currentRole));
     } else {
-      const created = createTeacherProfile(teacherDraft, () => createId("counselor"), currentRole);
+      const created = createPerfilTreinador(treinadorDraft, () => createId("counselor"), currentRole);
       if (!created) return;
-      setTeachers(addTeacherProfile(teachers, created));
+      setTreinadores(addPerfilTreinador(treinadores, created));
     }
-    resetTeacherDraft();
+    resetTreinadorDraft();
   }
 
-  function editTeacher(teacher: TeacherProfile) {
+  function editTreinador(teacher: PerfilTreinador) {
     if (currentRole !== "guild-master") return;
-    setTeacherDraft({ id: teacher.id, name: teacher.name, presentation: teacher.presentation, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
+    setTreinadorDraft({ id: teacher.id, name: teacher.name, presentation: teacher.presentation, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
   }
 
-  function requestTeacherAction(teacherId: string, action: "quarantine" | "restore" | "permanent") {
-    if (currentRole !== "guild-master" || !trainerAuthorized) return;
-    const teacher = teachers.find(item => item.id === teacherId);
+  function requestTreinadorAction(treinadorId: string, action: "quarantine" | "restore" | "permanent") {
+    if (currentRole !== "guild-master" || !treinadorAuthorized) return;
+    const teacher = treinadores.find(item => item.id === treinadorId);
     if (!teacher || (action === "quarantine" ? teacher.quarantined : !teacher.quarantined)) return;
-    setTeacherDeleteConfirmation("");
-    setPendingTeacherAction({ id: teacherId, action, step: "initial" });
+    setTreinadorDeleteConfirmation("");
+    setPendingTreinadorAction({ id: treinadorId, action, step: "initial" });
   }
 
-  function confirmTeacherAction() {
-    if (!pendingTeacherAction || teacherActionBusy || currentRole !== "guild-master" || !trainerAuthorized) return;
-    setTeacherActionBusy(true);
+  function confirmTreinadorAction() {
+    if (!pendingTreinadorAction || treinadorActionBusy || currentRole !== "guild-master" || !treinadorAuthorized) return;
+    setTreinadorActionBusy(true);
     try {
-      if (pendingTeacherAction.action === "quarantine") {
-        setTeachers(quarantineTeacher(teachers, pendingTeacherAction.id, currentRole, new Date().toISOString()));
-      } else if (pendingTeacherAction.action === "restore") {
-        setTeachers(restoreTeacher(teachers, pendingTeacherAction.id, currentRole));
+      if (pendingTreinadorAction.action === "quarantine") {
+        setTreinadores(treinadorQuarentena(treinadores, pendingTreinadorAction.id, currentRole, new Date().toISOString()));
+      } else if (pendingTreinadorAction.action === "restore") {
+        setTreinadores(restoreTreinador(treinadores, pendingTreinadorAction.id, currentRole));
       } else {
-        setTeachers(permanentlyDeleteTeacher(teachers, pendingTeacherAction.id, teacherDeleteConfirmation, currentRole));
+        setTreinadores(permanentlyDeleteTreinador(treinadores, pendingTreinadorAction.id, treinadorDeleteConfirmation, currentRole));
       }
-      if (teacherDraft.id === pendingTeacherAction.id) setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
-      setPendingTeacherAction(null);
-      setTeacherDeleteConfirmation("");
+      if (treinadorDraft.id === pendingTreinadorAction.id) setTreinadorDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
+      setPendingTreinadorAction(null);
+      setTreinadorDeleteConfirmation("");
     } finally {
-      setTeacherActionBusy(false);
+      setTreinadorActionBusy(false);
     }
   }
 
   return {
-    teacherNameRef, teacherDraft, setTeacherDraft, teacherView, setTeacherView, pendingTeacherAction, setPendingTeacherAction,
-    teacherDeleteConfirmation, setTeacherDeleteConfirmation, teacherActionBusy, setTeacherActionBusy,
-    resetTeacherDraft, toggleTeacherPractitioner, saveTeacher, editTeacher, requestTeacherAction, confirmTeacherAction,
+    treinadorNomeRef, treinadorDraft, setTreinadorDraft, treinadorView, setTreinadorView, pendingTreinadorAction, setPendingTreinadorAction,
+    treinadorDeleteConfirmation, setTreinadorDeleteConfirmation, treinadorActionBusy, setTreinadorActionBusy,
+    resetTreinadorDraft, toggleAlunoTreinador, saveTreinador, editTreinador, requestTreinadorAction, confirmTreinadorAction,
   };
 }

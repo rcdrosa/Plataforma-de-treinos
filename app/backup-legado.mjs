@@ -8,7 +8,7 @@
 //    Os valores (o conteúdo dos documentos) passam por migrarValor, que nesta entrega não muda nada.
 // 3. O pacote convertido passa depois pela validação completa do formato novo (backup-verification).
 
-import { BACKUP_CANONICALIZATION, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORAGE_CATALOG, LEGACY_BACKUP_CANONICALIZATION, LEGACY_BACKUP_FORMAT } from "./backup-contract.mjs";
+import { BACKUP_CANONICALIZATION, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORAGE_CATALOGO, LEGACY_BACKUP_CANONICALIZATION, LEGACY_BACKUP_FORMAT } from "./backup-contract.mjs";
 import { createConverterRegistry } from "./backup-compatibility.mjs";
 import { canonicalStringify, sha256Hex, utf8Bytes } from "./backup-export.mjs";
 import { chaveNova, migrarValor } from "./mapa-legado.mjs";
@@ -31,7 +31,7 @@ const hex = /^[0-9a-f]{64}$/;
 function chaveAntigaDeBackup(chave) {
   if (typeof chave !== "string" || !chave.startsWith("rpg-terra-")) return false;
   const nova = chaveNova(chave);
-  return nova !== chave && BACKUP_STORAGE_CATALOG[nova] === "include";
+  return nova !== chave && BACKUP_STORAGE_CATALOGO[nova] === "include";
 }
 
 /** Confere os hashes do pacote antigo como ele está (nomes antigos). Lança BackupLegadoError("hash-mismatch") se algo não bater. */

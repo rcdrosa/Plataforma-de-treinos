@@ -1,23 +1,23 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
-import {filterPractitionerEntries, preparePractitionerPinChange} from '../app/practitioner-registration.mjs';
+import {filterAlunoEntries, prepareAlunoPinChange} from '../app/practitioner-registration.mjs';
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const access={role:'guild-master',authenticated:true,panelAuthorized:true,hasManagementPermission:true};
 const profile={id:'p1',name:'Ána de Souza',role:'practitioner',className:'Aprendiz',level:7,xpBalance:320,pin:'0000',birthDate:'2001-01-01',active:true,quarantined:false,avatarGender:'female',initials:'AS',color:'ember'};
-const profiles=[profile,{...profile,id:'p2',name:'Beto',pin:'1234'}];
-const change=(pin,confirmation,extra={})=>preparePractitionerPinChange({access,profiles,practitionerId:'p1',pin,confirmation,...extra});
+const perfis=[profile,{...profile,id:'p2',name:'Beto',pin:'1234'}];
+const change=(pin,confirmation,extra={})=>prepareAlunoPinChange({access,profiles: perfis,practitionerId:'p1',pin,confirmation,...extra});
 
 test('PIN accepts four digits and leading zeros while changing only the selected field',()=>{
- const before=structuredClone(profiles);
+ const before=structuredClone(perfis);
  const result=change('0042','0042');
  assert.equal(result.ok,true);
  assert.equal(result.profiles[0].pin,'0042');
  assert.deepEqual({...result.profiles[0],pin:profile.pin},profile);
- assert.deepEqual(result.profiles[1],profiles[1]);
- assert.deepEqual(profiles,before);
+ assert.deepEqual(result.profiles[1],perfis[1]);
+ assert.deepEqual(perfis,before);
  assert.deepEqual(JSON.parse(JSON.stringify(result.profiles))[0].pin,'0042');
 });
 
@@ -44,12 +44,12 @@ test('PIN editing requires master authorization and an active practitioner',()=>
 
 test('search preserves order, ignores case and accents, and excludes quarantine via current list',()=>{
  const current=[{item:{...profile,id:'p2',name:'Beto'},index:1},{item:profile,index:0},{item:{...profile,id:'p3',name:'Ana Maria'},index:2}];
- const quarantined={item:{...profile,id:'q',name:'Ana Arquivada',quarantined:true},index:3};
- assert.deepEqual(filterPractitionerEntries(current,'ANA').map(x=>x.item.id),['p1','p3']);
- assert.deepEqual(filterPractitionerEntries(current,'ána').map(x=>x.item.id),['p1','p3']);
- assert.deepEqual(filterPractitionerEntries(current,'').map(x=>x.item.id),['p2','p1','p3']);
- assert.deepEqual(filterPractitionerEntries(current,'inexistente'),[]);
- assert.ok(!filterPractitionerEntries(current,'ana').includes(quarantined));
+ const quarentenado={item:{...profile,id:'q',name:'Ana Arquivada',quarantined:true},index:3};
+ assert.deepEqual(filterAlunoEntries(current,'ANA').map(x=>x.item.id),['p1','p3']);
+ assert.deepEqual(filterAlunoEntries(current,'ána').map(x=>x.item.id),['p1','p3']);
+ assert.deepEqual(filterAlunoEntries(current,'').map(x=>x.item.id),['p2','p1','p3']);
+ assert.deepEqual(filterAlunoEntries(current,'inexistente'),[]);
+ assert.ok(!filterAlunoEntries(current,'ana').includes(quarentenado));
 });
 
 const page=await readAppSource();
@@ -72,12 +72,12 @@ test('PIN dialog has isolated fields, confirmation, cancel, keyboard control and
  const dialogs=walk(sf,node=>ts.isJsxElement(node)&&node.openingElement.tagName.getText(sf)==='section'&&className(node).includes('practitioner-pin-modal'));
  assert.equal(dialogs.length,1);
  const dialog=dialogs[0].getText(sf);
- for(const marker of ['role="dialog"','aria-modal="true"','Novo PIN','Confirmar novo PIN','Cancelar','Confirmar','aria-describedby','onKeyDown={handlePractitionerPinDialogKeyDown}'])assert.ok(dialog.includes(marker),marker);
+ for(const marker of ['role="dialog"','aria-modal="true"','Novo PIN','Confirmar novo PIN','Cancelar','Confirmar','aria-describedby','onKeyDown={handleAlunoPinDialogKeyDown}'])assert.ok(dialog.includes(marker),marker);
  assert.ok(page.includes('pinEditFirstInput.current?.focus()'));
  assert.ok(page.includes('pinEditOpener.current?.focus()'));
  assert.ok(page.includes('event.key === "Escape"'));
  assert.ok(page.includes('event.key !== "Tab"'));
- assert.ok(page.includes('setAdminStudents(current =>'));
+ assert.ok(page.includes('setAdminAlunos(current =>'));
  assert.ok(!nestedButtons(dialogs[0]));
 });
 
@@ -94,5 +94,5 @@ test('card and search layout wrap inside the card without absolute positioning o
  assert.match(css,/@media\(max-width:720px\)\{[^}]*\.practitioner-form-grid/);
  assert.ok(!/\.practitioner-row-actions\{[^}]*position:absolute/.test(css));
  assert.ok(!/\.practitioner-row-actions\{[^}]*overflow-x:auto/.test(css));
- for(const marker of ['Buscar praticantes por nome','type="search"','Limpar busca','Nenhum praticante encontrado','visibleAdminStudents.length'])assert.ok(page.includes(marker),marker);
+ for(const marker of ['Buscar praticantes por nome','type="search"','Limpar busca','Nenhum praticante encontrado','visibleAdminAlunos.length'])assert.ok(page.includes(marker),marker);
 });

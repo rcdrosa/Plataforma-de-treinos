@@ -16,20 +16,20 @@
 //     remover uma chave do localStorage não apaga o documento da nuvem;
 //   * nuvem vazia + dados locais -> não envia nada sozinho: espera o envio inicial confirmado (etapa 4).
 import { BACKUP_INCLUDED_KEYS } from "./backup-contract.mjs";
-import { civilDate, HISTORY_KEY, toJsonbValue } from "./cloud-import.mjs";
+import { civilDate, HISTORICO_KEY, toJsonbValue } from "./cloud-import.mjs";
 
-export { HISTORY_KEY };
+export { HISTORICO_KEY };
 export const SYNC_QUEUE_KEY = "terra-nuvem-fila-v1";
 export const SYNC_BASE_KEY = "terra-nuvem-base-v1";
 export const LOCAL_BEFORE_CLOUD_KEY = "terra-local-antes-da-nuvem-v1";
-export const SPECIAL_DEFINITIONS_KEY = "special-achievements/definitions";
-export const SPECIAL_GRANTS_KEY = "special-achievements/grants";
-export const SPECIAL_SYNC_KEY = "special-achievements";
+export const ESPECIAL_DEFINITIONS_KEY = "special-achievements/definitions";
+export const CONCESSOES_ESPECIAIS_KEY = "special-achievements/grants";
+export const ESPECIAL_SYNC_KEY = "special-achievements";
 /** Documentos sincronizados: exatamente os dados do usuário que o backup já inclui (menos o histórico, que tem tabela). */
-export const SYNCED_DOCUMENT_KEYS = Object.freeze(BACKUP_INCLUDED_KEYS.filter((key) => key !== HISTORY_KEY));
-const SYNCED_SET = new Set([...SYNCED_DOCUMENT_KEYS, HISTORY_KEY]);
+export const SYNCED_DOCUMENT_KEYS = Object.freeze(BACKUP_INCLUDED_KEYS.filter((key) => key !== HISTORICO_KEY));
+const SYNCED_SET = new Set([...SYNCED_DOCUMENT_KEYS, HISTORICO_KEY]);
 export const isSyncedKey = (key) => SYNCED_SET.has(key);
-const HISTORY_BATCH = 200;
+const HISTORICO_BATCH = 200;
 
 // ---------- utilitários puros ----------
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -66,7 +66,7 @@ export function rawFromCloudValue(value) {
 }
 
 /** Mesmo mapeamento do envio de backup (app/cloud-import.mjs). Null se o registro não tem id/data válidos. */
-export function historyRow(name, entry, nameToId) {
+export function historicoRow(name, entry, nameToId) {
   const date = civilDate(entry || {});
   if (!entry?.id || !date || !entry.completedAt || Number.isNaN(Date.parse(entry.completedAt))) return null;
   const studentName = String(entry.studentName || name);
@@ -83,11 +83,11 @@ export function historyRow(name, entry, nameToId) {
     deleted_at: null,
   };
 }
-function parseHistory(raw) {
+function parseHistorico(raw) {
   if (raw === null) return null;
   try { const value = JSON.parse(raw); return isObject(value) ? value : null; } catch { return null; }
 }
-function historyIndex(history) {
+function historicoIndex(history) {
   const byId = new Map();
   for (const [name, entries] of Object.entries(history || {})) {
     if (!Array.isArray(entries)) continue;
@@ -140,10 +140,10 @@ export function syncStatusMessage(status) {
  * Cria o motor. `storage` é o localStorage CRU (o motor grava nele sem passar pela fachada, para não gerar eco).
  * `remote` é o adaptador da nuvem (supabase-js no app; um falso nos testes). `special` é opcional (IndexedDB).
  */
-export function createCloudSync({ storage, remote, special = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: setTimeout, clear: clearTimeout }, log = () => {} }) {
+export function createCloudSync({ storage, remote, special: especial = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: setTimeout, clear: clearTimeout }, log = () => {} }) {
   let base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
   let queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
-  const pending = new Set(queue.pending.filter((key) => isSyncedKey(key) || key === SPECIAL_SYNC_KEY));
+  const pending = new Set(queue.pending.filter((key) => isSyncedKey(key) || key === ESPECIAL_SYNC_KEY));
   const sessionConflicts = new Set();
   let state = "idle"; // idle | synced | pending | offline | auth | conflict | initial-upload | error
   let flushing = null, rerun = false, timer = null, applyingRemote = false;
@@ -204,42 +204,42 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     saveBase();
   }
 
-  function practitionerIds() {
+  function alunoIds() {
     const map = new Map();
-    const practitioners = readJson(storage, "terra-alunos", []);
-    if (Array.isArray(practitioners)) for (const item of practitioners) if (item?.name && item?.id) map.set(String(item.name), String(item.id));
+    const alunos = readJson(storage, "terra-alunos", []);
+    if (Array.isArray(alunos)) for (const item of alunos) if (item?.name && item?.id) map.set(String(item.name), String(item.id));
     return map;
   }
 
-  async function pushHistory() {
-    const history = parseHistory(storage.getItem(HISTORY_KEY));
+  async function pushHistorico() {
+    const history = parseHistorico(storage.getItem(HISTORICO_KEY));
     if (history === null) return;
-    const current = historyIndex(history), nameToId = practitionerIds();
+    const current = historicoIndex(history), nameToId = alunoIds();
     const upserts = [];
     for (const [id, item] of current) {
       if (base.history[id] === item.hash) continue;
-      const row = historyRow(item.name, item.entry, nameToId);
+      const row = historicoRow(item.name, item.entry, nameToId);
       if (row) upserts.push({ row, hash: item.hash });
     }
     const removed = Object.keys(base.history).filter((id) => !current.has(id));
-    for (let i = 0; i < upserts.length; i += HISTORY_BATCH) {
-      const batch = upserts.slice(i, i + HISTORY_BATCH);
+    for (let i = 0; i < upserts.length; i += HISTORICO_BATCH) {
+      const batch = upserts.slice(i, i + HISTORICO_BATCH);
       await remote.upsertHistory(batch.map((item) => item.row));
       for (const item of batch) base.history[item.row.id] = item.hash;
       saveBase();
     }
-    for (let i = 0; i < removed.length; i += HISTORY_BATCH) {
-      const batch = removed.slice(i, i + HISTORY_BATCH);
+    for (let i = 0; i < removed.length; i += HISTORICO_BATCH) {
+      const batch = removed.slice(i, i + HISTORICO_BATCH);
       await remote.softDeleteHistory(batch);
       for (const id of batch) delete base.history[id];
       saveBase();
     }
   }
 
-  async function pushSpecial() {
-    if (!special) return;
+  async function pushEspecial() {
+    if (!especial) return;
     let local;
-    try { local = await special.snapshot(); }
+    try { local = await especial.snapshot(); }
     catch (error) {
       addNotice("As conquistas especiais deste computador não puderam ser lidas para envio; elas continuam aqui.");
       log(`conquistas especiais (leitura): ${error?.message || error}`);
@@ -254,11 +254,11 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       saveBase();
     }
     const next = { hash: local.hash };
-    for (const [key, value, field] of [[SPECIAL_DEFINITIONS_KEY, local.definitions, "definitions"], [SPECIAL_GRANTS_KEY, local.grants, "grants"]]) {
+    for (const [key, value, field] of [[ESPECIAL_DEFINITIONS_KEY, local.definitions, "definitions"], [CONCESSOES_ESPECIAIS_KEY, local.grants, "grants"]]) {
       const knownVersion = known?.[field];
       const result = knownVersion ? await remote.updateDocument(key, value, knownVersion) : await remote.insertDocument(key, value);
       if (result.conflict) {
-        sessionConflicts.add(SPECIAL_SYNC_KEY);
+        sessionConflicts.add(ESPECIAL_SYNC_KEY);
         addNotice("Outra pessoa alterou as conquistas especiais. Recarregue para ver a versão mais nova.");
         return; // nada local é trocado; as conquistas daqui continuam no IndexedDB
       }
@@ -277,8 +277,8 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
         if (sessionConflicts.has(key)) { pending.delete(key); continue; }
         const marked = marks.get(key) || 0;
         try {
-          if (key === HISTORY_KEY) await pushHistory();
-          else if (key === SPECIAL_SYNC_KEY) await pushSpecial();
+          if (key === HISTORICO_KEY) await pushHistorico();
+          else if (key === ESPECIAL_SYNC_KEY) await pushEspecial();
           else await pushDocument(key);
         } catch (error) {
           // sem rede ou sem sessão: nada adianta tentar as outras agora
@@ -320,9 +320,9 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     saveQueue();
     if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
-  function markSpecialDirty() {
-    mark(SPECIAL_SYNC_KEY);
-    pending.add(SPECIAL_SYNC_KEY);
+  function markEspecialDirty() {
+    mark(ESPECIAL_SYNC_KEY);
+    pending.add(ESPECIAL_SYNC_KEY);
     saveQueue();
     if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
@@ -330,14 +330,14 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   // ---------- recebimento ----------
   function localHasData() {
     if (SYNCED_DOCUMENT_KEYS.some((key) => storage.getItem(key) !== null)) return true;
-    const history = parseHistory(storage.getItem(HISTORY_KEY));
-    return !!history && historyIndex(history).size > 0;
+    const history = parseHistorico(storage.getItem(HISTORICO_KEY));
+    return !!history && historicoIndex(history).size > 0;
   }
 
   function saveLocalBeforeCloud() {
     if (storage.getItem(LOCAL_BEFORE_CLOUD_KEY) !== null) return true; // a primeira cópia nunca é sobrescrita
     const documents = {};
-    for (const key of [...SYNCED_DOCUMENT_KEYS, HISTORY_KEY]) { const raw = storage.getItem(key); if (raw !== null) documents[key] = raw; }
+    for (const key of [...SYNCED_DOCUMENT_KEYS, HISTORICO_KEY]) { const raw = storage.getItem(key); if (raw !== null) documents[key] = raw; }
     return writeJson(storage, LOCAL_BEFORE_CLOUD_KEY, { savedAt: new Date().toISOString(), documents });
   }
   /** A cópia "antes da nuvem" guarda exatamente este texto? (Se ela é de outra vez, não serve de garantia.) */
@@ -378,13 +378,13 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     } else sessionConflicts.add(key);
   }
 
-  function reconcileHistory(rows, { full, firstContact }) {
-    const raw = storage.getItem(HISTORY_KEY);
-    if (raw !== null && parseHistory(raw) === null) { log("histórico local ilegível: mantido como está"); return; }
-    const history = parseHistory(raw) ?? {};
-    const local = historyIndex(history);
+  function reconcileHistorico(rows, { full, firstContact }) {
+    const raw = storage.getItem(HISTORICO_KEY);
+    if (raw !== null && parseHistorico(raw) === null) { log("histórico local ilegível: mantido como está"); return; }
+    const history = parseHistorico(raw) ?? {};
+    const local = historicoIndex(history);
     // um registro daqui só é trocado pelo da nuvem se estava igual à base, ou se está guardado na cópia do primeiro contato
-    const localCopyCovers = firstContact && (raw === null || coveredByLocalCopy(HISTORY_KEY, raw));
+    const localCopyCovers = firstContact && (raw === null || coveredByLocalCopy(HISTORICO_KEY, raw));
     const changes = { add: [], replace: new Map(), remove: new Set() };
     let uploads = false;
     const seen = new Set();
@@ -407,7 +407,7 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       } else delete base.history[row.id];
     }
     if (full) for (const [id] of local) if (!seen.has(id)) uploads = true; // só existe aqui: sobe
-    if (uploads) pending.add(HISTORY_KEY);
+    if (uploads) pending.add(HISTORICO_KEY);
     if (!changes.add.length && !changes.replace.size && !changes.remove.size) return;
     const next = {};
     const touched = new Set();
@@ -427,31 +427,31 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     for (const name of touched) next[name] = [...next[name]].sort((a, b) => completedTime(a) - completedTime(b));
     const nextRaw = JSON.stringify(next);
     applyingRemote = true;
-    try { storage.setItem(HISTORY_KEY, nextRaw); } finally { applyingRemote = false; }
-    notify(HISTORY_KEY, raw, nextRaw);
+    try { storage.setItem(HISTORICO_KEY, nextRaw); } finally { applyingRemote = false; }
+    notify(HISTORICO_KEY, raw, nextRaw);
   }
 
-  async function reconcileSpecial(remoteDocs) {
-    if (!special) return;
-    const definitions = remoteDocs.get(SPECIAL_DEFINITIONS_KEY), grants = remoteDocs.get(SPECIAL_GRANTS_KEY);
-    const local = await special.snapshot();
+  async function reconcileEspecial(remoteDocs) {
+    if (!especial) return;
+    const definitions = remoteDocs.get(ESPECIAL_DEFINITIONS_KEY), concessoes = remoteDocs.get(CONCESSOES_ESPECIAIS_KEY);
+    const local = await especial.snapshot();
     const localEmpty = !local.definitions.length && !local.grants.length;
-    if (!definitions || !grants) { if (!localEmpty && local.hash !== base.special?.hash) pending.add(SPECIAL_SYNC_KEY); return; }
-    const remoteHash = valueHash({ definitions: definitions.value, grants: grants.value });
+    if (!definitions || !concessoes) { if (!localEmpty && local.hash !== base.special?.hash) pending.add(ESPECIAL_SYNC_KEY); return; }
+    const remoteHash = valueHash({ definitions: definitions.value, grants: concessoes.value });
     const known = base.special;
     const apply = async () => {
-      await special.apply({ definitions: definitions.value, grants: grants.value }, (path) => remote.downloadImage(path));
-      base.special = { hash: remoteHash, definitions: definitions.version, grants: grants.version };
+      await especial.apply({ definitions: definitions.value, grants: concessoes.value }, (path) => remote.downloadImage(path));
+      base.special = { hash: remoteHash, definitions: definitions.version, grants: concessoes.version };
       for (const item of definitions.value || []) if (item?.imagePath && item?.imageSha256) base.specialImages[item.imagePath] = item.imageSha256;
-      notify(SPECIAL_SYNC_KEY, null, null);
+      notify(ESPECIAL_SYNC_KEY, null, null);
     };
-    if (local.hash === remoteHash) { base.special = { hash: remoteHash, definitions: definitions.version, grants: grants.version }; return; }
-    const remoteNewer = !known || known.definitions !== definitions.version || known.grants !== grants.version;
+    if (local.hash === remoteHash) { base.special = { hash: remoteHash, definitions: definitions.version, grants: concessoes.version }; return; }
+    const remoteNewer = !known || known.definitions !== definitions.version || known.grants !== concessoes.version;
     const localDirty = !known ? !localEmpty : local.hash !== known.hash;
     if (!localDirty) { if (remoteNewer) await apply(); return; }
-    if (known && !remoteNewer) { pending.add(SPECIAL_SYNC_KEY); return; }
+    if (known && !remoteNewer) { pending.add(ESPECIAL_SYNC_KEY); return; }
     // diferentes nos dois lados: as conquistas daqui ficam como estão (imagens não cabem na fila)
-    sessionConflicts.add(SPECIAL_SYNC_KEY);
+    sessionConflicts.add(ESPECIAL_SYNC_KEY);
     addNotice("As conquistas especiais deste computador são diferentes das da nuvem e não foram trocadas. Use o envio inicial ou o backup para decidir qual manter.");
   }
 
@@ -483,9 +483,9 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       }
       const remoteDocs = new Map(docs.map((doc) => [doc.key, doc]));
       for (const key of SYNCED_DOCUMENT_KEYS) reconcileDocument(key, remoteDocs.get(key), firstContact);
-      reconcileHistory(rows, { full: true, firstContact });
+      reconcileHistorico(rows, { full: true, firstContact });
       base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
-      try { await reconcileSpecial(remoteDocs); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
+      try { await reconcileEspecial(remoteDocs); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
       base.initialUploadDone = base.initialUploadDone || !remoteEmpty;
     } catch (error) {
       // quebrou no meio (ex.: navegador sem espaço): guarda o que já foi aplicado e tenta de novo na próxima atualização
@@ -511,18 +511,18 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
     try {
       const versions = await remote.listVersions();
-      const changed = versions.filter(({ key, version }) => SYNCED_SET.has(key) && key !== HISTORY_KEY && base.docs[key]?.version !== version && !pending.has(key) && !sessionConflicts.has(key));
+      const changed = versions.filter(({ key, version }) => SYNCED_SET.has(key) && key !== HISTORICO_KEY && base.docs[key]?.version !== version && !pending.has(key) && !sessionConflicts.has(key));
       for (const { key } of changed) reconcileDocument(key, await remote.getDocument(key), false);
-      const specialChanged = versions.some(({ key, version }) => (key === SPECIAL_DEFINITIONS_KEY && base.special?.definitions !== version) || (key === SPECIAL_GRANTS_KEY && base.special?.grants !== version));
-      if (specialChanged && special && !pending.has(SPECIAL_SYNC_KEY) && !sessionConflicts.has(SPECIAL_SYNC_KEY)) {
+      const especialChanged = versions.some(({ key, version }) => (key === ESPECIAL_DEFINITIONS_KEY && base.special?.definitions !== version) || (key === CONCESSOES_ESPECIAIS_KEY && base.special?.grants !== version));
+      if (especialChanged && especial && !pending.has(ESPECIAL_SYNC_KEY) && !sessionConflicts.has(ESPECIAL_SYNC_KEY)) {
         const remoteDocs = new Map();
-        for (const key of [SPECIAL_DEFINITIONS_KEY, SPECIAL_GRANTS_KEY]) { const doc = await remote.getDocument(key); if (doc) remoteDocs.set(key, doc); }
-        try { await reconcileSpecial(remoteDocs); }
+        for (const key of [ESPECIAL_DEFINITIONS_KEY, CONCESSOES_ESPECIAIS_KEY]) { const doc = await remote.getDocument(key); if (doc) remoteDocs.set(key, doc); }
+        try { await reconcileEspecial(remoteDocs); }
         catch (error) { if (isNetworkFailure(error)) throw error; log(`conquistas especiais: ${error?.message || error}`); }
       }
       const rows = await remote.listHistory({ since: base.historySince });
       if (rows.length) {
-        reconcileHistory(rows, { full: false, firstContact: false });
+        reconcileHistorico(rows, { full: false, firstContact: false });
         base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
       }
       saveBase();
@@ -542,5 +542,5 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     return hydrate();
   }
 
-  return { hydrate, refresh, flush, markDirty, markSpecialDirty, status, afterInitialUpload, isApplyingRemote: () => applyingRemote };
+  return { hydrate, refresh, flush, markDirty, markSpecialDirty: markEspecialDirty, status, afterInitialUpload, isApplyingRemote: () => applyingRemote };
 }

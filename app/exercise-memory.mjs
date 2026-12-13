@@ -1,4 +1,4 @@
-export const EXERCISE_LOADS_KEY = "terra-exercicios-cargas";
+export const CARGAS_EXERCICIO_KEY = "terra-exercicios-cargas";
 
 export function normalizeIdentity(value) {
   return String(value || "")
@@ -13,59 +13,59 @@ export function practitionerMemoryId(practitioner) {
   return String(practitioner?.id || practitioner?.name || "").trim();
 }
 
-export function canonicalExerciseId(exercise) {
-  if (exercise?.catalogExerciseId) return String(exercise.catalogExerciseId);
-  return `legacy-exercise:${normalizeIdentity(exercise?.name)}`;
+export function canonicalExercicioId(exercicio) {
+  if (exercicio?.catalogExerciseId) return String(exercicio.catalogExerciseId);
+  return `legacy-exercise:${normalizeIdentity(exercicio?.name)}`;
 }
 
-export function lastExecutedLoad(memory, practitionerId, exercise) {
-  const entries = memory?.[practitionerId]?.[canonicalExerciseId(exercise)];
+export function lastExecutedCarga(memory, practitionerId, exercicio) {
+  const entries = memory?.[practitionerId]?.[canonicalExercicioId(exercicio)];
   return Array.isArray(entries) && entries[0]?.load ? String(entries[0].load) : "";
 }
 
-export function recordExecutedLoad(memory, practitionerId, exercise, load, recordedAt = new Date().toISOString()) {
+export function registroExecutedCarga(memory, practitionerId, exercicio, load, recordedAt = new Date().toISOString()) {
   const value = String(load || "").trim();
-  if (!practitionerId || !isValidExecutedLoad(value) || !Number.isFinite(Date.parse(recordedAt))) return memory;
-  const exerciseId = canonicalExerciseId(exercise);
-  const currentPractitioner = memory?.[practitionerId] || {};
-  const previous = Array.isArray(currentPractitioner[exerciseId]) ? currentPractitioner[exerciseId] : [];
+  if (!practitionerId || !isValidExecutedCarga(value) || !Number.isFinite(Date.parse(recordedAt))) return memory;
+  const exercicioId = canonicalExercicioId(exercicio);
+  const currentAluno = memory?.[practitionerId] || {};
+  const previous = Array.isArray(currentAluno[exercicioId]) ? currentAluno[exercicioId] : [];
   const entry = { load: value, date: recordedAt.slice(0, 10), recordedAt };
   return {
     ...memory,
     [practitionerId]: {
-      ...currentPractitioner,
-      [exerciseId]: [entry, ...previous],
+      ...currentAluno,
+      [exercicioId]: [entry, ...previous],
     },
   };
 }
 
-export function mergeHistoricalExecutedLoads(memory, practitionerId, historyEntries, exercises) {
-  if (!practitionerId || !Array.isArray(historyEntries) || !Array.isArray(exercises)) return memory;
-  const exerciseByCatalogId = new Map(exercises.filter(item => item?.catalogExerciseId).map(item => [String(item.catalogExerciseId), item]));
-  const exerciseByName = new Map(exercises.map(item => [normalizeIdentity(item?.name), item]));
-  const candidates = historyEntries.flatMap(entry => {
+export function mergeHistoricalExecutedCargas(memory, practitionerId, historicoEntries, exercicios) {
+  if (!practitionerId || !Array.isArray(historicoEntries) || !Array.isArray(exercicios)) return memory;
+  const exercicioByCatalogoId = new Map(exercicios.filter(item => item?.catalogExerciseId).map(item => [String(item.catalogExerciseId), item]));
+  const exercicioByName = new Map(exercicios.map(item => [normalizeIdentity(item?.name), item]));
+  const candidates = historicoEntries.flatMap(entry => {
     const recordedAt = typeof entry?.completedAt === "string" && Number.isFinite(Date.parse(entry.completedAt)) ? entry.completedAt : null;
     const date = typeof entry?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : recordedAt?.slice(0, 10);
     if (!date) return [];
-    return (entry.blocks || []).flatMap(block => (block.exercises || []).flatMap(historyExercise => {
-      if (!isValidExecutedLoad(historyExercise?.load)) return [];
-      const target = historyExercise?.catalogExerciseId
-        ? exerciseByCatalogId.get(String(historyExercise.catalogExerciseId))
-        : exerciseByName.get(normalizeIdentity(historyExercise?.name));
+    return (entry.blocks || []).flatMap(bloco => (bloco.exercises || []).flatMap(exercicioHistorico => {
+      if (!isValidExecutedCarga(exercicioHistorico?.load)) return [];
+      const target = exercicioHistorico?.catalogExerciseId
+        ? exercicioByCatalogoId.get(String(exercicioHistorico.catalogExerciseId))
+        : exercicioByName.get(normalizeIdentity(exercicioHistorico?.name));
       if (!target) return [];
-      return [{ exerciseId: canonicalExerciseId(target), load: String(historyExercise.load).trim(), date, ...(recordedAt ? { recordedAt } : {}) }];
+      return [{ exerciseId: canonicalExercicioId(target), load: String(exercicioHistorico.load).trim(), date, ...(recordedAt ? { recordedAt } : {}) }];
     }));
   }).sort((left, right) => `${left.recordedAt || left.date}`.localeCompare(`${right.recordedAt || right.date}`));
   if (!candidates.length) return memory;
 
-  const currentPractitioner = memory?.[practitionerId] || {};
-  const nextPractitioner = { ...currentPractitioner };
+  const currentAluno = memory?.[practitionerId] || {};
+  const nextAluno = { ...currentAluno };
   let changed = false;
-  for (const [exerciseId, exerciseCandidates] of Object.entries(Object.groupBy(candidates, item => item.exerciseId))) {
-    const previous = Array.isArray(currentPractitioner[exerciseId]) ? currentPractitioner[exerciseId] : [];
+  for (const [exercicioId, exercicioCandidates] of Object.entries(Object.groupBy(candidates, item => item.exerciseId))) {
+    const previous = Array.isArray(currentAluno[exercicioId]) ? currentAluno[exercicioId] : [];
     const next = [...previous];
     const consumedLegacy = new Set();
-    for (const candidate of exerciseCandidates || []) {
+    for (const candidate of exercicioCandidates || []) {
       const exactExists = candidate.recordedAt && next.some(entry => entry.recordedAt === candidate.recordedAt && entry.load === candidate.load);
       if (exactExists) continue;
       const legacyIndex = next.findIndex((entry, index) => !entry.recordedAt && !consumedLegacy.has(index) && entry.date === candidate.date && entry.load === candidate.load);
@@ -77,86 +77,86 @@ export function mergeHistoricalExecutedLoads(memory, practitionerId, historyEntr
       changed = true;
     }
     next.sort((left, right) => `${right.recordedAt || `${right.date}T00:00:00`}`.localeCompare(`${left.recordedAt || `${left.date}T00:00:00`}`));
-    nextPractitioner[exerciseId] = next;
+    nextAluno[exercicioId] = next;
   }
-  return changed ? { ...memory, [practitionerId]: nextPractitioner } : memory;
+  return changed ? { ...memory, [practitionerId]: nextAluno } : memory;
 }
 
-export function isValidExecutedLoad(load) {
+export function isValidExecutedCarga(load) {
   const match = String(load || "").trim().match(/^(\d+(?:[.,]\d+)?)(?:\s+\S.*)?$/);
   if (!match) return false;
   const value = Number(match[1].replace(",", "."));
   return Number.isFinite(value) && value > 0;
 }
 
-function isCompletedHistoryEntry(entry) {
+function isCompletedHistoricoEntry(entry) {
   if (!entry || typeof entry !== "object" || !entry.completedAt) return false;
   if (!entry.status) return true;
   return ["completed", "complete", "concluido", "concluida"].includes(normalizeIdentity(entry.status));
 }
 
-function exerciseMatchesHistory(historyExercise, exercise) {
-  const targetId = exercise?.catalogExerciseId ? String(exercise.catalogExerciseId) : "";
-  const historyId = historyExercise?.catalogExerciseId ? String(historyExercise.catalogExerciseId) : "";
-  if (historyId) return Boolean(targetId) && historyId === targetId;
-  const historyName = normalizeIdentity(historyExercise?.name);
-  return Boolean(historyName) && historyName === normalizeIdentity(exercise?.name);
+function exercicioMatchesHistorico(exercicioHistorico, exercicio) {
+  const targetId = exercicio?.catalogExerciseId ? String(exercicio.catalogExerciseId) : "";
+  const historicoId = exercicioHistorico?.catalogExerciseId ? String(exercicioHistorico.catalogExerciseId) : "";
+  if (historicoId) return Boolean(targetId) && historicoId === targetId;
+  const historicoNome = normalizeIdentity(exercicioHistorico?.name);
+  return Boolean(historicoNome) && historicoNome === normalizeIdentity(exercicio?.name);
 }
 
-export function latestExecutedLoadFromHistory(entries, exercise) {
+export function latestExecutedCargaFromHistorico(entries, exercicio) {
   if (!Array.isArray(entries)) return "";
   const candidates = entries.flatMap(entry => {
-    if (!isCompletedHistoryEntry(entry)) return [];
+    if (!isCompletedHistoricoEntry(entry)) return [];
     const completedAt = Date.parse(entry.completedAt);
     if (!Number.isFinite(completedAt)) return [];
-    return (entry.blocks || []).flatMap(block =>
-      (block.exercises || [])
-        .filter(historyExercise => exerciseMatchesHistory(historyExercise, exercise))
-        .filter(historyExercise => isValidExecutedLoad(historyExercise.load))
-        .map(historyExercise => ({ load: String(historyExercise.load).trim(), completedAt })),
+    return (entry.blocks || []).flatMap(bloco =>
+      (bloco.exercises || [])
+        .filter(exercicioHistorico => exercicioMatchesHistorico(exercicioHistorico, exercicio))
+        .filter(exercicioHistorico => isValidExecutedCarga(exercicioHistorico.load))
+        .map(exercicioHistorico => ({ load: String(exercicioHistorico.load).trim(), completedAt })),
     );
   });
   candidates.sort((left, right) => right.completedAt - left.completedAt);
   return candidates[0]?.load || "";
 }
 
-export function stageExecutedLoad(pending, exercise, load) {
+export function stageExecutedCarga(pending, exercicio, load) {
   const value = String(load || "").trim();
-  return { ...pending, [canonicalExerciseId(exercise)]: value };
+  return { ...pending, [canonicalExercicioId(exercicio)]: value };
 }
 
-export function commitExecutedLoads(memory, practitionerId, pending, exercises, date) {
+export function commitExecutedCargas(memory, practitionerId, pending, exercicios, date) {
   if (!practitionerId || !pending || Object.keys(pending).length === 0) return memory;
   const current = memory?.[practitionerId] || {};
-  const nextPractitioner = { ...current };
-  for (const exercise of exercises) {
-    const exerciseId = canonicalExerciseId(exercise);
-    const load = String(pending[exerciseId] || "").trim();
+  const nextAluno = { ...current };
+  for (const exercicio of exercicios) {
+    const exercicioId = canonicalExercicioId(exercicio);
+    const load = String(pending[exercicioId] || "").trim();
     if (!load) continue;
-    const previous = Array.isArray(current[exerciseId]) ? current[exerciseId] : [];
+    const previous = Array.isArray(current[exercicioId]) ? current[exercicioId] : [];
     if (previous[0]?.load === load && previous[0]?.date === date) continue;
-    nextPractitioner[exerciseId] = [{ load, date }, ...previous];
+    nextAluno[exercicioId] = [{ load, date }, ...previous];
   }
-  return { ...memory, [practitionerId]: nextPractitioner };
+  return { ...memory, [practitionerId]: nextAluno };
 }
 
-export function migrateLegacyExerciseLoads(memory, practitioners, exercises) {
+export function migrateLegacyCargasExercicio(memory, alunos, exercicios) {
   if (!memory || typeof memory !== "object") return {};
-  const names = new Map((practitioners || []).map(item => [item.name, practitionerMemoryId(item)]));
-  const catalogIds = new Map((exercises || []).map(item => [normalizeIdentity(item.name), item.id]));
-  const knownExerciseIds = new Set((exercises || []).map(item => String(item.id)));
+  const names = new Map((alunos || []).map(item => [item.name, practitionerMemoryId(item)]));
+  const catalogoIds = new Map((exercicios || []).map(item => [normalizeIdentity(item.name), item.id]));
+  const knownExercicioIds = new Set((exercicios || []).map(item => String(item.id)));
   const migrated = {};
-  for (const [legacyPractitioner, loads] of Object.entries(memory)) {
-    const practitionerId = names.get(legacyPractitioner) || legacyPractitioner;
-    const nextLoads = {};
-    for (const [legacyExercise, entries] of Object.entries(loads || {})) {
-      const normalized = normalizeIdentity(legacyExercise);
-      const exerciseId = knownExerciseIds.has(legacyExercise) || legacyExercise.startsWith("legacy-exercise:")
-        ? legacyExercise
-        : catalogIds.get(normalized) || `legacy-exercise:${normalized}`;
-      nextLoads[exerciseId] = Array.isArray(entries) ? entries : [];
+  for (const [legacyAluno, cargas] of Object.entries(memory)) {
+    const practitionerId = names.get(legacyAluno) || legacyAluno;
+    const nextCargas = {};
+    for (const [legacyExercicio, entries] of Object.entries(cargas || {})) {
+      const normalized = normalizeIdentity(legacyExercicio);
+      const exercicioId = knownExercicioIds.has(legacyExercicio) || legacyExercicio.startsWith("legacy-exercise:")
+        ? legacyExercicio
+        : catalogoIds.get(normalized) || `legacy-exercise:${normalized}`;
+      nextCargas[exercicioId] = Array.isArray(entries) ? entries : [];
     }
-    migrated[practitionerId] = { ...(migrated[practitionerId] || {}), ...nextLoads };
+    migrated[practitionerId] = { ...(migrated[practitionerId] || {}), ...nextCargas };
   }
   return migrated;
 }

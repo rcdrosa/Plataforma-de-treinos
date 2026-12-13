@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "../app/modal-interactions.mjs";
-import { formatExercisePrescription, validateExercisePrescription } from "../app/exercise-prescription.mjs";
-import { isProfilePinValid } from "../app/profile-pin.mjs";
+import { formatPrescricaoExercicio, validatePrescricaoExercicio } from "../app/exercise-prescription.mjs";
+import { isPerfilPinValid } from "../app/profile-pin.mjs";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-const calendar = readFileSync(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8");
+const calendario = readFileSync(new URL("../components/workout/TrainingCalendar.tsx", import.meta.url), "utf8");
 
 test("backdrop do calendário fecha somente na interação direta e preserva snapshots", () => {
   const snapshots = [{ id: "snapshot-1", blocks: [{ id: "block-1" }] }];
@@ -31,9 +31,9 @@ test("X e Escape compartilham fechamento e devolvem foco ao dia disparador", () 
   closeDialogAndRestoreFocus(() => closes++, opener, schedule);
   closeDialogAndRestoreFocus(() => closes++, opener, schedule);
   assert.deepEqual({ closes, focused }, { closes: 2, focused: 2 });
-  assert.match(calendar, /event\.key === "Escape"\) closeSelectedDay\(\)/);
-  assert.match(calendar, /onClick=\{closeSelectedDay\}/);
-  assert.match(calendar, /openerRef\.current=event\.currentTarget/);
+  assert.match(calendario, /event\.key === "Escape"\) closeSelectedDay\(\)/);
+  assert.match(calendario, /onClick=\{closeSelectedDay\}/);
+  assert.match(calendario, /openerRef\.current=event\.currentTarget/);
 });
 
 test("modal de substituição usa duas áreas horizontais e empilha sem overflow horizontal", () => {
@@ -50,11 +50,11 @@ test("prescrição mantém regras funcionais e PIN durante a mudança visual", (
   const seconds = { laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "s", exactValue: 30 };
   const meters = { laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "m", exactValue: 100 };
 
-  assert.equal(formatExercisePrescription(exact), "8 rep");
-  assert.equal(formatExercisePrescription(range), "4–6 rep cada lado");
-  assert.equal(formatExercisePrescription(seconds), "30s");
-  assert.equal(formatExercisePrescription(meters), "100 m");
-  assert.equal(validateExercisePrescription({ ...seconds, prescriptionMode: "range" }).valid, false);
-  assert.equal(isProfilePinValid("0000", "0000"), true);
-  assert.equal(isProfilePinValid("9999", "0000"), false);
+  assert.equal(formatPrescricaoExercicio(exact), "8 rep");
+  assert.equal(formatPrescricaoExercicio(range), "4–6 rep cada lado");
+  assert.equal(formatPrescricaoExercicio(seconds), "30s");
+  assert.equal(formatPrescricaoExercicio(meters), "100 m");
+  assert.equal(validatePrescricaoExercicio({ ...seconds, prescriptionMode: "range" }).valid, false);
+  assert.equal(isPerfilPinValid("0000", "0000"), true);
+  assert.equal(isPerfilPinValid("9999", "0000"), false);
 });

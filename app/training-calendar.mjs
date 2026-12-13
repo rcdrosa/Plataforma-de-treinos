@@ -11,7 +11,7 @@ export function shiftMonth(view, delta) {
   return { year: date.getFullYear(), month: date.getMonth() };
 }
 
-export function calendarYears(entries, now = new Date()) {
+export function calendarioYears(entries, now = new Date()) {
   const currentYear = now.getFullYear();
   const years = entries.map(entry => Number(String(entry.date || "").slice(0, 4))).filter(year => Number.isInteger(year) && year <= currentYear);
   const firstYear = years.length ? Math.min(...years) : currentYear;
@@ -32,16 +32,16 @@ export function entriesByDay(entries, year, month) {
   }, new Map());
 }
 
-export function calendarCountLabel(count) {
+export function calendarioCountLabel(count) {
   return `${count} ${count === 1 ? "treino realizado" : "treinos realizados"}`;
 }
 
-export function formatCalendarDate(date, locale = "pt-BR") {
+export function formatCalendarioDate(date, locale = "pt-BR") {
   const value = date.toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
   return value ? value[0].toLocaleUpperCase(locale) + value.slice(1) : value;
 }
 
-export function calendarMonth(year, month, entries) {
+export function calendarioMonth(year, month, entries) {
   const totalDays = new Date(year, month + 1, 0, 12).getDate();
   return {
     year,

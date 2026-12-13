@@ -5,7 +5,7 @@
 
 import { chaveNova, migrarLegado } from "./mapa-legado.mjs";
 
-export const HISTORY_KEY = "terra-historico-treinos";
+export const HISTORICO_KEY = "terra-historico-treinos";
 const BATCH = 200;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -30,20 +30,20 @@ export function civilDate(entry) {
 }
 
 /** Caminho da imagem de uma conquista especial no bucket special-achievements. */
-export const specialImagePath = (id) => `${encodeURIComponent(String(id)).replace(/%/g, "_")}.png`;
+export const especialImagePath = (id) => `${encodeURIComponent(String(id)).replace(/%/g, "_")}.png`;
 
 /**
  * Pura: seção do IndexedDB no formato do backup (definições sem o Blob + binários em base64)
  * -> documentos da nuvem. Usada pelo envio de backup e pela sincronização contínua, para que os dois
  * produzam exatamente o mesmo conteúdo.
  */
-export function specialDocumentsFromDatabase(database) {
+export function especialDocumentsFromDatabase(database) {
   const warnings = [], images = [];
   const binaries = new Map((database?.binaries || []).map((b) => [b.id, b]));
   const definitions = (database?.stores?.definitions || []).map((definition) => {
     const binary = binaries.get(definition.imageBinaryId);
     if (!binary) { warnings.push(`conquista especial ${definition.id}: imagem ausente no backup`); return definition; }
-    const objectPath = specialImagePath(definition.id);
+    const objectPath = especialImagePath(definition.id);
     images.push({ path: objectPath, mime: binary.mime || "image/png", base64: binary.data, sha256: binary.sha256 });
     return { ...definition, imagePath: objectPath };
   });
@@ -81,16 +81,16 @@ export function planImport(payload) {
   let history = [];           // linhas de workout_history_entries
   const nameToId = new Map();
 
-  const practitionersDoc = documents.find((d) => d.key === "terra-alunos");
-  if (practitionersDoc) {
-    const parsed = toJsonbValue(practitionersDoc.value).value;
+  const alunosDoc = documents.find((d) => d.key === "terra-alunos");
+  if (alunosDoc) {
+    const parsed = toJsonbValue(alunosDoc.value).value;
     if (Array.isArray(parsed)) for (const p of parsed) if (p?.name && p?.id) nameToId.set(String(p.name), String(p.id));
   }
 
   for (const doc of documents) {
     if (typeof doc?.key !== "string" || typeof doc?.value !== "string") { warnings.push(`documento ignorado (formato inesperado): ${String(doc?.key)}`); continue; }
     const parsed = toJsonbValue(doc.value);
-    if (doc.key === HISTORY_KEY) {
+    if (doc.key === HISTORICO_KEY) {
       if (!isObject(parsed.value)) { warnings.push("histórico de treinos não é um objeto; não importado"); continue; }
       const seen = new Set();
       for (const [name, entries] of Object.entries(parsed.value)) {
@@ -123,12 +123,12 @@ export function planImport(payload) {
   let images = [];
   const database = payload?.indexedDB?.databases?.[0];
   if (database?.stores) {
-    const special = specialDocumentsFromDatabase(database);
-    warnings.push(...special.warnings);
-    images = special.images;
-    if (special.definitions.length || special.grants.length) {
-      docs.push({ key: "special-achievements/definitions", value: special.definitions, raw: false });
-      docs.push({ key: "special-achievements/grants", value: special.grants, raw: false });
+    const especial = especialDocumentsFromDatabase(database);
+    warnings.push(...especial.warnings);
+    images = especial.images;
+    if (especial.definitions.length || especial.grants.length) {
+      docs.push({ key: "special-achievements/definitions", value: especial.definitions, raw: false });
+      docs.push({ key: "special-achievements/grants", value: especial.grants, raw: false });
     }
   }
 
@@ -148,10 +148,10 @@ export function summarize(plan) {
 }
 
 /** Confere, depois do envio, se cada documento e cada registro do plano está na nuvem. */
-export function verifyUpload(plan, inventory) {
-  const missingDocs = plan.docs.map((doc) => doc.key).filter((key) => !inventory.keys.has(key));
-  const missingHistory = plan.history.map((row) => row.id).filter((id) => !inventory.historyIds.has(id));
-  return { ok: !missingDocs.length && !missingHistory.length, missingDocs, missingHistory, documentos: plan.docs.length - missingDocs.length, historico: plan.history.length - missingHistory.length };
+export function verifyUpload(plan, inventario) {
+  const missingDocs = plan.docs.map((doc) => doc.key).filter((key) => !inventario.keys.has(key));
+  const missingHistorico = plan.history.map((row) => row.id).filter((id) => !inventario.historyIds.has(id));
+  return { ok: !missingDocs.length && !missingHistorico.length, missingDocs, missingHistory: missingHistorico, documentos: plan.docs.length - missingDocs.length, historico: plan.history.length - missingHistorico.length };
 }
 
 /** Grava pelo REST do Supabase com o login da equipe (RLS). */

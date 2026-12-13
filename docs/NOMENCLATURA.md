@@ -82,6 +82,155 @@ nomes novos (mantendo a versão), e as linhas antigas também ficam.
 |---|---|
 | `terra-migracao-v1` | Gravada por último quando a cópia deste navegador termina. Sem ela, o app refaz a cópia. Técnica, só deste navegador. |
 
+## Nomes no código (tipos e componentes)
+
+Renomeados pela API do compilador (Etapa 3 da renomeação). A lista completa, com variáveis e funções (1.611 nomes), está em `docs/renomeacao/mapa-identificadores.md`. Palavras genéricas de programação ficam em inglês (`id`, `name`, `props`, `ctx`, `use…`, `set…`, `open…`, `Draft`, `Modal`, `Tab` no nome do arquivo…).
+
+| Antigo | Novo |
+|---|---|
+| `AccessDeniedScreen` | `AccessDeniedTela` |
+| `AccessLoadingScreen` | `AccessLoadingTela` |
+| `AchievementCatalog` | `CatalogoConquistas` |
+| `AchievementDefinition` | `ConquistaDefinition` |
+| `AchievementDefinitionStatus` | `ConquistaDefinitionStatus` |
+| `AchievementDefinitionType` | `ConquistaDefinitionType` |
+| `AchievementEmblem` | `EmblemaConquista` |
+| `AchievementEmblemCollection` | `EmblemaConquistaCollection` |
+| `AchievementEmblemModel` | `EmblemaConquistaModel` |
+| `AchievementFamilyChoice` | `FamiliaConquistaChoice` |
+| `AchievementGalleryModel` | `GaleriaConquistasModel` |
+| `AchievementImage` | `ConquistaImage` |
+| `AchievementMilestone` | `MarcoConquista` |
+| `AchievementNotificationDialog` | `NotificacaoConquistaDialog` |
+| `AchievementNotificationView` | `NotificacaoConquistaView` |
+| `AchievementShowcaseItem` | `ConquistaShowcaseItem` |
+| `AchievementShowcaseModel` | `ConquistaShowcaseModel` |
+| `ActiveGalleryFields` | `ActiveGaleriaFields` |
+| `AdminExercise` | `AdminExercicio` |
+| `AdminExerciseEditModal` | `AdminExercicioEditModal` |
+| `AdminStudent` | `AdminAluno` |
+| `AutomaticAchievementLibrary` | `AutomaticBibliotecaConquistas` |
+| `AvatarLibrary` | `AvatarBiblioteca` |
+| `Catalog` | `Catalogo` |
+| `CloudHistoryRow` | `CloudHistoricoRow` |
+| `CloudPanel` | `CloudPainel` |
+| `CloudSpecialAdapter` | `CloudEspecialAdapter` |
+| `CompleteScreen` | `TelaTreinoConcluido` |
+| `CompletionXp` | `ConclusaoXp` |
+| `ControlledProfile` | `ControlledPerfil` |
+| `CounselorProfile` | `PerfilTreinador` |
+| `CycleCompletion` | `ConclusaoCiclo` |
+| `CyclePlan` | `PlanoCiclo` |
+| `CyclePlans` | `PlanosCiclo` |
+| `DemoPractitionerControl` | `DemoAlunoControl` |
+| `EarnedEmblems` | `EarnedEmblemas` |
+| `EmblemDetail` | `EmblemaDetail` |
+| `ExerciseAutocomplete` | `ExercicioAutocomplete` |
+| `ExerciseEditModal` | `ExercicioEditModal` |
+| `ExerciseEditState` | `ExercicioEditState` |
+| `ExerciseFilterOption` | `ExercicioFilterOption` |
+| `ExerciseFilterOptions` | `ExercicioFilterOptions` |
+| `ExerciseFilterType` | `ExercicioFilterType` |
+| `ExerciseLaterality` | `LateralidadeExercicio` |
+| `ExerciseListHeading` | `ExercicioListHeading` |
+| `ExerciseLoadHistory` | `HistoricoCargasExercicios` |
+| `ExerciseMeasureType` | `ExercicioMeasureType` |
+| `ExerciseMovementPattern` | `MovimentoExercicioPattern` |
+| `ExercisePermanentDeleteModal` | `ExercicioPermanentDeleteModal` |
+| `ExercisePrescriptionEditor` | `PrescricaoExercicioEditor` |
+| `ExercisePrescriptionFields` | `PrescricaoExercicioFields` |
+| `ExerciseRemovalModal` | `RemocaoExercicioModal` |
+| `ExerciseSubstitution` | `SubstituicaoExercicio` |
+| `ExerciseSubstitutions` | `SubstituicoesExercicio` |
+| `FreeWorkoutSelection` | `FreeTreinoSelection` |
+| `GalleryCard` | `GaleriaCard` |
+| `GalleryCardView` | `GaleriaCardView` |
+| `GalleryItem` | `GaleriaItem` |
+| `GalleryMonth` | `GaleriaMonth` |
+| `GallerySeason` | `TemporadaGaleria` |
+| `GrantModal` | `ConcessaoModal` |
+| `GrantPending` | `ConcessaoPending` |
+| `HallProfile` | `PerfilSelecao` |
+| `HallScreen` | `TelaSelecaoPerfil` |
+| `HistoryDeleteModal` | `HistoricoDeleteModal` |
+| `HistoryFilters` | `HistoricoFilters` |
+| `LoadEntry` | `CargaEntry` |
+| `LoadHistory` | `HistoricoCargas` |
+| `MasterAchievementLibrary` | `BibliotecaConquistasAdministrador` |
+| `MasterCompletionCalendar` | `CalendarioConclusaoAdministrador` |
+| `MasterReadOnlyConsultation` | `AdministradorReadOnlyConsulta` |
+| `MovementPattern` | `MovimentoPattern` |
+| `NewPractitionerModal` | `NewAlunoModal` |
+| `ParsedLoad` | `ParsedCarga` |
+| `PinScreen` | `PinTela` |
+| `PractitionerAchievementGallery` | `GaleriaConquistasAlunos` |
+| `PractitionerAnnualFrequency` | `FrequenciaAnualAluno` |
+| `PractitionerCharacterPanel` | `PainelPersonagemAluno` |
+| `PractitionerDashboard` | `AlunoDashboard` |
+| `PractitionerDraft` | `AlunoDraft` |
+| `PractitionerEarnedEmblems` | `AlunoEarnedEmblemas` |
+| `PractitionerPinModal` | `AlunoPinModal` |
+| `PractitionerProfile` | `PerfilAluno` |
+| `PractitionerProfileTab` | `AbaPerfilAluno` |
+| `PractitionerRemovalModal` | `RemocaoAlunoModal` |
+| `PractitionerRemovalState` | `RemocaoAlunoState` |
+| `PractitionerScreen` | `TelaAluno` |
+| `PractitionerTracking` | `AcompanhamentoAluno` |
+| `PractitionerTrainingTab` | `AbaTreinoAluno` |
+| `PractitionerWorkoutHistory` | `HistoricoTreinosAlunos` |
+| `PrescriptionConfirmationModal` | `PrescricaoConfirmationModal` |
+| `PrescriptionMode` | `PrescricaoMode` |
+| `PrescriptionUnit` | `PrescricaoUnit` |
+| `Profile` | `Perfil` |
+| `QuarantinedExercise` | `ExercicioQuarentenado` |
+| `QuarantinedWorkout` | `TreinoQuarentenado` |
+| `RankedPractitioner` | `RankedAluno` |
+| `RegistrationAccess` | `CadastroAccess` |
+| `RegistrationResult` | `CadastroResult` |
+| `Screen` | `Tela` |
+| `SingleExerciseFilterType` | `SingleExercicioFilterType` |
+| `SpecialAccess` | `EspecialAccess` |
+| `SpecialAchievementBlobImage` | `ConquistaEspecialBlobImage` |
+| `SpecialAchievementLibrary` | `BibliotecaConquistasEspecial` |
+| `SpecialAchievementSection` | `ConquistaEspecialSection` |
+| `SpecialGalleryItem` | `GaleriaEspecialItem` |
+| `TeacherActionModal` | `TreinadorActionModal` |
+| `TeacherManagementOptions` | `TreinadorManagementOptions` |
+| `TeacherProfile` | `PerfilTreinador` |
+| `TeamAvatarSelector` | `EquipeAvatarSelector` |
+| `TrackingAlert` | `AcompanhamentoAlert` |
+| `TrackingAlertReason` | `AcompanhamentoAlertReason` |
+| `TrainerAchievementsTab` | `AbaConquistasTreinador` |
+| `TrainerExercisesTab` | `AbaExerciciosTreinador` |
+| `TrainerPanel` | `PainelTreinador` |
+| `TrainerPractitionersTab` | `AbaAlunosTreinador` |
+| `TrainerSecurityTab` | `TreinadorSecurityAba` |
+| `TrainerTeachersTab` | `AbaTreinadoresTreinador` |
+| `TrainerTrackingTab` | `AbaAcompanhamentoTreinador` |
+| `TrainerWorkoutsTab` | `AbaTreinosTreinador` |
+| `TrainingCalendar` | `CalendarioTreinos` |
+| `TrainingLog` | `RegistroFrequencia` |
+| `TrainingSyncMessage` | `TreinoSyncMessage` |
+| `WeeklyFrequencyChart` | `FrequenciaSemanalChart` |
+| `WorkoutBlock` | `BlocoTreino` |
+| `WorkoutCompletionConfirmationModal` | `ConclusaoTreinoConfirmationModal` |
+| `WorkoutCreatorExitModal` | `CriadorTreinoExitModal` |
+| `WorkoutCreatorScreen` | `TelaCriadorTreino` |
+| `WorkoutEditLoadingScreen` | `TreinoEditLoadingTela` |
+| `WorkoutExercise` | `ExercicioTreino` |
+| `WorkoutHistory` | `HistoricoTreinos` |
+| `WorkoutHistoryBlock` | `BlocoHistoricoTreino` |
+| `WorkoutHistoryEntry` | `RegistroTreino` |
+| `WorkoutHistoryExercise` | `ExercicioHistoricoTreino` |
+| `WorkoutLetter` | `LetraTreino` |
+| `WorkoutLoadHistoryStrip` | `HistoricoCargasTreinosStrip` |
+| `WorkoutPermanentDeleteModal` | `TreinoPermanentDeleteModal` |
+| `WorkoutPreviewModal` | `TreinoPreviewModal` |
+| `WorkoutRemovalModal` | `RemocaoTreinoModal` |
+| `WorkoutTemplate` | `ModeloTreino` |
+| `WorkoutTier` | `NivelTreino` |
+| `XpRewardResult` | `XpRecompensaResult` |
+
 ## O que NÃO mudou de nome (de propósito)
 
 | Nome | Por quê |
@@ -93,3 +242,5 @@ nomes novos (mantendo a versão), e as linhas antigas também ficam.
 | Campos e valores dentro dos documentos (JSON) | Nesta entrega o conteúdo é copiado byte a byte. |
 | Tabelas, colunas e views do Supabase (`app_documents`, `workout_history_entries`, `v_*`) | O site no ar usa esses nomes até o merge; mudar quebraria a transição. |
 | `RPG TERRA` (nome do produto na tela, no backup e na frase "RESTAURAR RPG TERRA") | É texto visível; a interface não muda. |
+| Campos dos dados salvos (`tier`, `studentName`, `workoutId`, `catalogExerciseId`, `role`…) e valores fixos (`"guild-master"`, `"counselor"`, `"escudeiro"`…) | São o formato gravado no navegador, no backup e na nuvem (as views do SQL 002 leem `tier`). Renomear exige uma segunda migração em todas as camadas; ficou fora desta entrega (ver RELATORIO). |
+| 23 nomes de código genéricos (`workout`, `student`, `profile`, `tier`, `load`, `history`, `teacher`…) | O nome novo já existia no mesmo arquivo (colisão); renomear à mão um a um ficou fora desta entrega (ver RELATORIO). |

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- valida destinos sobre contratos legados */
-export const MASTER_CONSULTATION_READY:string;
-export const MASTER_CONSULTATION_GRANT:string;
-export function consultationRequest(params:any):any;
-export function authorizeMasterConsultation(options:any):any;
+export const CONSULTA_ADMINISTRADOR_READY:string;
+export const CONCESSAO_CONSULTA_ADMINISTRADOR:string;
+export function consultaRequest(params:any):any;
+export function authorizeConsultaAdministrador(options:any):any;

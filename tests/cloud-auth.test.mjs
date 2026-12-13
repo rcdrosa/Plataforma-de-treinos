@@ -2,9 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { NOT_TEAM_MEMBER_MESSAGE, OFFLINE_LOGIN_MESSAGE, checkTeamMembership, cloudLoginErrorMessage, signInTeam } from "../app/cloud-auth.mjs";
+import { NOT_MEMBRO_EQUIPE_MESSAGE, OFFLINE_LOGIN_MESSAGE, checkEquipeMembership, cloudLoginErrorMessage, signInEquipe } from "../app/cloud-auth.mjs";
 
-function fakeClient({ signInError = null, session = { user: { id: "u1" } }, memberRows = [{ user_id: "u1" }], memberError = null } = {}) {
+function fakeClient({ signInError = null, session = { user: { id: "u1" } }, memberRows: membroRows = [{ user_id: "u1" }], memberError: membroError = null } = {}) {
   const calls = [];
   let current = session;
   return {
@@ -19,7 +19,7 @@ function fakeClient({ signInError = null, session = { user: { id: "u1" } }, memb
       return {
         select(columns) { query.columns = columns; return this; },
         eq(column, value) { query.filters.push([column, value]); return this; },
-        async limit() { calls.push(["select", table, query.columns, query.filters]); return { data: memberError ? null : memberRows, error: memberError }; },
+        async limit() { calls.push(["select", table, query.columns, query.filters]); return { data: membroError ? null : membroRows, error: membroError }; },
       };
     },
   };
@@ -35,28 +35,28 @@ test("mensagens em português: senha errada, sem rede, limite, desconhecido", ()
 
 test("login certo e conta na equipe: entra, e a conferência lê a própria linha em team_members", async () => {
   const client = fakeClient();
-  assert.deepEqual(await signInTeam(client, "  equipe@exemplo.com ", "senha"), { ok: true });
+  assert.deepEqual(await signInEquipe(client, "  equipe@exemplo.com ", "senha"), { ok: true });
   assert.deepEqual(client.calls[0], ["signIn", "equipe@exemplo.com"]);
   assert.deepEqual(client.calls[1], ["select", "team_members", "user_id", [["user_id", "u1"]]]);
 });
 
 test("conta fora de team_members: sai da sessão e explica", async () => {
   const client = fakeClient({ memberRows: [] });
-  assert.deepEqual(await signInTeam(client, "outra@exemplo.com", "senha"), { ok: false, message: NOT_TEAM_MEMBER_MESSAGE });
+  assert.deepEqual(await signInEquipe(client, "outra@exemplo.com", "senha"), { ok: false, message: NOT_MEMBRO_EQUIPE_MESSAGE });
   assert.ok(client.calls.some((call) => call[0] === "signOut"));
 });
 
 test("senha errada e sem rede no login", async () => {
-  assert.deepEqual(await signInTeam(fakeClient({ signInError: { status: 400, code: "invalid_credentials" } }), "a@b.c", "x"), { ok: false, message: "E-mail ou senha incorretos." });
-  assert.deepEqual(await signInTeam(fakeClient({ signInError: { name: "AuthRetryableFetchError", status: 0 } }), "a@b.c", "x"), { ok: false, message: OFFLINE_LOGIN_MESSAGE });
-  assert.equal((await signInTeam(fakeClient(), "", "")).ok, false);
+  assert.deepEqual(await signInEquipe(fakeClient({ signInError: { status: 400, code: "invalid_credentials" } }), "a@b.c", "x"), { ok: false, message: "E-mail ou senha incorretos." });
+  assert.deepEqual(await signInEquipe(fakeClient({ signInError: { name: "AuthRetryableFetchError", status: 0 } }), "a@b.c", "x"), { ok: false, message: OFFLINE_LOGIN_MESSAGE });
+  assert.equal((await signInEquipe(fakeClient(), "", "")).ok, false);
 });
 
 test("sessão salva: membro, não membro, sem rede e sem sessão", async () => {
-  assert.deepEqual(await checkTeamMembership(fakeClient()), { ok: true });
-  assert.deepEqual(await checkTeamMembership(fakeClient({ memberRows: [] })), { ok: false, reason: "not-member" });
-  assert.deepEqual(await checkTeamMembership(fakeClient({ memberError: { message: "TypeError: Failed to fetch" } })), { ok: false, reason: "network" });
-  assert.deepEqual(await checkTeamMembership(fakeClient({ session: null })), { ok: false, reason: "no-session" });
+  assert.deepEqual(await checkEquipeMembership(fakeClient()), { ok: true });
+  assert.deepEqual(await checkEquipeMembership(fakeClient({ memberRows: [] })), { ok: false, reason: "not-member" });
+  assert.deepEqual(await checkEquipeMembership(fakeClient({ memberError: { message: "TypeError: Failed to fetch" } })), { ok: false, reason: "network" });
+  assert.deepEqual(await checkEquipeMembership(fakeClient({ session: null })), { ok: false, reason: "no-session" });
 });
 
 test("o site só aceita a chave publicável; sem variáveis, modo local", async () => {
@@ -87,18 +87,18 @@ test("o site só aceita a chave publicável; sem variáveis, modo local", async 
 });
 
 test("portão de login usa só classes que já existem no CSS e fica depois da restauração", async () => {
-  const [gate, panel, css, page] = await Promise.all([
+  const [gate, painel, css, page] = await Promise.all([
     readFile(new URL("../components/cloud/CloudGate.tsx", import.meta.url), "utf8"),
     readFile(new URL("../components/cloud/CloudPanel.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
   ]);
-  for (const source of [gate, panel]) {
+  for (const source of [gate, painel]) {
     for (const [, classes] of source.matchAll(/className="([^"]+)"/g)) {
       for (const name of classes.split(/\s+/)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `classe .${name} precisa existir no CSS`);
     }
   }
-  assert.ok(page.indexOf("recoverPendingRestoration") < page.indexOf("<CloudGate><RPGTerraApplication/></CloudGate>"));
-  assert.match(gate, /signInTeam/);
-  assert.doesNotMatch(gate + panel, /service[_-]?role|sb_secret_/i);
+  assert.ok(page.indexOf("recoverPendingRestoration") < page.indexOf("<CloudGate><AplicacaoTerra/></CloudGate>"));
+  assert.match(gate, /signInEquipe/);
+  assert.doesNotMatch(gate + painel, /service[_-]?role|sb_secret_/i);
 });

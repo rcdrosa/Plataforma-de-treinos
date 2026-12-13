@@ -1,17 +1,17 @@
-﻿"use client";
+"use client";
 import { useEffect, useRef, useState } from "react";
-import { activeTeamAvatars, counselorAvatarPath, DEFAULT_MASTER_AVATAR } from "../../app/team-avatar-catalog.mjs";
+import { activeEquipeAvatars, treinadorAvatarPath, DEFAULT_ADMINISTRADOR_AVATAR } from "../../app/team-avatar-catalog.mjs";
 
 import { assetUrl } from "../../lib/asset-url";
 type Role = "guild-master" | "counselor";
-export function TeamAvatarSelector({ role, currentPath, onConfirm, title }: { role:Role; currentPath:string; onConfirm:(path:string,id:string)=>void; title:string }) {
+export function EquipeAvatarSelector({ role, currentPath, onConfirm, title }: { role:Role; currentPath:string; onConfirm:(path:string,id:string)=>void; title:string }) {
   const [pendingId, setPendingId] = useState<string|null>(null);
   const opener = useRef<HTMLButtonElement|null>(null);
   const cancelButton = useRef<HTMLButtonElement|null>(null);
   const confirmButton = useRef<HTMLButtonElement|null>(null);
-  const avatars = activeTeamAvatars(role);
+  const avatars = activeEquipeAvatars(role);
   const pending = avatars.find(item=>item.id===pendingId);
-  const fallback = role === "guild-master" ? DEFAULT_MASTER_AVATAR : counselorAvatarPath(currentPath);
+  const fallback = role === "guild-master" ? DEFAULT_ADMINISTRADOR_AVATAR : treinadorAvatarPath(currentPath);
   const close = () => { setPendingId(null); requestAnimationFrame(()=>opener.current?.focus()); };
   useEffect(()=>{
     if(!pendingId)return;

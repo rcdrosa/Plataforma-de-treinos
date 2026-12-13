@@ -1,7 +1,7 @@
 // Login da equipe no Supabase: mensagens em português e conferência de acesso (team_members).
 // Puro: recebe o cliente do supabase-js (ou um falso nos testes).
 
-export const NOT_TEAM_MEMBER_MESSAGE = "Esta conta entrou, mas não tem acesso ao RPG TERRA. Peça ao Ricardo para incluí-la na equipe.";
+export const NOT_MEMBRO_EQUIPE_MESSAGE = "Esta conta entrou, mas não tem acesso ao RPG TERRA. Peça ao Ricardo para incluí-la na equipe.";
 export const OFFLINE_LOGIN_MESSAGE = "Sem conexão com a internet. Confira a rede e tente de novo.";
 
 export function isNetworkError(error) {
@@ -21,7 +21,7 @@ export function cloudLoginErrorMessage(error) {
 }
 
 /** Confere se o usuário logado está em team_members (lendo a própria linha; o RLS só mostra a dele). */
-export async function checkTeamMembership(client) {
+export async function checkEquipeMembership(client) {
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) return { ok: false, reason: isNetworkError(sessionError) ? "network" : "error" };
   const userId = sessionData?.session?.user?.id;
@@ -32,16 +32,16 @@ export async function checkTeamMembership(client) {
 }
 
 /** Entra com e-mail e senha da equipe. A senha não é guardada aqui: vai direto ao supabase-js. */
-export async function signInTeam(client, email, password) {
+export async function signInEquipe(client, email, password) {
   const cleanEmail = String(email || "").trim();
   if (!cleanEmail || !password) return { ok: false, message: "Digite o e-mail e a senha da equipe." };
   const { error } = await client.auth.signInWithPassword({ email: cleanEmail, password });
   if (error) return { ok: false, message: cloudLoginErrorMessage(error) };
-  const member = await checkTeamMembership(client);
-  if (member.ok) return { ok: true };
-  if (member.reason === "not-member") {
+  const membro = await checkEquipeMembership(client);
+  if (membro.ok) return { ok: true };
+  if (membro.reason === "not-member") {
     await client.auth.signOut();
-    return { ok: false, message: NOT_TEAM_MEMBER_MESSAGE };
+    return { ok: false, message: NOT_MEMBRO_EQUIPE_MESSAGE };
   }
-  return { ok: false, message: member.reason === "network" ? OFFLINE_LOGIN_MESSAGE : "Não foi possível conferir o acesso agora. Tente de novo." };
+  return { ok: false, message: membro.reason === "network" ? OFFLINE_LOGIN_MESSAGE : "Não foi possível conferir o acesso agora. Tente de novo." };
 }

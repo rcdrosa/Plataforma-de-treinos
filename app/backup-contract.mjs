@@ -1,5 +1,5 @@
 import { AVATAR_ASSET_AGGREGATE_SHA256 } from "./avatar-asset-hashes.mjs";
-import { ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256, ACHIEVEMENT_EMBLEM_ASSET_COUNT } from "./achievement-emblems.mjs";
+import { EMBLEMA_CONQUISTA_AGGREGATE_SHA256, EMBLEMA_CONQUISTA_ASSET_COUNT } from "./achievement-emblems.mjs";
 import { CHAVES_ANTIGAS_PROIBIDAS, MAPA_CHAVES, MARCA_MIGRACAO } from "./mapa-legado.mjs";
 
 export const BACKUP_FORMAT="terra-backup",BACKUP_FORMAT_VERSION=1;
@@ -25,9 +25,9 @@ const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);
 exclude.push(MARCA_MIGRACAO);
-export const BACKUP_STORAGE_CATALOG=Object.freeze(Object.fromEntries([...include.map(key=>[key,"include"]),...transient.map(key=>[key,"transient-blocking"]),...exclude.map(key=>[key,"exclude"]),...forbidden.map(key=>[key,"forbidden-legacy"]),...legacyRenamed.map(key=>[key,"legacy-renamed"])]));
+export const BACKUP_STORAGE_CATALOGO=Object.freeze(Object.fromEntries([...include.map(key=>[key,"include"]),...transient.map(key=>[key,"transient-blocking"]),...exclude.map(key=>[key,"exclude"]),...forbidden.map(key=>[key,"forbidden-legacy"]),...legacyRenamed.map(key=>[key,"legacy-renamed"])]));
 export const BACKUP_INCLUDED_KEYS=Object.freeze(include);
 export const BACKUP_STORAGE_DESCRIPTORS=Object.freeze({"terra-demo-conquistas-v44":Object.freeze({dataClass:"test-seed-marker",testData:true,legacy:true})});
-export const BACKUP_OFFICIAL_ASSETS=Object.freeze({avatars:{season:"season-1",catalogVersion:1,count:135,aggregateSha256:AVATAR_ASSET_AGGREGATE_SHA256,path:"public/avatars/season-1"},achievements:{version:"v1",count:ACHIEVEMENT_EMBLEM_ASSET_COUNT,aggregateSha256:ACHIEVEMENT_EMBLEM_AGGREGATE_SHA256,path:"public/achievements/v1"}});
+export const BACKUP_OFFICIAL_ASSETS=Object.freeze({avatars:{season:"season-1",catalogVersion:1,count:135,aggregateSha256:AVATAR_ASSET_AGGREGATE_SHA256,path:"public/avatars/season-1"},achievements:{version:"v1",count:EMBLEMA_CONQUISTA_ASSET_COUNT,aggregateSha256:EMBLEMA_CONQUISTA_AGGREGATE_SHA256,path:"public/achievements/v1"}});
 
 export const BACKUP_LEGACY_OFFICIAL_ASSETS=Object.freeze({...BACKUP_OFFICIAL_ASSETS,achievements:Object.freeze({...BACKUP_OFFICIAL_ASSETS.achievements,count:73,aggregateSha256:"d0f841e6d8425d10a86bd5e2f3dc4d7ba4a2e3776a9b70236e4eac3e8f0e8205"})});

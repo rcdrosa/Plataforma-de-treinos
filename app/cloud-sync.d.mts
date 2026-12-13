@@ -1,10 +1,10 @@
-export declare const HISTORY_KEY: "terra-historico-treinos";
+export declare const HISTORICO_KEY: "terra-historico-treinos";
 export declare const SYNC_QUEUE_KEY: "terra-nuvem-fila-v1";
 export declare const SYNC_BASE_KEY: "terra-nuvem-base-v1";
 export declare const LOCAL_BEFORE_CLOUD_KEY: "terra-local-antes-da-nuvem-v1";
-export declare const SPECIAL_DEFINITIONS_KEY: "special-achievements/definitions";
-export declare const SPECIAL_GRANTS_KEY: "special-achievements/grants";
-export declare const SPECIAL_SYNC_KEY: "special-achievements";
+export declare const ESPECIAL_DEFINITIONS_KEY: "special-achievements/definitions";
+export declare const CONCESSOES_ESPECIAIS_KEY: "special-achievements/grants";
+export declare const ESPECIAL_SYNC_KEY: "special-achievements";
 export declare const SYNCED_DOCUMENT_KEYS: readonly string[];
 export declare function isSyncedKey(key: string): boolean;
 export declare function stableStringify(value: unknown): string;
@@ -33,7 +33,7 @@ export interface CloudRemote {
   uploadImage(path: string, base64: string, mime: string): Promise<void>;
   downloadImage(path: string): Promise<Uint8Array>;
 }
-export interface CloudSpecialAdapter {
+export interface CloudEspecialAdapter {
   snapshot(): Promise<{ definitions: unknown[]; grants: unknown[]; images: { path: string; mime: string; base64: string; sha256?: string }[]; hash: string }>;
   apply(state: { definitions: unknown; grants: unknown }, loadImage: (path: string) => Promise<Uint8Array>): Promise<void>;
 }
@@ -56,7 +56,7 @@ export interface CloudSyncEngine {
 export declare function createCloudSync(options: {
   storage: Storage;
   remote: CloudRemote;
-  special?: CloudSpecialAdapter | null;
+  special?: CloudEspecialAdapter | null;
   notify?: (key: string, oldValue: string | null, newValue: string | null) => void;
   onChange?: (status: CloudSyncStatus) => void;
   debounceMs?: number;

@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { generateEncryptedBackup, sha256Hex } from "../app/backup-export.mjs";
 import { readValidatedBackupFile } from "../app/backup-verification.mjs";
-import { HISTORY_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+import { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
 
 const password = "frase secreta longa do teste!";
 const storage = (initial = {}) => {
@@ -32,12 +32,12 @@ const png = () => {
 async function indexed() {
   const bytes = png(), hash = await sha256Hex(bytes), blob = new Blob([bytes], { type: "image/png" });
   const definition = { schemaVersion: 1, id: "special-achievement:test", category: "special", name: "Conquista fictícia", edition: "Teste", description: "Descrição fictícia", status: "active", imageBlob: blob, imageFileName: "ficticia.png", imageMime: "image/png", imageSize: blob.size, imageWidth: 1024, imageHeight: 1024, imageSha256: hash, createdAt: "2026-09-01T00:00:00.000Z", updatedAt: "2026-09-01T00:00:00.000Z", everGranted: true };
-  const grant = { id: "grant:test", achievementId: definition.id, practitionerId: "practitioner-ana", status: "active" };
+  const concessao = { id: "grant:test", achievementId: definition.id, practitionerId: "practitioner-ana", status: "active" };
   const db = {
     name: "rpg-terra-special-achievements-v1", version: 2,
     objectStoreNames: { contains: (n) => ["definitions", "grants"].includes(n) },
     transaction() {
-      const tx = { objectStore: (n) => ({ getAll() { const request = {}; queueMicrotask(() => request.onsuccess?.()); Object.defineProperty(request, "result", { value: n === "definitions" ? [definition] : [grant] }); return request; } }) };
+      const tx = { objectStore: (n) => ({ getAll() { const request = {}; queueMicrotask(() => request.onsuccess?.()); Object.defineProperty(request, "result", { value: n === "definitions" ? [definition] : [concessao] }); return request; } }) };
       setTimeout(() => tx.oncomplete?.(), 1);
       return tx;
     },
@@ -51,7 +51,7 @@ const localData = () => ({
   "terra-alunos": JSON.stringify([{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]),
   "terra-demo-conquistas-v44": RAW_MARKER,
   "terra-demo-alunos-v44": "1",
-  [HISTORY_KEY]: JSON.stringify({
+  [HISTORICO_KEY]: JSON.stringify({
     "Ana Fictícia": [entry("h1", { studentId: "practitioner-ana", studentName: "Ana Fictícia" }), entry("h2", { studentName: "Ana Fictícia" })],
     "Bia Fictícia": [entry("h1", { studentName: "Bia Fictícia" }), entry("h3")],
   }),
@@ -68,7 +68,7 @@ test("documentos do localStorage viram linhas e o histórico não vira documento
   const plan = await syntheticPlan();
   const keys = plan.docs.map((d) => d.key);
   assert.ok(keys.includes("terra-alunos"));
-  assert.ok(!keys.includes(HISTORY_KEY), "histórico não pode ir para app_documents");
+  assert.ok(!keys.includes(HISTORICO_KEY), "histórico não pode ir para app_documents");
   assert.deepEqual(plan.docs.find((d) => d.key === "terra-alunos").value, [{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]);
 });
 
@@ -118,7 +118,7 @@ test("imagem especial: 1 imagem com imagePath e sem imageBlob no documento", asy
 function fakeSupabase() {
   const requests = [];
   const documents = new Map([["terra-alunos", 3]]);
-  let historyRows = 0;
+  let historicoRows = 0;
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -129,8 +129,8 @@ function fakeSupabase() {
     if (url.pathname === "/auth/v1/token") return send(200, { access_token: "token-da-equipe" });
     if (url.pathname === "/rest/v1/app_documents" && req.method === "GET") return send(200, [...documents].map(([key, version]) => ({ key, version })));
     if (url.pathname === "/rest/v1/app_documents" && req.method === "POST") { documents.set(JSON.parse(body).key, 1); return send(201); }
-    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "POST") { historyRows += JSON.parse(body).length; return send(201); }
-    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "HEAD") return send(200, undefined, { "content-range": `0-0/${historyRows}` });
+    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "POST") { historicoRows += JSON.parse(body).length; return send(201); }
+    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "HEAD") return send(200, undefined, { "content-range": `0-0/${historicoRows}` });
     if (url.pathname.startsWith("/storage/v1/object/special-achievements/")) return send(200, { Key: url.pathname });
     send(404, { message: "rota inesperada" });
   });

@@ -2,7 +2,7 @@
 // Regra: nenhuma etapa de carga fica sem saída. Ao estourar o limite, o app segue com os dados
 // deste computador e nada é apagado: o que a nuvem trouxer depois entra pelo caminho normal
 // (fila de envio e conflitos por versão).
-import { checkTeamMembership } from "./cloud-auth.mjs";
+import { checkEquipeMembership } from "./cloud-auth.mjs";
 
 /** Quanto uma etapa da nuvem pode esperar antes de o app abrir com os dados locais. */
 export const CLOUD_STEP_TIMEOUT_MS = 15_000;
@@ -45,7 +45,7 @@ export async function hydrateWithLimit(engine, ms = CLOUD_STEP_TIMEOUT_MS) {
 
 /** Conferência de acesso da equipe com limite. Sem resposta conta como "sem rede": abre com o cache. */
 export async function membershipWithLimit(client, ms = CLOUD_STEP_TIMEOUT_MS) {
-  const result = await withTimeout(checkTeamMembership(client), ms);
+  const result = await withTimeout(checkEquipeMembership(client), ms);
   if (result.ok) return result.value;
   if (result.timedOut) return { ok: false, reason: "network", timedOut: true };
   return { ok: false, reason: "error" };

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prescriptionDraftChanged, prescriptionNeedsExitWarning } from "../app/prescription-draft-guard.mjs";
-import { INITIAL_PROFILE_PIN, isProfilePinValid } from "../app/profile-pin.mjs";
+import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../app/prescription-draft-guard.mjs";
+import { INITIAL_PERFIL_PIN, isPerfilPinValid } from "../app/profile-pin.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const ana = { student: "Ana", totalCycles: 6, workoutIds: ["a", "b"] };
 const bia = { student: "Bia", totalCycles: 4, workoutIds: ["c"] };
 const changed = overrides => ({ ...ana, ...overrides });
-const guard = (overrides = {}) => prescriptionNeedsExitWarning({
+const guard = (overrides = {}) => prescricaoNeedsExitWarning({
   areaActive: true,
   role: "guild-master",
   currentDraft: ana,
@@ -19,12 +19,12 @@ const guard = (overrides = {}) => prescriptionNeedsExitWarning({
 });
 
 test("PIN correto do Mestre redireciona sem proteção de prescrição", () => {
-  assert.equal(isProfilePinValid("0000", INITIAL_PROFILE_PIN), true);
+  assert.equal(isPerfilPinValid("0000", INITIAL_PERFIL_PIN), true);
   assert.equal(guard({ areaActive: false, role: "guild-master", currentDraft: changed({ workoutIds: ["a"] }) }), false);
 });
 
 test("PIN correto do Conselheiro redireciona sem proteção de prescrição", () => {
-  assert.equal(isProfilePinValid("0000", INITIAL_PROFILE_PIN), true);
+  assert.equal(isPerfilPinValid("0000", INITIAL_PERFIL_PIN), true);
   assert.equal(guard({ areaActive: false, role: "counselor", currentDraft: changed({ totalCycles: 8 }) }), false);
 });
 
@@ -40,8 +40,8 @@ test("abrir Treinos, selecionar pelo alerta e carregar plano salvo não sujam ra
 });
 
 test("adicionar, remover e reordenar treinos por ação manual ativam proteção", () => {
-  for (const workoutIds of [["a", "b", "c"], ["a"], ["b", "a"]]) {
-    assert.equal(guard({ editedStudents: new Set(["Ana"]), currentDraft: changed({ workoutIds }) }), true);
+  for (const treinoIds of [["a", "b", "c"], ["a"], ["b", "a"]]) {
+    assert.equal(guard({ editedStudents: new Set(["Ana"]), currentDraft: changed({ workoutIds: treinoIds }) }), true);
   }
 });
 
@@ -57,7 +57,7 @@ test("cancelar saída preserva rascunho e guard", () => {
 });
 
 test("reverter, limpar até a base ou salvar remove proteção", () => {
-  assert.equal(prescriptionDraftChanged(ana, ana), false);
+  assert.equal(prescricaoDraftChanged(ana, ana), false);
   assert.equal(guard({ editedStudents: new Set(["Ana"]), currentDraft: ana }), false);
   assert.equal(guard({ editedStudents: new Set(), currentDraft: changed({ workoutIds: [] }) }), false);
 });
@@ -76,19 +76,19 @@ test("sair da área ou não montar o componente desliga proteção da prescriç�
 test("interface marca apenas edições manuais e condiciona beforeunload à área", async () => {
   const page = await readAppSource();
   for (const fragment of [
-    'areaActive: mountAdministrativePanel && adminTab === "workouts"',
-    'editedStudents: prescriptionEditedStudents.current',
-    'if (!hasUnsavedExerciseNote && !hasUnsavedPrescription) return;',
-    'function markPrescriptionEdited()',
-    'markPrescriptionEdited();setCyclePrescription({...cyclePrescription,totalCycles:',
-    'delete prescriptionBaselines.current[confirmation.studentName]',
-    'prescriptionEditedStudents.current.delete(confirmation.studentName)',
+    'areaActive: mountAdministrativePainel && adminAba === "workouts"',
+    'editedStudents: prescricaoEditedAlunos.current',
+    'if (!hasUnsavedNotaExercicio && !hasUnsavedPrescricao) return;',
+    'function markPrescricaoEdited()',
+    'markPrescricaoEdited();setPrescricaoCiclo({...prescricaoCiclo,totalCycles:',
+    'delete prescricaoBaselines.current[confirmation.studentName]',
+    'prescricaoEditedAlunos.current.delete(confirmation.studentName)',
     'window.location.assign',
     'queueMicrotask(() =>',
-    'if (!cancelled && !prescriptionEditedStudents.current.has(selected)) setCyclePrescription(base)',
+    'if (!cancelled && !prescricaoEditedAlunos.current.has(selected)) setPrescricaoCiclo(base)',
   ]) assert.ok(page.includes(fragment), fragment);
-  const editSection = page.slice(page.indexOf("function markPrescriptionEdited()"), page.indexOf("function togglePractitioner("));
-  assert.ok(editSection.split("markPrescriptionEdited();").length >= 4);
-  const loginSection = page.slice(page.indexOf("function submitProfilePin("), page.indexOf("function enterDigit("));
-  assert.equal(loginSection.includes("markPrescriptionEdited"), false);
+  const editSection = page.slice(page.indexOf("function markPrescricaoEdited()"), page.indexOf("function toggleAluno("));
+  assert.ok(editSection.split("markPrescricaoEdited();").length >= 4);
+  const loginSection = page.slice(page.indexOf("function submitPerfilPin("), page.indexOf("function enterDigit("));
+  assert.equal(loginSection.includes("markPrescricaoEdited"), false);
 });

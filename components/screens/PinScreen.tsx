@@ -1,39 +1,39 @@
 "use client";
 
 import { GameAvatar } from "../shared/GameAvatar";
-import { DEFAULT_COUNSELOR_AVATAR, DEFAULT_MASTER_AVATAR, counselorAvatarPath } from "../../app/team-avatar-catalog.mjs";
+import { DEFAULT_TREINADOR_AVATAR, DEFAULT_ADMINISTRADOR_AVATAR, treinadorAvatarPath } from "../../app/team-avatar-catalog.mjs";
 import { PinFields } from "../auth/PinFields";
 import { numericPin } from "../../app/assisted-profile-access.mjs";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
 import { assetUrl } from "../../lib/asset-url";
 // Tela de PIN do praticante (e entrada assistida do Mestre).
-export function PinScreen({ ctx }: { ctx: AppController }) {
+export function PinTela({ ctx }: { ctx: AppController }) {
   const {
-    assistedTargetProfile,
-    changeMasterPin,
+    assistidoTargetPerfil,
+    changeAdministradorPin,
     currentRole,
-    enterAssistedMode,
+    enterAssistidoMode,
     enterDigit,
-    leavePinScreen,
-    masterPin,
-    masterPinMessage,
-    masterPinSubmitting,
+    leavePinTela,
+    administradorPin,
+    administradorPinMessage,
+    administradorPinSubmitting,
     pin,
     pinError,
     pinSubmitting,
     setPin,
     setPinError,
     student,
-    submitProfilePin,
+    submitPerfilPin,
   } = ctx;
   return (
     <section className="pin-screen gr-pin page-enter" aria-labelledby="pin-title">
-          <div className="gr-pin-medal">{"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={assetUrl(student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc)} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}</div>
+          <div className="gr-pin-medal">{"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={assetUrl(student.role==="counselor"?treinadorAvatarPath(student.avatarSrc):student.avatarSrc)} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_TREINADOR_AVATAR:DEFAULT_ADMINISTRADOR_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} genero={student.avatarGender} level={student.level} size="small" />}</div>
           <h1 id="pin-title">{student.name}</h1>
           <p className="gr-pin-help">Digite seu PIN de 4 números</p>
           <div className={`gr-pin-marks ${pinError ? "gr-shake" : ""}`} key={pinError ? "erro" : "ok"}>
-            <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
+            <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitPerfilPin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />
           </div>
           {pinError && <p className="pin-error" id="profile-pin-error" role="alert">PIN incorreto. Tente novamente.</p>}
           <div className="keypad">
@@ -41,8 +41,8 @@ export function PinScreen({ ctx }: { ctx: AppController }) {
               key ? <button key={i} disabled={pinSubmitting} aria-label={key === "⌫" ? "Apagar o último número" : undefined} onClick={() => {if(key === "⌫"){setPinError(false);setPin(current => current.slice(0,-1));}else enterDigit(key);}}>{key}</button> : <span key={i} />
             )}
           </div>
-          <button type="button" className="gr-link gr-pin-back" onClick={leavePinScreen}>Voltar aos perfis</button>
-          {assistedTargetProfile&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={masterPin} onChange={changeMasterPin} onSubmit={enterAssistedMode} error={masterPinMessage} disabled={masterPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre da Guilda.</small>{masterPinMessage&&<em id="assisted-master-message" role="alert">{masterPinMessage}</em>}</section>}
+          <button type="button" className="gr-link gr-pin-back" onClick={leavePinTela}>Voltar aos perfis</button>
+          {assistidoTargetPerfil&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={administradorPin} onChange={changeAdministradorPin} onSubmit={enterAssistidoMode} error={administradorPinMessage} disabled={administradorPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre da Guilda.</small>{administradorPinMessage&&<em id="assisted-master-message" role="alert">{administradorPinMessage}</em>}</section>}
         </section>
   );
 }

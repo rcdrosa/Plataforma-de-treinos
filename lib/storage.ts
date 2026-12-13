@@ -1,7 +1,7 @@
 // Armazenamento local e sincronização: notificação entre abas/componentes, leitura de JSON
 // do localStorage como estado React, aviso de sincronização de treino e envio do histórico para a API.
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import type { TrainingSyncMessage, WorkoutHistoryEntry } from "../types";
+import type { TreinoSyncMessage, RegistroTreino } from "../types";
 import type { StoredStateUpdate } from "./types";
 import { appStorage, appStorageSyncedToCloud } from "./app-storage";
 
@@ -50,12 +50,12 @@ export function useStoredJsonState<T>(
   return [value, setValue];
 }
 
-export const trainingSyncChannelName = "terra-sincronizacao-treino";
-export function notifyTrainingSync(message: TrainingSyncMessage) {
+export const treinoSyncChannelName = "terra-sincronizacao-treino";
+export function notifyTreinoSync(message: TreinoSyncMessage) {
   appStorage.setItem("terra-sinal-sincronizacao-treino", JSON.stringify(message));
-  window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
+  window.dispatchEvent(new CustomEvent<TreinoSyncMessage>(treinoSyncChannelName, { detail: message }));
   if ("BroadcastChannel" in window) {
-    const channel = new BroadcastChannel(trainingSyncChannelName);
+    const channel = new BroadcastChannel(treinoSyncChannelName);
     channel.postMessage(message);
     channel.close();
   }
@@ -66,14 +66,14 @@ export function notifyTrainingSync(message: TrainingSyncMessage) {
  * o histórico vai para o Supabase pela sincronização, a partir do cache local. Responde como uma
  * API vazia e bem-sucedida, para o app seguir o mesmo caminho de sempre (mesclar, excluir aqui).
  */
-export async function workoutHistoryApi(input: string, init?: RequestInit): Promise<Response> {
+export async function historicoTreinosApi(input: string, init?: RequestInit): Promise<Response> {
   if (appStorageSyncedToCloud()) {
     return new Response(JSON.stringify({ entries: [] }), { status: 200, headers: { "content-type": "application/json" } });
   }
   return fetch(input, init);
 }
 
-export async function persistWorkoutHistory(entries: WorkoutHistoryEntry[]) {
+export async function persistHistoricoTreinos(entries: RegistroTreino[]) {
   if (appStorageSyncedToCloud()) return; // na nuvem, o registro sobe pela sincronização
   const response = await fetch("/api/workout-history", {
     method: "POST",

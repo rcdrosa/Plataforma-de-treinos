@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { BACKUP_STORAGE_CATALOG } from "../app/backup-contract.mjs";
+import { BACKUP_STORAGE_CATALOGO } from "../app/backup-contract.mjs";
 import { createMemoryActiveStore, createMemoryRecoveryStore, executeBackupRestoration, prepareBackupRestoration, RESTORATION_CONFIRMATION_PHRASE } from "../app/backup-restoration.mjs";
 import { CHAVES_ANTIGAS_PROIBIDAS, CHAVES_SEM_COPIA, MAPA_CHAVES, MARCA_MIGRACAO, chaveAntiga, chaveAntigaConhecida, chaveNova, migrarLegado } from "../app/mapa-legado.mjs";
 
@@ -29,7 +29,7 @@ test("mapa: nomes novos únicos, no padrão terra-<kebab-case ASCII>, e inverso 
 });
 
 test("mapa cobre toda chave antiga do catálogo do backup (nenhuma fica sem destino)", () => {
-  const antigas = Object.keys(BACKUP_STORAGE_CATALOG).map(chave => chaveAntiga(chave) ?? chave).filter(chave => chave.startsWith("rpg-terra-"));
+  const antigas = Object.keys(BACKUP_STORAGE_CATALOGO).map(chave => chaveAntiga(chave) ?? chave).filter(chave => chave.startsWith("rpg-terra-"));
   assert.ok(antigas.length >= 40);
   for (const chave of antigas) assert.equal(chaveAntigaConhecida(chave), true, `${chave} sem lugar no mapa`);
 });
@@ -66,9 +66,9 @@ test("linha de base: o app restaura o backup de demonstração gerado pelo app a
   const text = await readFile(BACKUP_ANTIGO, "utf8");
   const file = { name: "backup-antigo-demo.rpgterra", size: Buffer.byteLength(text), text: async () => text };
   const storage = memory({ "foreign-app": "preservar" });
-  const tabs = { assertExclusive: async () => {}, lockPeers: () => {} };
-  const prepared = await prepareBackupRestoration({ file, password: SENHA_DEMO, storage, indexedDB: noDatabase, tabs });
-  const outcome = await executeBackupRestoration(prepared, { safetySaved: true, replaceAll: true, phrase: RESTORATION_CONFIRMATION_PHRASE }, { storage, sessionStorage: memory(), indexedDB: noDatabase, recoveryStore: createMemoryRecoveryStore(), activeStore: createMemoryActiveStore(), tabs });
+  const abas = { assertExclusive: async () => {}, lockPeers: () => {} };
+  const prepared = await prepareBackupRestoration({ file, password: SENHA_DEMO, storage, indexedDB: noDatabase, tabs: abas });
+  const outcome = await executeBackupRestoration(prepared, { safetySaved: true, replaceAll: true, phrase: RESTORATION_CONFIRMATION_PHRASE }, { storage, sessionStorage: memory(), indexedDB: noDatabase, recoveryStore: createMemoryRecoveryStore(), activeStore: createMemoryActiveStore(), tabs: abas });
   assert.equal(outcome.status, "committed");
   const json = chave => JSON.parse(storage.getItem(chave));
   // o backup antigo é lido, verificado como está e restaurado com os NOMES NOVOS

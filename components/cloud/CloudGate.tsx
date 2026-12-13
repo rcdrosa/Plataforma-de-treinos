@@ -9,7 +9,7 @@
 // Nenhuma etapa fica sem saída: a conferência de acesso e a carga têm limite de tempo (cloud-load-guard),
 // e depois de 12 s a tela de carga oferece "Tentar de novo" e "Abrir com os dados deste computador".
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { signInTeam } from "../../app/cloud-auth.mjs";
+import { signInEquipe } from "../../app/cloud-auth.mjs";
 import { membershipWithLimit } from "../../app/cloud-load-guard.mjs";
 import { syncStatusMessage } from "../../app/cloud-sync.mjs";
 import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../../lib/cloud-sync-client";
@@ -45,12 +45,12 @@ export function CloudGate({ children }: { children: ReactNode }) {
     let mounted = true;
     void (async () => {
       const startedAt = performance.now();
-      const member = await membershipWithLimit(supabase);
+      const membro = await membershipWithLimit(supabase);
       logStage("checking", startedAt);
       if (!mounted) return;
       // sessão salva + sem rede: abre com o cache; o que for gravado fica na fila até a internet voltar
-      if (member.ok || member.reason === "network") { setStage("syncing"); return; }
-      if (member.reason === "not-member") await supabase.auth.signOut();
+      if (membro.ok || membro.reason === "network") { setStage("syncing"); return; }
+      if (membro.reason === "not-member") await supabase.auth.signOut();
       if (!mounted) return;
       setStage("login");
     })();
@@ -74,7 +74,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
     if (!supabase || busy) return;
     setBusy(true);
     setMessage("");
-    const result = await signInTeam(supabase, email, password);
+    const result = await signInEquipe(supabase, email, password);
     setPassword("");
     setBusy(false);
     if (result.ok) setStage("syncing");

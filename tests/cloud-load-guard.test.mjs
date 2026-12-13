@@ -5,20 +5,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../app/cloud-load-guard.mjs";
-import { createCloudSync, HISTORY_KEY, SYNC_MESSAGES } from "../app/cloud-sync.mjs";
-import { collectSpecialAchievements } from "../app/backup-export.mjs";
-import { SPECIAL_ACHIEVEMENT_DB_NAME } from "../app/special-achievements.mjs";
+import { createCloudSync, HISTORICO_KEY, SYNC_MESSAGES } from "../app/cloud-sync.mjs";
+import { collectConquistasEspeciais } from "../app/backup-export.mjs";
+import { CONQUISTA_ESPECIAL_DB_NAME } from "../app/special-achievements.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "terra-alunos";
+const ALUNOS = "terra-alunos";
 const noTimers = { set: () => 0, clear: () => {} };
 const never = () => new Promise(() => {});
 const ana = JSON.stringify([{ id: "p-ana", name: "Ana" }]);
 const history = JSON.stringify({ Ana: [{ id: "h1", date: "2026-12-01", completedAt: "2026-12-01T10:00:00.000Z" }] });
 function localData() {
   const storage = memoryStorage();
-  storage.setItem(PRACTITIONERS, ana);
-  storage.setItem(HISTORY_KEY, history);
+  storage.setItem(ALUNOS, ana);
+  storage.setItem(HISTORICO_KEY, history);
   return storage;
 }
 
@@ -51,7 +51,7 @@ test("withTimeout não chama o temporizador como método (no navegador isso dá 
 });
 
 test("cenário (b): nuvem lenta demais na primeira carga abre com os dados locais, sem apagar nada", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-bia", name: "Bia" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-bia", name: "Bia" }] } });
   cloud.remote.listDocuments = never;
   cloud.remote.listHistory = never;
   const storage = localData();
@@ -74,14 +74,14 @@ test("cenário (c): team_members com erro 500 tem saída (login), e team_members
 });
 
 test("cenário (d): a rede cai depois do login: a carga termina offline e os dados locais ficam intactos", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-bia", name: "Bia" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-bia", name: "Bia" }] } });
   cloud.state.offline = true;
   const storage = localData();
   const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers });
   const result = await hydrateWithLimit(engine, 1000);
   assert.equal(result.status, "offline");
-  assert.equal(storage.getItem(PRACTITIONERS), ana);
-  assert.equal(storage.getItem(HISTORY_KEY), history);
+  assert.equal(storage.getItem(ALUNOS), ana);
+  assert.equal(storage.getItem(HISTORICO_KEY), history);
   assert.equal(engine.status().state, "offline");
   assert.equal(SYNC_MESSAGES.offline.length > 0, true);
 });
@@ -89,7 +89,7 @@ test("cenário (d): a rede cai depois do login: a carga termina offline e os dad
 function blockedIndexedDb({ fireBlocked }) {
   // outra aba segura a conexão antiga: o pedido de abertura dispara "blocked" (ou nada) e nunca conclui
   return {
-    databases: async () => [{ name: SPECIAL_ACHIEVEMENT_DB_NAME, version: 2 }],
+    databases: async () => [{ name: CONQUISTA_ESPECIAL_DB_NAME, version: 2 }],
     open() {
       const request = {};
       if (fireBlocked) setTimeout(() => request.onblocked?.({ oldVersion: 1, newVersion: 2 }), 5);
@@ -99,16 +99,16 @@ function blockedIndexedDb({ fireBlocked }) {
 }
 
 test("cenário (e): IndexedDB bloqueado por outra aba não prende a coleta de conquistas especiais", async () => {
-  await assert.rejects(collectSpecialAchievements(blockedIndexedDb({ fireBlocked: true })), /blocked/i);
-  const silent = await withTimeout(collectSpecialAchievements(blockedIndexedDb({ fireBlocked: false })), 30);
+  await assert.rejects(collectConquistasEspeciais(blockedIndexedDb({ fireBlocked: true })), /blocked/i);
+  const silent = await withTimeout(collectConquistasEspeciais(blockedIndexedDb({ fireBlocked: false })), 30);
   assert.deepEqual(silent, { ok: false, timedOut: true });
 });
 
 test("cenário (e): com a nuvem cheia, uma coleta de conquistas especiais presa não impede a carga de terminar", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-ana", name: "Ana" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-ana", name: "Ana" }] } });
   const storage = memoryStorage();
-  const special = { snapshot: never, apply: never };
-  const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers, special });
+  const especial = { snapshot: never, apply: never };
+  const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers, special: especial });
   const result = await hydrateWithLimit(engine, 50);
   assert.equal(result.status, "timeout", "a etapa estoura o limite em vez de ficar parada");
 });
@@ -152,5 +152,5 @@ test("portão: as três telas de carga oferecem saída depois de 12 s e registra
   assert.doesNotMatch(gate, /\.catch\(\(\) => undefined\)/);
   assert.match(gate, /membershipWithLimit\(/);
   assert.match(client, /hydrateWithLimit\(/);
-  assert.match(client, /rejectAfter\(collectSpecialAchievements\(/);
+  assert.match(client, /rejectAfter\(collectConquistasEspeciais\(/);
 });

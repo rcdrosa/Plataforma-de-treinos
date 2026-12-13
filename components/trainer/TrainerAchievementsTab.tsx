@@ -1,22 +1,22 @@
 "use client";
 
 import { can } from "../../app/access-control.mjs";
-import { MasterAchievementLibrary } from "../achievements/MasterAchievementLibrary";
+import { BibliotecaConquistasAdministrador } from "../achievements/MasterAchievementLibrary";
 import { emitStoredState } from "../../lib/storage";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
 // Aba Biblioteca de Conquistas do painel do Mestre.
-export function TrainerAchievementsTab({ ctx }: { ctx: AppController }) {
+export function AbaConquistasTreinador({ ctx }: { ctx: AppController }) {
   const {
-    adminTab,
+    adminAba,
     administrativeAuthPhase,
-    changeMasterAchievementCatalog,
+    changeCatalogoConquistasAdministrador,
     currentRole,
-    masterAchievementCatalog,
-    mountAdministrativePanel,
-    specialAchievementProfiles,
+    catalogoConquistasAdministrador,
+    mountAdministrativePainel,
+    perfisConquistaEspeciais,
   } = ctx;
   return (
-    <MasterAchievementLibrary role={currentRole} catalog={masterAchievementCatalog} onChange={changeMasterAchievementCatalog} specialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePanel&&adminTab==="achievements"}} controlledProfiles={specialAchievementProfiles} onXpProfilesChanged={()=>emitStoredState("terra-alunos")} />
+    <BibliotecaConquistasAdministrador role={currentRole} catalogo={catalogoConquistasAdministrador} onChange={changeCatalogoConquistasAdministrador} especialAccess={{role:currentRole,hasManagementPermission:can(currentRole,"achievements:manage"),authenticated:administrativeAuthPhase==="authenticated",panelAuthorized:mountAdministrativePainel&&adminAba==="achievements"}} controlledPerfis={perfisConquistaEspeciais} onXpPerfisChanged={()=>emitStoredState("terra-alunos")} />
   );
 }

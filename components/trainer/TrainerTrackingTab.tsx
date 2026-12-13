@@ -1,34 +1,34 @@
 "use client";
 
-import { PractitionerTracking } from "../practitioners/PractitionerTracking";
+import { AcompanhamentoAluno } from "../practitioners/PractitionerTracking";
 import { can } from "../../app/access-control.mjs";
 import { localIsoDate } from "../../lib/utils";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
 // Aba Acompanhamento: alertas e evolução dos praticantes.
-export function TrainerTrackingTab({ ctx }: { ctx: AppController }) {
+export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
   const {
-    adminExercises,
-    adminStudents,
-    allWorkoutHistory,
-    chooseStudent,
+    adminExercicios,
+    adminAlunos,
+    allHistoricoTreinos,
+    chooseAluno,
     currentRole,
-    openTrackedWorkoutRecord,
-    teachers,
-    trackingDashboards,
-    trainerAuthorized,
+    openRegistroTreinoAcompanhado,
+    treinadores,
+    acompanhamentoDashboards,
+    treinadorAuthorized,
   } = ctx;
   return (
-    <PractitionerTracking
-              authorized={currentRole==="guild-master"&&trainerAuthorized&&can(currentRole,"tracking:view")}
-              items={trackingDashboards}
+    <AcompanhamentoAluno
+              authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"tracking:view")}
+              items={acompanhamentoDashboards}
               evaluationDate={localIsoDate()}
-              onOpenProfile={chooseStudent}
-              onOpenRecord={openTrackedWorkoutRecord}
-              records={allWorkoutHistory}
-              profiles={adminStudents}
-              teachers={teachers}
-              exerciseCatalog={adminExercises}
+              onOpenPerfil={chooseAluno}
+              onOpenRegistro={openRegistroTreinoAcompanhado}
+              registros={allHistoricoTreinos}
+              perfis={adminAlunos}
+              treinadores={treinadores}
+              catalogoExercicios={adminExercicios}
             />
   );
 }
