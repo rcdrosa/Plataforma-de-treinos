@@ -19,7 +19,7 @@ import { AVATAR_SEASON, resolveAvatarClass } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import { splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
-import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, prescriptionFieldsFromCatalog } from "./exercise-prescription.mjs";
+import { exerciseLaterality, formatExercisePrescription, prescriptionFieldsFromCatalog } from "./exercise-prescription.mjs";
 import { profileRole } from "./hall-profiles.mjs";
 import { numericPin } from "./assisted-profile-access.mjs";
 import { canManagePractitionerRegistration, civilToday, formatCivilBirthDate, practitionerAge, practitionerFirstName, validCounselors } from "./practitioner-registration.mjs";
@@ -31,10 +31,8 @@ import { PractitionerEarnedEmblems } from "../components/achievements/Practition
 import { MasterAchievementLibrary } from "../components/achievements/MasterAchievementLibrary";
 import { AchievementNotificationDialog } from "../components/achievements/AchievementNotificationDialog";
 import { XP_REWARDS } from "./xp-progression.mjs";
-import { prescriptionCountLabel } from "./prescription-confirmation.mjs";
 import { workoutHistoryCompletion } from "./partial-workout-completion.mjs";
 import { executionLoadSubmissionAllowed, prescriptionProgressLabel, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
-import { closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import { EXERCISE_INSTRUCTION_LIMIT } from "./exercise-library.mjs";
 import {
   activeCounselorsForPractitioner,
@@ -47,6 +45,11 @@ import type {
   AdminExercise, ExerciseMeasureType, WorkoutTier,
 } from "../types";
 import { useAppController } from "./hooks/use-app-controller";
+import { WorkoutCreatorExitModal } from "../components/modals/WorkoutCreatorExitModal";
+import { PrescriptionConfirmationModal } from "../components/modals/PrescriptionConfirmationModal";
+import { WorkoutRemovalModal } from "../components/modals/WorkoutRemovalModal";
+import { WorkoutPermanentDeleteModal } from "../components/modals/WorkoutPermanentDeleteModal";
+import { WorkoutPreviewModal } from "../components/modals/WorkoutPreviewModal";
 import { ExerciseEditModal } from "../components/modals/ExerciseEditModal";
 import { AdminExerciseEditModal } from "../components/modals/AdminExerciseEditModal";
 import { ExerciseRemovalModal } from "../components/modals/ExerciseRemovalModal";
@@ -99,7 +102,6 @@ function RPGTerraApplication() {
     closeExerciseNote,
     closePractitionerPinDialog,
     closePractitionerRegistration,
-    closePrescriptionConfirmation,
     closeTrainerArea,
     closeWorkoutBuilder,
     completedBlocks,
@@ -108,12 +110,9 @@ function RPGTerraApplication() {
     completionNotice,
     completionPhase,
     confirmAchievementNotifications,
-    confirmCyclePrescription,
-    confirmPermanentWorkoutDelete,
     confirmPractitionerRemoval,
     confirmTeacherAction,
     confirmWorkoutAchievementCelebration,
-    confirmWorkoutArchive,
     currentAdminStudents,
     currentBlocks,
     currentPrescriptionPlan,
@@ -149,7 +148,6 @@ function RPGTerraApplication() {
     exerciseSortMode,
     exitSession,
     filteredPickerWorkouts,
-    finishClosingWorkoutBuilder,
     focusPrescriptionStudent,
     hallSearch,
     handlePractitionerPinDialogKeyDown,
@@ -189,13 +187,10 @@ function RPGTerraApplication() {
     openWorkoutAdminTab,
     openWorkoutBuilder,
     pendingPractitionerRemoval,
-    pendingPrescriptionConfirmation,
     pendingRemovalStudent,
     pendingRemovalTrajectory,
     pendingTeacher,
     pendingTeacherAction,
-    pendingWorkoutPermanentDelete,
-    pendingWorkoutRemoval,
     persistExerciseNote,
     pin,
     pinDraft,
@@ -217,17 +212,12 @@ function RPGTerraApplication() {
     practitionerView,
     preferredExerciseLoad,
     prescribeCycles,
-    prescriptionCancelRef,
-    prescriptionConfirmationBusy,
-    prescriptionConfirmationError,
     prescriptionNotice,
     prescriptionSearch,
     prescriptionSearchRef,
     prescriptionStudents,
     prescriptionSubmitRef,
     prescriptionTier,
-    previewCloseRef,
-    previewWorkout,
     profileCompletedCyclePlans,
     profileTab,
     progress,
@@ -284,7 +274,6 @@ function RPGTerraApplication() {
     setPendingPractitionerRemoval,
     setPendingTeacherAction,
     setPendingWorkoutPermanentDelete,
-    setPendingWorkoutRemoval,
     setPin,
     setPinDraft,
     setPinEditErrors,
@@ -303,10 +292,8 @@ function RPGTerraApplication() {
     setTeacherDraft,
     setTeacherView,
     setTeachers,
-    setWorkoutCreatorExitConfirmation,
     setWorkoutDeleteConfirmation,
     setWorkoutDraft,
-    setWorkoutDraftInitial,
     setWorkoutQuarantineView,
     setWorkoutTierFilter,
     showNewPractitioner,
@@ -344,9 +331,7 @@ function RPGTerraApplication() {
     visibleWorkoutLibrary,
     workoutArchiveSnapshots,
     workoutBuilderVisible,
-    workoutCreatorExitConfirmation,
     workoutCreatorStandalone,
-    workoutDeleteConfirmation,
     workoutDraft,
     workoutEditLoading,
     workoutHistory,
@@ -630,33 +615,9 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {workoutCreatorExitConfirmation && (
-        <div className="modal-backdrop">
-          <section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true" aria-labelledby="discard-workout-title">
-            <h2 id="discard-workout-title">Descartar alterações não salvas?</h2>
-            <p>O treino ainda não foi salvo. Cancelar mantém todos os dados preenchidos.</p>
-            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setWorkoutCreatorExitConfirmation(false)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={() => { setWorkoutDraftInitial(JSON.stringify(workoutDraft)); finishClosingWorkoutBuilder(); }}>Descartar e sair</button></div>
-          </section>
-        </div>
-      )}
+      <WorkoutCreatorExitModal ctx={ctx} />
 
-      {pendingPrescriptionConfirmation && (
-        <div className="modal-backdrop prescription-confirmation-backdrop" onMouseDown={event => closeOnDirectBackdrop(event, closePrescriptionConfirmation)}>
-          <section className="prescription-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="prescription-confirmation-title">
-            <button type="button" className="modal-close" aria-label="Fechar confirmação de prescrição" disabled={prescriptionConfirmationBusy} onClick={closePrescriptionConfirmation}>×</button>
-            <p className="eyebrow">CONFIRMAR PRESCRIÇÃO</p>
-            <h2 id="prescription-confirmation-title">Revisar sequência</h2>
-            <p>Você está prestes a prescrever esta sequência para <strong>{pendingPrescriptionConfirmation.studentName}</strong>.</p>
-            <p className="prescription-final-line"><strong>{pendingPrescriptionConfirmation.studentName} · {sequenceLabel(pendingPrescriptionConfirmation.workoutIds.length)} · {pendingPrescriptionConfirmation.totalCycles} ciclos · {pendingPrescriptionConfirmation.totalCycles * pendingPrescriptionConfirmation.workoutIds.length} sessões</strong></p>
-            {cyclePlans[pendingPrescriptionConfirmation.studentName] && (() => { const previous=normalizeCyclePlan(cyclePlans[pendingPrescriptionConfirmation.studentName]); const total=previous.totalCycles*previous.workoutIds.length; return previous.completed.length < total ? <p className="prescription-replacement-warning" role="alert">Esta prescrição substituirá a sequência ativa. Progresso atual: {previous.completed.length} de {total} sessões. O histórico já realizado permanece preservado.</p> : null; })()}
-            <div className="prescription-confirmation-summary"><span><small>QUANTIDADE</small><strong>{prescriptionCountLabel(pendingPrescriptionConfirmation.workoutIds.length)}</strong></span><span><small>CICLOS</small><strong>{pendingPrescriptionConfirmation.totalCycles}</strong></span></div>
-            <div className="prescription-confirmation-list" aria-label="Treinos na ordem da prescrição"><small>NESTA ORDEM</small><ol>{pendingPrescriptionConfirmation.workouts.map((workout,index) => <li key={`${workout.id}-${index}`}><b>{index+1}</b><span>{workout.name}</span></li>)}</ol></div>
-            <p className="prescription-confirmation-warning">Confirme se estes são os treinos e a ordem correta.</p>
-            {prescriptionConfirmationError && <p className="history-notice" role="alert">{prescriptionConfirmationError}</p>}
-            <div className="prescription-confirmation-actions"><button ref={prescriptionCancelRef} type="button" className="secondary" disabled={prescriptionConfirmationBusy} onClick={closePrescriptionConfirmation}>Cancelar</button><button type="button" className="primary" disabled={prescriptionConfirmationBusy} onClick={confirmCyclePrescription}>{prescriptionConfirmationBusy ? "Prescrevendo…" : "Confirmar prescrição"}</button></div>
-          </section>
-        </div>
-      )}
+      <PrescriptionConfirmationModal ctx={ctx} />
 
       {!route.masterConsultation && !workoutCreatorStandalone && mountAdministrativePanel && (
         <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
@@ -828,34 +789,11 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {pendingWorkoutRemoval && (() => { const workout=workoutLibrary.find(item=>item.id===pendingWorkoutRemoval.workoutId); return workout ? <div className="modal-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">{pendingWorkoutRemoval.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "SEGUNDA CONFIRMAÇÃO"}</p><h2>{pendingWorkoutRemoval.step === "initial" ? `Remover ${workout.name}?` : "Enviar treino para a quarentena?"}</h2><p>{pendingWorkoutRemoval.step === "initial" ? "O treino ainda não será alterado. Continue para revisar o destino." : "O modelo sairá da Biblioteca ativa, mas prescrições e históricos existentes serão preservados."}</p><div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingWorkoutRemoval(null)}>Cancelar</button>{pendingWorkoutRemoval.step === "initial" ? <button type="button" className="primary" onClick={() => setPendingWorkoutRemoval({...pendingWorkoutRemoval,step:"final"})}>Continuar</button> : <button type="button" className="remove-confirm-button" onClick={confirmWorkoutArchive}>Confirmar remoção</button>}</div></section></div> : null; })()}
+      <WorkoutRemovalModal ctx={ctx} />
 
-      {pendingWorkoutPermanentDelete && (() => { const archived=workoutQuarantine.find(item=>item.workout.id===pendingWorkoutPermanentDelete); return archived ? <div className="modal-backdrop"><section className="library-exercise-modal library-exercise-confirm" role="alertdialog" aria-modal="true"><p className="eyebrow">AÇÃO IRREVERSÍVEL</p><h2>Excluir {archived.workout.name} permanentemente?</h2><p>Somente este modelo será excluído. Prescrições e históricos existentes serão preservados.</p>{archived.essential ? <strong className="archived-model">Este treino é essencial e não pode ser excluído permanentemente.</strong> : <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={workoutDeleteConfirmation} onChange={event=>setWorkoutDeleteConfirmation(event.target.value)} /></label>}<div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => { setPendingWorkoutPermanentDelete(null); setWorkoutDeleteConfirmation(""); }}>Cancelar</button><button type="button" className="remove-confirm-button" disabled={archived.essential || !matchesPermanentDeleteConfirmation(workoutDeleteConfirmation)} onClick={confirmPermanentWorkoutDelete}>Excluir permanentemente</button></div></section></div> : null; })()}
+      <WorkoutPermanentDeleteModal ctx={ctx} />
 
-      {previewWorkout && (
-        <div className="modal-backdrop workout-preview-backdrop" onClick={() => setPreviewWorkout(null)}>
-          <section className="workout-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-preview-title" onClick={event => event.stopPropagation()}>
-            <button ref={previewCloseRef} type="button" className="modal-close" aria-label="Fechar visualização do treino" onClick={() => setPreviewWorkout(null)}>×</button>
-            <p className="eyebrow">VISUALIZAÇÃO DO TREINO</p>
-            <h2 id="workout-preview-title">{previewWorkout.name}</h2>
-            <small className="workout-preview-summary">{workoutTierMeta(normalizeWorkoutTier(previewWorkout.tier)).label} · {previewWorkout.blocks.length} {previewWorkout.blocks.length === 1 ? "bloco" : "blocos"}</small>
-            <div className="workout-preview-blocks">{previewWorkout.blocks.map((block, blockIndex) => (
-              <article key={block.id}>
-                <header><span>{String(blockIndex + 1).padStart(2, "0")}</span><div><strong>{block.name}</strong><small>{block.rounds} {block.rounds === 1 ? "volta" : "voltas"}</small></div></header>
-                <ol>{block.exercises.map(exercise => (
-                  <li key={exercise.id}>
-                    <strong>{exercise.name}</strong>
-                    <dl>
-                      <div><dt>Prescrição</dt><dd>{formatExercisePrescription(exercise) || "Não informado"}</dd></div>
-                      <div><dt>Configuração</dt><dd>{exercisePrescriptionSummary(exercise)}</dd></div>
-                    </dl>
-                  </li>
-                ))}</ol>
-              </article>
-            ))}</div>
-          </section>
-        </div>
-      )}
+      <WorkoutPreviewModal ctx={ctx} />
 
       <AdminExerciseEditModal ctx={ctx} />
 
