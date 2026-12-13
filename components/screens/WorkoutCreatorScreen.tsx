@@ -31,7 +31,7 @@ export function WorkoutCreatorScreen({ ctx }: { ctx: AppController }) {
   return (
     <div className={workoutCreatorStandalone ? "workout-creator-page page-enter" : "modal-backdrop"} onClick={workoutCreatorStandalone ? undefined : closeWorkoutBuilder}>
           <section className={workoutCreatorStandalone ? "grimoire-modal workout-creator-content" : "grimoire-modal"} onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeWorkoutBuilder}>×</button>
+            <button className="modal-close" aria-label="Fechar" onClick={closeWorkoutBuilder}>×</button>
             <div className="grimoire-title"><span aria-hidden="true">📖</span><div><p className="eyebrow">BIBLIOTECA DE TREINOS</p><h2>{workoutDraft.id ? "Editar treino" : duplicatingWorkoutName ? "Duplicar treino" : "Novo treino"}</h2>{duplicatingWorkoutName && <small className="duplicate-workout-source">Baseado em “{duplicatingWorkoutName}” · edite antes de salvar a nova cópia</small>}</div></div>
             <form className="grimoire-form" onSubmit={saveGrimoireWorkout}>
               <div className="grimoire-fields">

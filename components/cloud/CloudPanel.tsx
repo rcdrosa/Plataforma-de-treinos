@@ -8,6 +8,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { backupExportErrorMessage } from "../../app/backup-export.mjs";
 import { createSupabaseImportWriter } from "../../app/cloud-remote.mjs";
+import { isAuthFailure } from "../../app/cloud-sync.mjs";
 import { CLOUD_UPLOAD_CONFIRMATION, executeCloudUpload, prepareCloudUpload, type PreparedCloudUpload } from "../../app/cloud-upload.mjs";
 import { appStorage } from "../../lib/app-storage";
 import { cloudSyncEngine, getCloudSyncStatus, subscribeCloudSyncStatus } from "../../lib/cloud-sync-client";
@@ -21,6 +22,8 @@ function uploadErrorMessage(error: unknown) {
   const text = String((error as Error)?.message || error || "");
   if ((error as { offline?: boolean })?.offline || /failed to fetch|network|offline/i.test(text)) return "Sem conexão com a nuvem. Nada foi trocado; tente de novo com internet.";
   if ((error as { code?: string })?.code === "42501" || /row-level security|permission denied/i.test(text)) return "A nuvem recusou o envio: este login não está liberado na equipe. Nada foi trocado.";
+  if (isAuthFailure(error)) return "A sessão da nuvem expirou. Recarregue a página, entre de novo com o login da equipe e repita o envio. Nada deste computador foi alterado.";
+  if ((error as { code?: string })?.code === "40001" || /version_conflict|outra pessoa salvou/i.test(text)) return "Outra pessoa salvou na nuvem durante o envio. Nada foi trocado; clique em preparar o envio de novo.";
   return `O envio parou: ${text.slice(0, 200)}. O que já foi enviado continua na nuvem e nada deste computador foi alterado.`;
 }
 

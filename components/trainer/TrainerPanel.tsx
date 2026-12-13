@@ -41,7 +41,7 @@ export function TrainerPanel({ ctx }: { ctx: AppController }) {
   return (
     <div className={trainerStandalone ? "trainer-page-shell page-enter" : "modal-backdrop"} onClick={trainerStandalone ? undefined : closeTrainerArea}>
           <section className={`admin-modal role-${currentRole} ${trainerStandalone ? "trainer-page" : ""}`} onClick={e => e.stopPropagation()}>
-            {!trainerStandalone && <button className="modal-close" onClick={closeTrainerArea}>×</button>}
+            {!trainerStandalone && <button className="modal-close" aria-label="Fechar" onClick={closeTrainerArea}>×</button>}
             <p className="eyebrow">MODO TREINADOR</p>
             <h2>Painel do treinador</h2>
             {currentRole==="guild-master"&&<TeamAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{const choice=chooseMasterAvatar(id);if(choice)setMasterVisual(choice);}}/>}
