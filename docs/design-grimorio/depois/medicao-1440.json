@@ -1,0 +1,459 @@
+{
+ "hall-1440": {
+  "sizes": [
+   [
+    13,
+    15
+   ],
+   [
+    15,
+    24
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    20,
+    12
+   ],
+   [
+    44,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1196,
+  "targets": [],
+  "targetCount": 0
+ },
+ "pin-1440": {
+  "sizes": [
+   [
+    13,
+    3
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    26,
+    11
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 961,
+  "targets": [],
+  "targetCount": 0
+ },
+ "perfil-1440": {
+  "sizes": [
+   [
+    13,
+    71
+   ],
+   [
+    15,
+    31
+   ],
+   [
+    17,
+    19
+   ],
+   [
+    20,
+    5
+   ],
+   [
+    26,
+    5
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1019,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treino-1440": {
+  "sizes": [
+   [
+    13,
+    21
+   ],
+   [
+    15,
+    26
+   ],
+   [
+    17,
+    5
+   ],
+   [
+    20,
+    8
+   ],
+   [
+    26,
+    5
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "height": 900,
+  "targets": [],
+  "targetCount": 0
+ },
+ "registro-1440": {
+  "sizes": [
+   [
+    13,
+    46
+   ],
+   [
+    15,
+    28
+   ],
+   [
+    17,
+    5
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "height": 900,
+  "targets": [],
+  "targetCount": 0
+ },
+ "galeria-1440": {
+  "sizes": [
+   [
+    13,
+    11
+   ],
+   [
+    15,
+    11
+   ],
+   [
+    17,
+    1
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "height": 900,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-pin-1440": {
+  "sizes": [
+   [
+    13,
+    1
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    26,
+    11
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "height": 900,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-exercicios-1440": {
+  "sizes": [
+   [
+    13,
+    128
+   ],
+   [
+    15,
+    77
+   ],
+   [
+    17,
+    2
+   ],
+   [
+    26,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 2054,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-treinos-1440": {
+  "sizes": [
+   [
+    13,
+    116
+   ],
+   [
+    15,
+    64
+   ],
+   [
+    17,
+    11
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    2
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1727,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-acompanhamento-1440": {
+  "sizes": [
+   [
+    13,
+    62
+   ],
+   [
+    15,
+    34
+   ],
+   [
+    17,
+    6
+   ],
+   [
+    20,
+    2
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    3
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1445,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-professores-1440": {
+  "sizes": [
+   [
+    13,
+    47
+   ],
+   [
+    15,
+    38
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    26,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1443,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-praticantes-1440": {
+  "sizes": [
+   [
+    13,
+    107
+   ],
+   [
+    15,
+    51
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1207,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-conquistas-1440": {
+  "sizes": [
+   [
+    13,
+    244
+   ],
+   [
+    15,
+    126
+   ],
+   [
+    17,
+    3
+   ],
+   [
+    20,
+    18
+   ],
+   [
+    26,
+    2
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 3999,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-avatares-1440": {
+  "sizes": [
+   [
+    13,
+    79
+   ],
+   [
+    15,
+    16
+   ],
+   [
+    17,
+    5
+   ],
+   [
+    26,
+    5
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1585,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-seguranca-1440": {
+  "sizes": [
+   [
+    13,
+    18
+   ],
+   [
+    15,
+    40
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    26,
+    2
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 1425,
+  "innerWidth": 1440,
+  "height": 1606,
+  "targets": [],
+  "targetCount": 0
+ }
+}

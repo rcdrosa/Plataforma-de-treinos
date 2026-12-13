@@ -729,3 +729,21 @@ button.gr-sq:hover{transform:translateY(-1px)}
 
 /* Caixa alta só em pílulas de estado: anula as maiúsculas herdadas do CSS antigo */
 body *:not(.gr-chip.state):not(.workout-tier-badge):not(.test-data-badge):not(.achievement-family-badge):not(.unilateral-badge):not(.block-complete-status){text-transform:none}
+
+/* PIN: o ponto continua com 16 px de desenho, mas a área de toque tem 44 px */
+.gr-pin .pin-fields.main{gap:2px}
+.gr-pin .pin-fields.main input{width:44px;height:44px;border:0;border-radius:50%;background:radial-gradient(circle at center,transparent 0 6px,var(--ember) 6px 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input:not([value=""]){background:radial-gradient(circle at center,var(--ember) 0 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input[aria-invalid=true]{background:radial-gradient(circle at center,transparent 0 6px,var(--danger) 6px 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input:focus-visible{outline:3px solid var(--bronze);outline-offset:-3px}
+@media (max-width:640px){
+  .gr-pin .pin-fields.compact input{width:44px;height:44px}
+  .gr-training .block-complete-button{min-height:44px!important}
+  .gr-trainer-main label.checkbox-field{min-height:44px;display:flex;align-items:center;gap:10px}
+}
+/* backdrop-filter num ancestral prende position:fixed; no celular o botão de finalizar precisa ficar preso à tela */
+@media (max-width:640px){.gr-shell .gr-training .workout-action-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media (max-width:640px){
+  .gr-shell .gr-training .gr-finish{width:auto!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+  .gr-shell .gr-training{padding-bottom:88px}
+}

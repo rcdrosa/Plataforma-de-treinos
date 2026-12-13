@@ -1,0 +1,529 @@
+{
+ "hall-390": {
+  "sizes": [
+   [
+    13,
+    15
+   ],
+   [
+    15,
+    24
+   ],
+   [
+    17,
+    19
+   ],
+   [
+    20,
+    2
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 1727,
+  "targets": [],
+  "targetCount": 0
+ },
+ "pin-390": {
+  "sizes": [
+   [
+    13,
+    3
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    26,
+    11
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 899,
+  "targets": [],
+  "targetCount": 0
+ },
+ "perfil-390": {
+  "sizes": [
+   [
+    13,
+    63
+   ],
+   [
+    15,
+    22
+   ],
+   [
+    17,
+    18
+   ],
+   [
+    20,
+    6
+   ],
+   [
+    26,
+    4
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 1968,
+  "targets": [
+   "Semana de 29/12 a 04/01: 0 treinos 3x5",
+   "Semana de 05/01 a 11/01: 0 treinos 3x5",
+   "Semana de 12/01 a 18/01: 0 treinos 3x5",
+   "Semana de 19/01 a 25/01: 0 treinos 3x5",
+   "Semana de 26/01 a 01/02: 0 treinos 3x5",
+   "Semana de 02/02 a 08/02: 0 treinos 3x5",
+   "Semana de 09/02 a 15/02: 0 treinos 3x5",
+   "Semana de 16/02 a 22/02: 0 treinos 3x5",
+   "Semana de 23/02 a 01/03: 0 treinos 3x5",
+   "Semana de 02/03 a 08/03: 0 treinos 3x5",
+   "Semana de 09/03 a 15/03: 0 treinos 3x5",
+   "Semana de 16/03 a 22/03: 0 treinos 3x5",
+   "Semana de 23/03 a 29/03: 0 treinos 3x5",
+   "Semana de 30/03 a 05/04: 0 treinos 3x5",
+   "Semana de 06/04 a 12/04: 0 treinos 3x5",
+   "Semana de 13/04 a 19/04: 0 treinos 3x5",
+   "Semana de 20/04 a 26/04: 0 treinos 3x5",
+   "Semana de 27/04 a 03/05: 0 treinos 3x5",
+   "Semana de 04/05 a 10/05: 0 treinos 3x5",
+   "Semana de 11/05 a 17/05: 0 treinos 3x5",
+   "Semana de 18/05 a 24/05: 0 treinos 3x5",
+   "Semana de 25/05 a 31/05: 0 treinos 3x5",
+   "Semana de 01/06 a 07/06: 0 treinos 3x5",
+   "Semana de 08/06 a 14/06: 0 treinos 3x5",
+   "Semana de 15/06 a 21/06: 0 treinos 3x5",
+   "Semana de 22/06 a 28/06: 0 treinos 3x5",
+   "Semana de 29/06 a 05/07: 0 treinos 3x5",
+   "Semana de 06/07 a 12/07: 0 treinos 3x5",
+   "Semana de 13/07 a 19/07: 0 treinos 3x5",
+   "Semana de 20/07 a 26/07: 2 treinos 3x84",
+   "Semana de 27/07 a 02/08: 0 treinos 3x5",
+   "Semana de 03/08 a 09/08: 0 treinos 3x5",
+   "Semana de 10/08 a 16/08: 0 treinos 3x5",
+   "Semana de 17/08 a 23/08: 0 treinos 3x5",
+   "Semana de 24/08 a 30/08: 0 treinos 3x5",
+   "Semana de 31/08 a 06/09: 0 treinos 3x5",
+   "Semana de 07/09 a 13/09: 0 treinos 3x5",
+   "Semana de 14/09 a 20/09: 0 treinos 3x5",
+   "Semana de 21/09 a 27/09: 0 treinos 3x5",
+   "Semana de 28/09 a 04/10: 0 treinos 3x5"
+  ],
+  "targetCount": 57
+ },
+ "treino-390": {
+  "sizes": [
+   [
+    13,
+    13
+   ],
+   [
+    15,
+    13
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    20,
+    13
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 1263,
+  "targets": [],
+  "targetCount": 0
+ },
+ "registro-390": {
+  "sizes": [
+   [
+    13,
+    38
+   ],
+   [
+    15,
+    19
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 1377,
+  "targets": [],
+  "targetCount": 0
+ },
+ "galeria-390": {
+  "sizes": [
+   [
+    13,
+    3
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    20,
+    2
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 844,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-pin-390": {
+  "sizes": [
+   [
+    13,
+    1
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    20,
+    1
+   ],
+   [
+    26,
+    11
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 844,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-exercicios-390": {
+  "sizes": [
+   [
+    13,
+    125
+   ],
+   [
+    15,
+    77
+   ],
+   [
+    17,
+    2
+   ],
+   [
+    26,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 4203,
+  "targets": [
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1",
+   "INPUT 1x1"
+  ],
+  "targetCount": 43
+ },
+ "treinador-treinos-390": {
+  "sizes": [
+   [
+    13,
+    113
+   ],
+   [
+    15,
+    64
+   ],
+   [
+    17,
+    11
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    2
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3855,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-acompanhamento-390": {
+  "sizes": [
+   [
+    13,
+    59
+   ],
+   [
+    15,
+    34
+   ],
+   [
+    17,
+    6
+   ],
+   [
+    20,
+    2
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    3
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2851,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-professores-390": {
+  "sizes": [
+   [
+    13,
+    44
+   ],
+   [
+    15,
+    38
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    26,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2147,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-praticantes-390": {
+  "sizes": [
+   [
+    13,
+    104
+   ],
+   [
+    15,
+    51
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    26,
+    1
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2483,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-conquistas-390": {
+  "sizes": [
+   [
+    13,
+    143
+   ],
+   [
+    15,
+    126
+   ],
+   [
+    17,
+    3
+   ],
+   [
+    20,
+    18
+   ],
+   [
+    26,
+    2
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 7279,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-avatares-390": {
+  "sizes": [
+   [
+    13,
+    76
+   ],
+   [
+    15,
+    16
+   ],
+   [
+    17,
+    5
+   ],
+   [
+    26,
+    5
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2863,
+  "targets": [],
+  "targetCount": 0
+ },
+ "treinador-seguranca-390": {
+  "sizes": [
+   [
+    13,
+    15
+   ],
+   [
+    15,
+    40
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    26,
+    2
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2618,
+  "targets": [],
+  "targetCount": 0
+ }
+}
