@@ -1,0 +1,13 @@
+export declare const MAPA_CHAVES: Readonly<Record<string, string>>;
+export declare const CHAVES_SEM_COPIA: readonly string[];
+export declare const CHAVES_ANTIGAS_PROIBIDAS: readonly string[];
+export declare const MAPA_NOMES_TECNICOS: Readonly<Record<string, string>>;
+export declare const MAPA_FORMATO_BACKUP: Readonly<Record<string, string>>;
+export declare const MARCA_MIGRACAO: string;
+export declare const PREFIXO_ANTIGO: string;
+export declare const PREFIXO_NOVO: string;
+export declare function chaveNova(chave: string): string | null;
+export declare function chaveAntiga(chave: string): string | null;
+export declare function chaveAntigaConhecida(chave: string): boolean;
+export declare function migrarValor(chaveAntiga: string, valor: string): string;
+export declare function migrarLegado(documentos: Record<string, string>): { documentos: Record<string, string>; copiadas: Array<[string, string]> };
