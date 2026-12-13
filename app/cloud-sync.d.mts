@@ -1,7 +1,7 @@
-export declare const HISTORY_KEY: "rpg-terra-workout-history";
-export declare const SYNC_QUEUE_KEY: "rpg-terra-sync-queue-v1";
-export declare const SYNC_BASE_KEY: "rpg-terra-sync-base-v1";
-export declare const LOCAL_BEFORE_CLOUD_KEY: "rpg-terra-local-before-cloud-v1";
+export declare const HISTORY_KEY: "terra-historico-treinos";
+export declare const SYNC_QUEUE_KEY: "terra-nuvem-fila-v1";
+export declare const SYNC_BASE_KEY: "terra-nuvem-base-v1";
+export declare const LOCAL_BEFORE_CLOUD_KEY: "terra-local-antes-da-nuvem-v1";
 export declare const SPECIAL_DEFINITIONS_KEY: "special-achievements/definitions";
 export declare const SPECIAL_GRANTS_KEY: "special-achievements/grants";
 export declare const SPECIAL_SYNC_KEY: "special-achievements";

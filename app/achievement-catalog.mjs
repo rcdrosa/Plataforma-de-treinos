@@ -1,6 +1,6 @@
 import { ACHIEVEMENT_FAMILY_IDS } from "./exercise-library.mjs";
 
-export const ACHIEVEMENT_CATALOG_STORAGE_KEY = "rpg-terra-achievement-catalog-v1";
+export const ACHIEVEMENT_CATALOG_STORAGE_KEY = "terra-conquistas-catalogo-v1";
 export const ACHIEVEMENT_CATALOG_SCHEMA_VERSION = 1;
 
 export const ACHIEVEMENT_TYPES = Object.freeze(["continuous", "streak"]);

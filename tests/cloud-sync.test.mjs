@@ -13,9 +13,9 @@ import { BACKUP_STORAGE_CATALOG } from "../app/backup-contract.mjs";
 import { createBackupPayload } from "../app/backup-export.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "rpg-terra-practitioners";
-const MASTER = "rpg-terra-master-profile-v1";
-const NOTES = "rpg-terra-exercise-notes";
+const PRACTITIONERS = "terra-alunos";
+const MASTER = "terra-perfil-administrador-v1";
+const NOTES = "terra-exercicios-notas";
 const noTimers = { set: () => 0, clear: () => {} };
 function engineFor(storage, cloud, extra = {}) {
   const notified = [];
@@ -231,8 +231,8 @@ test("chave que não é dado do usuário fica só neste computador; remover uma 
   const storage = memoryStorage();
   const { engine } = engineFor(storage, cloud);
   await engine.hydrate();
-  storage.setItem("rpg-terra-access-session-v1", "{}");
-  engine.markDirty("rpg-terra-access-session-v1");
+  storage.setItem("terra-sessao-acesso-v1", "{}");
+  engine.markDirty("terra-sessao-acesso-v1");
   storage.removeItem(PRACTITIONERS);
   engine.markDirty(PRACTITIONERS);
   await engine.flush();

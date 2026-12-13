@@ -5,14 +5,14 @@ import { LEGACY_ACHIEVEMENTS_STORAGE_KEY, removeLegacyAchievements } from "../ap
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const protectedState={
-  "rpg-terra-practitioners":"profiles",
-  "rpg-terra-workout-history":"history",
-  "rpg-terra-cycle-plans":"cycles",
-  "rpg-terra-xp-reward-state-v1":"xp",
-  "rpg-terra-achievement-catalog-v1":"catalog",
-  "rpg-terra-achievement-inventory-v1":"inventory",
-  "rpg-terra-achievement-activations-v1":"activations",
-  "rpg-terra-achievement-notifications-v1":"notifications",
+  "terra-alunos":"profiles",
+  "terra-historico-treinos":"history",
+  "terra-planos-ciclo":"cycles",
+  "terra-xp-recompensas-v1":"xp",
+  "terra-conquistas-catalogo-v1":"catalog",
+  "terra-conquistas-inventario-v1":"inventory",
+  "terra-conquistas-ativacoes-v1":"activations",
+  "terra-conquistas-notificacoes-v1":"notifications",
 };
 function storage(initial={}){const values=new Map(Object.entries(initial)),calls=[];return{values,calls,getItem(){throw new Error("cleanup must not read")},setItem(){throw new Error("cleanup must not write")},clear(){throw new Error("cleanup must not clear")},removeItem(key){calls.push(key);values.delete(key)}}}
 

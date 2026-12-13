@@ -162,7 +162,7 @@ test("segunda conquista é incorporada e progresso recalculável não é persist
 });
 
 test("catálogo, histórico, XP e ranking não são escritos pelo adaptador",()=>{
-  const initial={[ACHIEVEMENT_CATALOG_STORAGE_KEY]:"catalog","rpg-terra-workout-history":"history","rpg-terra-training-log":"log","rpg-terra-practitioners":"profiles"},storage=memoryStorage(initial);
+  const initial={[ACHIEVEMENT_CATALOG_STORAGE_KEY]:"catalog","terra-historico-treinos":"history","terra-registro-frequencia":"log","terra-alunos":"profiles"},storage=memoryStorage(initial);
   runCompletion({storage});
   for(const [key,value] of Object.entries(initial))assert.equal(storage.getItem(key),value);
   assert.deepEqual(new Set(storage.writes.map(([key])=>key)),new Set([TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,ACHIEVEMENT_INVENTORY_STORAGE_KEY]));
@@ -184,9 +184,9 @@ test("versões futuras de ativação e inventário são preservadas",()=>{
 });
 
 test("falha ao escrever inventário não desfaz conclusão e hidratação posterior recupera",()=>{
-  const practitioner=profile("initial"),item=entry("recover","2026-09-01",practitioner),storedHistory=history(practitioner,[item]),storage=memoryStorage({"rpg-terra-workout-history":JSON.stringify(storedHistory)},ACHIEVEMENT_INVENTORY_STORAGE_KEY);
+  const practitioner=profile("initial"),item=entry("recover","2026-09-01",practitioner),storedHistory=history(practitioner,[item]),storage=memoryStorage({"terra-historico-treinos":JSON.stringify(storedHistory)},ACHIEVEMENT_INVENTORY_STORAGE_KEY);
   const failed=runCompletion({storage,practitioner,item,entries:[item]}).result;
-  assert.equal(failed.reason,"persistence_failed");assert.equal(storage.getItem("rpg-terra-workout-history"),JSON.stringify(storedHistory));assert.ok(storage.getItem(TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY));
+  assert.equal(failed.reason,"persistence_failed");assert.equal(storage.getItem("terra-historico-treinos"),JSON.stringify(storedHistory));assert.ok(storage.getItem(TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY));
   storage.failKey="";storage.writes.length=0;
   const recovered=hydrateTestAchievementPersistence({storage,profiles:[practitioner],history:storedHistory,catalog:catalogWithWorkoutMilestones()});
   assert.equal(recovered.inventoryWritten,true);assert.equal(JSON.parse(storage.getItem(ACHIEVEMENT_INVENTORY_STORAGE_KEY)).inventories[0].items.length,1);
@@ -195,11 +195,11 @@ test("falha ao escrever inventário não desfaz conclusão e hidratação poster
 test("limpeza técnica remove somente o perfil escolhido",()=>{
   const storage=memoryStorage(),initial=profile("initial"),advanced=profile("advanced"),first=entry("i","2026-09-01",initial),second=entry("a","2026-09-02",advanced);
   runCompletion({storage,practitioner:initial,item:first});runCompletion({storage,practitioner:advanced,item:second});
-  storage.values.set("rpg-terra-workout-history","history");storage.values.set(ACHIEVEMENT_CATALOG_STORAGE_KEY,"catalog");storage.writes.length=0;
+  storage.values.set("terra-historico-treinos","history");storage.values.set(ACHIEVEMENT_CATALOG_STORAGE_KEY,"catalog");storage.writes.length=0;
   const cleared=clearTestAchievementPersistence(storage,initial.id);assert.equal(cleared.applied,true);
   assert.deepEqual(JSON.parse(storage.getItem(TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY)).activations.map(item=>item.practitionerId),[advanced.id]);
   assert.deepEqual(JSON.parse(storage.getItem(ACHIEVEMENT_INVENTORY_STORAGE_KEY)).inventories.map(item=>item.practitionerId),[advanced.id]);
-  assert.equal(storage.getItem("rpg-terra-workout-history"),"history");assert.equal(storage.getItem(ACHIEVEMENT_CATALOG_STORAGE_KEY),"catalog");
+  assert.equal(storage.getItem("terra-historico-treinos"),"history");assert.equal(storage.getItem(ACHIEVEMENT_CATALOG_STORAGE_KEY),"catalog");
 });
 
 test("limpeza do segundo perfil é independente e perfil real não pode ser limpo",()=>{

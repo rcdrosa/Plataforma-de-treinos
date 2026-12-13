@@ -89,7 +89,7 @@ test("Enter, clique, foco, duplicação e persistência permanecem no fluxo can�
   assert.ok(page.includes('<button type="submit" disabled={!canConfirmLoad}>'));
   assert.ok(page.includes("loadSubmissionRef.current=true"));
   assert.ok(page.includes("loadEditButtons.current[loadFocusRequest.stripId]?.focus({ preventScroll:true })"));
-  assert.ok(page.includes('appStorage.setItem("rpg-terra-exercise-loads", JSON.stringify(nextLoadHistory))'));
+  assert.ok(page.includes('appStorage.setItem("terra-exercicios-cargas", JSON.stringify(nextLoadHistory))'));
 });
 test("cartões exibem rótulo completo em até duas linhas sem cortar data ou carga", async () => {
   const [page,css] = await Promise.all([

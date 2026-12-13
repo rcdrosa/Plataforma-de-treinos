@@ -49,17 +49,24 @@ export const MAPA_CHAVES = Object.freeze({
 /**
  * Chaves antigas que NÃO são copiadas:
  * - sinal entre abas e sessão de acesso (descartáveis; a pessoa digita o PIN de novo);
- * - fila e base da nuvem: guardam nomes antigos e a nuvem nova começa vazia, então a sincronização recomeça
- *   do zero (primeiro contato) com os nomes novos;
- * - cópia "antes da nuvem": é um arquivo do primeiro contato; fica intacta na chave antiga.
+ * A fila, a base e a cópia "antes da nuvem" SÃO copiadas, com os nomes de chave traduzidos por dentro
+ * (migrarValor): assim uma alteração ainda não enviada continua na fila e a versão conhecida de cada documento
+ * continua valendo (o SQL 002 copia as linhas da nuvem para os nomes novos mantendo a versão).
  */
 export const CHAVES_SEM_COPIA = Object.freeze([
   "rpg-terra-training-sync-pulse",
   "rpg-terra-access-session-v1",
-  "rpg-terra-sync-queue-v1",
-  "rpg-terra-sync-base-v1",
-  "rpg-terra-local-before-cloud-v1",
+  // diário de restauração pela metade: aponta para um registro no formato antigo; é convertido à parte
+  // (migrateLegacyPendingRestoration, em backup-restoration.mjs), nunca copiado como texto.
+  "rpg-terra-pending-data-restoration-v1",
 ]);
+
+/** Chaves técnicas da nuvem cujo conteúdo guarda NOMES de chaves (traduzidos na cópia). */
+const CHAVES_COM_NOMES_DENTRO = Object.freeze({
+  "rpg-terra-sync-queue-v1": "fila",
+  "rpg-terra-sync-base-v1": "base",
+  "rpg-terra-local-before-cloud-v1": "copia",
+});
 
 /** Chaves antigas já proibidas antes da renomeação (dado sensível removido pela limpeza de privacidade). Ficam com o nome antigo. */
 export const CHAVES_ANTIGAS_PROIBIDAS = Object.freeze(["rpg-terra-menstrual-settings", "rpg-terra-demo-menstrual-v44", "rpg-terra-achievements"]);
@@ -73,6 +80,7 @@ export const MAPA_NOMES_TECNICOS = Object.freeze({
   "rpg-terra:master-consultation-grant": "terra:consulta-administrador-permissao",
   "rpg-terra:assisted-master-attempts-v1": "terra:tentativas-acesso-assistido-v1",
   "rpg-terra-training-sync": "terra-sincronizacao-treino",
+  "rpg-terra-data-restoration-v1": "terra-restauracao-dados-v1",
 });
 
 /** Formato de backup: antigo -> novo. O leitor do formato antigo fica para sempre. */
@@ -108,12 +116,29 @@ export function chaveAntigaConhecida(chave) {
   return Object.hasOwn(MAPA_CHAVES, chave) || CHAVES_ANTIGAS_PROIBIDAS.includes(chave);
 }
 
+const traduzir = (chave) => (typeof chave === "string" && chaveNova(chave)) || chave;
+const traduzirObjeto = (objeto) => Object.fromEntries(Object.entries(objeto).map(([chave, valor]) => [traduzir(chave), valor]));
+const ehObjeto = (valor) => valor !== null && typeof valor === "object" && !Array.isArray(valor);
+
 /**
- * Conteúdo de um documento ao mudar de nome. Hoje os nomes de campos e valores dentro do JSON não mudam
- * (o código continua lendo os mesmos campos), então o texto é copiado byte a byte.
+ * Conteúdo de um documento ao mudar de nome. Os documentos do usuário são copiados byte a byte: os nomes de
+ * campos e valores dentro do JSON não mudam nesta entrega. Só a fila, a base e a cópia "antes da nuvem"
+ * (técnicas) têm os NOMES de chave que guardam traduzidos; se o texto não for o JSON esperado, vai intacto.
  */
-export function migrarValor(_chaveAntiga, valor) {
-  return valor;
+export function migrarValor(chaveAntigaDoValor, valor) {
+  const tipo = CHAVES_COM_NOMES_DENTRO[chaveAntigaDoValor];
+  if (!tipo || typeof valor !== "string") return valor;
+  let dado;
+  try { dado = JSON.parse(valor); } catch { return valor; }
+  if (!ehObjeto(dado)) return valor;
+  const novo = { ...dado };
+  if (tipo === "fila") {
+    if (Array.isArray(dado.pending)) novo.pending = dado.pending.map(traduzir);
+    if (Array.isArray(dado.conflicts)) novo.conflicts = dado.conflicts.map((item) => (ehObjeto(item) ? { ...item, key: traduzir(item.key) } : item));
+  } else if (tipo === "base") {
+    if (ehObjeto(dado.docs)) novo.docs = traduzirObjeto(dado.docs);
+  } else if (ehObjeto(dado.documents)) novo.documents = traduzirObjeto(dado.documents);
+  return JSON.stringify(novo);
 }
 
 /**

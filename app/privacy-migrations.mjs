@@ -1,6 +1,6 @@
 export const LEGACY_MENSTRUAL_STORAGE_KEY = "rpg-terra-menstrual-settings";
 export const LEGACY_MENSTRUAL_SEED_KEY = "rpg-terra-demo-menstrual-v44";
-export const PRIVACY_CLEANUP_MIGRATION_KEY = "rpg-terra-privacy-cleanup-v1";
+export const PRIVACY_CLEANUP_MIGRATION_KEY = "terra-limpeza-privacidade-v1";
 
 export function removeLegacyMenstrualData(storage) {
   if (storage.getItem(PRIVACY_CLEANUP_MIGRATION_KEY)) return false;

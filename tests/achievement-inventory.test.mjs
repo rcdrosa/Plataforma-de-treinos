@@ -30,7 +30,7 @@ const candidate = (id="candidate-1", overrides={}) => ({
 
 test("documento vazio possui schema explícito e nenhum instante implícito",()=>{
   assert.deepEqual(createEmptyAchievementInventory("practitioner-1"),{schemaVersion:ACHIEVEMENT_INVENTORY_SCHEMA_VERSION,practitionerId:"practitioner-1",items:[],firstEarnedAt:null});
-  assert.equal(ACHIEVEMENT_INVENTORY_STORAGE_KEY,"rpg-terra-achievement-inventory-v1");
+  assert.equal(ACHIEVEMENT_INVENTORY_STORAGE_KEY,"terra-conquistas-inventario-v1");
 });
 
 test("validação aceita documento íntegro e diagnostica estrutura inválida",()=>{

@@ -8,7 +8,7 @@ import {
 import { TEST_PROFILE_IDS } from "./test-scenarios.mjs";
 import { hasStablePractitionerId, isAuthorizedControlledAchievementProfile } from "./achievement-profile-access.mjs";
 
-export const TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY = "rpg-terra-test-achievement-activations-v1";
+export const TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY = "terra-conquistas-ativacoes-teste-v1";
 export const TEST_ACHIEVEMENT_ACTIVATIONS_SCHEMA_VERSION = 1;
 export const TEST_ACHIEVEMENT_INVENTORIES_SCHEMA_VERSION = 1;
 

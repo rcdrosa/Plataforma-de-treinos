@@ -62,8 +62,8 @@ test("seleção é limpa no resultado somente após conclusão válida",()=>{
 });
 
 test("falha do commit restaura dados e preserva a seleção anterior",()=>{
-  const selected=choose(freshPlan(),"workout-b"),initial={"rpg-terra-training-log":JSON.stringify({[profile.name]:[]}),"rpg-terra-workout-history":JSON.stringify({[profile.name]:[]}),"rpg-terra-cycle-plans":JSON.stringify({[profile.name]:selected.plan})},values=new Map(Object.entries(initial));
-  const storage={getItem:key=>values.get(key)??null,setItem(key,value){if(key==="rpg-terra-workout-history")throw new Error("failure");values.set(key,value)},removeItem:key=>values.delete(key)};const result=finish(selected.plan,"workout-b");assert.throws(()=>commitWorkoutCompletion(storage,result));assert.deepEqual(JSON.parse(storage.getItem("rpg-terra-training-log")),{[profile.name]:[]});assert.equal(JSON.parse(storage.getItem("rpg-terra-cycle-plans"))[profile.name].nextWorkoutSelection.workoutId,"workout-b");assert.equal(storage.getItem("rpg-terra-pending-workout-completion-v1"),null);
+  const selected=choose(freshPlan(),"workout-b"),initial={"terra-registro-frequencia":JSON.stringify({[profile.name]:[]}),"terra-historico-treinos":JSON.stringify({[profile.name]:[]}),"terra-planos-ciclo":JSON.stringify({[profile.name]:selected.plan})},values=new Map(Object.entries(initial));
+  const storage={getItem:key=>values.get(key)??null,setItem(key,value){if(key==="terra-historico-treinos")throw new Error("failure");values.set(key,value)},removeItem:key=>values.delete(key)};const result=finish(selected.plan,"workout-b");assert.throws(()=>commitWorkoutCompletion(storage,result));assert.deepEqual(JSON.parse(storage.getItem("terra-registro-frequencia")),{[profile.name]:[]});assert.equal(JSON.parse(storage.getItem("terra-planos-ciclo"))[profile.name].nextWorkoutSelection.workoutId,"workout-b");assert.equal(storage.getItem("terra-pendente-conclusao-treino-v1"),null);
 });
 
 test("sessões repetidas usam IDs, históricos, cargas e XP independentes; reentrada é idempotente",()=>{

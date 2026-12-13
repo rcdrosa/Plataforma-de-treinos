@@ -1,7 +1,7 @@
-export const EXERCISE_CATALOG_KEY = "rpg-terra-exercise-catalog";
-export const EXERCISE_QUARANTINE_KEY = "rpg-terra-exercise-quarantine-v1";
-export const EXERCISE_FILTER_OPTIONS_KEY = "rpg-terra-exercise-filter-options-v1";
-export const EXERCISE_CATALOG_TRANSFER_KEY = "rpg-terra-pending-exercise-catalog-transfer-v1";
+export const EXERCISE_CATALOG_KEY = "terra-exercicios-catalogo";
+export const EXERCISE_QUARANTINE_KEY = "terra-exercicios-quarentena-v1";
+export const EXERCISE_FILTER_OPTIONS_KEY = "terra-exercicios-filtros-v1";
+export const EXERCISE_CATALOG_TRANSFER_KEY = "terra-pendente-transferencia-exercicios-v1";
 export const EXERCISE_INSTRUCTION_LIMIT = 300;
 export const EXERCISE_FILTER_TYPES = ["equipment", "movementPattern", "category", "achievementFamily"];
 const defaults = { equipment: ["Peso corporal", "Kettlebell", "Halter", "Barra", "Anilha", "Elástico", "Argolas", "Barra fixa", "Banco", "Caixa", "Bola", "Corda"], movementPattern: ["Agachar", "Empurrar", "Puxar", "Levantar", "Carregar", "Locomover", "Rotacionar", "Estabilizar", "Saltar"], category: ["Força", "Potência", "Mobilidade", "Estabilidade", "Condicionamento", "Aquecimento", "Técnica"], achievementFamily: ["Agachamento", "Levantamento terra", "Swing", "Caminhada do fazendeiro", "Barra fixa", "Apoios", "Abdominais"] };

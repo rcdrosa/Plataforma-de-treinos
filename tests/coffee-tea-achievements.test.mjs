@@ -43,17 +43,17 @@ test("nenhuma, uma ou duas bebidas mant\u00eam exatamente 900 XP por conclus\u00
   assert.deepEqual(XP_REWARDS,{workout:900,automaticAchievement:1500,specialAchievement:3000});
   for(const [hadCoffee,hadTea] of [[false,false],[true,false],[false,true],[true,true]]){
     const profile={id:"p1",name:"P",role:"practitioner",level:1,xpBalance:0,xpTotal:0};
-    const values=new Map([["rpg-terra-practitioners",JSON.stringify([profile])]]);
+    const values=new Map([["terra-alunos",JSON.stringify([profile])]]);
     const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
     initializeXpRewardBaseline({storage,profile,sources:{workout:[]}});
     const result=createWorkoutCompletion({studentName:"P",practitionerId:"p1",workout:{id:"w",name:"Treino",blocks:[]},plan:{workoutIds:["w"],completed:[],totalCycles:2,assignedAt:"2026-01-01"},letter:"A",sequence:"A",date:"2026-01-01",completedAt:"2026-01-01T12:00:00.000Z",blocks:[],trainingLog:{},workoutHistory:{},cyclePlans:{},executionId:"run",hadCoffee,hadTea});
     assert.equal(result.applied,true);assert.equal(result.entry.xpGranted,900);assert.equal(result.entry.hadCoffee,hadCoffee);assert.equal(result.entry.hadTea,hadTea);
-    const sources={workout:[result.entry]};const credited=reconcileXpRewards({storage,profile,sources});assert.equal(credited.bySource.workout,900);assert.equal(credited.credited,900);assert.equal(JSON.parse(storage.getItem("rpg-terra-practitioners"))[0].xpTotal,900);assert.equal(reconcileXpRewards({storage,profile,sources}).credited,0);
+    const sources={workout:[result.entry]};const credited=reconcileXpRewards({storage,profile,sources});assert.equal(credited.bySource.workout,900);assert.equal(credited.credited,900);assert.equal(JSON.parse(storage.getItem("terra-alunos"))[0].xpTotal,900);assert.equal(reconcileXpRewards({storage,profile,sources}).credited,0);
   }
 });
 test("b\u00f4nus autom\u00e1tico permanece separado dos 900 XP do treino",()=>{
   const profile={id:"p1",name:"P",role:"practitioner",level:1,xpBalance:0,xpTotal:0};
-  const values=new Map([["rpg-terra-practitioners",JSON.stringify([profile])]]);
+  const values=new Map([["terra-alunos",JSON.stringify([profile])]]);
   const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
   initializeXpRewardBaseline({storage,profile,sources:{workout:[],automatic:[]}});
   const credited=reconcileXpRewards({storage,profile,sources:{workout:[{id:"w1",hadCoffee:true,hadTea:true}],automatic:[{id:"cafe-milestone"}]}});
@@ -73,10 +73,10 @@ test("uma conclus\u00e3o preserva zero, uma, duas ou tr\u00eas conquistas em inv
     assert.deepEqual(celebration.map(item=>item.emblem.definitionId),expectedIds);
     assert.equal(celebration.length,expectedIds.length);
     assert.equal(buildWorkoutAchievementCelebration({profile,beforeInventory:afterInventory,completionInventory:afterInventory,catalog}).length,0);
-    const values=new Map([["rpg-terra-practitioners",JSON.stringify([profile])]]),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
+    const values=new Map([["terra-alunos",JSON.stringify([profile])]]),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
     initializeXpRewardBaseline({storage,profile,sources:{workout:beforeRecords,automatic:beforeInventory.items}});
     initializeAchievementNotificationBaseline({storage,profile,inventory:beforeInventory,now:()=>records.at(-1).completedAt});
-    storage.setItem("rpg-terra-achievement-inventory-v1",JSON.stringify({schemaVersion:1,inventories:[afterInventory]}));
+    storage.setItem("terra-conquistas-inventario-v1",JSON.stringify({schemaVersion:1,inventories:[afterInventory]}));
     const read=readAutomaticAchievementInventory(storage,profile);assert.deepEqual(read.inventory.items,afterInventory.items);
     const xp=reconcileXpRewards({storage,profile,sources:{workout:records,automatic:afterInventory.items}});assert.equal(xp.bySource.workout,900);assert.equal(xp.bySource.automatic||0,expectedIds.length*1500);assert.equal(xp.credited,900+expectedIds.length*1500);assert.equal(reconcileXpRewards({storage,profile,sources:{workout:records,automatic:afterInventory.items}}).credited,0);
     const notices=reconcileAchievementNotifications({storage,profile,inventory:read.inventory,now:()=>records.at(-1).completedAt}),queue=buildAchievementNotificationQueue({profile,events:notices.pending,inventory:read.inventory,catalog});

@@ -141,17 +141,17 @@ test("diário recupera uma conclusão interrompida sem apagar dados", () => {
   const result = createWorkoutCompletion(completionInput());
   const storage = memoryStorage();
   assert.equal(commitWorkoutCompletion(storage, result), true);
-  assert.equal(JSON.parse(storage.getItem("rpg-terra-training-log")).Ana.length, 1);
+  assert.equal(JSON.parse(storage.getItem("terra-registro-frequencia")).Ana.length, 1);
 
   const pending = memoryStorage({
-    "rpg-terra-pending-workout-completion-v1": JSON.stringify({
+    "terra-pendente-conclusao-treino-v1": JSON.stringify({
       trainingLog: result.trainingLog,
       workoutHistory: result.workoutHistory,
       cyclePlans: result.cyclePlans,
     }),
   });
   assert.equal(recoverPendingWorkoutCompletion(pending), true);
-  assert.equal(JSON.parse(pending.getItem("rpg-terra-workout-history")).Ana.length, 1);
+  assert.equal(JSON.parse(pending.getItem("terra-historico-treinos")).Ana.length, 1);
   assert.equal(recoverPendingWorkoutCompletion(pending), false);
 });
 

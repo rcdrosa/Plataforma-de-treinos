@@ -3,7 +3,9 @@
 // feito dentro do app (Segurança dos Dados). Não lê arquivo, não pede senha e não usa chave de administrador:
 // recebe o payload já validado do backup e um "writer" (REST com o login da equipe, ou supabase-js).
 
-export const HISTORY_KEY = "rpg-terra-workout-history";
+import { chaveNova, migrarLegado } from "./mapa-legado.mjs";
+
+export const HISTORY_KEY = "terra-historico-treinos";
 const BATCH = 200;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -48,16 +50,38 @@ export function specialDocumentsFromDatabase(database) {
   return { definitions, grants: database?.stores?.grants || [], images, warnings };
 }
 
+/**
+ * Pura: documentos com nomes antigos (rpg-terra-*) passam por migrarLegado e sobem SÓ com o nome novo.
+ * Se o mesmo documento vier com os dois nomes, vale o nome novo (é o que o app novo lê e grava).
+ * Chave antiga sem nome novo nunca sobe (fica um aviso).
+ */
+export function documentosComNomesNovos(documents, warnings = []) {
+  const novos = new Set(documents.filter((d) => typeof d?.key === "string" && !d.key.startsWith("rpg-terra-")).map((d) => d.key));
+  const saida = [];
+  for (const doc of documents) {
+    if (typeof doc?.key !== "string" || !doc.key.startsWith("rpg-terra-")) { saida.push(doc); continue; }
+    const nova = chaveNova(doc.key);
+    if (!nova) { warnings.push(`documento com nome antigo sem correspondente novo não enviado: ${doc.key}`); continue; }
+    if (novos.has(nova)) continue;
+    const migrado = migrarLegado({ [doc.key]: doc.value }).documentos[nova];
+    if (typeof migrado !== "string") { warnings.push(`documento com nome antigo não enviado: ${doc.key}`); continue; }
+    saida.push({ ...doc, key: nova, value: migrado });
+    novos.add(nova);
+  }
+  return saida;
+}
+
 /** Pura: transforma o payload validado do backup nas linhas que vão para o Supabase. */
 export function planImport(payload) {
-  const documents = payload?.localStorage?.documents;
-  if (!Array.isArray(documents)) throw new Error("O backup não tem a seção de documentos esperada.");
   const warnings = [];
+  const original = payload?.localStorage?.documents;
+  if (!Array.isArray(original)) throw new Error("O backup não tem a seção de documentos esperada.");
+  const documents = documentosComNomesNovos(original, warnings);
   const docs = [];            // { key, value, raw }
   let history = [];           // linhas de workout_history_entries
   const nameToId = new Map();
 
-  const practitionersDoc = documents.find((d) => d.key === "rpg-terra-practitioners");
+  const practitionersDoc = documents.find((d) => d.key === "terra-alunos");
   if (practitionersDoc) {
     const parsed = toJsonbValue(practitionersDoc.value).value;
     if (Array.isArray(parsed)) for (const p of parsed) if (p?.name && p?.id) nameToId.set(String(p.name), String(p.id));

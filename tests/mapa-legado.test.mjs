@@ -40,8 +40,8 @@ test("migrarLegado: entrada antiga ganha cópia nova, nada é apagado e o texto 
   assert.equal(documentos["terra-alunos"], antes["rpg-terra-practitioners"]);
   assert.equal(documentos["terra-historico-treinos"], antes["rpg-terra-workout-history"]);
   for (const [chave, valor] of Object.entries(antes)) assert.equal(documentos[chave], valor, `${chave} continua igual`);
-  assert.equal(documentos["terra-nuvem-fila-v1"], undefined, "fila da nuvem não é copiada (recomeça com os nomes novos)");
-  assert.deepEqual(copiadas, [["rpg-terra-practitioners", "terra-alunos"], ["rpg-terra-workout-history", "terra-historico-treinos"]]);
+  assert.equal(documentos["terra-nuvem-fila-v1"], '{"pending":["terra-alunos"]}', "fila da nuvem é copiada com os nomes de chave traduzidos (alteração não enviada continua na fila)");
+  assert.deepEqual(copiadas, [["rpg-terra-practitioners", "terra-alunos"], ["rpg-terra-workout-history", "terra-historico-treinos"], ["rpg-terra-sync-queue-v1", "terra-nuvem-fila-v1"]]);
   assert.deepEqual(Object.keys(antes).length, 4, "a entrada não é alterada");
 });
 
@@ -71,12 +71,16 @@ test("linha de base: o app restaura o backup de demonstração gerado pelo app a
   const outcome = await executeBackupRestoration(prepared, { safetySaved: true, replaceAll: true, phrase: RESTORATION_CONFIRMATION_PHRASE }, { storage, sessionStorage: memory(), indexedDB: noDatabase, recoveryStore: createMemoryRecoveryStore(), activeStore: createMemoryActiveStore(), tabs });
   assert.equal(outcome.status, "committed");
   const json = chave => JSON.parse(storage.getItem(chave));
-  assert.equal(json("rpg-terra-practitioners").length, 8, "alunos");
-  assert.equal(json("rpg-terra-workout-library").length, 6, "treinos");
-  assert.equal(json("rpg-terra-exercise-catalog").length, 14, "exercícios");
-  assert.equal(Object.values(json("rpg-terra-workout-history")).flat().length, 8, "registros de treino");
-  assert.equal(Object.keys(json("rpg-terra-cycle-plans")).length, 8, "planos de ciclo");
-  assert.equal(Object.keys(json("rpg-terra-achievement-inventory-v1")).length, 2, "inventário de conquistas");
-  assert.equal(Object.keys(json("rpg-terra-achievement-activations-v1")).length, 2, "ativações de conquistas");
+  // o backup antigo é lido, verificado como está e restaurado com os NOMES NOVOS
+  assert.equal(json("terra-alunos").length, 8, "alunos");
+  assert.equal(json("terra-biblioteca-treinos").length, 6, "treinos");
+  assert.equal(json("terra-exercicios-catalogo").length, 14, "exercícios");
+  assert.equal(Object.values(json("terra-historico-treinos")).flat().length, 8, "registros de treino");
+  assert.equal(Object.keys(json("terra-planos-ciclo")).length, 8, "planos de ciclo");
+  assert.equal(Object.keys(json("terra-conquistas-inventario-v1")).length, 2, "inventário de conquistas");
+  assert.equal(Object.keys(json("terra-conquistas-ativacoes-v1")).length, 2, "ativações de conquistas");
+  assert.equal(prepared.candidateSummary.localStorageDocuments, 19, "documentos do backup antigo");
+  assert.equal(Object.keys(storage.snapshot()).filter(chave => chave.startsWith("rpg-terra-")).length, 0, "nenhum nome antigo é gravado pela restauração");
+  assert.match(prepared.safety.fileName, /^terra-pre-restauracao-\d{8}-\d{6}\.terra$/, "cópia de segurança sai no formato novo");
   assert.equal(storage.getItem("foreign-app"), "preservar");
 });

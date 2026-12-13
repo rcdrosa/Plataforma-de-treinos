@@ -7,7 +7,7 @@ import {
 } from "./achievement-inventory.mjs";
 import { hasStablePractitionerId, isAuthorizedRealAchievementSession, isEligibleRealAchievementProfile } from "./achievement-profile-access.mjs";
 
-export const REAL_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY = "rpg-terra-achievement-activations-v1";
+export const REAL_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY = "terra-conquistas-ativacoes-v1";
 export const REAL_ACHIEVEMENT_ACTIVATIONS_SCHEMA_VERSION = 1;
 const INVENTORY_COLLECTION_SCHEMA_VERSION = 1;
 

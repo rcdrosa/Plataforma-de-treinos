@@ -65,8 +65,8 @@ test("migração remove somente o armazenamento menstrual e é idempotente", () 
   const values = new Map([
     [LEGACY_MENSTRUAL_STORAGE_KEY, JSON.stringify({ Ana: { private: true } })],
     [LEGACY_MENSTRUAL_SEED_KEY, "1"],
-    ["rpg-terra-practitioners", JSON.stringify([{ name: "Ana", level: 4 }])],
-    ["rpg-terra-exercise-loads", JSON.stringify({ Ana: { Agachamento: [{ load: "20 kg" }] } })],
+    ["terra-alunos", JSON.stringify([{ name: "Ana", level: 4 }])],
+    ["terra-exercicios-cargas", JSON.stringify({ Ana: { Agachamento: [{ load: "20 kg" }] } })],
   ]);
   const storage = {
     getItem: key => values.get(key) ?? null,
@@ -76,8 +76,8 @@ test("migração remove somente o armazenamento menstrual e é idempotente", () 
   assert.equal(removeLegacyMenstrualData(storage), true);
   assert.equal(values.has(LEGACY_MENSTRUAL_STORAGE_KEY), false);
   assert.equal(values.has(LEGACY_MENSTRUAL_SEED_KEY), false);
-  assert.equal(values.has("rpg-terra-practitioners"), true);
-  assert.equal(values.has("rpg-terra-exercise-loads"), true);
+  assert.equal(values.has("terra-alunos"), true);
+  assert.equal(values.has("terra-exercicios-cargas"), true);
   assert.equal(values.get(PRIVACY_CLEANUP_MIGRATION_KEY), "1");
   assert.equal(removeLegacyMenstrualData(storage), false);
 });

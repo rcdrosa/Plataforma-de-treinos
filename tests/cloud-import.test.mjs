@@ -48,9 +48,9 @@ async function indexed() {
 const entry = (id, extra = {}) => ({ id, date: "2026-09-05", completedAt: "2026-09-05T10:00:00.000Z", workoutId: "w1", workoutName: "Treino A", letter: "A", blocks: [], ...extra });
 const RAW_MARKER = " marcador legado exato ";
 const localData = () => ({
-  "rpg-terra-practitioners": JSON.stringify([{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]),
-  "rpg-terra-demo-achievements-v44": RAW_MARKER,
-  "rpg-terra-demo-practitioners-v44": "1",
+  "terra-alunos": JSON.stringify([{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]),
+  "terra-demo-conquistas-v44": RAW_MARKER,
+  "terra-demo-alunos-v44": "1",
   [HISTORY_KEY]: JSON.stringify({
     "Ana Fictícia": [entry("h1", { studentId: "practitioner-ana", studentName: "Ana Fictícia" }), entry("h2", { studentName: "Ana Fictícia" })],
     "Bia Fictícia": [entry("h1", { studentName: "Bia Fictícia" }), entry("h3")],
@@ -67,9 +67,9 @@ async function syntheticPlan({ withImage = true } = {}) {
 test("documentos do localStorage viram linhas e o histórico não vira documento", async () => {
   const plan = await syntheticPlan();
   const keys = plan.docs.map((d) => d.key);
-  assert.ok(keys.includes("rpg-terra-practitioners"));
+  assert.ok(keys.includes("terra-alunos"));
   assert.ok(!keys.includes(HISTORY_KEY), "histórico não pode ir para app_documents");
-  assert.deepEqual(plan.docs.find((d) => d.key === "rpg-terra-practitioners").value, [{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]);
+  assert.deepEqual(plan.docs.find((d) => d.key === "terra-alunos").value, [{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]);
 });
 
 test("histórico: uma linha por registro, id repetido mantém o primeiro e avisa, id do praticante pelo nome", async () => {
@@ -91,12 +91,12 @@ test("histórico: uma linha por registro, id repetido mantém o primeiro e avisa
 
 test("texto que não é JSON vira {__raw} e volta idêntico; \"1\" segue número", async () => {
   const plan = await syntheticPlan();
-  const raw = plan.docs.find((d) => d.key === "rpg-terra-demo-achievements-v44");
+  const raw = plan.docs.find((d) => d.key === "terra-demo-conquistas-v44");
   assert.equal(raw.raw, true);
   assert.deepEqual(raw.value, { __raw: RAW_MARKER });
   assert.equal(raw.value.__raw, RAW_MARKER, "texto exato, com espaços");
-  assert.deepEqual(summarize(plan).documentosTextoPuro, ["rpg-terra-demo-achievements-v44"]);
-  const one = plan.docs.find((d) => d.key === "rpg-terra-demo-practitioners-v44");
+  assert.deepEqual(summarize(plan).documentosTextoPuro, ["terra-demo-conquistas-v44"]);
+  const one = plan.docs.find((d) => d.key === "terra-demo-alunos-v44");
   assert.equal(one.raw, false);
   assert.equal(one.value, 1);
   assert.deepEqual(toJsonbValue("não é json"), { value: { __raw: "não é json" }, raw: true });
@@ -117,7 +117,7 @@ test("imagem especial: 1 imagem com imagePath e sem imageBlob no documento", asy
 
 function fakeSupabase() {
   const requests = [];
-  const documents = new Map([["rpg-terra-practitioners", 3]]);
+  const documents = new Map([["terra-alunos", 3]]);
   let historyRows = 0;
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -165,7 +165,7 @@ test("createRestWriter: apikey no login, Bearer do login, upsert por id, x-upser
   assert.equal(images[0].headers["x-upsert"], "true");
   assert.equal(images[0].headers["content-type"], "image/png");
   assert.deepEqual(new Uint8Array(images[0].body), png());
-  assert.deepEqual(result.jaExistiam, ["rpg-terra-practitioners"], "documento que já existe na nuvem não é sobrescrito sem pedido");
+  assert.deepEqual(result.jaExistiam, ["terra-alunos"], "documento que já existe na nuvem não é sobrescrito sem pedido");
   assert.equal(result.historico, 3);
   assert.equal(result.imagens, 1);
   assert.deepEqual(await writer.counts(), { documentos: fake.documents.size, historico: 3 });

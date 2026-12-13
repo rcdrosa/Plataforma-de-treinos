@@ -22,7 +22,7 @@ test("zoom de Mestre, Conselheiro e Praticante flutua na viewport e preserva int
  const stop=await startApp();let browser;
  try{
   browser=await connectBrowser();
-  const seed=await browser.send("Page.addScriptToEvaluateOnNewDocument",{source:"sessionStorage.setItem('rpg-terra-access-session-v1',JSON.stringify({role:'guild-master',profileId:'guild-master'}))"});
+  const seed=await browser.send("Page.addScriptToEvaluateOnNewDocument",{source:"sessionStorage.setItem('terra-sessao-acesso-v1',JSON.stringify({role:'guild-master',profileId:'guild-master'}))"});
   await browser.navigate(new URL("?area=treinador&aba=avatares&papel=guild-master",appUrl).href);
   await browser.send("Page.removeScriptToEvaluateOnNewDocument",{identifier:seed.identifier});
   await browser.waitFor("document.querySelector('.admin-tabs')!==null",30000);

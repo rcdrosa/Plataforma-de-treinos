@@ -1,4 +1,4 @@
-export const EXERCISE_NOTES_STORAGE_KEY = "rpg-terra-exercise-notes";
+export const EXERCISE_NOTES_STORAGE_KEY = "terra-exercicios-notas";
 export const EXERCISE_NOTE_MAX_LENGTH = 300;
 
 export function exerciseNoteKey({ practitionerId, prescriptionId, workoutId, blockId, exerciseSlotId }) {

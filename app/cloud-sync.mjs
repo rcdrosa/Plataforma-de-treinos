@@ -11,7 +11,7 @@
 // Regras de dado (inegociáveis):
 //   * nada do localStorage é apagado por este motor, exceto aplicar na máquina uma mudança
 //     que veio da nuvem; e mesmo isso só depois de o valor local estar guardado em
-//     rpg-terra-local-before-cloud-v1 (primeiro contato) ou na fila de conflitos;
+//     terra-local-antes-da-nuvem-v1 (primeiro contato) ou na fila de conflitos;
 //   * nada é apagado na nuvem: remover um registro de histórico vira deleted_at (soft delete);
 //     remover uma chave do localStorage não apaga o documento da nuvem;
 //   * nuvem vazia + dados locais -> não envia nada sozinho: espera o envio inicial confirmado (etapa 4).
@@ -19,9 +19,9 @@ import { BACKUP_INCLUDED_KEYS } from "./backup-contract.mjs";
 import { civilDate, HISTORY_KEY, toJsonbValue } from "./cloud-import.mjs";
 
 export { HISTORY_KEY };
-export const SYNC_QUEUE_KEY = "rpg-terra-sync-queue-v1";
-export const SYNC_BASE_KEY = "rpg-terra-sync-base-v1";
-export const LOCAL_BEFORE_CLOUD_KEY = "rpg-terra-local-before-cloud-v1";
+export const SYNC_QUEUE_KEY = "terra-nuvem-fila-v1";
+export const SYNC_BASE_KEY = "terra-nuvem-base-v1";
+export const LOCAL_BEFORE_CLOUD_KEY = "terra-local-antes-da-nuvem-v1";
 export const SPECIAL_DEFINITIONS_KEY = "special-achievements/definitions";
 export const SPECIAL_GRANTS_KEY = "special-achievements/grants";
 export const SPECIAL_SYNC_KEY = "special-achievements";
@@ -206,7 +206,7 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
 
   function practitionerIds() {
     const map = new Map();
-    const practitioners = readJson(storage, "rpg-terra-practitioners", []);
+    const practitioners = readJson(storage, "terra-alunos", []);
     if (Array.isArray(practitioners)) for (const item of practitioners) if (item?.name && item?.id) map.set(String(item.name), String(item.id));
     return map;
   }

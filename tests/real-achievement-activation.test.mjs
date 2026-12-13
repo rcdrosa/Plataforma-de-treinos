@@ -74,7 +74,7 @@ test("ativação e inventário sobrevivem à recarga com hidratação idempotent
 
 test("ativações reais são individuais e não usam a chave controlada",()=>{
   const first=real(),second=real({id:"practitioner-real-second",name:"Segundo Real"}),storage=memoryStorage(),firstEntry=entry("first");process(storage,first,[firstEntry]);
-  assert.equal(readRealAchievementActivation(storage,first.id).activation.practitionerId,first.id);assert.equal(readRealAchievementActivation(storage,second.id).activation,null);assert.equal(storage.value("rpg-terra-test-achievement-activations-v1"),null);
+  assert.equal(readRealAchievementActivation(storage,first.id).activation.practitionerId,first.id);assert.equal(readRealAchievementActivation(storage,second.id).activation,null);assert.equal(storage.value("terra-conquistas-ativacoes-teste-v1"),null);
 });
 
 test("catálogo global permanece com ativação nula",()=>{

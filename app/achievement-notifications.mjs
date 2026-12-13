@@ -5,9 +5,9 @@ import { validateSpecialAchievementGrant } from "./special-achievement-grants.mj
 import { validateSpecialAchievementRecord } from "./special-achievements.mjs";
 import { isEligibleAchievementProfile } from "./achievement-profile-access.mjs";
 
-export const ACHIEVEMENT_NOTIFICATION_STORAGE_KEY="rpg-terra-achievement-notifications-v1";
+export const ACHIEVEMENT_NOTIFICATION_STORAGE_KEY="terra-conquistas-notificacoes-v1";
 export const ACHIEVEMENT_NOTIFICATION_SCHEMA_VERSION=1;
-export const ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT="rpg-terra:achievement-notifications-changed";
+export const ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT="terra:conquistas-notificacoes-alteradas";
 
 const clone=value=>structuredClone(value);
 const stableJson=value=>JSON.stringify(value);

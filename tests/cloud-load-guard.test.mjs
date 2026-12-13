@@ -10,7 +10,7 @@ import { collectSpecialAchievements } from "../app/backup-export.mjs";
 import { SPECIAL_ACHIEVEMENT_DB_NAME } from "../app/special-achievements.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "rpg-terra-practitioners";
+const PRACTITIONERS = "terra-alunos";
 const noTimers = { set: () => 0, clear: () => {} };
 const never = () => new Promise(() => {});
 const ana = JSON.stringify([{ id: "p-ana", name: "Ana" }]);
@@ -143,7 +143,9 @@ test("portão: as três telas de carga oferecem saída depois de 12 s e registra
   assert.match(gate, /<p>Carregando os dados da equipe…<\/p><SlowLoadingActions key="syncing" onRetry=\{retry\} onLocal=\{openLocal\} \/>/);
   assert.match(page, /<p>Verificando a integridade dos dados locais…<\/p><SlowLoadingActions onRetry=/);
   // restauração pela metade: não oferece abrir sem terminá-la (misturaria dados)
-  assert.match(page, /onLocal=\{pendingRestoration\?undefined:/);
+  assert.match(page, /onLocal=\{pendingRestoration\|\|pendingMigration\?undefined:/);
+  // migração dos nomes antigos sem a marca: também não oferece abrir (leria chaves novas pela metade)
+  assert.match(page, /const pendingMigration=gate==="checking"&&typeof window!=="undefined"&&!migracaoConcluida\(appStorage\);/);
   assert.match(gate, /console\.info\(`\[nuvem\] etapa \$\{[^}]+\} concluída em \$\{[^}]+\} ms`\)/);
   for (const stage of ["checking", "syncing", "ready"]) assert.match(gate, new RegExp(`logStage\\("${stage}"`));
   assert.match(gate, /console\.error\("\[nuvem\]/);

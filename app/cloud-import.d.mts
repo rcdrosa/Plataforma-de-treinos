@@ -1,4 +1,4 @@
-export declare const HISTORY_KEY: "rpg-terra-workout-history";
+export declare const HISTORY_KEY: "terra-historico-treinos";
 export declare function civilDate(entry: { date?: unknown; completedAt?: unknown }): string | null;
 
 export type CloudDocument = { key: string; value: unknown; raw: boolean };
@@ -51,3 +51,4 @@ export declare function runImport(
   writer: CloudImportWriter,
   options?: { overwrite?: boolean; log?: (message: string) => void },
 ): Promise<CloudImportResult>;
+export declare function documentosComNomesNovos(documents: Array<{ key: string; value: string }>, warnings?: string[]): Array<{ key: string; value: string }>;

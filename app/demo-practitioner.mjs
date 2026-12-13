@@ -8,7 +8,7 @@ import {CURRENT_SEASON} from "./season-config.mjs";
 import {automaticAchievementXpRewardId,workoutXpRewardId,XP_REWARD_STATE_STORAGE_KEY} from "./xp-rewards.mjs";
 
 export const DEMO_PRACTITIONER_ID="practitioner-demo-172d",DEMO_PRACTITIONER_NAME="Aluno Demonstração",DEMO_PRACTITIONER_PIN="0000";
-const keys={profiles:"rpg-terra-practitioners",log:"rpg-terra-training-log",history:"rpg-terra-workout-history",plans:"rpg-terra-cycle-plans",loads:"rpg-terra-exercise-loads",substitutions:"rpg-terra-exercise-substitutions",inventory:ACHIEVEMENT_INVENTORY_STORAGE_KEY,activations:REAL_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,xp:XP_REWARD_STATE_STORAGE_KEY,notifications:"rpg-terra-achievement-notifications-v1"};
+const keys={profiles:"terra-alunos",log:"terra-registro-frequencia",history:"terra-historico-treinos",plans:"terra-planos-ciclo",loads:"terra-exercicios-cargas",substitutions:"terra-exercicios-substituicoes",inventory:ACHIEVEMENT_INVENTORY_STORAGE_KEY,activations:REAL_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY,xp:XP_REWARD_STATE_STORAGE_KEY,notifications:"terra-conquistas-notificacoes-v1"};
 const clone=value=>structuredClone(value),read=(storage,key,fallback)=>{const raw=storage.getItem(key);if(raw===null)return clone(fallback);const parsed=JSON.parse(raw);return parsed;},civil=(date)=>date.toISOString().slice(0,10),addDays=(date,days)=>new Date(date.getTime()+days*86400000);
 const isOwnedDemo=profile=>profile?.id===DEMO_PRACTITIONER_ID&&profile?.name===DEMO_PRACTITIONER_NAME&&profile?.role==="practitioner"&&profile?.pin===DEMO_PRACTITIONER_PIN;
 

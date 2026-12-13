@@ -7,15 +7,15 @@ import {
   workoutPrescriptionSignature,
 } from "./free-workout-selection.mjs";
 
-export const WORKOUT_LIBRARY_KEY = "rpg-terra-workout-library";
-export const WORKOUT_QUARANTINE_KEY = "rpg-terra-workout-quarantine-v1";
-export const WORKOUT_ARCHIVE_SNAPSHOTS_KEY = "rpg-terra-workout-archive-snapshots-v1";
-export const PENDING_LIBRARY_MUTATION_KEY = "rpg-terra-pending-workout-library-mutation-v1";
-export const TRAINING_LOG_KEY = "rpg-terra-training-log";
-export const WORKOUT_HISTORY_KEY = "rpg-terra-workout-history";
-export const CYCLE_PLANS_KEY = "rpg-terra-cycle-plans";
-export const PENDING_COMPLETION_KEY = "rpg-terra-pending-workout-completion-v1";
-export const EXERCISE_LOADS_KEY = "rpg-terra-exercise-loads";
+export const WORKOUT_LIBRARY_KEY = "terra-biblioteca-treinos";
+export const WORKOUT_QUARANTINE_KEY = "terra-treinos-quarentena-v1";
+export const WORKOUT_ARCHIVE_SNAPSHOTS_KEY = "terra-treinos-arquivados-v1";
+export const PENDING_LIBRARY_MUTATION_KEY = "terra-pendente-biblioteca-treinos-v1";
+export const TRAINING_LOG_KEY = "terra-registro-frequencia";
+export const WORKOUT_HISTORY_KEY = "terra-historico-treinos";
+export const CYCLE_PLANS_KEY = "terra-planos-ciclo";
+export const PENDING_COMPLETION_KEY = "terra-pendente-conclusao-treino-v1";
+export const EXERCISE_LOADS_KEY = "terra-exercicios-cargas";
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));

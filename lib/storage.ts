@@ -50,9 +50,9 @@ export function useStoredJsonState<T>(
   return [value, setValue];
 }
 
-export const trainingSyncChannelName = "rpg-terra-training-sync";
+export const trainingSyncChannelName = "terra-sincronizacao-treino";
 export function notifyTrainingSync(message: TrainingSyncMessage) {
-  appStorage.setItem("rpg-terra-training-sync-pulse", JSON.stringify(message));
+  appStorage.setItem("terra-sinal-sincronizacao-treino", JSON.stringify(message));
   window.dispatchEvent(new CustomEvent<TrainingSyncMessage>(trainingSyncChannelName, { detail: message }));
   if ("BroadcastChannel" in window) {
     const channel = new BroadcastChannel(trainingSyncChannelName);

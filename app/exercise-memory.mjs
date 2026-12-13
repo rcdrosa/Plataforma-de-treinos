@@ -1,4 +1,4 @@
-export const EXERCISE_LOADS_KEY = "rpg-terra-exercise-loads";
+export const EXERCISE_LOADS_KEY = "terra-exercicios-cargas";
 
 export function normalizeIdentity(value) {
   return String(value || "")

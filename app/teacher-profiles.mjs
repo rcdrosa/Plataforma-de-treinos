@@ -1,8 +1,8 @@
 import {COUNSELOR_AVATARS} from "./team-avatar-catalog.mjs";
 import { INITIAL_PROFILE_PIN } from "./profile-pin.mjs";
 
-export const TEACHERS_STORAGE_KEY = "rpg-terra-teachers-v1";
-export const ACCESS_SESSION_KEY = "rpg-terra-access-session-v1";
+export const TEACHERS_STORAGE_KEY = "terra-treinadores-v1";
+export const ACCESS_SESSION_KEY = "terra-sessao-acesso-v1";
 
 export const initialTeacherProfiles = [
   {

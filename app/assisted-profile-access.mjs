@@ -1,4 +1,4 @@
-export const ASSISTED_MASTER_ATTEMPT_KEY="rpg-terra:assisted-master-attempts-v1";
+export const ASSISTED_MASTER_ATTEMPT_KEY="terra:tentativas-acesso-assistido-v1";
 export const ASSISTED_MASTER_MAX_ATTEMPTS=5;
 export const ASSISTED_MASTER_LOCK_MS=30000;
 

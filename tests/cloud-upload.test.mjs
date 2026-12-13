@@ -7,8 +7,8 @@ import { createSupabaseImportWriter } from "../app/cloud-remote.mjs";
 import { createCloudSync, HISTORY_KEY } from "../app/cloud-sync.mjs";
 import { clone, fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "rpg-terra-practitioners";
-const NOTES = "rpg-terra-exercise-notes";
+const PRACTITIONERS = "terra-alunos";
+const NOTES = "terra-exercicios-notas";
 const ana = [{ id: "p-ana", name: "Ana" }];
 const entry = (id, day = "01") => ({ id, date: `2026-03-${day}`, completedAt: `2026-03-${day}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A", letter: "A", studentId: "p-ana", studentName: "Ana" });
 const noDatabase = { databases: async () => [] };

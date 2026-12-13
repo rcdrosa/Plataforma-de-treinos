@@ -7,7 +7,7 @@ import { hasStablePractitionerId,isEligibleAchievementProfile } from "./achievem
 import { TEST_PROFILE_IDS } from "./test-scenarios.mjs";
 
 export const SPECIAL_ACHIEVEMENT_GRANT_SCHEMA_VERSION=1;
-export const SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT="rpg-terra:special-achievement-grants-changed";
+export const SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT="terra:conquistas-especiais-concessoes-alteradas";
 export const SPECIAL_ACHIEVEMENT_CONTROLLED_PROFILES=Object.freeze([
   Object.freeze({id:TEST_PROFILE_IDS.initial,label:"Teste Inicial"}),
   Object.freeze({id:TEST_PROFILE_IDS.advanced,label:"Teste Avançado"}),

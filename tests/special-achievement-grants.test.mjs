@@ -141,6 +141,6 @@ test("UI lista somente perfis controlados, confirma ações e revoga object URLs
 
 test("concessões preservam inventários automáticos, XP, ranking e histórico",async()=>{
   const domain=await readFile(new URL("../app/special-achievement-grants.mjs",import.meta.url),"utf8"),source=(await Promise.all(["../components/achievements/SpecialAchievementLibrary.tsx","../components/achievements/SpecialAchievementBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
-  assert.doesNotMatch(domain,/rpg-terra-achievement-inventory-v1|rpg-terra-test-achievement-activations-v1|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|toast|Supabase|fetch\(|data:image|base64/i);
+  assert.doesNotMatch(domain,/terra-conquistas-inventario-v1|terra-conquistas-ativacoes-teste-v1|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|toast|Supabase|fetch\(|data:image|base64/i);
   assert.doesNotMatch(source,/xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|Supabase|fetch\(|data:image|base64/i);assert.match(source,/initializeAchievementNotificationBaseline/);assert.match(source,/reconcileAchievementNotifications/);
 });

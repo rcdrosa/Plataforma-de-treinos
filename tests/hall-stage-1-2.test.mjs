@@ -86,9 +86,9 @@ test("sessão valida papel e identificador e bloqueia reutilização como Mestre
   writeAccessSession(storage, teacher);
   assert.deepEqual(readAccessSession(storage, [teacher]), { role: "counselor", profileId: teacher.id });
   assert.notEqual(readAccessSession(storage, [teacher])?.role, "guild-master");
-  values.set("rpg-terra-access-session-v1", JSON.stringify({ role: "guild-master", profileId: teacher.id }));
+  values.set("terra-sessao-acesso-v1", JSON.stringify({ role: "guild-master", profileId: teacher.id }));
   assert.equal(readAccessSession(storage, [teacher]), null);
-  values.set("rpg-terra-access-session-v1", JSON.stringify({ role: "counselor", profileId: "missing" }));
+  values.set("terra-sessao-acesso-v1", JSON.stringify({ role: "counselor", profileId: "missing" }));
   assert.equal(readAccessSession(storage, [teacher]), null);
 });
 

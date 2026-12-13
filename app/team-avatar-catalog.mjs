@@ -1,4 +1,4 @@
-export const MASTER_PROFILE_STORAGE_KEY = "rpg-terra-master-profile-v1";
+export const MASTER_PROFILE_STORAGE_KEY = "terra-perfil-administrador-v1";
 // Imagens antigas (fundo preto opaco): continuam no disco e em backups v1, mas não são mais o padrão.
 export const LEGACY_MASTER_AVATAR = "/avatars/guild-master.png";
 export const LEGACY_COUNSELOR_AVATARS = Object.freeze(["/avatars/counselor.png", "/avatars/guild-master.png"]);

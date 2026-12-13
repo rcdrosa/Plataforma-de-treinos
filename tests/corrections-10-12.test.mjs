@@ -68,8 +68,8 @@ test("memória só entra no mesmo commit coordenado de uma conclusão válida", 
   const loads = { "ana-id": { "catalog-goblet": [{ load: "16 kg", date: "2026-07-25" }] } };
   const result = { applied: true, trainingLog: { Ana: ["2026-07-25"] }, workoutHistory: { Ana: [] }, cyclePlans: { Ana: {} } };
   assert.equal(commitWorkoutCompletion(storage, result, loads), true);
-  assert.deepEqual(JSON.parse(writes.get("rpg-terra-exercise-loads")), loads);
-  assert.equal(writes.has("rpg-terra-pending-workout-completion-v1"), false);
+  assert.deepEqual(JSON.parse(writes.get("terra-exercicios-cargas")), loads);
+  assert.equal(writes.has("terra-pendente-conclusao-treino-v1"), false);
   assert.equal(commitWorkoutCompletion(storage, { applied: false }, { contaminated: true }), false);
   assert.equal(writes.has("contaminated"), false);
 });

@@ -10,8 +10,8 @@ import { createSupabaseRemote } from "../app/cloud-remote.mjs";
 import { planImport } from "../app/cloud-import.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "rpg-terra-practitioners";
-const NOTES = "rpg-terra-exercise-notes";
+const PRACTITIONERS = "terra-alunos";
+const NOTES = "terra-exercicios-notas";
 const noTimers = { set: () => 0, clear: () => {} };
 const ana = [{ id: "p-ana", name: "Ana" }];
 const entry = (id, name = "Ana", day = "01") => ({ id, date: `2026-03-${day}`, completedAt: `2026-03-${day}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A", letter: "A", studentId: `p-${name.toLowerCase()}`, studentName: name });

@@ -1,4 +1,4 @@
-export const ACHIEVEMENT_INVENTORY_STORAGE_KEY = "rpg-terra-achievement-inventory-v1";
+export const ACHIEVEMENT_INVENTORY_STORAGE_KEY = "terra-conquistas-inventario-v1";
 export const ACHIEVEMENT_INVENTORY_SCHEMA_VERSION = 1;
 export const ACHIEVEMENT_INVENTORY_ITEM_STATE = "earned";
 

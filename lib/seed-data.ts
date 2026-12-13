@@ -161,11 +161,11 @@ export const defaultWorkoutLibrary: WorkoutTemplate[] = rawDefaultWorkoutLibrary
 
 export const defaultSequenceIds = defaultWorkoutLibrary.slice(0, 3).map(workout => workout.id);
 export const demoSequenceLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
-export const demoSequenceMigrationKey = "rpg-terra-demo-sequences-v22";
-export const demoPractitionerMigrationKey = "rpg-terra-demo-practitioners-v44";
-export const defaultPinMigrationKey = "rpg-terra-default-pin-v1";
-export const demoCycleMigrationKey = "rpg-terra-demo-cycles-v44";
-export const demoActivityMigrationKey = "rpg-terra-demo-activities-v44";
+export const demoSequenceMigrationKey = "terra-demo-sequencias-v22";
+export const demoPractitionerMigrationKey = "terra-demo-alunos-v44";
+export const defaultPinMigrationKey = "terra-pin-padrao-v1";
+export const demoCycleMigrationKey = "terra-demo-ciclos-v44";
+export const demoActivityMigrationKey = "terra-demo-atividades-v44";
 
 export function blankWorkout(): WorkoutTemplate {
   return {
