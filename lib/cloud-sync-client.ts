@@ -18,10 +18,6 @@ let starting: Promise<CloudHydrateResult> | null = null;
 let current: CloudSyncStatus = { state: "idle", pending: 0, conflicts: [], savedConflicts: 0, notices: [] };
 const listeners = new Set<(status: CloudSyncStatus) => void>();
 
-/** Verdadeiro quando o app está usando a nuvem (o histórico deixa de ir para a API antiga). */
-export function cloudSyncActive() {
-  return engine !== null;
-}
 export function getCloudSyncStatus() {
   return current;
 }
