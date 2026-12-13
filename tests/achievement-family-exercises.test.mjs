@@ -95,8 +95,8 @@ test("Biblioteca, filtros e Quarentena usam o mesmo cabeçalho informativo",asyn
   assert.match(page,/exerciseLibraryView==="quarantine"[\s\S]*?<ExerciseListHeading exercise=\{entry\.exercise\} families=\{exerciseFilterOptions\.achievementFamily\}/);
   assert.match(page,/visibleAdminExercises\.map/);
   assert.match(css,/\.exercise-quarantine-list \.exercise-list-heading\{[^}]*flex-wrap:wrap/);
-  assert.match(css,/\.achievement-family-badge\{[^}]*background:#322016/);
-  assert.match(css,/\.test-data-badge\{[^}]*background:#17262b/);
+  assert.match(css,/\.achievement-family-badge\{[^}]*background:var\(--panel-hl\)/);
+  assert.match(css,/\.test-data-badge\{[^}]*background:var\(--panel2\)/);
   assert.match(css,/\.exercise-list-heading em\{[^}]*overflow-wrap:anywhere/);
 });
 

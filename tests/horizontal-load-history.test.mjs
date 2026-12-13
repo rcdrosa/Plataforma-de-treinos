@@ -101,7 +101,7 @@ test("cartões exibem rótulo completo em até duas linhas sem cortar data ou ca
   assert.match(css,/\.previous-load\{[^}]*flex:0 0 112px[^}]*width:112px[^}]*height:72px[^}]*grid-template-rows:14px 22px 20px[^}]*overflow:hidden/);
   assert.match(css,/\.previous-load small,\.previous-load b\{[^}]*overflow:visible[^}]*text-overflow:clip[^}]*white-space:nowrap/);
   assert.match(css,/\.previous-load em\{[^}]*min-height:20px[^}]*line-height:10px[^}]*text-align:center[^}]*text-overflow:clip[^}]*text-wrap:balance[^}]*white-space:normal/);
-  assert.match(css,/\.previous-load:focus-visible\{[^}]*outline:2px solid #ffb472/);
+  assert.match(css,/\.previous-load:focus-visible\{[^}]*outline:2px solid color-mix\(in srgb,var\(--ember\) 55%,transparent\)/);
   assert.doesNotMatch(css,/\.previous-load em\{[^}]*text-overflow:ellipsis/);
   assert.match(css,/\.load-history-strip\{[^}]*gap:6px[^}]*overflow-x:auto/);
 });
