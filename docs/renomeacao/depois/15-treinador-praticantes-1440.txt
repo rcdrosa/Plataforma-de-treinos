@@ -1,0 +1,115 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+
+Dia a dia
+
+Acompanhamento
+8
+Treinos
+6
+
+Biblioteca
+
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+
+Gestão
+
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Praticantes
+
+Perfis, PIN e acesso dos praticantes.
+
+Todos os praticantes
+8 ativos · 0 desativados
+Ativos e desativados
+8
+Quarentena
+0
++ Novo praticante
+Buscar praticantes por nome
+8 perfis no total
+
+Remover envia o perfil para a quarentena, com os dados preservados.
+
+Ana
+Forjador · Nível 1 · 900 XP · Conselheira
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Beatriz
+Calis · Nível 1 · 0 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Carlos
+Corredor · Nível 1 · 0 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Davi
+Tank · Nível 1 · 0 XP · Conselheira
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Luiza
+Sábio · Nível 1 · 0 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Marcos
+Lutador · Nível 1 · 0 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Teste Avançado
+Forjador · Nível 13 · 1.000 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
+Teste Inicial
+Aprendiz · Nível 1 · 0 XP · Sem Conselheiro
+Nascimento não informado
+PIN
+••••
+mostrar
+ATIVO
+Editar
+⋯
