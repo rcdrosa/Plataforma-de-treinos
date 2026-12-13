@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- interoperabilidade tipada com estruturas legadas persistidas */
 
 import { useEffect, useState } from "react";
-import { GameAvatar, avatarStageForLevel } from "../components/shared/GameAvatar";
+import { GameAvatar } from "../components/shared/GameAvatar";
 import { AvatarLibrary } from "../components/avatars/AvatarLibrary";
 import { TeamAvatarSelector } from "../components/avatars/TeamAvatarSelector";
 import { DEFAULT_COUNSELOR_AVATAR, DEFAULT_MASTER_AVATAR, counselorAvatarPath, chooseMasterAvatar } from "./team-avatar-catalog.mjs";
@@ -15,14 +15,14 @@ import { PractitionerWorkoutHistory } from "../components/practitioners/Practiti
 import { MasterReadOnlyConsultation } from "../components/practitioners/MasterReadOnlyConsultation";
 import { PinFields } from "../components/auth/PinFields";
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
-import { AVATAR_SEASON, resolveAvatarClass } from "./avatar-catalog.mjs";
+import { AVATAR_SEASON } from "./avatar-catalog.mjs";
 import { CURRENT_SEASON } from "./season-config.mjs";
 import { TrainingCalendar } from "../components/workout/TrainingCalendar";
 import { splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
 import { exerciseLaterality, formatExercisePrescription, prescriptionFieldsFromCatalog } from "./exercise-prescription.mjs";
 import { profileRole } from "./hall-profiles.mjs";
 import { numericPin } from "./assisted-profile-access.mjs";
-import { canManagePractitionerRegistration, civilToday, formatCivilBirthDate, practitionerAge, practitionerFirstName, validCounselors } from "./practitioner-registration.mjs";
+import { canManagePractitionerRegistration, formatCivilBirthDate, practitionerAge, practitionerFirstName } from "./practitioner-registration.mjs";
 import { allowedTrainerTab, can } from "./access-control.mjs";
 import { EXERCISE_NOTE_MAX_LENGTH, exerciseNoteFor } from "./exercise-notes.mjs";
 import { normalizeWorkoutTier, workoutTierMeta } from "./workout-tiers.mjs";
@@ -38,13 +38,14 @@ import {
   activeCounselorsForPractitioner,
   practitionerLinkLabel, updateCounselorAvatar,
 } from "./teacher-profiles.mjs";
-import {
-  matchesPermanentDeleteConfirmation,
-} from "./workout-operations.mjs";
 import type {
   AdminExercise, ExerciseMeasureType, WorkoutTier,
 } from "../types";
 import { useAppController } from "./hooks/use-app-controller";
+import { NewPractitionerModal } from "../components/modals/NewPractitionerModal";
+import { PractitionerPinModal } from "../components/modals/PractitionerPinModal";
+import { TeacherActionModal } from "../components/modals/TeacherActionModal";
+import { PractitionerRemovalModal } from "../components/modals/PractitionerRemovalModal";
 import { WorkoutCreatorExitModal } from "../components/modals/WorkoutCreatorExitModal";
 import { PrescriptionConfirmationModal } from "../components/modals/PrescriptionConfirmationModal";
 import { WorkoutRemovalModal } from "../components/modals/WorkoutRemovalModal";
@@ -63,7 +64,7 @@ import { ExerciseListHeading } from "../components/shared/ExerciseListHeading";
 import { AchievementFamilyChoice } from "../components/shared/AchievementFamilyChoice";
 import { normalizeCyclePlan } from "../lib/normalizers";
 import { emitStoredState } from "../lib/storage";
-import { avatarStages, trainingClasses, workoutTiers } from "../lib/seed-data";
+import { workoutTiers } from "../lib/seed-data";
 import type { SingleExerciseFilterType, TeacherProfile } from "../lib/types";
 import { exerciseFilterField, localIsoDate, normalizeExerciseSearch, sequenceLabel, workoutLetters } from "../lib/utils";
 
@@ -80,7 +81,6 @@ function RPGTerraApplication() {
     activeTeachers,
     addExercise,
     addExerciseToBlock,
-    addStudent,
     addWorkoutBlock,
     adminExercises,
     adminStudents,
@@ -100,8 +100,6 @@ function RPGTerraApplication() {
     chooseStudent,
     clearPrescriptionSequence,
     closeExerciseNote,
-    closePractitionerPinDialog,
-    closePractitionerRegistration,
     closeTrainerArea,
     closeWorkoutBuilder,
     completedBlocks,
@@ -110,8 +108,6 @@ function RPGTerraApplication() {
     completionNotice,
     completionPhase,
     confirmAchievementNotifications,
-    confirmPractitionerRemoval,
-    confirmTeacherAction,
     confirmWorkoutAchievementCelebration,
     currentAdminStudents,
     currentBlocks,
@@ -150,7 +146,6 @@ function RPGTerraApplication() {
     filteredPickerWorkouts,
     focusPrescriptionStudent,
     hallSearch,
-    handlePractitionerPinDialogKeyDown,
     highlightedHistoryId,
     historyDeleteTriggerRef,
     historyNotice,
@@ -186,28 +181,12 @@ function RPGTerraApplication() {
     openTrackedWorkoutRecord,
     openWorkoutAdminTab,
     openWorkoutBuilder,
-    pendingPractitionerRemoval,
-    pendingRemovalStudent,
-    pendingRemovalTrajectory,
-    pendingTeacher,
-    pendingTeacherAction,
     persistExerciseNote,
     pin,
-    pinDraft,
-    pinEditDialog,
-    pinEditErrors,
-    pinEditFirstInput,
-    pinEditingPractitioner,
     pinError,
     pinSubmitting,
-    practitionerDeleteConfirmation,
-    practitionerDraft,
-    practitionerFormErrors,
     practitionerModalOpener,
-    practitionerNameInput,
     practitionerRegistrationAccess,
-    practitionerRemovalError,
-    practitionerSaving,
     practitionerSearch,
     practitionerView,
     preferredExerciseLoad,
@@ -229,7 +208,6 @@ function RPGTerraApplication() {
     removeBlockExercise,
     removeWorkout,
     removeWorkoutBlock,
-    removingPractitioner,
     requestPractitionerRemoval,
     requestTeacherAction,
     resetExerciseListView,
@@ -237,13 +215,11 @@ function RPGTerraApplication() {
     restoreAdminExercise,
     restorePractitioner,
     restoreQuarantinedWorkout,
-    reviewPractitionerRemoval,
     route,
     routedAdministrativeProfile,
     routedPractitionerProfile,
     saveExerciseLoad,
     saveGrimoireWorkout,
-    savePractitionerPin,
     saveTeacher,
     savingWorkout,
     screen,
@@ -271,16 +247,9 @@ function RPGTerraApplication() {
     setPendingExercisePermanentDelete,
     setPendingExerciseRemoval,
     setPendingHistoryDelete,
-    setPendingPractitionerRemoval,
-    setPendingTeacherAction,
     setPendingWorkoutPermanentDelete,
     setPin,
-    setPinDraft,
-    setPinEditErrors,
     setPinError,
-    setPractitionerDeleteConfirmation,
-    setPractitionerDraft,
-    setPractitionerRemovalError,
     setPractitionerSearch,
     setPractitionerView,
     setPrescriptionSearch,
@@ -288,7 +257,6 @@ function RPGTerraApplication() {
     setPreviewWorkout,
     setProfileTab,
     setShowWorkoutCompletionConfirmation,
-    setTeacherDeleteConfirmation,
     setTeacherDraft,
     setTeacherView,
     setTeachers,
@@ -296,7 +264,6 @@ function RPGTerraApplication() {
     setWorkoutDraft,
     setWorkoutQuarantineView,
     setWorkoutTierFilter,
-    showNewPractitioner,
     sortedActiveStudents,
     specialAchievementProfiles,
     student,
@@ -307,8 +274,6 @@ function RPGTerraApplication() {
     studentWorkoutCount,
     studentWorkoutHistory,
     submitProfilePin,
-    teacherActionBusy,
-    teacherDeleteConfirmation,
     teacherDraft,
     teacherNameRef,
     teacherView,
@@ -572,48 +537,9 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {showNewPractitioner && canManagePractitionerRegistration(practitionerRegistrationAccess) && (
-        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePractitionerRegistration(); }}>
-          <section className="practitioner-modal" role="dialog" aria-modal="true" aria-labelledby="practitioner-form-title">
-            <button type="button" className="modal-close" aria-label="Fechar cadastro" disabled={practitionerSaving} onClick={closePractitionerRegistration}>×</button>
-            <p className="eyebrow">GESTÃO DE PERFIS</p>
-            <h2 id="practitioner-form-title">{practitionerDraft.id ? "Editar praticante" : "Novo praticante"}</h2>
-            <form className="practitioner-form" onSubmit={addStudent} noValidate>
-              <div className="practitioner-form-grid"><div className="practitioner-form-data">
-              <label>Nome completo *<input ref={practitionerNameInput} maxLength={120} value={practitionerDraft.name} onChange={e => setPractitionerDraft({...practitionerDraft,name:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.name)} />{practitionerFormErrors.name && <small className="field-error">{practitionerFormErrors.name}</small>}</label>
-              <label>Data de nascimento *<input type="date" max={civilToday()} value={practitionerDraft.birthDate} onClick={event=>event.currentTarget.showPicker?.()} onChange={e => setPractitionerDraft({...practitionerDraft,birthDate:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.birthDate)} />{practitionerFormErrors.birthDate && <small className="field-error">{practitionerFormErrors.birthDate}</small>}</label>
-              <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={practitionerDraft.pin} onChange={e => setPractitionerDraft({...practitionerDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(practitionerFormErrors.pin)} />{practitionerFormErrors.pin && <small className="field-error">{practitionerFormErrors.pin}</small>}</label>
-              <label>Conselheiro vinculado<select value={practitionerDraft.counselorId} onChange={e => setPractitionerDraft({...practitionerDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validCounselors(teachers).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{practitionerFormErrors.counselorId && <small className="field-error">{practitionerFormErrors.counselorId}</small>}</label>
-              </div><div className="practitioner-form-identity">
-              <label>Classe *<select value={practitionerDraft.className} onChange={e=>setPractitionerDraft({...practitionerDraft,className:e.target.value})} aria-invalid={Boolean(practitionerFormErrors.className)}>{trainingClasses.map(className=>{const option=resolveAvatarClass(className)!;const incompatible=practitionerDraft.avatarGender==="male"&&!option.genders.includes("male");return <option key={option.id} value={className} disabled={incompatible}>{className}{incompatible ? " — somente feminino" : ""}</option>})}</select>{practitionerFormErrors.className && <small className="field-error">{practitionerFormErrors.className}</small>}</label>
-              <fieldset className="avatar-choice"><legend>Gênero *</legend>{(["female","male"] as const).map(gender => {const incompatible=!resolveAvatarClass(practitionerDraft.className)?.genders.includes(gender);return <button type="button" key={gender} disabled={incompatible} title={incompatible ? "Cunhã está disponível somente com o gênero feminino." : undefined} className={practitionerDraft.avatarGender === gender ? "selected" : ""} aria-pressed={practitionerDraft.avatarGender === gender} onClick={() => setPractitionerDraft({...practitionerDraft,avatarGender:gender})}><span className="avatar-choice-visual"><GameAvatar className={practitionerDraft.className} gender={gender} level={practitionerDraft.id ? adminStudents.find(item=>item.id===practitionerDraft.id)?.level : 1} size="small" /></span><span className="avatar-choice-copy"><strong>{gender === "female" ? "Feminino" : "Masculino"}</strong><small>{incompatible ? "Indisponível para esta classe" : practitionerDraft.className}</small></span></button>})}</fieldset>
-              {practitionerFormErrors.avatarGender && <p className="field-error" role="alert">{practitionerFormErrors.avatarGender}</p>}
-              </div></div>
-              {!practitionerDraft.id && <p className="practitioner-initial-state">Início: Aprendiz · nível 1 · 0 XP · PIN 0000</p>}
-              {practitionerFormErrors.form && <p className="history-notice" role="alert">{practitionerFormErrors.form}</p>}
-              <div className="form-actions"><button type="button" className="secondary" disabled={practitionerSaving} onClick={closePractitionerRegistration}>Cancelar</button><button className="primary" type="submit" disabled={practitionerSaving}>{practitionerSaving ? "Salvando…" : "Salvar praticante"}</button></div>
-            </form>
-          </section>
-        </div>
-      )}
+      <NewPractitionerModal ctx={ctx} />
 
-      {pinEditingPractitioner && canManagePractitionerRegistration(practitionerRegistrationAccess) && (
-        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePractitionerPinDialog(); }}>
-          <section ref={pinEditDialog} className="practitioner-pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-edit-title" onKeyDown={handlePractitionerPinDialogKeyDown}>
-            <button type="button" className="modal-close" aria-label="Fechar edição do PIN" onClick={closePractitionerPinDialog}>×</button>
-            <p className="eyebrow">GESTÃO DE PERFIS</p><h2 id="pin-edit-title">Editar PIN</h2>
-            <p>Praticante: <strong>{pinEditingPractitioner.name}</strong></p>
-            <form onSubmit={savePractitionerPin} noValidate>
-              <label htmlFor="pin-edit-new">NOVO PIN</label><input ref={pinEditFirstInput} id="pin-edit-new" type="password" inputMode="numeric" autoComplete="new-password" value={pinDraft.pin} onChange={event => { setPinDraft({...pinDraft,pin:event.target.value}); setPinEditErrors({}); }} aria-invalid={Boolean(pinEditErrors.pin)} aria-describedby={pinEditErrors.pin ? "pin-edit-new-error" : undefined} />
-              {pinEditErrors.pin && <small className="field-error" id="pin-edit-new-error" role="alert">{pinEditErrors.pin}</small>}
-              <label htmlFor="pin-edit-confirmation">CONFIRMAR NOVO PIN</label><input id="pin-edit-confirmation" type="password" inputMode="numeric" autoComplete="new-password" value={pinDraft.confirmation} onChange={event => { setPinDraft({...pinDraft,confirmation:event.target.value}); setPinEditErrors({}); }} aria-invalid={Boolean(pinEditErrors.confirmation)} aria-describedby={pinEditErrors.confirmation ? "pin-edit-confirmation-error" : undefined} />
-              {pinEditErrors.confirmation && <small className="field-error" id="pin-edit-confirmation-error" role="alert">{pinEditErrors.confirmation}</small>}
-              {pinEditErrors.form && <p className="field-error" role="alert">{pinEditErrors.form}</p>}
-              <div className="form-actions"><button type="button" className="secondary" onClick={closePractitionerPinDialog}>CANCELAR</button><button type="submit" className="primary">CONFIRMAR</button></div>
-            </form>
-          </section>
-        </div>
-      )}
+      <PractitionerPinModal ctx={ctx} />
 
       <WorkoutCreatorExitModal ctx={ctx} />
 
@@ -745,49 +671,9 @@ function RPGTerraApplication() {
         </div>
       )}
 
-      {pendingTeacherAction && pendingTeacher && (
-        <div className="modal-backdrop" onClick={() => { if (!teacherActionBusy) setPendingTeacherAction(null); }}>
-          <section className="library-exercise-modal library-exercise-confirm teacher-action-modal" role="alertdialog" aria-modal="true" aria-labelledby="teacher-action-title" onClick={event => event.stopPropagation()}>
-            <p className="eyebrow">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "REVISÃO DA QUARENTENA" : pendingTeacherAction.action === "restore" ? "RESTAURAR ACESSO" : pendingTeacherAction.step === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "AÇÃO IRREVERSÍVEL"}</p>
-            <h2 id="teacher-action-title">{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? `Enviar ${pendingTeacher.name} para a quarentena?` : `Confirmar quarentena de ${pendingTeacher.name}?` : pendingTeacherAction.action === "restore" ? `Restaurar ${pendingTeacher.name}?` : pendingTeacherAction.step === "initial" ? `Excluir ${pendingTeacher.name} definitivamente?` : `Esta ação não poderá ser desfeita`}</h2>
-            <div className="teacher-action-identity"><img src={counselorAvatarPath(pendingTeacher.avatarSrc)} alt="" /><div><strong>{pendingTeacher.name}</strong><small>{pendingTeacher.presentation}</small><span>{practitionerLinkLabel(pendingTeacher.practitionerIds.length)}</span></div></div>
-            <p>{pendingTeacherAction.action === "quarantine" ? pendingTeacherAction.step === "initial" ? "Este perfil perderá o acesso imediatamente e sairá do Hall, mas poderá ser restaurado depois." : "Nome, apresentação, avatar, PIN e referências históricas serão preservados. Os vínculos serão encerrados." : pendingTeacherAction.action === "restore" ? "O cartão voltará ao Hall sem praticantes vinculados. Escolha os praticantes novamente após restaurar." : pendingTeacherAction.step === "initial" ? "A exclusão permanente só pode ser concluída aqui. Os vínculos do perfil serão eliminados, mas os históricos dos praticantes permanecerão intactos." : "O perfil e seu acesso não poderão ser restaurados. Históricos, treinos, prescrições, ciclos, cargas e frequência dos praticantes serão preservados."}</p>
-            {pendingTeacherAction.action === "permanent" && pendingTeacherAction.step === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={teacherDeleteConfirmation} onChange={event => setTeacherDeleteConfirmation(event.target.value)} /></label>}
-            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={teacherActionBusy} onClick={() => { setPendingTeacherAction(null); setTeacherDeleteConfirmation(""); }}>Cancelar</button>{pendingTeacherAction.action === "restore" ? <button type="button" className="primary" disabled={teacherActionBusy} onClick={confirmTeacherAction}>{teacherActionBusy ? "Restaurando…" : "Confirmar restauração"}</button> : pendingTeacherAction.step === "initial" ? <button type="button" className="primary" onClick={() => setPendingTeacherAction({...pendingTeacherAction,step:"final"})}>Continuar</button> : <button type="button" className="remove-confirm-button" disabled={teacherActionBusy || (pendingTeacherAction.action === "permanent" && !matchesPermanentDeleteConfirmation(teacherDeleteConfirmation))} onClick={confirmTeacherAction}>{teacherActionBusy ? "Processando…" : pendingTeacherAction.action === "quarantine" ? "Enviar para a quarentena" : "Excluir definitivamente"}</button>}</div>
-          </section>
-        </div>
-      )}
+      <TeacherActionModal ctx={ctx} />
 
-      {pendingPractitionerRemoval && pendingRemovalStudent && pendingRemovalTrajectory && (
-        <div className="modal-backdrop practitioner-removal-backdrop" onClick={() => { if (!removingPractitioner) setPendingPractitionerRemoval(null); }}>
-          <section className={`practitioner-removal-modal ${pendingPractitionerRemoval.step === "trajectory" ? "trajectory-step" : "initial-step"}`} role="alertdialog" aria-modal="true" aria-labelledby="practitioner-removal-title" onClick={event => event.stopPropagation()}>
-            <button type="button" className="modal-close" aria-label="Fechar confirmação de remoção" disabled={removingPractitioner} onClick={() => setPendingPractitionerRemoval(null)}>×</button>
-            {pendingPractitionerRemoval.step === "initial" ? <>
-              <div className={`practitioner-removal-icon ${pendingPractitionerRemoval.action === "quarantine" ? "quarantine" : ""}`} aria-hidden="true">{pendingPractitionerRemoval.action === "quarantine" ? "▣" : "!"}</div>
-              <p className="eyebrow">{pendingPractitionerRemoval.action === "quarantine" ? "CONFIRMAÇÃO DE QUARENTENA" : "PRIMEIRA CONFIRMAÇÃO DEFINITIVA"}</p>
-              <h2 id="practitioner-removal-title">{pendingPractitionerRemoval.action === "quarantine" ? `Enviar ${pendingRemovalStudent.name} para a quarentena?` : `Excluir ${pendingRemovalStudent.name} definitivamente?`}</h2>
-              <p className="practitioner-removal-copy">{pendingPractitionerRemoval.action === "quarantine" ? <>O perfil sairá das áreas de alunos e ficará guardado em segurança. <strong>Nenhum dado será apagado.</strong></> : <>Você iniciou a exclusão permanente deste perfil. <strong>Nada será apagado nesta etapa.</strong></>}</p>
-              <div className="practitioner-removal-safety"><span>◇</span><div><strong>Próximo passo: revisar a trajetória</strong><small>{pendingPractitionerRemoval.action === "quarantine" ? "Você verá o resumo antes de confirmar o envio para a quarentena." : "Você verá todos os dados antes da última confirmação definitiva."}</small></div></div>
-              <div className="practitioner-removal-actions"><button type="button" className="secondary" onClick={() => setPendingPractitionerRemoval(null)}>Cancelar</button><button type="button" className="removal-review-button" onClick={reviewPractitionerRemoval}>{pendingPractitionerRemoval.action === "quarantine" ? "Sim, revisar quarentena" : "Sim, revisar exclusão"}</button></div>
-            </> : <>
-              <p className="eyebrow">{pendingPractitionerRemoval.action === "quarantine" ? "REVISÃO ANTES DA QUARENTENA" : "SEGUNDA E ÚLTIMA CONFIRMAÇÃO"}</p>
-              <h2 id="practitioner-removal-title">Trajetória de {pendingRemovalStudent.name}</h2>
-              <p className="practitioner-removal-copy">{pendingPractitionerRemoval.action === "quarantine" ? "Confira o resumo antes de ocultar o praticante e preservar sua trajetória na quarentena." : "Confira o resumo antes de apagar o praticante e toda a sua trajetória definitivamente."}</p>
-              <div className="trajectory-identity"><GameAvatar className={pendingRemovalStudent.className} gender={pendingRemovalStudent.avatarGender} level={pendingRemovalStudent.level} size="small" /><div><span>{pendingRemovalStudent.quarantined ? "EM QUARENTENA" : pendingRemovalStudent.active ? "PRATICANTE ATIVO" : "PRATICANTE DESATIVADO"}</span><strong>{pendingRemovalStudent.name}</strong><small>{pendingRemovalStudent.className} · Nível {pendingRemovalStudent.level} · Avatar {avatarStageForLevel(pendingRemovalStudent.level)}/{avatarStages.length}</small>{pendingRemovalStudent.birthDate && <em>Nascimento: {new Date(`${pendingRemovalStudent.birthDate}T12:00:00`).toLocaleDateString("pt-BR")}</em>}</div></div>
-              <div className="trajectory-summary-grid">
-                <article><strong>{pendingRemovalTrajectory.workouts}</strong><small>treinos realizados</small></article>
-                <article><strong>{pendingRemovalTrajectory.xp.toLocaleString("pt-BR")}</strong><small>XP acumulado</small></article>
-                <article><strong>{pendingRemovalTrajectory.records}</strong><small>registros salvos</small></article>
-                <article><strong>{pendingRemovalTrajectory.completedSessions}{pendingRemovalTrajectory.prescribedSessions ? `/${pendingRemovalTrajectory.prescribedSessions}` : ""}</strong><small>sessões do ciclo</small></article>
-              </div>
-              <div className="trajectory-period"><div><small>PRIMEIRO TREINO</small><strong>{pendingRemovalTrajectory.firstTraining ? new Date(`${pendingRemovalTrajectory.firstTraining}T12:00:00`).toLocaleDateString("pt-BR") : "Nenhum registro"}</strong></div><span>→</span><div><small>ÚLTIMO TREINO</small><strong>{pendingRemovalTrajectory.lastTraining ? new Date(`${pendingRemovalTrajectory.lastTraining}T12:00:00`).toLocaleDateString("pt-BR") : "Nenhum registro"}</strong></div></div>
-              <div className={`practitioner-removal-warning ${pendingPractitionerRemoval.action === "quarantine" ? "quarantine-preserve" : ""}`}><span>{pendingPractitionerRemoval.action === "quarantine" ? "▣" : "!"}</span><p>{pendingPractitionerRemoval.action === "quarantine" ? <><strong>Todos os dados serão preservados.</strong> O perfil ficará oculto da seleção, do ranking e das prescrições, mas poderá ser restaurado pela Quarentena.</> : <><strong>Esta ação não poderá ser desfeita.</strong> O perfil e todos os seus dados associados serão apagados.</>}</p></div>
-              {pendingPractitionerRemoval.action === "permanent" && <><label className="confirmation-word">Digite excluir para confirmar<input value={practitionerDeleteConfirmation} onChange={event=>{ setPractitionerDeleteConfirmation(event.target.value); setPractitionerRemovalError(""); }} /></label>{practitionerRemovalError && <p className="field-error" role="alert">{practitionerRemovalError}</p>}</>}
-              <div className="practitioner-removal-actions"><button type="button" className="secondary" disabled={removingPractitioner} onClick={() => setPendingPractitionerRemoval({...pendingPractitionerRemoval, step:"initial"})}>Voltar</button><button type="button" className={pendingPractitionerRemoval.action === "quarantine" ? "quarantine-practitioner-final" : "remove-practitioner-final"} disabled={removingPractitioner || (pendingPractitionerRemoval.action === "permanent" && !matchesPermanentDeleteConfirmation(practitionerDeleteConfirmation))} onClick={() => void confirmPractitionerRemoval()}>{removingPractitioner ? pendingPractitionerRemoval.action === "quarantine" ? "Enviando…" : "Removendo dados…" : pendingPractitionerRemoval.action === "quarantine" ? "Enviar para a quarentena" : "Remover definitivamente"}</button></div>
-            </>}
-          </section>
-        </div>
-      )}
+      <PractitionerRemovalModal ctx={ctx} />
 
       <WorkoutRemovalModal ctx={ctx} />
 
