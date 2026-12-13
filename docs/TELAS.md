@@ -20,6 +20,12 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 | Mestre / Conselheiro | `?papel=guild-master` ou `?papel=counselor` (+ PIN administrativo) | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
 | Mestre em consulta | Calendário do Mestre → "consulta" | Consulta somente leitura |
 
+## Estilo (Grimório)
+
+- Tokens (cores, 7 tamanhos de letra, raios, tempos de movimento) e fontes: `app/styles/grimorio/tokens.css`.
+- Estilo de cada tela, por cima do `app/globals.css` antigo: `app/styles/grimorio/telas.css` (seções com o nome da tela).
+- Antes/depois em `docs/design-grimorio/` (capturas e medições).
+
 ## 1. Telas principais
 
 ### Barra superior
@@ -87,7 +93,7 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 
 ## 2. Painel do treinador (Mestre e Conselheiro)
 
-- **O usuário vê:** "MODO TREINADOR — Painel do treinador", seletor de avatar do Mestre/Conselheiro e a barra de abas; cada papel só vê as abas que pode usar (`allowedTrainerTab`).
+- **O usuário vê (Grimório):** menu lateral de 256 px com o medalhão do Mestre/Conselheiro (abre a escolha de avatar) e as abas em 3 grupos (Dia a dia, Biblioteca, Gestão); a área principal tem título e frase de apoio por aba (mapa `TAB_HEAD`). A aba que abre primeiro é **Acompanhamento**. Cada papel só vê as abas que pode usar (`allowedTrainerTab`). Ações perigosas ficam no menu "⋯" (`components/shared/MoreMenu.tsx`).
 - **Arquivo da casca:** `components/trainer/TrainerPanel.tsx`
 - **Estados/ações:** `adminTab`, `changeTrainerTab`, `openExerciseAdminTab`, `openWorkoutAdminTab`, `closeTrainerArea`, `currentRole`, `trainerAuthorized`.
 - **Origem:** linhas 3.224–3.348 (as abas, 3.243–3.346).
