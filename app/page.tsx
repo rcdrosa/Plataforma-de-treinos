@@ -27,7 +27,7 @@ import {
   migrateDemoProfilePins,
 } from "./profile-pin.mjs";
 import { replaceExerciseLoadNumber, splitExerciseLoad, validateExerciseLoadNumber } from "./exercise-load.mjs";
-import { resolveHistoricalExerciseTechnicalIdentity } from "./workout-history-achievement-compatibility.mjs";
+import {  } from "./workout-history-achievement-compatibility.mjs";
 import { exerciseLaterality, exercisePrescriptionSummary, formatExercisePrescription, normalizeStructuredPrescription, prescriptionFieldsFromCatalog, prescriptionMode, prescriptionUnit, validateExercisePrescription } from "./exercise-prescription.mjs";
 import { achievementFamilySelectionSummary, exerciseListBadges } from "./exercise-list-badges.mjs";
 import {
@@ -48,7 +48,7 @@ import { allowedTrainerTab, can, safeTrainerTab } from "./access-control.mjs";
 import { practitionerMonthlyRanking } from "./monthly-frequency.mjs";
 import { createPrescriptionSubstitution, substitutionsForPrescription } from "./prescription-customization.mjs";
 import { EXERCISE_NOTE_MAX_LENGTH, EXERCISE_NOTES_STORAGE_KEY, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNotes, saveExerciseNote } from "./exercise-notes.mjs";
-import { historicalWorkoutTier, normalizeWorkoutTier, workoutTierMeta } from "./workout-tiers.mjs";
+import { normalizeWorkoutTier, workoutTierMeta } from "./workout-tiers.mjs";
 import { seedTestCyclePlans, seedTestProfiles, seedTestWorkouts } from "./test-scenarios.mjs";
 import { INITIAL_ACHIEVEMENT_CATALOG } from "./achievement-catalog.mjs";
 import { persistAchievementCatalogChange, prepareAchievementCatalogChange, readAchievementCatalogForLibrary } from "./achievement-library.mjs";
@@ -63,7 +63,7 @@ import { MasterAchievementLibrary } from "../components/achievements/MasterAchie
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT,createSpecialAchievementGrantRepository } from "./special-achievement-grants.mjs";
 import { ACHIEVEMENT_NOTIFICATIONS_CHANGED_EVENT,absorbAchievementNotificationBaseline,acknowledgeAchievementNotifications,buildAchievementNotificationQueue,buildWorkoutAchievementCelebration,initializeAchievementNotificationBaseline,readAchievementNotificationBaseline,readAutomaticAchievementInventory,reconcileAchievementNotifications } from "./achievement-notifications.mjs";
 import { AchievementNotificationDialog,type AchievementNotificationView } from "../components/achievements/AchievementNotificationDialog";
-import { normalizeXpProfile,XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
+import { XP_REWARDS,xpProgressView } from "./xp-progression.mjs";
 import { absorbXpRewardBaseline,automaticAchievementXpRewardId,initializeXpRewardBaseline,reconcileXpRewards,reconcileXpRewardsFromBaseline,specialAchievementXpRewardId } from "./xp-rewards.mjs";
 import { editWorkoutInCurrentTab, openWorkoutCreator, readWorkoutCreatorRoute, trainerReturnRoute } from "./workout-creator-route.mjs";
 import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescription-confirmation.mjs";
@@ -73,7 +73,7 @@ import { workoutBlockCompletion, workoutHistoryCompletion } from "./partial-work
 import { executionLoadSubmissionAllowed, loadRecordIdentity, positionLatestLoadInView, prescriptionProgressLabel, previousExecutionLoads, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
-import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeCatalogExercise, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
+import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
 import {
   authorizedPractitionersForSession, activeCounselorsForPractitioner, addTeacherProfile, prescriptionPractitioners, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners,
   createTeacherProfile, initialTeacherProfiles,
@@ -105,14 +105,15 @@ import type {
   AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
   ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType,
   ExerciseSubstitution, ExerciseSubstitutions, PractitionerRemovalState, QuarantinedWorkout, Screen,
-  TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
-  WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
+  TrainingLog, TrainingSyncMessage, WorkoutHistory,
+  WorkoutHistoryEntry, WorkoutBlock, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import { flattenWorkoutHistory, mergeWorkoutHistory, normalizeAdminExercises, normalizeCyclePlan, normalizePractitionerProfiles, normalizeWorkoutHistory, snapshotWorkoutBlocks } from "../lib/normalizers";
 import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState } from "../lib/storage";
 import { avatarStages, blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students, trainingClasses, workoutTiers } from "../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
-import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, normalizeIdentityForId, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
+import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
 
 function ExerciseListHeading({exercise,families,showLaterality=false}:{exercise:AdminExercise;families:ExerciseFilterOption[];showLaterality?:boolean}) {
   const badges=exerciseListBadges(exercise,families);
@@ -130,164 +131,6 @@ function AchievementFamilyChoice({selectedIds,options,onChange}:{selectedIds:str
       {options.filter(option=>!option.archived||selectedIds.includes(option.id)).map(option=><label key={option.id}><input type="checkbox" checked={selectedIds.includes(option.id)} onChange={()=>onChange(selectedIds.includes(option.id)?selectedIds.filter(id=>id!==option.id):[...selectedIds,option.id])} /><span>{option.label}{option.archived?" · ARQUIVADA":""}</span></label>)}
     </div>
   </details>;
-}
-
-function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
-  if (!Array.isArray(value)) return defaultPractitionerProfiles;
-  return value.map((item, index) => normalizeXpProfile({
-    ...item,
-    id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
-    role: "practitioner",
-    quarantined: Boolean(item.quarantined),
-    avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
-    isTestData: item.isTestData === true,
-  })) as AdminStudent[];
-}
-
-function normalizeAdminExercises(value: unknown): AdminExercise[] {
-  if (!Array.isArray(value)) return defaultAdminExercises;
-  return value.map((item, index) => ({ ...normalizeCatalogExercise(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercise[];
-}
-
-function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
-  const workoutIds = Array.isArray(plan?.workoutIds) && plan.workoutIds.length
-    ? plan.workoutIds.slice(0, 4)
-    : defaultSequenceIds;
-  return {
-    totalCycles: Math.max(1, Number(plan?.totalCycles) || 6),
-    workoutIds,
-    workoutSnapshots: plan?.workoutSnapshots && typeof plan.workoutSnapshots === "object"
-      ? Object.fromEntries(Object.entries(plan.workoutSnapshots).map(([id, workout]) => [id, removeWorkoutSourceLoads(workout)]))
-      : undefined,
-    completed: Array.isArray(plan?.completed) ? plan.completed as CycleCompletion[] : [],
-    assignedAt: plan?.assignedAt || localIsoDate(),
-    updatedAt: plan?.updatedAt || plan?.assignedAt || localIsoDate(),
-    ...(plan?.nextWorkoutSelection && typeof plan.nextWorkoutSelection === "object"
-      ? { nextWorkoutSelection: plan.nextWorkoutSelection }
-      : {}),
-  };
-}
-
-function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, completedHistory: WorkoutHistoryEntry[] = [], pendingLoads: Record<string, string> = {}, exerciseCatalog: AdminExercise[] = []): WorkoutHistoryBlock[] {
-  return workout.blocks.map((block) => ({
-    id: block.id,
-    name: block.name,
-    rounds: block.rounds,
-    exercises: block.exercises.map((exercise) => {
-      const exerciseId = canonicalExerciseId(exercise);
-      const catalogExercise=exerciseCatalog.find(item=>item.id===exercise.catalogExerciseId||item.id===exercise.exerciseId||item.id===exercise.id);
-      const baseLoad = Object.hasOwn(pendingLoads, exerciseId)
-        ? pendingLoads[exerciseId] || "—"
-        : latestExecutedLoadFromHistory(completedHistory, exercise)
-          || lastExecutedLoad(loadHistory, practitionerId, exercise)
-          || "—";
-      return {
-        id: exercise.id,
-        ...(exercise.catalogExerciseId ? { catalogExerciseId: exercise.catalogExerciseId } : {}),
-        ...(catalogExercise?.id?{exerciseId:catalogExercise.id}:{}),
-        ...(catalogExercise?.achievementFamilyIds?.length?{achievementFamilyIds:[...catalogExercise.achievementFamilyIds]}:{}),
-        ...(catalogExercise?.measureType?{measureType:catalogExercise.measureType}:{}),
-        name: exercise.name,
-        repetitions: formatExercisePrescription(exercise),
-        laterality: exerciseLaterality(exercise),
-        prescriptionMode: prescriptionMode(exercise),
-        prescriptionUnit: prescriptionUnit(exercise),
-        ...(exercise.exactValue != null ? { exactValue: exercise.exactValue } : {}),
-        ...(exercise.rangeMin != null ? { rangeMin: exercise.rangeMin } : {}),
-        ...(exercise.rangeMax != null ? { rangeMax: exercise.rangeMax } : {}),
-        load: baseLoad,
-      };
-    }),
-  }));
-}
-
-function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadHistory: ExerciseLoadHistory): WorkoutHistory {
-  const grouped: WorkoutHistory = {};
-  const records: Array<{ studentName: string; entry: Partial<WorkoutHistoryEntry>; index: number }> = [];
-
-  if (Array.isArray(raw)) {
-    raw.forEach((value, index) => {
-      if (!value || typeof value !== "object") return;
-      const entry = value as Partial<WorkoutHistoryEntry>;
-      if (entry.studentName) records.push({ studentName: entry.studentName, entry, index });
-    });
-  } else if (raw && typeof raw === "object") {
-    Object.entries(raw as Record<string, unknown>).forEach(([studentName, values]) => {
-      if (!Array.isArray(values)) return;
-      values.forEach((value, index) => {
-        if (value && typeof value === "object") records.push({ studentName, entry: value as Partial<WorkoutHistoryEntry>, index });
-      });
-    });
-  }
-
-  records.forEach(({ studentName, entry, index }) => {
-    const date = typeof entry.date === "string" && entry.date ? entry.date : localIsoDate();
-    const workoutId = typeof entry.workoutId === "string" && entry.workoutId ? entry.workoutId : "workout-legacy";
-    const template = library.find((workout) => workout.id === workoutId) || defaultWorkoutLibrary.find((workout) => workout.id === workoutId);
-    const letter = workoutLetters.includes(entry.letter as WorkoutLetter) ? entry.letter as WorkoutLetter : "A";
-    const safeStudent = studentName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
-    const completedAt = typeof entry.completedAt === "string" && entry.completedAt ? entry.completedAt : `${date}T12:00:00.000Z`;
-    const blocks = Array.isArray(entry.blocks) && entry.blocks.length
-      ? entry.blocks.map((block, blockIndex) => ({
-          id: block.id || `history-block-${blockIndex}`,
-          name: block.name || `Bloco ${blockIndex + 1}`,
-          rounds: Math.max(1, Number(block.rounds) || 1),
-          completed: block.completed !== false,
-          exercises: Array.isArray(block.exercises) ? block.exercises.map((exercise, exerciseIndex) => {const technicalExercise=resolveHistoricalExerciseTechnicalIdentity({workoutId,blockId:block.id,exercise,library,stableLibrary:defaultWorkoutLibrary});return({
-            id: exercise.id || `history-exercise-${exerciseIndex}`,
-            ...(technicalExercise.catalogExerciseId?{catalogExerciseId:technicalExercise.catalogExerciseId}:{}),
-            ...(technicalExercise.exerciseId?{exerciseId:technicalExercise.exerciseId}:{}),
-            ...(Array.isArray(exercise.achievementFamilyIds)&&exercise.achievementFamilyIds.length?{achievementFamilyIds:[...exercise.achievementFamilyIds]}:{}),
-            ...(typeof exercise.achievementFamilyId === "string"&&exercise.achievementFamilyId?{achievementFamilyId:exercise.achievementFamilyId}:{}),
-            ...(exercise.measureType?{measureType:exercise.measureType}:{}),
-            name: exercise.name || "Exercício",
-            repetitions: exercise.repetitions || "—",
-            ...(exercise.laterality ? { laterality: exercise.laterality } : {}),
-            ...(exercise.prescriptionMode ? { prescriptionMode: exercise.prescriptionMode } : {}),
-            ...(exercise.prescriptionUnit ? { prescriptionUnit: exercise.prescriptionUnit } : {}),
-            ...(exercise.exactValue != null ? { exactValue: exercise.exactValue } : {}),
-            ...(exercise.rangeMin != null ? { rangeMin: exercise.rangeMin } : {}),
-            ...(exercise.rangeMax != null ? { rangeMax: exercise.rangeMax } : {}),
-            load: exercise.load || "—",
-          })}) : [],
-        }))
-      : template ? snapshotWorkoutBlocks(template, studentName, loadHistory) : [];
-
-    const normalized: WorkoutHistoryEntry = {
-      id: typeof entry.id === "string" && entry.id ? entry.id : `history-${safeStudent}-${date}-${workoutId}-${index}`,
-      ...(typeof entry.studentId === "string" && entry.studentId ? { studentId: entry.studentId } : { studentId: studentName }),
-      studentName,
-      date,
-      completedAt,
-      workoutId,
-      workoutName: typeof entry.workoutName === "string" && entry.workoutName ? entry.workoutName : template?.name || "Treino arquivado",
-      workoutTier: historicalWorkoutTier(entry, template ? [template] : library) as WorkoutTier,
-      letter,
-      sequence: typeof entry.sequence === "string" && entry.sequence ? entry.sequence : sequenceLabel(Math.max(1, defaultSequenceIds.indexOf(workoutId) + 1)),
-      cycleNumber: Math.max(1, Number(entry.cycleNumber) || Math.floor(index / Math.max(1, defaultSequenceIds.length)) + 1),
-      ...(Number.isInteger(entry.cyclePosition) && Number(entry.cyclePosition) >= 0 ? { cyclePosition: Number(entry.cyclePosition) } : {}),
-      prescriptionAssignedAt: typeof entry.prescriptionAssignedAt === "string" && entry.prescriptionAssignedAt ? entry.prescriptionAssignedAt : date,
-      ...(Number(entry.xpGranted) > 0 ? { xpGranted: Number(entry.xpGranted) } : {}),
-      ...(typeof entry.hadCoffee === "boolean" ? { hadCoffee: entry.hadCoffee } : {}),
-      ...(typeof entry.hadTea === "boolean" ? { hadTea: entry.hadTea } : {}),
-      ...(entry.completionStatus === "partial" ? { completionStatus: "partial" as const, totalBlockCount: Math.max(blocks.length, Number(entry.totalBlockCount) || 0), completedBlockIds: Array.isArray(entry.completedBlockIds) ? [...new Set(entry.completedBlockIds.filter(id => typeof id === "string"))] : blocks.map(block => block.id), incompleteBlockIds: Array.isArray(entry.incompleteBlockIds) ? [...new Set(entry.incompleteBlockIds.filter(id => typeof id === "string"))] : [], incompleteBlocks: Array.isArray(entry.incompleteBlocks) ? entry.incompleteBlocks.filter(block => block && typeof block.id === "string").map(block => ({ id:block.id, name:typeof block.name === "string" && block.name ? block.name : block.id })) : [] } : {}),
-      blocks,
-    };
-    grouped[studentName] = [...(grouped[studentName] || []), normalized];
-  });
-
-  Object.values(grouped).forEach((entries) => entries.sort((a, b) => a.completedAt.localeCompare(b.completedAt)));
-  return grouped;
-}
-
-function flattenWorkoutHistory(history: WorkoutHistory) {
-  return Object.values(history).flat();
-}
-
-function mergeWorkoutHistory(primary: WorkoutHistory, secondary: WorkoutHistory) {
-  const entries = [...flattenWorkoutHistory(primary), ...flattenWorkoutHistory(secondary)];
-  const unique = Array.from(new Map(entries.map((entry) => [entry.id, entry])).values());
-  return normalizeWorkoutHistory(unique, defaultWorkoutLibrary, {});
 }
 
 function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
