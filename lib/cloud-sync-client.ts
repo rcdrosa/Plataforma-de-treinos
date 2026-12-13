@@ -59,7 +59,8 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
   });
   engine = created;
   starting = (async () => {
-    const result = await created.hydrate();
+    // um erro inesperado na carga não pode deixar o app aberto sem a fila de envio ligada
+    const result: CloudHydrateResult = await created.hydrate().catch((error: unknown) => ({ status: "error" as const, error }));
     setAppStorageWriteListener((key) => created.markDirty(key));
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT, () => { if (!applyingSpecial) created.markSpecialDirty(); });
     const refresh = () => { if (document.visibilityState !== "hidden") void created.refresh(); };

@@ -19,10 +19,12 @@ function failure(what, error) {
   wrapped.offline = isNetworkFailure(error);
   return wrapped;
 }
+/** O erro do PostgREST não traz o status HTTP; ele vem na resposta (401/403 = sessão/acesso, 0 = rede). */
+const withStatus = (result) => ({ name: result.error.name, message: result.error.message, code: result.error.code, status: result.status ?? result.error.status });
 async function run(what, query) {
   let result;
   try { result = await query; } catch (error) { throw failure(what, error); }
-  if (result.error) throw failure(what, result.error);
+  if (result.error) throw failure(what, withStatus(result));
   return result.data;
 }
 const isConflictError = (error) => error?.code === "23505" || error?.code === "40001" || /version_conflict|duplicate key/i.test(error?.message || "");
@@ -44,7 +46,7 @@ export function createSupabaseRemote(client) {
     try { result = await query; } catch (error) { throw failure(what, error); }
     if (result.error) {
       if (isConflictError(result.error)) return { conflict: true };
-      throw failure(what, result.error);
+      throw failure(what, withStatus(result));
     }
     const row = Array.isArray(result.data) ? result.data[0] : result.data;
     return row ? { version: row.version } : { conflict: true };

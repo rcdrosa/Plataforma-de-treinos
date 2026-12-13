@@ -1,4 +1,5 @@
 export declare const HISTORY_KEY: "rpg-terra-workout-history";
+export declare function civilDate(entry: { date?: unknown; completedAt?: unknown }): string | null;
 
 export type CloudDocument = { key: string; value: unknown; raw: boolean };
 export type CloudHistoryRow = {

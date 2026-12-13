@@ -16,7 +16,7 @@
 //     remover uma chave do localStorage não apaga o documento da nuvem;
 //   * nuvem vazia + dados locais -> não envia nada sozinho: espera o envio inicial confirmado (etapa 4).
 import { BACKUP_INCLUDED_KEYS } from "./backup-contract.mjs";
-import { HISTORY_KEY, toJsonbValue } from "./cloud-import.mjs";
+import { civilDate, HISTORY_KEY, toJsonbValue } from "./cloud-import.mjs";
 
 export { HISTORY_KEY };
 export const SYNC_QUEUE_KEY = "rpg-terra-sync-queue-v1";
@@ -65,12 +65,6 @@ export function rawFromCloudValue(value) {
   return JSON.stringify(value);
 }
 
-function civilDate(entry) {
-  const date = typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(entry.date) ? entry.date.slice(0, 10) : null;
-  if (date) return date;
-  const time = Date.parse(entry.completedAt);
-  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
-}
 /** Mesmo mapeamento do envio de backup (app/cloud-import.mjs). Null se o registro não tem id/data válidos. */
 export function historyRow(name, entry, nameToId) {
   const date = civilDate(entry || {});
@@ -118,8 +112,18 @@ export function isNetworkFailure(error) {
   return /failed to fetch|fetch failed|networkerror|network request failed|load failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|offline/i.test(`${error.name || ""} ${error.message || ""}`);
 }
 
+/** Sessão expirada (401/JWT), login sem acesso (403/42501/RLS): a nuvem recusa até entrar de novo. */
+export function isAuthFailure(error) {
+  if (!error) return false;
+  if (error.status === 401 || error.status === 403) return true;
+  if (["42501", "PGRST301", "PGRST302", "PGRST303"].includes(error.code)) return true;
+  return /jwt expired|invalid jwt|jwt (?:is )?(?:invalid|malformed)|not authenticated|permission denied|row-level security/i.test(error.message || "");
+}
+const failureState = (error) => (isNetworkFailure(error) ? "offline" : isAuthFailure(error) ? "auth" : "error");
+
 export const SYNC_MESSAGES = Object.freeze({
   offline: "Sem internet: as alterações ficam guardadas neste computador e serão enviadas quando a conexão voltar.",
+  auth: "A sessão da nuvem expirou ou este login perdeu o acesso. As alterações deste computador continuam guardadas aqui. Recarregue a página e entre de novo com o login da equipe.",
   error: "Não foi possível falar com a nuvem agora. Os dados deste computador continuam salvos aqui; uma nova tentativa é feita sozinha.",
   "initial-upload": "A nuvem ainda está vazia e nada deste computador foi enviado. Para começar, use “Enviar os dados deste computador para a nuvem” em Segurança dos Dados.",
   conflict: "Outra pessoa alterou isto. Recarregue para ver a versão mais nova.",
@@ -127,7 +131,7 @@ export const SYNC_MESSAGES = Object.freeze({
 /** Texto do aviso do topo; vazio quando está tudo sincronizado e não há recado. */
 export function syncStatusMessage(status) {
   if (!status) return "";
-  if (status.state === "offline" || status.state === "error" || status.state === "initial-upload") return SYNC_MESSAGES[status.state];
+  if (status.state === "offline" || status.state === "auth" || status.state === "error" || status.state === "initial-upload") return SYNC_MESSAGES[status.state];
   if (status.state === "conflict") return status.notices?.find((text) => /Outra pessoa|conquistas especiais/.test(text)) || SYNC_MESSAGES.conflict;
   return status.notices?.[status.notices.length - 1] || "";
 }
@@ -141,8 +145,15 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   let queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
   const pending = new Set(queue.pending.filter((key) => isSyncedKey(key) || key === SPECIAL_SYNC_KEY));
   const sessionConflicts = new Set();
-  let state = "idle"; // idle | synced | pending | offline | conflict | initial-upload | error
+  let state = "idle"; // idle | synced | pending | offline | auth | conflict | initial-upload | error
   let flushing = null, rerun = false, timer = null, applyingRemote = false;
+  // Só envia depois de uma hidratação completa: sem ela o motor não sabe se a nuvem está vazia
+  // (envio inicial confirmado) nem guardou a cópia local do primeiro contato.
+  let hydrated = false, hydrating = null;
+  // Quantas vezes cada chave foi marcada: uma gravação feita DURANTE o envio daquela chave
+  // não pode ser tirada da fila junto com o envio que já estava a caminho.
+  const marks = new Map();
+  const mark = (key) => marks.set(key, (marks.get(key) || 0) + 1);
   const notices = [];
 
   const saveBase = () => writeJson(storage, SYNC_BASE_KEY, base);
@@ -258,21 +269,33 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   }
 
   async function flushNow() {
-    if (state === "initial-upload") return;
+    if (state === "initial-upload" || !hydrated) return; // a fila fica guardada até a hidratação completa
     const keys = [...pending];
+    let refused = null;
     try {
       for (const key of keys) {
         if (sessionConflicts.has(key)) { pending.delete(key); continue; }
-        if (key === HISTORY_KEY) await pushHistory();
-        else if (key === SPECIAL_SYNC_KEY) await pushSpecial();
-        else await pushDocument(key);
-        pending.delete(key);
+        const marked = marks.get(key) || 0;
+        try {
+          if (key === HISTORY_KEY) await pushHistory();
+          else if (key === SPECIAL_SYNC_KEY) await pushSpecial();
+          else await pushDocument(key);
+        } catch (error) {
+          // sem rede ou sem sessão: nada adianta tentar as outras agora
+          if (isNetworkFailure(error) || isAuthFailure(error)) throw error;
+          // recusa só desta chave: ela continua na fila e as outras seguem
+          refused = refused || error;
+          log(`envio de ${key} recusado (fica na fila): ${error?.message || error}`);
+          continue;
+        }
+        if ((marks.get(key) || 0) === marked) pending.delete(key); // marcada de novo durante o envio: vai na próxima rodada
         saveQueue();
       }
-      setState("synced");
+      saveQueue();
+      setState(refused ? failureState(refused) : "synced");
     } catch (error) {
       saveQueue();
-      setState(isNetworkFailure(error) ? "offline" : "error");
+      setState(failureState(error));
       log(`envio adiado: ${error?.message || error}`);
     }
   }
@@ -280,7 +303,7 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   function flush() {
     if (flushing) { rerun = true; return flushing; }
     flushing = (async () => {
-      do { rerun = false; await flushNow(); } while (rerun && pending.size && state !== "offline" && state !== "error");
+      do { rerun = false; await flushNow(); } while (rerun && pending.size && hydrated && state !== "offline" && state !== "auth" && state !== "error");
     })().finally(() => { flushing = null; });
     return flushing;
   }
@@ -292,14 +315,16 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   /** Chamado pela fachada a cada gravação de uma chave sincronizada. */
   function markDirty(key) {
     if (applyingRemote || !isSyncedKey(key)) return;
+    mark(key);
     pending.add(key);
     saveQueue();
-    if (state !== "initial-upload") { setState("pending"); schedule(); }
+    if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
   function markSpecialDirty() {
+    mark(SPECIAL_SYNC_KEY);
     pending.add(SPECIAL_SYNC_KEY);
     saveQueue();
-    if (state !== "initial-upload") { setState("pending"); schedule(); }
+    if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
 
   // ---------- recebimento ----------
@@ -430,13 +455,17 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
     addNotice("As conquistas especiais deste computador são diferentes das da nuvem e não foram trocadas. Use o envio inicial ou o backup para decidir qual manter.");
   }
 
-  /** Primeira leitura (no portão, antes de abrir o app). */
-  async function hydrate() {
+  /** Primeira leitura (no portão, antes de abrir o app). Uma de cada vez. Nunca rejeita: devolve o status. */
+  function hydrate() {
+    if (!hydrating) hydrating = hydrateOnce().finally(() => { hydrating = null; });
+    return hydrating;
+  }
+  async function hydrateOnce() {
     let docs, rows;
     try {
       [docs, rows] = await Promise.all([remote.listDocuments(), remote.listHistory({ since: null })]);
     } catch (error) {
-      setState(isNetworkFailure(error) ? "offline" : "error");
+      setState(failureState(error));
       return { status: isNetworkFailure(error) ? "offline" : "error", error };
     }
     const remoteEmpty = docs.length === 0 && rows.length === 0;
@@ -445,18 +474,28 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       setState("initial-upload");
       return { status: "needs-initial-upload" };
     }
-    const firstContact = !Object.keys(base.docs).length && !Object.keys(base.history).length && !base.special;
-    if (firstContact && !remoteEmpty && localHasData()) {
-      // sem espaço para a cópia: segue, mas nada daqui é trocado sem antes caber na fila de conflitos
-      if (saveLocalBeforeCloud()) addNotice("Os dados deste computador foram guardados numa cópia de segurança local antes de carregar os da nuvem.");
-      else log("cópia local antes da nuvem não coube no navegador; valores daqui só são trocados se couberem na fila");
+    try {
+      const firstContact = !Object.keys(base.docs).length && !Object.keys(base.history).length && !base.special;
+      if (firstContact && !remoteEmpty && localHasData()) {
+        // sem espaço para a cópia: segue, mas nada daqui é trocado sem antes caber na fila de conflitos
+        if (saveLocalBeforeCloud()) addNotice("Os dados deste computador foram guardados numa cópia de segurança local antes de carregar os da nuvem.");
+        else log("cópia local antes da nuvem não coube no navegador; valores daqui só são trocados se couberem na fila");
+      }
+      const remoteDocs = new Map(docs.map((doc) => [doc.key, doc]));
+      for (const key of SYNCED_DOCUMENT_KEYS) reconcileDocument(key, remoteDocs.get(key), firstContact);
+      reconcileHistory(rows, { full: true, firstContact });
+      base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
+      try { await reconcileSpecial(remoteDocs); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
+      base.initialUploadDone = base.initialUploadDone || !remoteEmpty;
+    } catch (error) {
+      // quebrou no meio (ex.: navegador sem espaço): guarda o que já foi aplicado e tenta de novo na próxima atualização
+      saveBase();
+      saveQueue();
+      setState(failureState(error));
+      log(`carga da nuvem incompleta: ${error?.message || error}`);
+      return { status: isNetworkFailure(error) ? "offline" : "error", error };
     }
-    const remoteDocs = new Map(docs.map((doc) => [doc.key, doc]));
-    for (const key of SYNCED_DOCUMENT_KEYS) reconcileDocument(key, remoteDocs.get(key), firstContact);
-    reconcileHistory(rows, { full: true, firstContact });
-    base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
-    try { await reconcileSpecial(remoteDocs); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
-    base.initialUploadDone = base.initialUploadDone || !remoteEmpty;
+    hydrated = true;
     saveBase();
     saveQueue();
     setState("synced");
@@ -467,8 +506,9 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
   /** Atualização periódica: baixa só o que mudou em outra máquina. */
   async function refresh() {
     if (state === "initial-upload") return;
+    if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
-    if (state === "offline" || state === "error") { if (pending.size) return; }
+    if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
     try {
       const versions = await remote.listVersions();
       const changed = versions.filter(({ key, version }) => SYNCED_SET.has(key) && key !== HISTORY_KEY && base.docs[key]?.version !== version && !pending.has(key) && !sessionConflicts.has(key));
@@ -490,7 +530,7 @@ export function createCloudSync({ storage, remote, special = null, notify = () =
       setState("synced");
       if (pending.size) await flush();
     } catch (error) {
-      setState(isNetworkFailure(error) ? "offline" : "error");
+      setState(failureState(error));
     }
   }
 

@@ -14,9 +14,15 @@ export function toJsonbValue(raw) {
   catch { return { value: { __raw: String(raw) }, raw: true }; }
 }
 
-function civilDate(entry) {
+/** O dia existe no calendário? ("2026-02-31" não existe e o Postgres recusaria o lote inteiro.) */
+function realDay(day) {
+  const time = Date.parse(`${day}T00:00:00.000Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === day;
+}
+/** Dia do treino para a coluna completed_date: `date` se for um dia real; senão, o dia de `completedAt`. */
+export function civilDate(entry) {
   const d = typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(entry.date) ? entry.date.slice(0, 10) : null;
-  if (d) return d;
+  if (d && realDay(d)) return d;
   const t = Date.parse(entry.completedAt);
   return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
 }

@@ -12,10 +12,11 @@ export declare function valueHash(value: unknown): string;
 export declare function documentHash(raw: string | null | undefined): string | null;
 export declare function rawFromCloudValue(value: unknown): string;
 export declare function isNetworkFailure(error: unknown): boolean;
+export declare function isAuthFailure(error: unknown): boolean;
 
-export type CloudSyncState = "idle" | "synced" | "pending" | "offline" | "conflict" | "initial-upload" | "error";
+export type CloudSyncState = "idle" | "synced" | "pending" | "offline" | "auth" | "conflict" | "initial-upload" | "error";
 export type CloudSyncStatus = { state: CloudSyncState; pending: number; conflicts: string[]; savedConflicts: number; notices: string[] };
-export declare const SYNC_MESSAGES: Readonly<Record<"offline" | "error" | "initial-upload" | "conflict", string>>;
+export declare const SYNC_MESSAGES: Readonly<Record<"offline" | "auth" | "error" | "initial-upload" | "conflict", string>>;
 export declare function syncStatusMessage(status: CloudSyncStatus | null | undefined): string;
 export type CloudRemoteDocument = { key: string; value: unknown; version: number };
 export type CloudWriteResult = { version: number; conflict?: undefined } | { conflict: true; version?: undefined };
