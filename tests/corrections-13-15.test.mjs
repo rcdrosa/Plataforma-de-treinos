@@ -38,7 +38,7 @@ test("Treino de hoje oculta a apresentação prescrita sem apagar o dado do mode
   assert.doesNotMatch(page, /CARGA PRESCRITA/);
   assert.doesNotMatch(page, /className="prescribed-load"/);
   assert.doesNotMatch(css, /\.prescribed-load/);
-  assert.match(page, /CARGA EXECUTADA/);
+  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
   assert.match(page, /updateBlockExercise/);
   assert.equal("defaultLoad" in versionA.blocks[0].exercises[0], true, "fixture legado continua legível");
 });

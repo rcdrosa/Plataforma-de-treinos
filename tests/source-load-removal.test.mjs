@@ -110,7 +110,7 @@ test("interface não cria, propaga ou visualiza carga estruturada no modelo", as
   assert.doesNotMatch(catalogSource, /\bload\s*:/);
   assert.doesNotMatch(page, /defaultLoad:/);
   assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
-  assert.match(page, /CARGA EXECUTADA/);
+  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
   assert.match(page, /lastExecutedLoad\(exerciseLoadHistory, studentMemoryId, exercise\)/);
   assert.match(page, /Registrar a carga realmente utilizada nesta execução/);
 });

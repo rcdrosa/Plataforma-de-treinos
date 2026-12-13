@@ -50,7 +50,7 @@ test("nota não entra em Biblioteca nem snapshot e memória de carga segue isola
 
 test("interface limita controles ao Treino de hoje, usa texto React e protege rascunho", async () => {
   const [page, css] = await Promise.all([readAppSource(), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
-  const trainingStart = page.indexOf("TREINO DO DIA");
+  const trainingStart = page.indexOf('className="gr-training');
   const training = page.slice(trainingStart, page.indexOf("{pendingHistoryEntry", trainingStart));
   assert.match(training, /\+ Observação/);
   assert.match(training, /maxLength=\{EXERCISE_NOTE_MAX_LENGTH\}/);
@@ -58,7 +58,7 @@ test("interface limita controles ao Treino de hoje, usa texto React e protege ra
   assert.match(page, /Descartar o texto ainda não salvo\?/);
   assert.match(page, /if \(!hasUnsavedExerciseNote && !hasUnsavedPrescription\) return;[\s\S]*addEventListener\("beforeunload"/);
   assert.match(page, /studentMemoryId[\s\S]*studentPrescriptionSignature[\s\S]*baseCurrentWorkout\.id[\s\S]*blockId[\s\S]*exerciseSlotId/);
-  assert.doesNotMatch(page.slice(page.indexOf("function TrainerPanel"), page.indexOf("TREINO DO DIA")), /exercise-note-add/);
+  assert.doesNotMatch(page.slice(page.indexOf("function TrainerPanel"), page.indexOf('className="gr-training')), /exercise-note-add/);
   assert.match(css, /\.exercise-note\{[^}]*grid-column:2\/-1/);
   assert.match(css, /@media\(max-width:760px\)[^{]*\{\.exercise-note\{grid-column:1\/-1/);
 });
@@ -140,6 +140,6 @@ test("Biblioteca de Treinos não recebe notas", () => {
 
 test("áreas administrativas não recebem controles de observação", async () => {
   const page = await readAppSource();
-  const beforeTraining = page.slice(0, page.indexOf("TREINO DO DIA"));
+  const beforeTraining = page.slice(0, page.indexOf('className="gr-training'));
   assert.doesNotMatch(beforeTraining, /className="exercise-note/);
 });

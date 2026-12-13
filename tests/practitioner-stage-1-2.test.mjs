@@ -79,13 +79,13 @@ test("interface mantém fundos, aplica categorias e oferece proteções e calend
   assert.match(css, /\.history-session-card\[class\*="tier-"\][^{]*\{[^}]*border-left/);
   assert.match(css, /\.workout-history-view\{background:transparent\}/);
   assert.match(page, /className=\{`app-shell \$\{screen === "workout" && profileTab !== "training" \? "practitioner-neutral-shell" : ""\}`\}/);
-  assert.match(css, /\.app-shell\.practitioner-neutral-shell\s*\{\s*background:linear-gradient\(135deg,#191816,#0f0e0d 65%\);\s*\}/);
+  assert.match(css, /\.app-shell\.practitioner-neutral-shell\s*\{\s*background:linear-gradient\(135deg,var\(--panel\),var\(--bg\) 65%\);\s*\}/);
   assert.doesNotMatch(css, /\.app-shell\.practitioner-neutral-shell[^}]*#312017/);
   assert.match(page, /className=\{`quest-panel \$\{profileTab === "training" \? `workout-tier-view \$\{currentWorkoutTier\}` : ""\}`\}/);
   assert.doesNotMatch(page, /workout-history-panel/);
   assert.doesNotMatch(css, /quest-panel\.workout-history-panel/);
-  assert.match(css, /\.calendar-session-modal\{[^}]*overflow:auto[^}]*background:#1a1a1a/);
-  assert.match(css, /\.calendar-session-card\{[^}]*background:#181818/);
+  assert.match(css, /\.calendar-session-modal\{[^}]*overflow:auto[^}]*background:var\(--panel\)/);
+  assert.match(css, /\.calendar-session-card\{[^}]*background:var\(--panel\)/);
   assert.match(css, /\.load-history-strip\{[^}]*overflow-y:hidden/);
   assert.match(css, /\.load-history-strip\{[^}]*overflow-x:auto/);
   assert.match(css, /\.previous-load\{[^}]*flex:0 0 112px[^}]*height:72px/);

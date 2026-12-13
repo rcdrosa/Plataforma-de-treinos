@@ -6,6 +6,12 @@ import { formatExercisePrescription } from "../../app/exercise-prescription.mjs"
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "../../app/modal-interactions.mjs";
 import { workoutHistoryCompletion } from "../../app/partial-workout-completion.mjs";
 
+// "Dezembro de 2026" (o toLocaleDateString devolve tudo em minúsculas).
+function monthTitle(year: number, month: number) {
+  const label = new Date(year, month, 1, 12).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return label.charAt(0).toLocaleUpperCase("pt-BR") + label.slice(1);
+}
+
 export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }) {
   const now = useMemo(() => new Date(), []);
   const current = useMemo(() => ({ year: now.getFullYear(), month: now.getMonth() }), [now]);
@@ -45,7 +51,7 @@ export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }
 
   return <>
     <section className="training-calendar" aria-label="Calendário de treinos">
-      <div className="calendar-heading"><strong>Calendário de treino</strong><small>{new Date(view.year, view.month, 1, 12).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</small></div>
+      <div className="calendar-heading"><h2 className="gr-pt">{monthTitle(view.year, view.month)}</h2></div>
       <div className="calendar-controls">
         <button type="button" aria-label="Mês anterior" disabled={compareMonth(previous, firstAvailable) < 0} onClick={() => { setView(previous); setSelectedDay(null); }}>←</button>
         <label>Mês<select aria-label="Selecionar mês" value={view.month} onChange={event => { setView({ ...view, month: Number(event.target.value) }); setSelectedDay(null); }}>{Array.from({length:12}, (_, month) => <option value={month} disabled={view.year === current.year && month > current.month} key={month}>{new Date(2024,month,1,12).toLocaleDateString("pt-BR",{month:"long"})}</option>)}</select></label>
@@ -54,7 +60,7 @@ export function TrainingCalendar({ entries }: { entries: WorkoutHistoryEntry[] }
         <button type="button" className="calendar-today" disabled={compareMonth(view,current)===0} onClick={() => { setView(current); setSelectedDay(null); }}>Mês atual</button>
       </div>
       <div className="weekdays">{["D","S","T","Q","Q","S","S"].map((day,index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
-      <div className="calendar-grid">{Array.from({length:calendar.firstWeekday}).map((_,index) => <span className="empty" key={`empty-${index}`} />)}{Array.from({length:calendar.totalDays},(_,index) => { const day=index+1; const count=calendar.entriesByDay.get(day)?.length || 0; return count ? <button type="button" className="trained" aria-label={`${day}: ${count} ${count === 1 ? "treino" : "treinos"}`} key={day} onClick={event => { openerRef.current=event.currentTarget; setSelectedDay(day); }}><span>{day}</span><i>{count > 1 ? count : "◆"}</i></button> : <span key={day}>{day}</span> })}</div>
+      <div className="calendar-grid">{Array.from({length:calendar.firstWeekday}).map((_,index) => <span className="empty" key={`empty-${index}`} />)}{Array.from({length:calendar.totalDays},(_,index) => { const day=index+1; const count=calendar.entriesByDay.get(day)?.length || 0; const today=view.year===current.year&&view.month===current.month&&day===now.getDate(); return count ? <button type="button" className={today?"trained today":"trained"} aria-current={today?"date":undefined} aria-label={`${day}: ${count} ${count === 1 ? "treino" : "treinos"}`} key={day} onClick={event => { openerRef.current=event.currentTarget; setSelectedDay(day); }}><span>{day}</span><i>{count > 1 ? count : "◆"}</i></button> : <span key={day} className={today?"today":undefined} aria-current={today?"date":undefined}>{day}</span> })}</div>
     </section>
     {selectedEntries.length > 0 && <div className="modal-backdrop calendar-session-backdrop" onMouseDown={event => closeOnDirectBackdrop(event, closeSelectedDay)}>
       <section className="calendar-session-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-session-title">
