@@ -1,16 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { assetUrl } from "../lib/asset-url";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// As fontes Geist (next/font) foram retiradas: nenhuma regra do CSS usava --font-geist-*, então nunca
+// apareciam na tela, e no GitHub Pages os arquivos .woff2 eram pedidos fora do subcaminho (404).
 
 export const metadata: Metadata = {
   title: "Starter Project",
@@ -19,8 +12,8 @@ export const metadata: Metadata = {
     "codex-preview": "development",
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: assetUrl("/favicon.svg"),
+    shortcut: assetUrl("/favicon.svg"),
   },
 };
 
@@ -30,10 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="pt-BR">
+      <body className="antialiased">
         {children}
       </body>
     </html>

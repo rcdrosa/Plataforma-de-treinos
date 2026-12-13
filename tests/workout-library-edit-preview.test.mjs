@@ -81,7 +81,7 @@ test("edição de ID ausente é recusada sem criar uma cópia", () => {
 
 test("interface retorna à Biblioteca somente após confirmação e preserva formulário na falha", async () => {
   const page = await readAppSource();
-  const saveCall = page.indexOf("saveWorkoutToStorage(window.localStorage");
+  const saveCall = page.indexOf("saveWorkoutToStorage(appStorage");
   const returnCall = page.indexOf('window.location.assign(trainerReturnRoute(', saveCall);
   const catchCall = page.indexOf('setWorkoutSaveNotice("Não foi possível salvar.');
   assert.ok(saveCall >= 0);

@@ -97,11 +97,11 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 | Exercícios | Cadastro de exercício, biblioteca com busca/filtros, quarentena e gestão de filtros | `components/trainer/TrainerExercisesTab.tsx` | `newExercise`, `addExercise`, `exerciseSearch`, `exerciseLibraryView`, `exerciseQuarantine`, `manageExerciseFilter` | 3.256–3.275 |
 | Treinos | Prescrição de sequência para um praticante (A–D), prescrições em andamento, biblioteca de treinos com níveis e quarentena | `components/trainer/TrainerWorkoutsTab.tsx` | `cyclePrescription`, `prescribeCycles`, `prescriptionSearch`, `workoutLibrary`, `removeWorkout`, `duplicateWorkout` | 3.277–3.308 |
 | Acompanhamento | Painel de alertas e evolução de cada praticante | `components/trainer/TrainerTrackingTab.tsx` (usa `components/practitioners/PractitionerTracking.tsx`) | `trackingDashboards`, `allWorkoutHistory`, `openTrackedWorkoutRecord` | 3.244–3.254 |
-| Professores | Cadastro/edição de professores, vínculos com praticantes, quarentena (só Mestre) | `components/trainer/TrainerTeachersTab.tsx` | `teacherDraft`, `saveTeacher`, `requestTeacherAction`, `teacherView` | 3.310–3.325 |
+| Professores | Cadastro/edição de professores, vínculos com praticantes, quarentena (só Mestre) | `components/trainer/TrainerTeachersTab.tsx` (estados e ações em `app/hooks/use-teacher-management.tsx`) | `teacherDraft`, `saveTeacher`, `requestTeacherAction`, `teacherView` | 3.310–3.325 |
 | Praticantes | Lista, busca, cadastro, PIN, quarentena e remoção de praticantes | `components/trainer/TrainerPractitionersTab.tsx` | `visibleAdminStudents`, `practitionerView`, `openPractitionerRegistration`, `requestPractitionerRemoval` | 3.327–3.342 |
 | Biblioteca de Conquistas | Catálogo de conquistas do Mestre (só Mestre) | `components/trainer/TrainerAchievementsTab.tsx` (usa `components/achievements/MasterAchievementLibrary.tsx`) | `masterAchievementCatalog`, `changeMasterAchievementCatalog` | 3.243 |
 | Avatares | Biblioteca de avatares por classe/gênero/estágio (só Mestre) | `components/avatars/AvatarLibrary.tsx` (chamado direto pela casca do painel) | — | 3.344 |
-| Segurança dos Dados | Backup, restauração e controle de demonstração (só Mestre) | `components/trainer/TrainerSecurityTab.tsx` (usa `components/security/DataSecurityBackup.tsx`) | `adminExercises`, `workoutLibrary`, `masterAchievementCatalog` | 3.345 |
+| Segurança dos Dados | Backup, restauração, controle de demonstração e o cartão "Nuvem" (só Mestre) | `components/trainer/TrainerSecurityTab.tsx` (usa `components/security/DataSecurityBackup.tsx` e `components/cloud/CloudPanel.tsx`) | `adminExercises`, `workoutLibrary`, `masterAchievementCatalog` | 3.345 |
 
 ## 3. Janelas de confirmação e formulários (`components/modals/`)
 
@@ -128,5 +128,7 @@ Todas decidem sozinhas se aparecem (`return null` quando o estado não pede).
 ## 4. Fora do `RPGTerraApplication`
 
 - **Porta de entrada (`Home`)**: confere se há restauração de backup pendente antes de abrir o app. Mostra "Verificando a integridade dos dados locais…", "RPG TERRA bloqueado" ou "Manutenção local em andamento" quando for o caso. Continua em `app/page.tsx` (origem: linhas 3.464–3.476).
+- **Portão da nuvem (Fase 3)**: `components/cloud/CloudGate.tsx`, logo depois da porta de entrada. Sem configuração do Supabase, não aparece (modo local). Com configuração: "Conectando à nuvem…", login da equipe (e-mail e senha), "Carregando os dados da equipe…" e, com o app aberto, o aviso no topo quando algo não está sincronizado (sem internet, sessão expirada, conflito, nuvem vazia). O texto dos avisos está em `SYNC_MESSAGES` (`app/cloud-sync.mjs`).
+- **Cartão "Nuvem"** (aba Segurança dos Dados, só Mestre): `components/cloud/CloudPanel.tsx` — envio inicial dos dados deste computador (resumo, confirmação, conferência) e "Sair da nuvem neste computador".
 - **Componentes de uso geral** (já existentes): `components/shared/GameAvatar.tsx`, `components/auth/PinFields.tsx`, `components/workout/TrainingCalendar.tsx`.
 - **Componentes extraídos antes das telas**: `components/shared/{ExerciseListHeading,AchievementFamilyChoice}.tsx` e `components/workout/{ExerciseAutocomplete,ExercisePrescriptionEditor,WorkoutLoadHistoryStrip}.tsx`.

@@ -8,6 +8,7 @@ import { normalizeCyclePlan } from "../../lib/normalizers";
 import { sequenceLabel } from "../../lib/utils";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
+import { assetUrl } from "../../lib/asset-url";
 // Hall da guilda: seleção de praticante, ranking do mês e acesso administrativo.
 export function HallScreen({ ctx }: { ctx: AppController }) {
   const {
@@ -30,7 +31,7 @@ export function HallScreen({ ctx }: { ctx: AppController }) {
             {sortedActiveStudents.map((item, index) => { const plan=normalizeCyclePlan(cyclePlans[item.name]); const sequence=sequenceLabel(plan.workoutIds.length); return (
               <button className={`student-card ${profileRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseStudent(item)}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">PERFIL DE TESTE</span>}
-                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
+                {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={assetUrl(profileRole(item)==="counselor"?counselorAvatarPath(item.avatarSrc):item.avatarSrc)} alt={`Avatar de ${item.roleLabel}`} onError={event=>{const fallback=profileRole(item)==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} gender={item.avatarGender} level={item.level} context="hall" />}
                 <span className={`student-footer ${profileRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{profileRole(item) === "guild-master" ? "RR" : profileRole(item) === "practitioner" ? practitionerFirstName(item.name) : item.name}</strong><small>{"roleLabel" in item ? item.roleLabel : item.className}</small></span>{profileRole(item) === "practitioner" && <span className="student-stats"><span className="card-sequence">TREINO {sequence}</span><span className="level">NÍVEL <b>{item.level}</b></span></span>}</span>
               </button>
             )})}

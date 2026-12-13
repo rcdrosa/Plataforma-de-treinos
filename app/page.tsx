@@ -5,6 +5,7 @@ import { MasterReadOnlyConsultation } from "../components/practitioners/MasterRe
 import { recoverPendingRestoration,sharedRestorationTabCoordinator } from "./backup-restoration.mjs";
 import { AchievementNotificationDialog } from "../components/achievements/AchievementNotificationDialog";
 import { useAppController } from "./hooks/use-app-controller";
+import { CloudGate } from "../components/cloud/CloudGate";
 import { PractitionerScreen } from "../components/screens/PractitionerScreen";
 import { AppTopBar } from "../components/screens/AppTopBar";
 import { HallScreen } from "../components/screens/HallScreen";
@@ -30,6 +31,7 @@ import { ExerciseRemovalModal } from "../components/modals/ExerciseRemovalModal"
 import { ExercisePermanentDeleteModal } from "../components/modals/ExercisePermanentDeleteModal";
 import { WorkoutCompletionConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
 import { HistoryDeleteModal } from "../components/modals/HistoryDeleteModal";
+import { appStorage } from "../lib/app-storage";
 
 function RPGTerraApplication() {
   const ctx = useAppController();
@@ -137,11 +139,11 @@ export default function Home() {
   useEffect(()=>{
     let mounted=true;sharedRestorationTabCoordinator();
     const lock=()=>{if(mounted)setGate("peer-locked");};window.addEventListener("rpg-terra:restoration-lock",lock);
-    void recoverPendingRestoration({storage:window.localStorage,sessionStorage:window.sessionStorage,indexedDB:window.indexedDB}).then(result=>{if(!mounted)return;if(result.status==="blocked")setGate("blocked");else{if(result.status==="completed")setGateMessage("Restauração concluída e verificada. Será necessário entrar novamente.");if(result.status==="rolled-back"||window.location.hash==="#restoration-rolled-back"){setGateMessage("A restauração não pôde ser concluída. O estado anterior foi recuperado.");history.replaceState(null,"",location.pathname+location.search);}setGate("ready");}}).catch(()=>mounted&&setGate("blocked"));
+    void recoverPendingRestoration({storage:appStorage,sessionStorage:window.sessionStorage,indexedDB:window.indexedDB}).then(result=>{if(!mounted)return;if(result.status==="blocked")setGate("blocked");else{if(result.status==="completed")setGateMessage("Restauração concluída e verificada. Será necessário entrar novamente.");if(result.status==="rolled-back"||window.location.hash==="#restoration-rolled-back"){setGateMessage("A restauração não pôde ser concluída. O estado anterior foi recuperado.");history.replaceState(null,"",location.pathname+location.search);}setGate("ready");}}).catch(()=>mounted&&setGate("blocked"));
     return()=>{mounted=false;window.removeEventListener("rpg-terra:restoration-lock",lock);};
   },[]);
   if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p></main>;
   if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
   if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
-  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<RPGTerraApplication/></>;
+  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><RPGTerraApplication/></CloudGate></>;
 }

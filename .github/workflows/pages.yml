@@ -1,0 +1,71 @@
+# Publica o RPG TERRA no GitHub Pages: https://rcdrosa.github.io/Plataforma-de-treinos/
+# Roda a cada push na main e também pelo botão "Run workflow" (aba Actions).
+# Só usa a URL e a chave PUBLICÁVEL do Supabase, guardadas como *Variables* do repositório
+# (Settings > Secrets and variables > Actions > Variables). Nenhuma chave secreta entra aqui.
+# Passo a passo em docs/PUBLICACAO.md.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build normal (usado por um dos testes)
+        run: npm run build
+
+      - name: Testes
+        run: npm run test:all
+        env:
+          TERRA_CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Build do site estático (Pages)
+        run: npm run build:pages
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4

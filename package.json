@@ -9,7 +9,10 @@
     "install:ci": "node scripts/install-ci.mjs",
     "check:install": "node scripts/check-install.mjs",
     "dev": "node scripts/run-tool.mjs vite",
+    "dev:nuvem": "node scripts/run-tool.mjs vite --mode cloud",
+    "smoke:nuvem": "node scripts/smoke-cloud.mjs",
     "build": "node scripts/build-verified.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "start": "node scripts/run-tool.mjs vinext start",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run test:all",
@@ -27,6 +30,7 @@
     "db:generate": "node scripts/run-tool.mjs drizzle-kit generate"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "drizzle-orm": "0.45.2",
     "next": "16.2.6",
     "react": "19.2.6",
@@ -34,6 +38,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
+    "@electric-sql/pglite": "0.6.3",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",

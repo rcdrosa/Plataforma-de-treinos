@@ -158,9 +158,9 @@ test("diário recupera uma conclusão interrompida sem apagar dados", () => {
 test("a interface usa as operações canônicas de duplicação e conclusão", async () => {
   const page = await readAppSource();
   assert.match(page, /duplicateWorkoutTemplate\(workoutLibrary,\s*workout\.id,\s*createId\)/);
-  assert.match(page, /persistWorkoutLibrary\(window\.localStorage,\s*result\.library\)/);
+  assert.match(page, /persistWorkoutLibrary\(appStorage,\s*result\.library\)/);
   assert.match(page, /createWorkoutCompletion\(\{/);
-  assert.match(page, /commitWorkoutCompletion\(window\.localStorage,\s*result,\s*nextLoadHistory\)/);
+  assert.match(page, /commitWorkoutCompletion\(appStorage,\s*result,\s*nextLoadHistory\)/);
   assert.match(page, /prescriptionPickerGroups\(sortedWorkoutLibrary/);
 });
 

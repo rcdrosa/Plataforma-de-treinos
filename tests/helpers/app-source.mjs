@@ -12,7 +12,7 @@ const root = new URL("../../", import.meta.url);
 // telas/modais e, por último, a página que coordena). Testes que conferem ORDEM de trechos dependem disso.
 // Pastas varridas por inteiro.
 const WHOLE_DIRECTORIES_BEFORE_COMPONENTS = ["lib"];
-const WHOLE_DIRECTORIES_AFTER_COMPONENTS = ["app/hooks", "components/screens", "components/trainer", "components/modals"];
+const WHOLE_DIRECTORIES_AFTER_COMPONENTS = ["app/hooks", "components/screens", "components/trainer", "components/cloud", "components/modals"];
 
 // Pastas onde já existiam componentes antes da refatoração. Os arquivos antigos são lidos
 // diretamente pelos testes que os afetam e ficam FORA do conjunto (para não duplicar texto);
@@ -52,5 +52,6 @@ export async function appSourceFiles() {
 
 export async function readAppSource() {
   const parts = await Promise.all((await appSourceFiles()).map(file => readFile(new URL(file, root), "utf8")));
-  return parts.join("\n");
+  // No Windows o git pode entregar os arquivos com CRLF (core.autocrlf); os testes procuram "\n".
+  return parts.join("\n").replace(/\r\n/g, "\n");
 }

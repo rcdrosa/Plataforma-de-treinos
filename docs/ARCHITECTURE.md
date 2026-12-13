@@ -80,13 +80,14 @@ Não devem existir pastas sem implementação real. `app/page.tsx` permanece com
 ```text
 app/page.tsx                  monta a tela (~150 linhas) e a porta de entrada Home
 app/hooks/use-app-controller  toda a lógica de RPGTerraApplication (estados, efeitos, ações)
+app/hooks/use-teacher-management  estados e ações dos Professores (extraído em 13/12/2026; chamado na mesma posição dos estados)
 components/screens/           Hall, PIN, Praticante (e abas), conclusão, criador de treino, barra superior
 components/trainer/           painel do treinador e uma aba por arquivo
 components/modals/            15 janelas de confirmação e formulários
 lib/                          types, seed-data, utils, storage, normalizers (extraídos do topo da página)
 ```
 
-Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva").
+Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva"). Primeiro grupo extraído (13/12/2026): Professores, em `app/hooks/use-teacher-management.tsx`, chamado no lugar exato onde os estados ficavam (a ordem dos hooks do React não muda).
 
 Os testes que conferem o código-fonte por expressão regular leem tudo por `tests/helpers/app-source.mjs` (ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`).
 
@@ -101,7 +102,34 @@ Os testes que conferem o código-fonte por expressão regular leem tudo por `tes
 7. Separar as telas e reduzir `Home` à coordenação.
 8. Somente depois substituir adaptadores de persistência.
 
-## Migração futura para Supabase
+## Nuvem (Fase 3): Supabase + GitHub Pages
+
+O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cache síncrono** dos dados que vivem no Supabase.
+
+- **Porta única de gravação:** `lib/app-storage.ts` (`appStorage`). Grava igual ao `localStorage` e, com a nuvem ligada, avisa o motor (`markDirty`). Nenhum código do app grava em `window.localStorage` direto.
+- **Portão:** `components/cloud/CloudGate.tsx`, depois do portão de restauração. Sem configuração do Supabase → modo local, igual a antes. Com configuração → login da equipe (`team_members`) → `startCloudSync` carrega a nuvem para o cache ANTES de o app abrir → app.
+- **Motor:** `app/cloud-sync.mjs`.
+  - Documentos: as chaves `include` do backup (menos o histórico) viram linhas de `app_documents` (jsonb). Texto que não é JSON vai como `{"__raw": texto}` e volta idêntico.
+  - Histórico: `rpg-terra-workout-history` vira uma linha por treino em `workout_history_entries`. Remover vira `deleted_at`, nunca é apagado de verdade.
+  - Conquistas especiais (IndexedDB): documentos `special-achievements/definitions` e `special-achievements/grants`, com as imagens no bucket `special-achievements`. Usa o mesmo formato do envio de backup.
+  - Base por documento `{version, hash}` em `rpg-terra-sync-base-v1`. Com ela o motor distingue "mudou aqui" (envia com `UPDATE ... WHERE version = base`), "mudou lá" (aplica) e "mudou nos dois" (conflito: a nuvem não é sobrescrita e o valor local vai para `rpg-terra-sync-queue-v1`).
+  - Primeiro contato: o local é guardado em `rpg-terra-local-before-cloud-v1`, uma cópia que nunca é sobrescrita.
+  - Nuvem vazia: nada sobe sozinho até o envio confirmado (Segurança dos Dados > Nuvem, `app/cloud-upload.mjs`).
+- **Atualização:** a cada 30 s, ao focar a janela e ao voltar a internet. O que chega da nuvem é gravado direto (sem eco) e avisado ao app como evento `storage`, o mesmo de outra aba.
+- **Garantias da fila (revisão de 13/12/2026, `tests/cloud-sync-review.test.mjs`):**
+  - nada é enviado antes de uma hidratação completa; se a primeira carga falhou (sem internet, erro, navegador sem espaço), a próxima atualização refaz a carga completa (com a cópia do primeiro contato e a regra da nuvem vazia) antes de enviar;
+  - uma gravação feita durante o envio da mesma chave continua na fila e sobe na rodada seguinte;
+  - uma chave recusada pela nuvem fica na fila sem impedir as outras; sem rede ou sem sessão, a rodada para e tudo fica guardado;
+  - sessão expirada ou login sem acesso (401/403/42501) mostra o aviso `SYNC_MESSAGES.auth` ("Recarregue a página e entre de novo"); conflito de versão (40001) continua indo para a fila de conflitos.
+- **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`lib/storage.ts`) não chamam mais a API do Worker. O Worker e o D1 continuam no projeto e no build do Cloudflare.
+- **Publicação:** `npm run build:pages` gera o site estático (output `export`, basePath `/Plataforma-de-treinos`). Imagens exibidas passam por `assetUrl()`. O workflow `.github/workflows/pages.yml` publica a cada push na `main`. Passo a passo em `docs/PUBLICACAO.md`.
+- **Segurança:** só a chave publicável no navegador e no build. O acesso é decidido pelo banco (RLS + `team_members`).
+
+Limites conhecidos:
+- Uma tela que guarda dados só em memória (estado React) e regrava o documento inteiro pode desfazer uma mudança que outra máquina acabou de fazer. É o mesmo comportamento que já existia entre duas abas. O banco guarda as 30 versões anteriores de cada documento (`app_document_versions`).
+- Conquistas especiais diferentes nos dois lados não são mescladas: ficam como estão aqui, com aviso.
+
+## Migração futura para Supabase (plano original, antes da Fase 3)
 
 Supabase deve entrar como novo adaptador, não como chamadas espalhadas nos componentes. O banco deverá modelar usuários/perfis, praticantes, exercícios, modelos e blocos de treino, prescrições/ciclos de treino, conclusões, cargas, substituições, conquistas e kudos. IDs estáveis e `created_at`/`updated_at` permitirão migração idempotente do conteúdo local e do histórico D1.
 

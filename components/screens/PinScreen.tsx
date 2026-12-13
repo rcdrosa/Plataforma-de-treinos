@@ -6,6 +6,7 @@ import { PinFields } from "../auth/PinFields";
 import { numericPin } from "../../app/assisted-profile-access.mjs";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
+import { assetUrl } from "../../lib/asset-url";
 // Tela de PIN do praticante (e entrada assistida do Mestre).
 export function PinScreen({ ctx }: { ctx: AppController }) {
   const {
@@ -29,7 +30,7 @@ export function PinScreen({ ctx }: { ctx: AppController }) {
   return (
     <section className="pin-screen page-enter">
           <button className="back" onClick={leavePinScreen}>← Voltar</button>
-          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
+          {"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={assetUrl(student.role==="counselor"?counselorAvatarPath(student.avatarSrc):student.avatarSrc)} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_COUNSELOR_AVATAR:DEFAULT_MASTER_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} gender={student.avatarGender} level={student.level} size="small" />}
           <p className="eyebrow">OLÁ, {student.name.toUpperCase()}</p>
           <h1>Digite seu PIN</h1>
           <PinFields value={pin} onChange={value=>{setPinError(false);setPin(numericPin(value));}} onSubmit={submitProfilePin} error={pinError} disabled={pinSubmitting} label="PIN do perfil" errorId="profile-pin-error" autoFocus />

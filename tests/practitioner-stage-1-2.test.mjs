@@ -94,7 +94,7 @@ test("interface mantém fundos, aplica categorias e oferece proteções e calend
   assert.match(page, /"execução anterior mais recente" : "execução anterior"/);
   assert.match(page, /positionLatestLoadInView\(stripRef\.current\)/);
   assert.doesNotMatch(page, /scrollTo\(\{ left: strip\.scrollWidth, behavior: "smooth" \}\)/);
-  assert.match(page, /localStorage\.setItem\("rpg-terra-exercise-loads", JSON\.stringify\(nextLoadHistory\)\)/);
+  assert.match(page, /appStorage\.setItem\("rpg-terra-exercise-loads", JSON\.stringify\(nextLoadHistory\)\)/);
   assert.doesNotMatch(css, /\.calendar-session-modal h2\{[^}]*text-transform:capitalize/);
   assert.match(css, /#d2b56b/i);
   assert.match(page, /workout-tier-view \$\{currentWorkoutTier\}/);

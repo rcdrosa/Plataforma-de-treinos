@@ -49,7 +49,7 @@ para o arquivo novo onde o trecho passou a morar** (lendo aquele arquivo), nunca
 
 ## Testes de navegador instáveis
 
-`tests/workout-celebration-flow.test.mjs` abre o app num servidor de desenvolvimento e às vezes estoura o tempo de espera (`.keypad`, `document.readyState`) quando roda no meio da suíte completa. Rodado sozinho (`node --test tests/workout-celebration-flow.test.mjs`) passa 5/5. Não é falha de regra; não foi alterado.
+`tests/workout-celebration-flow.test.mjs` e `tests/avatar-floating-preview.test.mjs` abrem o app num servidor de desenvolvimento e no Chrome headless. Antes de 13/12/2026 estouravam o tempo ou davam EBUSY na suíte completa (servidor frio; perfil do Chrome preso; Vite órfão quando o Chrome não conectava). Desde então usam `tests/helpers/browser.mjs`, que aquece o Vite, espera os processos fecharem e repete a limpeza; passaram na suíte completa e 3 vezes seguidas isolados. Também desde essa data `readAppSource()` troca CRLF por LF (cópia do Windows com `core.autocrlf`).
 
 Lista gerada por busca (`indexOf`, `split`, `match(/.../g)`, `matchAll`, `createSourceFile`); outros
 testes podem depender da ordem de forma indireta e só serão vistos ao rodar a suíte.

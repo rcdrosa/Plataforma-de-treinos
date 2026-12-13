@@ -1,48 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createServer as createTcpServer } from "node:net";
+import { connectBrowser as connectChrome, delay, startViteApp } from "./helpers/browser.mjs";
 
-const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const chromePath=process.env.TERRA_CHROME_PATH||"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 let appUrl=process.env.TERRA_E2E_URL;
 
 async function startApp(){
   if(appUrl)return()=>{};
-  const port=await new Promise((resolve,reject)=>{const server=createTcpServer();server.once("error",reject);server.listen(0,"127.0.0.1",()=>{const chosen=server.address().port;server.close(()=>resolve(chosen));});});
-  const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port",String(port),"--strictPort"],{stdio:"ignore"});
-  appUrl=`http://127.0.0.1:${port}/`;
-  for(let attempt=0;attempt<450;attempt++){
-    if(server.exitCode!==null)throw Error("Vite exited before ready");
-    try{if((await fetch(appUrl)).ok)return()=>server.kill();}catch{}
-    await delay(100);
-  }
-  server.kill();throw Error("Vite did not start");
+  const app=await startViteApp();
+  appUrl=app.url;
+  return app.stop;
 }
 
-async function connectBrowser(){
-  const profileDir=await mkdtemp(join(tmpdir(),"terra-celebration-"));
-  const browser=spawn(chromePath,["--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check","--remote-debugging-port=0",`--user-data-dir=${profileDir}`,"about:blank"],{stdio:"ignore"});
-  let port;
-  for(let attempt=0;attempt<100;attempt++){
-    try{port=Number((await readFile(join(profileDir,"DevToolsActivePort"),"utf8")).split("\n")[0]);break;}catch{await delay(100);}
-  }
-  if(!port)throw Error("Chrome DevTools did not start");
-  const targets=await(await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const socket=new WebSocket(targets.find(item=>item.type==="page").webSocketDebuggerUrl);
-  await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
-  let serial=0;const pending=new Map();
-  socket.addEventListener("message",event=>{const message=JSON.parse(event.data);if(!message.id)return;const entry=pending.get(message.id);if(!entry)return;pending.delete(message.id);if(message.error)entry.reject(Error(message.error.message));else entry.resolve(message.result);});
-  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++serial;pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));});
-  const evaluate=async expression=>{const result=await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value;};
-  const waitFor=async(expression,timeout=15000)=>{const start=Date.now();while(Date.now()-start<timeout){if(await evaluate(expression))return;await delay(100);}throw Error(`Timed out waiting for ${expression}`);};
-  const navigate=async url=>{await send("Page.navigate",{url});await waitFor("document.readyState==='complete'",30000);};
-  await send("Page.enable");await send("Runtime.enable");
-  return{browser,profileDir,socket,send,evaluate,waitFor,navigate,close:async()=>{try{await Promise.race([send("Browser.close"),delay(1000)]);}catch{}socket.close();browser.kill();await delay(300);await rm(profileDir,{recursive:true,force:true});}};
-}
+const connectBrowser=()=>connectChrome("terra-celebration-");
 
 async function click(browser,expression){assert.equal(await browser.evaluate(`Boolean((()=>{const target=${expression};if(!target)return false;target.click();return true})())`),true,`missing click target: ${expression}`);}
 
@@ -122,8 +91,8 @@ async function runScenario(scenario){
   }finally{await browser.close();}
 }
 
-test("fluxo real: XP, celebração, Hall e notificações do perfil",{timeout:240000},async t=>{
+test("fluxo real: XP, celebração, Hall e notificações do perfil",{timeout:420000},async t=>{
   const stop=await startApp();
   try{for(const scenario of scenarios)await t.test(scenario.name,()=>runScenario(scenario));}
-  finally{stop();}
+  finally{await stop();}
 });
