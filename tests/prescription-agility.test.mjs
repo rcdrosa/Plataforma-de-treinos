@@ -27,7 +27,7 @@ test("Mestre e Conselheiro usam o mesmo fluxo com responsabilidade revalidada", 
 
 test("alerta seleciona o praticante e leva foco ao construtor", async () => {
   const source = await page();
-  for (const fragment of ["onClick={() => focusPrescriptionStudent(name)}", "prescriptionSearchRef.current?.focus", "prescriptionSearchRef.current?.scrollIntoView"]) assert.ok(source.includes(fragment), fragment);
+  for (const fragment of ["onClick={() => { setView(\"prescribe\"); focusPrescriptionStudent(name); }}", "prescriptionSearchRef.current?.focus", "prescriptionSearchRef.current?.scrollIntoView"]) assert.ok(source.includes(fragment), fragment);
 });
 
 test("busca, nível, ordem, nomes longos e estados dos cartões", async () => {

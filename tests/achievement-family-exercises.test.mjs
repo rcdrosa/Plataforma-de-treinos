@@ -93,7 +93,7 @@ test("Biblioteca, filtros e Quarentena usam o mesmo cabeçalho informativo",asyn
   assert.doesNotMatch(heading,/<button|<a\s/);
   assert.match(page,/exerciseLibraryView==="active"[\s\S]*?<ExerciseListHeading exercise=\{item\} families=\{exerciseFilterOptions\.achievementFamily\} showLaterality/);
   assert.match(page,/exerciseLibraryView==="quarantine"[\s\S]*?<ExerciseListHeading exercise=\{entry\.exercise\} families=\{exerciseFilterOptions\.achievementFamily\}/);
-  assert.match(page,/visibleAdminExercises\.map/);
+  assert.match(page,/shownExercises=onlyTest\?visibleAdminExercises\.filter\(item=>item\.isTestData===true\):visibleAdminExercises;/);assert.match(page,/shownExercises\.map/);
   assert.match(css,/\.exercise-quarantine-list \.exercise-list-heading\{[^}]*flex-wrap:wrap/);
   assert.match(css,/\.achievement-family-badge\{[^}]*background:var\(--panel-hl\)/);
   assert.match(css,/\.test-data-badge\{[^}]*background:var\(--panel2\)/);
@@ -149,7 +149,7 @@ test("Biblioteca flui sem rolagem vertical interna ou altura limitadora",async()
   assert.match(page,/<div className="admin-list exercise-library-list">/);
   assert.match(css,/\.admin-list\.exercise-library-list\{height:auto;max-height:none;overflow:visible\}/);
   assert.match(css,/\.admin-modal\.trainer-page\{[^}]*overflow:visible/);
-  assert.match(page,/visibleAdminExercises\.map/);
+  assert.match(page,/shownExercises=onlyTest\?visibleAdminExercises\.filter\(item=>item\.isTestData===true\):visibleAdminExercises;/);assert.match(page,/shownExercises\.map/);
   assert.match(page,/exerciseLibraryView==="quarantine"/);
   assert.match(page,/onClick=\{\(\)=>setEditingAdminExercise/);
   assert.match(page,/onClick=\{\(\)=>duplicateAdminExercise/);

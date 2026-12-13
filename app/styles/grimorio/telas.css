@@ -557,3 +557,172 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-history .history-delete-button{width:auto;height:auto;min-height:32px;padding:0;border:0;background:none;color:var(--danger);font:600 var(--fs1)/1.2 var(--font-body);text-transform:none;letter-spacing:0}
 /* Animações que terminam sem deixar transform (um transform "preso" prenderia o botão fixo do celular). */
 @media (max-width:640px){.app-shell:has(.gr-ficha) .topbar .admin-link{display:none}}
+
+/* ============ Treinador: camada comum das abas ============ */
+.gr-trainer-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.gr-trainer-main select,.gr-trainer-main textarea{border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font-family:var(--font-body);font-size:var(--fs2)}
+.gr-trainer-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.gr-trainer-main select{min-height:40px}
+.gr-trainer-main label{text-transform:none;letter-spacing:0}
+.gr-trainer-main .remove-button{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pill);text-transform:none;letter-spacing:0;font-weight:600}
+.gr-more-menu button.secondary,.gr-more-menu button.remove-button{all:unset;box-sizing:border-box;display:flex!important;align-items:center;width:100%;min-height:40px;padding:0 12px!important;border-radius:10px;color:var(--text)!important;font:500 var(--fs2)/1.2 var(--font-body)!important;cursor:pointer;background:transparent!important;border:0!important}
+.gr-more-menu button.secondary:hover,.gr-more-menu button.remove-button:hover{background:color-mix(in srgb,var(--ember) 10%,transparent)!important}
+.gr-more-menu button.remove-button,.gr-more-menu button.gr-danger{color:var(--danger)!important}
+.gr-more-menu button:focus-visible{outline:3px solid var(--bronze);outline-offset:-3px}
+.gr-chips{display:flex;flex-wrap:wrap;gap:8px}
+.gr-chip b{font-weight:700;color:inherit}
+
+/* Praticantes */
+.gr-trainer .practitioner-management{border:0;display:grid;gap:12px}
+.gr-trainer .practitioner-management-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:0;margin:0;border:0;background:transparent}
+.gr-trainer .practitioner-management-header h2{margin:0 0 2px}
+.gr-trainer .practitioner-header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gr-trainer .practitioner-search{display:grid;gap:6px;margin:0;padding:0;border:0;background:transparent}
+.gr-trainer .practitioner-search label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body)}
+.gr-trainer .practitioner-search>div{display:flex;gap:8px}
+.gr-trainer .practitioner-search input{flex:1;max-width:420px}
+.gr-trainer .practitioner-search small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .list-heading{margin:4px 0 0;padding:0;border:0}
+.gr-trainer .management-row.practitioner-detail-row{grid-template-columns:40px minmax(0,1fr) auto auto auto;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:0}
+.gr-trainer .management-row.inactive{opacity:.6}
+.gr-trainer .practitioner-row-identity strong{font:600 var(--fs3)/1.2 var(--font-body);color:var(--text)}
+.gr-trainer .practitioner-row-identity small{color:var(--mute);font-size:var(--fs1);margin-top:2px}
+.gr-trainer .practitioner-row-meta{display:flex;align-items:center;gap:12px}
+.gr-trainer .pin-readout{display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent}
+.gr-trainer .pin-readout small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .pin-readout b{min-width:44px;color:var(--text);font:600 var(--fs2)/1 var(--font-body);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.gr-trainer .practitioner-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.gr-trainer .practitioner-row-actions>.secondary{padding:0 16px;min-height:36px}
+.gr-trainer .quarantine-empty,.gr-trainer .quarantine-explainer{display:grid;gap:4px;padding:var(--pad-panel);border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);color:var(--mute);text-align:left}
+.gr-trainer .quarantine-empty>span,.gr-trainer .quarantine-explainer>span{display:none}
+.gr-trainer .quarantine-card{border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+@media (max-width:640px){
+  .gr-trainer .management-row.practitioner-detail-row{grid-template-columns:40px minmax(0,1fr) 44px;gap:8px 12px}
+  .gr-trainer .practitioner-row-meta{grid-column:2/-1;grid-row:2}
+  .gr-trainer .practitioner-row-actions{grid-column:2/-1;grid-row:3}
+}
+
+/* Treinos */
+.gr-trainer .gr-subtabs{margin:0 0 16px}
+.gr-trainer .workout-tier-filter{gap:8px;padding:0;margin:12px 0 0;border:0;background:transparent}
+.gr-trainer .workout-tier-filter>button{min-height:56px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.gr-trainer .workout-tier-filter>button:hover{transform:none}
+.gr-trainer .workout-tier-filter>button.escudeiro strong{color:var(--tier-squire)}
+.gr-trainer .workout-tier-filter>button.aventureiro strong{color:var(--tier-adventurer)}
+.gr-trainer .workout-tier-filter>button.lendario strong{color:var(--tier-legend)}
+.gr-trainer .workout-tier-filter>button.escudeiro{border-color:color-mix(in srgb,var(--tier-squire) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.aventureiro{border-color:color-mix(in srgb,var(--tier-adventurer) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.lendario{border-color:color-mix(in srgb,var(--tier-legend) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.active{background:var(--panel-hl)!important;box-shadow:inset 0 0 0 1px currentColor!important}
+.gr-trainer .workout-library-grid{gap:12px}
+.gr-trainer .workout-library-grid>article{min-height:0;border-radius:var(--r-panel);padding:var(--pad-panel)}
+.gr-trainer .workout-library-grid article>header>span{border-radius:10px;font-size:var(--fs1)}
+.gr-trainer .workout-library-grid footer{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.gr-trainer .workout-tier-badge{font:700 var(--fs1)/1 var(--font-body);text-transform:uppercase;letter-spacing:.04em;padding:5px 10px;border-radius:var(--r-pill);border:1px solid currentColor;background:transparent}
+.gr-trainer .workout-tier-badge.escudeiro{color:var(--tier-squire)}
+.gr-trainer .workout-tier-badge.aventureiro{color:var(--tier-adventurer)}
+.gr-trainer .workout-tier-badge.lendario{color:var(--tier-legend)}
+.gr-trainer .template-blocks small{color:var(--mute);font-size:var(--fs1)}
+
+/* Exercícios: lista primeiro, cadastro no painel lateral */
+.gr-trainer .gr-ex-admin{grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.gr-trainer .gr-ex-admin>.admin-form{order:2;position:sticky;top:16px;border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);padding:var(--pad-panel)}
+.gr-trainer .gr-ex-admin>.exercise-library-list{order:1}
+.gr-trainer .exercise-library-nav button{min-height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line-control);background:transparent;color:var(--text);font:600 var(--fs1)/1 var(--font-body);text-transform:none;letter-spacing:0}
+.gr-trainer .exercise-library-nav button.active{background:var(--rust);border-color:var(--rust);color:var(--on-rust)}
+.gr-trainer .exercise-list-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:0;border:0;background:transparent}
+.gr-trainer .gr-filter-chips{padding:0;gap:12px;border:0;background:transparent}
+.gr-trainer .gr-filter-chips fieldset{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0}
+.gr-trainer .gr-filter-chips legend{width:100%;margin-bottom:4px;color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);text-transform:none;letter-spacing:0}
+.gr-trainer .gr-filter-chips label{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line-control);color:var(--text);font:500 var(--fs1)/1 var(--font-body);cursor:pointer}
+.gr-trainer .gr-filter-chips label:has(input:checked){background:var(--panel-hl);border-color:var(--ember);color:var(--ember)}
+.gr-trainer .gr-filter-chips input{position:absolute;opacity:0;width:1px;height:1px}
+.gr-trainer .gr-filter-chips label:has(input:focus-visible){outline:3px solid var(--bronze);outline-offset:2px}
+.gr-trainer .exercise-admin-row{grid-template-columns:40px minmax(0,1fr) auto;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:8px 0 0}
+.gr-trainer .exercise-row-actions{display:flex;align-items:center;gap:8px}
+.gr-trainer .exercise-admin-row small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .exercise-glyph{font-size:var(--fs1);color:var(--mute)}
+
+/* Conquistas: tabela por família */
+.gr-trainer .gr-ach-table{display:grid;grid-template-columns:1fr;gap:24px}
+.gr-ach-family h4{margin:0 0 8px}
+.gr-ach-family h4 small{color:var(--mute);font:500 var(--fs1)/1 var(--font-body);margin-left:6px}
+.gr-ach-family table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gr-ach-family th{text-align:left;color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);padding:10px 12px;border-bottom:1px solid var(--line)}
+.gr-ach-family td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:var(--fs2);color:var(--text)}
+.gr-ach-family tr:last-child td{border-bottom:0}
+.gr-ach-family td strong{display:block;font-weight:600}
+.gr-ach-family td small{display:block;color:var(--mute);font-size:var(--fs1);margin-top:2px;max-width:46ch}
+.gr-ach-family td:first-child{width:56px}
+.gr-ach-family .achievement-library-milestones span{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:var(--fs1)}
+.gr-ach-family tr.achievement-library-card{display:table-row;min-height:0;padding:0;border:0;background:transparent;box-shadow:none}
+.gr-ach-family .secondary{min-height:36px;padding:0 14px;white-space:nowrap}
+.gr-trainer .achievement-library-summary span{border-radius:14px}
+
+/* Avatares: compactos, uma classe por vez, 5 estágios lado a lado */
+.gr-trainer .team-avatar-gallery>div{display:flex;flex-wrap:wrap;gap:8px}
+.gr-trainer .team-avatar-gallery button{width:96px;padding:6px;border-radius:12px}
+.gr-trainer .team-avatar-gallery img{width:84px;height:84px;object-fit:contain}
+.gr-trainer .team-avatar-gallery strong{font-size:var(--fs1)}
+.gr-trainer .avatar-class-tabs{margin:12px 0}
+.gr-trainer .avatar-stage-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px;padding:8px 0}
+.gr-trainer .avatar-stage-card{border-radius:12px}
+.gr-trainer .avatar-gallery-preview img{max-height:150px;object-fit:contain}
+
+/* Professores: lista primeiro */
+.gr-teachers .teacher-management{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.gr-teachers .teacher-list{order:1;grid-column:1;grid-row:1/span 2}
+.gr-teachers .teacher-form{order:2;grid-column:2;border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);padding:var(--pad-panel)}
+.gr-teachers .teacher-links{order:3;grid-column:2;border-radius:var(--r-panel)}
+.gr-teachers .teacher-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:8px}
+.gr-teachers .teacher-row img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.gr-teachers .teacher-row>div:last-child{display:flex;align-items:center;gap:8px}
+.gr-teachers .teacher-row small,.gr-teachers .teacher-row span{color:var(--mute);font-size:var(--fs1);display:block}
+.gr-teachers legend{text-transform:none;letter-spacing:0;font:600 var(--fs2)/1.3 var(--font-body)}
+
+/* Segurança dos dados */
+.gr-warning{margin:0 0 16px;padding:12px 16px;border-radius:14px;border:1px solid var(--bronze);background:color-mix(in srgb,var(--bronze) 10%,var(--panel));color:var(--text);font:500 var(--fs2)/1.45 var(--font-body)}
+.gr-trainer .data-security-panel,.gr-trainer .data-security-card,.gr-trainer .data-security-tutorial{border-radius:var(--r-panel)}
+.gr-trainer .data-security-panel small,.gr-trainer .data-security-panel p,.gr-trainer .data-security-panel dt,.gr-trainer .data-security-panel dd,.gr-trainer .data-security-panel span{font-size:max(var(--fs1),1em)}
+.gr-trainer .data-security-card header>span{border-radius:50%;font-size:var(--fs2)}
+.gr-trainer .backup-restoration{border-color:color-mix(in srgb,var(--danger) 55%,transparent)!important}
+.gr-trainer .backup-restoration h3{color:var(--danger)}
+.gr-trainer .backup-restoration .primary,.gr-trainer .restoration-danger .primary{background:transparent!important;border:1px solid var(--danger)!important;color:var(--danger)!important;box-shadow:none!important}
+
+/* Janelas: um só tratamento visual para todas */
+.modal-backdrop,.data-security-dialog-backdrop{background:var(--scrim)!important;backdrop-filter:blur(2px)}
+.modal-backdrop>[role=dialog],.modal-backdrop>[role=alertdialog],.data-security-dialog{border-radius:var(--r-panel)!important;border:1px solid var(--line2)!important;background:var(--panel)!important;box-shadow:0 24px 70px rgba(0,0,0,.6)!important;color:var(--text);animation:gr-rise var(--t-tab) var(--ease) backwards}
+.modal-backdrop>[role=alertdialog]{border-color:color-mix(in srgb,var(--danger) 55%,transparent)!important}
+.modal-backdrop h3,.modal-backdrop h2,.data-security-dialog h3{font-family:var(--font-display);font-size:var(--fs4);text-transform:none;letter-spacing:0}
+.modal-backdrop .eyebrow{text-transform:none;letter-spacing:0;font-size:var(--fs1)}
+.modal-close,.data-security-dialog-close{min-width:44px;min-height:44px;border-radius:50%}
+
+@media (max-width:1180px){
+  .gr-trainer .gr-ex-admin,.gr-teachers .teacher-management{grid-template-columns:1fr}
+  .gr-trainer .gr-ex-admin>.admin-form{position:static}
+  .gr-teachers .teacher-list,.gr-teachers .teacher-form,.gr-teachers .teacher-links{grid-column:auto;grid-row:auto}
+}
+@media (max-width:640px){
+  .gr-trainer .avatar-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .gr-ach-family thead{display:none}
+  .gr-ach-family table,.gr-ach-family tbody{display:block}
+  .gr-ach-family tr.achievement-library-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;padding:12px;border-bottom:1px solid var(--line)}
+  .gr-ach-family td{border:0;padding:0}
+  .gr-ach-family td:first-child{grid-row:1/span 5}
+  .gr-trainer .exercise-admin-row{grid-template-columns:32px minmax(0,1fr);}
+  .gr-trainer .exercise-row-actions{grid-column:2}
+  .gr-trainer .exercise-library-nav button,.gr-trainer .gr-filter-chips label,.gr-ach-family .secondary{min-height:44px}
+}
+
+/* Piso de 13 px para textos de apoio do treinador (o CSS antigo usava 12 px em <small>) */
+.gr-trainer small,.gr-trainer .demo-practitioner-control summary,.gr-trainer .demo-practitioner-control small{font-size:var(--fs1)}
+@media (max-width:640px){
+  .gr-trainer-main button,.gr-trainer-main select,.gr-trainer-main input:not([type=checkbox]):not([type=radio]),.gr-more>summary,.gr-more-menu button{min-height:44px!important}
+  .gr-trainer-main .gr-link{min-height:44px;display:inline-flex;align-items:center}
+}
+.gr-trainer .gr-filter-chips label input[type=checkbox]{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;pointer-events:none}
+.gr-trainer .gr-filter-chips label{position:relative}
+/* Colunas iguais em todas as famílias, para as tabelas ficarem alinhadas umas sob as outras */
+@media (min-width:641px){
+  .gr-ach-family table{table-layout:fixed}
+  .gr-ach-family th:nth-child(1){width:56px}.gr-ach-family th:nth-child(2){width:auto}.gr-ach-family th:nth-child(3){width:120px}
+  .gr-ach-family th:nth-child(4){width:110px}.gr-ach-family th:nth-child(5){width:200px}.gr-ach-family th:nth-child(6){width:200px}.gr-ach-family th:nth-child(7){width:130px}
+}
