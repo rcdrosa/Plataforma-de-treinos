@@ -91,7 +91,7 @@ test("interface retorna à Biblioteca somente após confirmação e preserva for
   assert.match(page, /setWorkoutDraftInitial\(JSON\.stringify\(result\.workout\)\)/);
   assert.match(page, /O formulário foi preservado para uma nova tentativa/);
   assert.match(page, /trainerWorkoutLibrary: params\.get\("area"\) === "treinador" && params\.get\("aba"\) === "treinos"/);
-  assert.match(page, /adminTabOverride \?\? \(route\.trainerWorkoutLibrary \? "workouts" : "exercises"\)/);
+  assert.match(page, /adminTabOverride \?\? \(route\.trainerWorkoutLibrary \? "workouts" : "tracking"\)/);
 });
 
 test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pelas três formas", async () => {
