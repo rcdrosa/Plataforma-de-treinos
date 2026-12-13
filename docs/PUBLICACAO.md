@@ -16,6 +16,8 @@ O site é estático (GitHub Pages). Os dados ficam no Supabase, que é um banco 
 
    Elas ficam em *Variables*, e não em *Secrets*, porque são públicas por natureza: qualquer pessoa que abrir o site consegue vê-las. A proteção dos dados não depende delas. Ela vem do login e das regras do banco (RLS).
    **Nunca** cadastre a chave `service_role` nem nenhuma `sb_secret_...`, nem em Variables, nem em Secrets.
+
+   Se as duas Variables faltarem (ou a URL estiver fora do formato `https://xxxx.supabase.co`), o fluxo para no passo "Build do site estático" com a mensagem "Faltam as Variables…" e **nada é publicado**. Isso evita publicar sem querer um site sem a nuvem.
 3. Depois que a branch for aceita na `main`, a aba **Actions** roda sozinha o fluxo **"Publicar no GitHub Pages"**. Ele faz tipos, lint, build, testes, build do site e publicação. Para publicar de novo sem mudar nada, use **Actions > Publicar no GitHub Pages > Run workflow**.
 
 ## 2. Primeiro uso: levar os dados do Ricardo para a nuvem

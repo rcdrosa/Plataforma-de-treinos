@@ -115,6 +115,11 @@ O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cach
   - Primeiro contato: o local é guardado em `rpg-terra-local-before-cloud-v1`, uma cópia que nunca é sobrescrita.
   - Nuvem vazia: nada sobe sozinho até o envio confirmado (Segurança dos Dados > Nuvem, `app/cloud-upload.mjs`).
 - **Atualização:** a cada 30 s, ao focar a janela e ao voltar a internet. O que chega da nuvem é gravado direto (sem eco) e avisado ao app como evento `storage`, o mesmo de outra aba.
+- **Garantias da fila (revisão de 13/12/2026, `tests/cloud-sync-review.test.mjs`):**
+  - nada é enviado antes de uma hidratação completa; se a primeira carga falhou (sem internet, erro, navegador sem espaço), a próxima atualização refaz a carga completa (com a cópia do primeiro contato e a regra da nuvem vazia) antes de enviar;
+  - uma gravação feita durante o envio da mesma chave continua na fila e sobe na rodada seguinte;
+  - uma chave recusada pela nuvem fica na fila sem impedir as outras; sem rede ou sem sessão, a rodada para e tudo fica guardado;
+  - sessão expirada ou login sem acesso (401/403/42501) mostra o aviso `SYNC_MESSAGES.auth` ("Recarregue a página e entre de novo"); conflito de versão (40001) continua indo para a fila de conflitos.
 - **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`lib/storage.ts`) não chamam mais a API do Worker. O Worker e o D1 continuam no projeto e no build do Cloudflare.
 - **Publicação:** `npm run build:pages` gera o site estático (output `export`, basePath `/Plataforma-de-treinos`). Imagens exibidas passam por `assetUrl()`. O workflow `.github/workflows/pages.yml` publica a cada push na `main`. Passo a passo em `docs/PUBLICACAO.md`.
 - **Segurança:** só a chave publicável no navegador e no build. O acesso é decidido pelo banco (RLS + `team_members`).
