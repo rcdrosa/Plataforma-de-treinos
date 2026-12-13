@@ -1,6 +1,6 @@
 # Versionamento do backup local
 
-O único contrato serializado existente é o v1: envelope `rpg-terra-encrypted-backup` v1, payload `rpg-terra-backup` v1 e canonicalização `rpg-terra-canonical-json-v1`. A matriz executável fica em `app/backup-compatibility.mjs` e é usada antes da descriptografia e novamente antes da validação integral do payload. Backups v1 produzidos antes desta política continuam válidos: nenhum campo foi acrescentado ao arquivo.
+O contrato serializado atual é o v1: envelope `terra-backup-criptografado` v1, payload `terra-backup` v1 e canonicalização `terra-json-canonico-v1`, em arquivo `.terra`. O v1 antigo (envelope `rpg-terra-encrypted-backup`, payload `rpg-terra-backup`, canonicalização `rpg-terra-canonical-json-v1`, arquivo `.rpgterra`) continua sendo lido para sempre: `app/backup-legado.mjs` confere os hashes como foram gravados e converte para o atual. A matriz executável fica em `app/backup-compatibility.mjs` e é usada antes da descriptografia e novamente antes da validação integral do payload. Backups v1 produzidos antes desta política continuam válidos: nenhum campo foi acrescentado ao arquivo.
 
 ## Matriz de compatibilidade
 
@@ -19,7 +19,7 @@ Versões serializadas (envelope, payload e canonicalização), versões físicas
 
 ## Política de evolução
 
-Todo dado persistido novo precisa declarar chave estável, classificação, sensibilidade, inclusão/exclusão, codec, versão, hash/integridade, validação, ordem de restauração, relações e testes de exportação, verificação, restauração e rollback. Uma chave `rpg-terra-*` sem catálogo bloqueia a captura, portanto dados novos não são omitidos silenciosamente.
+Todo dado persistido novo precisa declarar chave estável, classificação, sensibilidade, inclusão/exclusão, codec, versão, hash/integridade, validação, ordem de restauração, relações e testes de exportação, verificação, restauração e rollback. Uma chave `terra-*` (ou `rpg-terra-*`) sem catálogo bloqueia a captura, portanto dados novos não são omitidos silenciosamente.
 
 - Correção interna que mantém a representação e as invariantes: mantém as versões serializadas e incrementa apenas a revisão interna relevante quando útil.
 - Nova chave ou mudança de política/codec compatível com o mesmo formato: atualiza catálogo/política e sua revisão, com cobertura completa; se backups v1 antigos deixarem de ser interpretáveis, exige novo payload.

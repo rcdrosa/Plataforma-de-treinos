@@ -6,7 +6,7 @@ Este manual é para o uso diário do RPG TERRA no computador da academia.
 
 ## Como iniciar
 
-1. Abra o arquivo `INICIAR-RPG-TERRA.bat` na pasta do RPG TERRA.
+1. Abra o arquivo `iniciar.bat` na pasta do RPG TERRA.
 2. Aguarde o terminal informar o endereço do aplicativo.
 3. No navegador e perfil usados habitualmente na academia, acesse [http://localhost:5173/](http://localhost:5173/).
 4. Mantenha a janela do terminal aberta enquanto estiver usando o aplicativo.
@@ -21,7 +21,7 @@ Fechar somente a aba do navegador **não encerra o aplicativo**. O servidor cont
 
 ## Depois de reiniciar o Windows
 
-O RPG TERRA não inicia automaticamente. Depois de reiniciar o computador, abra novamente `INICIAR-RPG-TERRA.bat`, aguarde o endereço aparecer no terminal e acesse [http://localhost:5173/](http://localhost:5173/) no navegador e perfil habituais.
+O RPG TERRA não inicia automaticamente. Depois de reiniciar o computador, abra novamente `iniciar.bat`, aguarde o endereço aparecer no terminal e acesse [http://localhost:5173/](http://localhost:5173/) no navegador e perfil habituais.
 
 ## Use sempre o mesmo navegador, perfil e endereço
 
@@ -39,7 +39,7 @@ Se alunos, treinos ou registros não aparecerem, **pare e confira esses quatro i
 Na área do Mestre, abra **Segurança dos Dados** e siga esta ordem:
 
 1. Em **Gerar backup**, informe e confirme a senha e clique em **Gerar backup seguro**.
-2. Localize no computador o arquivo com extensão `.rpgterra` que foi baixado.
+2. Localize no computador o arquivo com extensão `.terra` que foi baixado (backups antigos, `.rpgterra`, também servem).
 3. Em **Verificar backup**, clique em **Selecionar backup** e escolha esse arquivo.
 4. Informe a senha do arquivo e clique em **Verificar backup**.
 5. Confirme que aparece a mensagem **“Backup válido: integridade e compatibilidade confirmadas.”**

@@ -110,10 +110,10 @@ O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cach
 - **Portão:** `components/cloud/CloudGate.tsx`, depois do portão de restauração. Sem configuração do Supabase → modo local, igual a antes. Com configuração → login da equipe (`team_members`) → `startCloudSync` carrega a nuvem para o cache ANTES de o app abrir → app.
 - **Motor:** `app/cloud-sync.mjs`.
   - Documentos: as chaves `include` do backup (menos o histórico) viram linhas de `app_documents` (jsonb). Texto que não é JSON vai como `{"__raw": texto}` e volta idêntico.
-  - Histórico: `rpg-terra-workout-history` vira uma linha por treino em `workout_history_entries`. Remover vira `deleted_at`, nunca é apagado de verdade.
+  - Histórico: `terra-historico-treinos` vira uma linha por treino em `workout_history_entries`. Remover vira `deleted_at`, nunca é apagado de verdade.
   - Conquistas especiais (IndexedDB): documentos `special-achievements/definitions` e `special-achievements/grants`, com as imagens no bucket `special-achievements`. Usa o mesmo formato do envio de backup.
-  - Base por documento `{version, hash}` em `rpg-terra-sync-base-v1`. Com ela o motor distingue "mudou aqui" (envia com `UPDATE ... WHERE version = base`), "mudou lá" (aplica) e "mudou nos dois" (conflito: a nuvem não é sobrescrita e o valor local vai para `rpg-terra-sync-queue-v1`).
-  - Primeiro contato: o local é guardado em `rpg-terra-local-before-cloud-v1`, uma cópia que nunca é sobrescrita.
+  - Base por documento `{version, hash}` em `terra-nuvem-base-v1`. Com ela o motor distingue "mudou aqui" (envia com `UPDATE ... WHERE version = base`), "mudou lá" (aplica) e "mudou nos dois" (conflito: a nuvem não é sobrescrita e o valor local vai para `rpg-terra-sync-queue-v1`).
+  - Primeiro contato: o local é guardado em `terra-local-antes-da-nuvem-v1`, uma cópia que nunca é sobrescrita.
   - Nuvem vazia: nada sobe sozinho até o envio confirmado (Segurança dos Dados > Nuvem, `app/cloud-upload.mjs`).
 - **Atualização:** a cada 30 s, ao focar a janela e ao voltar a internet. O que chega da nuvem é gravado direto (sem eco) e avisado ao app como evento `storage`, o mesmo de outra aba.
 - **Garantias da fila (revisão de 13/12/2026, `tests/cloud-sync-review.test.mjs`):**

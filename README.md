@@ -4,7 +4,7 @@ Plataforma de treinos com visual de RPG. O Mestre (Ricardo) monta exercícios e 
 
 ## Como funciona o armazenamento
 
-- A maior parte dos dados fica no navegador (`localStorage`), com chaves que começam com `rpg-terra-`.
+- A maior parte dos dados fica no navegador (`localStorage`), com chaves que começam com `terra-` (antes `rpg-terra-`; cada navegador copia as antigas para as novas ao abrir, sem apagar; lista em `docs/NOMENCLATURA.md`).
 - Só o histórico de treinos usa banco de dados (Cloudflare D1, via Drizzle).
 - Há exportação e restauração de backup na aba "Segurança dos Dados" do Mestre.
 
@@ -21,7 +21,7 @@ npm.cmd run install:ci
 
 ## Iniciar
 
-Dê dois cliques em `INICIAR-RPG-TERRA.bat`, ou rode:
+Dê dois cliques em `iniciar.bat`, ou rode:
 
 ```powershell
 npm.cmd run dev
@@ -31,7 +31,7 @@ Abra http://localhost:5173/. Para encerrar, use Ctrl+C.
 
 ## Validar
 
-Dê dois cliques em `VALIDAR-RPG-TERRA.bat` (confere avatares, instalação, tipos, lint e build), ou rode os comandos separados:
+Dê dois cliques em `validar.bat` (confere avatares, instalação, tipos, lint e build), ou rode os comandos separados:
 
 ```powershell
 npm.cmd run typecheck

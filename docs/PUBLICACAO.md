@@ -56,7 +56,7 @@ No PowerShell, na pasta do projeto:
 npm.cmd run smoke:nuvem
 ```
 
-O script pede o e-mail e a senha da equipe ali mesmo, sem mostrar o que é digitado e sem guardar nada. Ele grava e lê **só** o documento de teste `rpg-terra-teste-nuvem` e confere login, acesso da equipe e controle de versão. Nenhum dado de praticante é lido ou alterado.
+O script pede o e-mail e a senha da equipe ali mesmo, sem mostrar o que é digitado e sem guardar nada. Ele grava e lê **só** o documento de teste `terra-teste-nuvem` (aceito pelo banco só depois do `supabase/migrations/002_terminologia.sql`) e confere login, acesso da equipe e controle de versão. Nenhum dado de praticante é lido ou alterado.
 
 ## 6. Segurança: o que saber
 
