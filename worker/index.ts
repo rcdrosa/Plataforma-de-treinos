@@ -62,6 +62,12 @@ async function handleWorkoutHistoryApi(request: Request, database: D1Binding) {
 // dangerouslyAllowSVG: true in next.config.js and uncomment below:
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
+function paginaDoApp(request: Request, url: URL) {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  if (url.pathname === "/" || url.pathname.startsWith("/_") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/assets/")) return false;
+  return !/\.[A-Za-z0-9]+$/.test(url.pathname);
+}
+
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -79,6 +85,15 @@ const worker = {
 
     if (url.pathname === "/api/workout-history") {
       return handleWorkoutHistoryApi(request, env.DB);
+    }
+
+    // Rotas em português (/aluno/…, /treinador/…, /entrar/…): o app tem uma página só, que lê o
+    // endereço no navegador (app/rotas.mjs). Caminho sem extensão de arquivo recebe a página principal;
+    // rota desconhecida também (o app mostra a seleção de perfil).
+    if (paginaDoApp(request, url)) {
+      const principal = new URL(request.url);
+      principal.pathname = "/";
+      return handler.fetch(new Request(principal, request), env, ctx);
     }
 
     return handler.fetch(request, env, ctx);

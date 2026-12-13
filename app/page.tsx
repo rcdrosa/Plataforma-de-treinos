@@ -9,6 +9,7 @@ import { CloudGate } from "../components/cloud/CloudGate";
 import { SlowLoadingActions } from "../components/cloud/SlowLoadingActions";
 import { BACKUP_RESTORATION_JOURNAL_KEY } from "./backup-contract.mjs";
 import { migracaoConcluida, migrarNavegador } from "./migracao-navegador.mjs";
+import { baseDoSite, canonicalizarEndereco } from "./rotas.mjs";
 import { TelaAluno } from "../components/screens/PractitionerScreen";
 import { AppTopBar } from "../components/screens/AppTopBar";
 import { TelaSelecaoPerfil } from "../components/screens/HallScreen";
@@ -143,6 +144,8 @@ export default function Home() {
   useEffect(()=>{
     let mounted=true;sharedRestorationAbaCoordinator();
     const lock=()=>{if(mounted)setGate("peer-locked");};window.addEventListener("terra:restauracao-bloqueio",lock);
+    // link antigo (?papel=…, ?area=…, ?perfil=…) vira o endereço novo, sem recarregar (app/rotas.mjs)
+    canonicalizarEndereco(window,baseDoSite());
     // 1º migração dos nomes antigos (copia, não apaga, marca por último); 2º recuperação de restauração; 3º nuvem.
     void migrarNavegador({storage:appStorage,indexedDB:window.indexedDB}).then(()=>recoverPendingRestoration({storage:appStorage,sessionStorage:window.sessionStorage,indexedDB:window.indexedDB})).then(result=>{if(!mounted)return;if(result.status==="blocked")setGate("blocked");else{if(result.status==="completed")setGateMessage("Restauração concluída e verificada. Será necessário entrar novamente.");if(result.status==="rolled-back"||window.location.hash==="#restoration-rolled-back"){setGateMessage("A restauração não pôde ser concluída. O estado anterior foi recuperado.");history.replaceState(null,"",location.pathname+location.search);}setGate("ready");}}).catch(()=>mounted&&setGate("blocked"));
     return()=>{mounted=false;window.removeEventListener("terra:restauracao-bloqueio",lock);};

@@ -1,5 +1,6 @@
 // Funções puras e pequenas, sem dependência de outros módulos de lib/ (exceto tipos).
 import type { MovimentoExercicioPattern, SubstituicaoExercicio, LetraTreino, ModeloTreino } from "../types";
+import { baseDoSite, lerRota } from "../app/rotas.mjs";
 import type { SingleExercicioFilterType, StoredStateUpdate } from "./types";
 
 export function normalizeIdentityForId(value: string) {
@@ -13,8 +14,11 @@ export function subscribeLocation(listener: () => void) {
   return () => window.removeEventListener("popstate", listener);
 }
 
+// Devolve os parâmetros INTERNOS do endereço (papel, area, aba, perfil…), lidos tanto do endereço novo
+// (/aluno/ana, /treinador/treinos…) quanto de um link antigo (?papel=…). Ver app/rotas.mjs.
 export function getLocationSearch() {
-  return window.location.search;
+  const interno = lerRota(window.location.pathname, window.location.search, baseDoSite()).toString();
+  return interno ? `?${interno}` : "";
 }
 
 export function resolveStateUpdate<T>(update: StoredStateUpdate<T>, current: T) {

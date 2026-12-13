@@ -1,14 +1,16 @@
-export function criadorTreinoRoute(params, baseUrl) {
-  const url = new URL(baseUrl);
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("area", "criador-treino");
-  url.searchParams.set("papel", params.role);
-  if (params.profileId) url.searchParams.set("perfil-admin", params.profileId);
-  if (params.workoutId) url.searchParams.set("treino", params.workoutId);
-  url.searchParams.set("retorno-aba", "treinos");
-  if (params.returnTier) url.searchParams.set("retorno-nivel", params.returnTier);
-  return url.toString();
+import { baseDoSite, escreverRota } from "./rotas.mjs";
+
+// Os parâmetros internos continuam os mesmos; o endereço sai no formato novo
+// (/treinador/treinos/novo, /treinador/treinos/<id>/editar), ver app/rotas.mjs.
+export function criadorTreinoRoute(params, baseUrl, base = baseDoSite()) {
+  const search = new URLSearchParams();
+  search.set("area", "criador-treino");
+  search.set("papel", params.role);
+  if (params.profileId) search.set("perfil-admin", params.profileId);
+  if (params.workoutId) search.set("treino", params.workoutId);
+  search.set("retorno-aba", "treinos");
+  if (params.returnTier) search.set("retorno-nivel", params.returnTier);
+  return new URL(escreverRota(search, base), baseUrl).toString();
 }
 
 export function openWorkoutCreator(browser, params) {
@@ -33,9 +35,9 @@ export function readCriadorTreinoRoute(search) {
   };
 }
 
-export function treinadorReturnRoute(params, pathname) {
+export function treinadorReturnRoute(params, base = baseDoSite()) {
   const search = new URLSearchParams({ area: "treinador", aba: "treinos", papel: params.role });
   if (params.profileId) search.set("perfil-admin", params.profileId);
   if (params.returnTier) search.set("nivel", params.returnTier);
-  return `${pathname}?${search.toString()}`;
+  return escreverRota(search, base);
 }

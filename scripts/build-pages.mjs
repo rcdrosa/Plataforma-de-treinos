@@ -7,7 +7,8 @@
 // Passos: 1) vinext build com TERRA_PAGES=1 (next.config: output 'export' + basePath);
 // 2) o vinext 0.0.50 ainda não pré-renderiza a página principal quando há basePath, então este
 //    script sobe o servidor do próprio build, pede /Plataforma-de-treinos e grava o index.html;
-// 3) confere o resultado: páginas e arquivos referenciados existem e nenhuma chave secreta entrou.
+// 3) copia o index.html para o 404.html (rotas em português no F5);
+// 4) confere o resultado: páginas e arquivos referenciados existem e nenhuma chave secreta entrou.
 //
 // Variáveis: NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (no GitHub: Variables do
 // repositório). Sem elas, o site abre em modo local (dados só no navegador). Localmente, se não
@@ -136,8 +137,12 @@ try {
     console.log("Gerando index.html pelo servidor do build (basePath)…");
     writeFileSync(indexFile, await renderIndex({ ...process.env }));
   }
+  // Rotas em português (/aluno/…, /treinador/…): o GitHub Pages não conhece esses caminhos e responde
+  // com o 404.html. Ele é idêntico ao index.html, então o app abre e lê o endereço (app/rotas.mjs).
+  writeFileSync(path.join(out, "404.html"), readFileSync(indexFile));
   writeFileSync(path.join(out, ".nojekyll"), "");
   const problems = verify(readFileSync(indexFile, "utf8"));
+  if (!readFileSync(path.join(out, "404.html")).equals(readFileSync(indexFile))) problems.push("404.html diferente do index.html (as rotas /aluno/… e /treinador/… não abririam no F5)");
   if (problems.length) {
     console.error(`Build do Pages com problemas:\n- ${problems.join("\n- ")}`);
     process.exit(1);

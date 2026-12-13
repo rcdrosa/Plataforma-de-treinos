@@ -56,6 +56,9 @@ import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, Exercic
 import { useTreinadorManagement } from "./use-teacher-management";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../lib/utils";
 import { appStorage } from "../../lib/app-storage";
+import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
+
+const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
 
 export function useAppController() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
@@ -69,6 +72,8 @@ export function useAppController() {
     return {
       trainerStandalone: params.get("area") === "treinador",
       trainerWorkoutLibrary: params.get("area") === "treinador" && params.get("aba") === "treinos",
+      trainerTab: params.get("area") === "treinador" ? (ABAS_TREINADOR[params.get("aba") || ""] as typeof adminAbaOverride | undefined) ?? null : null,
+      practitionerTab: (ABAS_ALUNO_VALORES.includes(params.get("aba-aluno") || "") ? params.get("aba-aluno") : null) as "profile" | "training" | "history" | "achievements" | null,
       workoutCreator: criadorRoute.standalone,
       workoutEditId: criadorRoute.workoutId,
       workoutReturnTier: criadorRoute.returnTier as NivelTreino | "all",
@@ -109,7 +114,7 @@ export function useAppController() {
     exerciseEdit: ExercicioEditState | null;
   }>(() => ({ signature: "", executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null }));
   const completedTreinoSessions = useRef(new Set<string>());
-  const [abaPerfil, setAbaPerfil] = useState<"profile" | "training" | "history" | "achievements">("profile");
+  const [abaPerfil, setAbaPerfil] = useState<"profile" | "training" | "history" | "achievements">(() => route.practitionerTab ?? "profile");
   const [concessaoConsultaAdministrador,setConcessaoConsultaAdministrador]=useState<any>(null);
   const [showAdminOverride, setShowAdmin] = useState<boolean | null>(null);
   const treinadorStandalone = route.trainerStandalone;
@@ -117,7 +122,7 @@ export function useAppController() {
   const criadorTreinoStandalone = route.workoutCreator;
   const [showGrimoire, setShowGrimoire] = useState(false);
   const [adminAbaOverride, setAdminAba] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
-  const requestedAdminAba = adminAbaOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
+  const requestedAdminAba = adminAbaOverride ?? route.trainerTab ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
   const adminAba = safeAbaTreinador(currentRole, requestedAdminAba);
   const [adminAlunos, setAdminAlunos] = useStoredJsonState(
     "terra-alunos",
@@ -1009,7 +1014,7 @@ export function useAppController() {
   function openConsultaCalendarioAdministrador(perfilId:string,registroId:string|null=null){
     const nonce=window.crypto.randomUUID(),params=new URLSearchParams({papel:"guild-master","consulta-perfil":perfilId,"consulta-chave":nonce});
     if(registroId)params.set("consulta-registro",registroId);
-    const child=window.open(`${window.location.pathname}?${params.toString()}`,"_blank");if(!child)return;
+    const child=window.open(escreverRota(params,baseDoSite()),"_blank");if(!child)return;
     let concedido=false;const receive=(event:MessageEvent)=>{if(concedido||event.origin!==window.location.origin||event.source!==child||event.data?.type!==CONSULTA_ADMINISTRADOR_READY||event.data?.nonce!==nonce)return;concedido=true;child.postMessage({type:CONCESSAO_CONSULTA_ADMINISTRADOR,nonce,profileId: perfilId,recordId: registroId},window.location.origin);window.removeEventListener("message",receive);};
     window.addEventListener("message",receive);window.setTimeout(()=>window.removeEventListener("message",receive),5000);
   }
@@ -1019,11 +1024,11 @@ export function useAppController() {
     if (perfilRole(item) !== "practitioner") {
       const params = new URLSearchParams({ papel: perfilRole(item) });
       if (perfilRole(item) === "counselor") params.set("perfil-admin", item.id);
-      window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
+      window.open(escreverRota(params, baseDoSite()), "_blank");
       return;
     }
     const params = new URLSearchParams({ perfil: item.id });
-    window.open(`${window.location.pathname}?${params.toString()}`, "_blank");
+    window.open(escreverRota(params, baseDoSite()), "_blank");
   }
 
   function openRegistroTreinoAcompanhado(row: {profile?:{id?:string};id?:string}) {
@@ -1079,10 +1084,10 @@ export function useAppController() {
             params.set("perfil-admin", routedAdministrativePerfil.id);
             params.set("aba", "treinos");
           }
-          window.location.assign(`${window.location.pathname}?${params.toString()}`);
+          window.location.assign(escreverRota(params, baseDoSite()));
           return;
         }
-        setAbaPerfil("profile");
+        setAbaPerfil(route.practitionerTab ?? "profile");
         setTela("workout");
       } else {
         pinSubmittingRef.current=false;setPinError(true);setPin("");setPinSubmitting(false);
@@ -1127,7 +1132,7 @@ export function useAppController() {
     pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
     if (route.accessRole) {
       clearAccessSession(window.sessionStorage);
-      window.location.assign(window.location.pathname);
+      window.location.assign(escreverRota({}, baseDoSite()));
       return;
     }
     if (isAbaAluno || treinadorStandalone) {
@@ -1995,11 +2000,11 @@ export function useAppController() {
     setCriadorTreinoExitConfirmation(false);
     if (criadorTreinoStandalone) {
       if (route.workoutEditId) {
-        window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }, window.location.pathname));
+        window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }));
         return;
       }
       window.close();
-      window.location.assign(`${window.location.pathname}?area=treinador`);
+      window.location.assign(escreverRota({ area: "treinador" }, baseDoSite()));
       return;
     }
     if (treinadorStandalone) {
@@ -2058,7 +2063,7 @@ export function useAppController() {
         : `${result.workout.name} foi adicionado à Biblioteca e está disponível para prescrição.`);
       notifyTreinoSync({ type: "library", sentAt: Date.now() });
       if (criadorTreinoStandalone) {
-        window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }, window.location.pathname));
+        window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }));
         return;
       }
       if (!criadorTreinoStandalone) {
