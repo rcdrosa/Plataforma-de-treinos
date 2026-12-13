@@ -318,6 +318,7 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-calendar .calendar-controls{grid-template-columns:40px minmax(95px,1fr) 88px 40px;gap:6px;align-items:end;margin-bottom:10px}
 .gr-calendar .calendar-controls label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);text-transform:none}
 .gr-calendar .calendar-controls select,.gr-calendar .calendar-controls button{height:40px;border:1px solid var(--line-control);border-radius:var(--r-field);background:var(--field);color:var(--text);font:500 var(--fs2)/1 var(--font-body)}
+.gr-calendar .calendar-controls button[aria-label]{position:relative}.gr-calendar .calendar-controls button[aria-label]::after{content:"";position:absolute;inset:-3px}
 .gr-calendar .calendar-controls .calendar-today{height:34px;border-radius:var(--r-pill);background:transparent;color:var(--ember);font:600 var(--fs1)/1 var(--font-body);text-transform:none}
 .gr-calendar .calendar-grid{gap:4px}
 .gr-calendar .calendar-grid>span,.gr-calendar .calendar-grid>button{height:34px;border-radius:10px;font:500 var(--fs1)/1 var(--font-body)}
