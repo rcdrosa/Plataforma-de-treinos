@@ -70,7 +70,7 @@ import { buildPrescriptionConfirmation, prescriptionCountLabel } from "./prescri
 import { prescriptionPickerGroups } from "./prescription-picker.mjs";
 import { prescriptionDraftChanged, prescriptionNeedsExitWarning } from "./prescription-draft-guard.mjs";
 import { workoutBlockCompletion, workoutHistoryCompletion } from "./partial-workout-completion.mjs";
-import { executionLoadSubmissionAllowed, loadRecordIdentity, positionLatestLoadInView, prescriptionProgressLabel, previousExecutionLoads, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
+import { executionLoadSubmissionAllowed, prescriptionProgressLabel, previousExecutionLoads, recentWorkoutStatus } from "./practitioner-experience-clarity.mjs";
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "./free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus, closeOnDirectBackdrop } from "./modal-interactions.mjs";
 import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_INSTRUCTION_LIMIT, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "./exercise-library.mjs";
@@ -109,125 +109,18 @@ import type {
   WorkoutHistoryEntry, WorkoutBlock, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
+import { ExercisePrescriptionEditor } from "../components/workout/ExercisePrescriptionEditor";
+import { WorkoutLoadHistoryStrip } from "../components/workout/WorkoutLoadHistoryStrip";
 import { ExerciseListHeading } from "../components/shared/ExerciseListHeading";
 import { AchievementFamilyChoice } from "../components/shared/AchievementFamilyChoice";
 import { flattenWorkoutHistory, mergeWorkoutHistory, normalizeAdminExercises, normalizeCyclePlan, normalizePractitionerProfiles, normalizeWorkoutHistory, snapshotWorkoutBlocks } from "../lib/normalizers";
 import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState } from "../lib/storage";
 import { avatarStages, blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students, trainingClasses, workoutTiers } from "../lib/seed-data";
 import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
-import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
+import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
 
-function ExerciseAutocomplete({ exercise, catalog, onNameChange, onSelect, autoFocus = false }: {
-  exercise: WorkoutExercise;
-  catalog: AdminExercise[];
-  onNameChange: (value: string) => void;
-  onSelect: (item: AdminExercise) => void;
-  autoFocus?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const query = normalizeExerciseSearch(exercise.name);
-  const listId = `exercise-suggestions-${exercise.id}`;
-  const suggestions = useMemo(() => catalog
-    .filter((item) => !query || normalizeExerciseSearch(item.name).includes(query))
-    .sort((a, b) => {
-      const aName = normalizeExerciseSearch(a.name);
-      const bName = normalizeExerciseSearch(b.name);
-      return Number(bName.startsWith(query)) - Number(aName.startsWith(query)) || a.name.localeCompare(b.name, "pt-BR");
-    }), [catalog, query]);
-
-  function choose(item: AdminExercise) {
-    onSelect(item);
-    setOpen(false);
-    setActiveIndex(0);
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      setOpen(false);
-      return;
-    }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setOpen(true);
-      setActiveIndex((current) => {
-        if (!suggestions.length) return 0;
-        const direction = event.key === "ArrowDown" ? 1 : -1;
-        return (current + direction + suggestions.length) % suggestions.length;
-      });
-      return;
-    }
-    if (event.key === "Enter" && open && suggestions[activeIndex]) {
-      event.preventDefault();
-      choose(suggestions[activeIndex]);
-    }
-  }
-
-  return <div className="exercise-autocomplete">
-    <input
-      type="text"
-      autoFocus={autoFocus}
-      role="combobox"
-      aria-label="Exercício"
-      aria-autocomplete="list"
-      aria-expanded={open}
-      aria-controls={listId}
-      aria-activedescendant={open && suggestions[activeIndex] ? `${listId}-${activeIndex}` : undefined}
-      value={exercise.name}
-      placeholder="Digite para buscar um exercício"
-      autoComplete="off"
-      onFocus={(event) => { setOpen(true); setActiveIndex(0); event.currentTarget.select(); }}
-      onBlur={() => setOpen(false)}
-      onChange={(event) => { onNameChange(event.target.value); setOpen(true); setActiveIndex(0); }}
-      onKeyDown={handleKeyDown}
-    />
-    <span className="autocomplete-icon" aria-hidden="true">⌕</span>
-    {open && <div className="exercise-suggestions" id={listId} role="listbox" aria-label="Exercícios encontrados">
-      {suggestions.length ? suggestions.map((item, index) => <button
-        type="button"
-        id={`${listId}-${index}`}
-        role="option"
-        aria-selected={index === activeIndex}
-        className={index === activeIndex ? "active" : ""}
-        key={`${item.name}-${index}`}
-        onMouseDown={(event) => event.preventDefault()}
-        onMouseEnter={() => setActiveIndex(index)}
-        onClick={() => choose(item)}
-      ><span><strong>{item.name}</strong><small>{item.category} · {movementPatternLabel(item.movementPattern)}</small></span><b>{item.prescription}</b></button>) : <div className="no-exercise-results"><strong>Nenhum exercício encontrado</strong><small>Continue digitando ou mantenha este nome como um novo exercício.</small></div>}
-    </div>}
-  </div>;
-}
-
-function ExercisePrescriptionEditor({ exercise, onChange, showValidation = false }: { exercise: WorkoutExercise; onChange: (exercise: WorkoutExercise) => void; showValidation?: boolean }) {
-  const [touched, setTouched] = useState(false);
-  const mode = prescriptionMode(exercise);
-  const unit = prescriptionUnit(exercise);
-  const validation = validateExercisePrescription(exercise);
-  const update = (changes: Partial<WorkoutExercise>) => onChange(normalizeStructuredPrescription({ ...exercise, ...changes }) as WorkoutExercise);
-  return <fieldset className="prescription-editor">
-    <legend>Tipo de prescrição</legend>
-    <label><input type="radio" checked={mode === "exact"} onChange={() => update({ prescriptionMode: "exact", rangeMin: undefined, rangeMax: undefined })} /> Número exato</label>
-    <label><input type="radio" checked={mode === "range"} onChange={() => update({ prescriptionMode: "range", prescriptionUnit: "rep", exactValue: undefined })} /> Faixa de repetições</label>
-    <label>Unidade<select value={unit} onChange={event => update({ prescriptionUnit: event.target.value as WorkoutExercise["prescriptionUnit"], ...(event.target.value !== "rep" ? { prescriptionMode: "exact", rangeMin: undefined, rangeMax: undefined } : {}) })}><option value="rep">Repetições</option><option value="s">Segundos</option><option value="m">Metros</option></select></label>
-    {mode === "exact" ? <label>Quantidade<input type="number" min="1" step="1" value={exercise.exactValue || ""} onBlur={() => setTouched(true)} onChange={event => update({ exactValue: Number(event.target.value) || undefined })} /></label> : <><label>Mínimo<input type="number" min="1" step="1" value={exercise.rangeMin || ""} onBlur={() => setTouched(true)} onChange={event => update({ rangeMin: Number(event.target.value) || undefined })} /></label><label>Máximo<input type="number" min="1" step="1" value={exercise.rangeMax || ""} onBlur={() => setTouched(true)} onChange={event => update({ rangeMax: Number(event.target.value) || undefined })} /></label></>}
-    <span className="prescription-preview"><small>PRÉVIA</small><strong>{formatExercisePrescription(exercise) || "Defina a prescrição"}</strong>{exerciseLaterality(exercise) === "unilateral" && <em>UNILATERAL</em>}</span>
-    {(touched || showValidation) && !validation.valid && <small className="field-error">{validation.message}</small>}
-  </fieldset>;
-}
-
-function WorkoutLoadHistoryStrip({ exerciseId, exerciseName, history }: { exerciseId: string; exerciseName: string; history: ExerciseLoadHistory[string][string] }) {
-  const stripRef = useRef<HTMLSpanElement | null>(null);
-  const chronologicalHistory = [...history].reverse();
-  const historyIdentity = chronologicalHistory.map((entry, index) => loadRecordIdentity(entry) || `legacy:${entry.date}:${entry.load}:${index}`).join("|");
-  useLayoutEffect(() => {
-    positionLatestLoadInView(stripRef.current);
-  }, [historyIdentity]);
-  return <span className="load-history-strip" ref={stripRef} role="region" aria-label={`Execuções anteriores de ${exerciseName}`} data-exercise-history={exerciseId}>{chronologicalHistory.map((entry, historyIndex) => {
-    const formattedDate = new Date(`${entry.date}T12:00:00`).toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" });
-    const status = historyIndex === chronologicalHistory.length - 1 ? "execução anterior mais recente" : "execução anterior";
-    return <span className="previous-load" tabIndex={0} aria-label={`${formattedDate}, ${entry.load}, ${status}`} key={`${entry.recordedAt || entry.date}-${entry.load}-${historyIndex}`}><small>{formattedDate}</small><b>{entry.load}</b><em>{status}</em></span>;
-  })}</span>;
-}function RPGTerraApplication() {
+function RPGTerraApplication() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
   const route = useMemo(() => {
     const params = new URLSearchParams(locationSearch);
