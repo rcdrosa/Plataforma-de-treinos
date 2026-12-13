@@ -3,7 +3,7 @@
 Vários testes não executam o app: eles leem o código-fonte e conferem trechos por expressão regular.
 Para que continuem valendo depois de a página ser dividida em vários arquivos, todos usam
 `readAppSource()` (em `tests/helpers/app-source.mjs`), que devolve `app/page.tsx` mais o texto dos
-arquivos novos em `lib/`, `app/hooks/`, `components/screens/`, `components/modals/` e dos arquivos
+arquivos novos em `lib/`, `app/hooks/`, `components/screens/`, `components/trainer/`, `components/modals/` e dos arquivos
 novos em `components/shared/` e `components/workout/`.
 
 Quando um trecho muda de arquivo, o texto concatenado continua achando o trecho. O que pode quebrar é a
@@ -37,6 +37,19 @@ para o arquivo novo onde o trecho passou a morar** (lendo aquele arquivo), nunca
 | test-achievement-persistence | ordem de `processTestAchievementCompletion` |
 | workout-creator-route | ordem de `openWorkoutBuilder` e `duplicateWorkout` |
 | workout-library-edit-preview | ordem de `saveWorkoutToStorage(window.localStorage` e `setWorkoutSaveNotice` |
+
+## Testes que precisaram apontar para arquivo novo na Fase 2
+
+| Teste | Mudança |
+|---|---|
+| exercise-notes | a asserção usava marcadores invertidos (sempre vazia); agora fatia o corpo de `normalizeAdminExercises` |
+| prescription-confirmation | "Cancelar e X usam fechamento sem prescrever" passou a ler `components/modals/PrescriptionConfirmationModal.tsx` (mesmas asserções) |
+| prescription-agility | o trecho `adminTab === "workouts" && (` agora é `adminTab === "workouts" && <TrainerWorkoutsTab` (a aba virou componente) |
+| team-avatars, tracking-alerts | ajustes ligados à Etapa 1 (avatares padrão e `tests/*.test.mjs` no lugar de lista de arquivos) |
+
+## Testes de navegador instáveis
+
+`tests/workout-celebration-flow.test.mjs` abre o app num servidor de desenvolvimento e às vezes estoura o tempo de espera (`.keypad`, `document.readyState`) quando roda no meio da suíte completa. Rodado sozinho (`node --test tests/workout-celebration-flow.test.mjs`) passa 5/5. Não é falha de regra; não foi alterado.
 
 Lista gerada por busca (`indexOf`, `split`, `match(/.../g)`, `matchAll`, `createSourceFile`); outros
 testes podem depender da ordem de forma indireta e só serão vistos ao rodar a suíte.

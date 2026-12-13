@@ -22,14 +22,16 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 
 ## Mapa de pastas
 
-- `app/page.tsx` — a tela inteira do app (arquivo muito grande, ~3.500 linhas).
+- `app/page.tsx` — só monta a tela (~150 linhas). A lógica está em `app/hooks/use-app-controller.tsx` (arquivo grande, ~2.500 linhas; estados e ações de tudo).
+- `components/screens/` (Hall, PIN, Praticante, conclusão, criador de treino), `components/trainer/` (painel e abas do treinador) e `components/modals/` (janelas) — uma tela ou janela por arquivo. **Mapa completo em `docs/TELAS.md`: comece por ele para achar onde mexer.**
+- `lib/` — tipos, dados iniciais, utilitários, armazenamento e normalizadores que ficavam no topo da página.
 - `app/*.mjs` (+ `.d.mts`) — regras de negócio: conquistas, XP/nível, avatares, backup, treinos, acesso por perfil. É onde ficam os testes.
 - `app/globals.css`, `app/layout.tsx` — estilo e layout raiz.
-- `components/` — componentes React por área (`achievements`, `avatars`, `auth`, `practitioners`, `security`, `shared`, `workout`).
+- `components/` — componentes React por área (`achievements`, `avatars`, `auth`, `modals`, `practitioners`, `screens`, `security`, `shared`, `trainer`, `workout`).
 - `db/` — schema Drizzle e acesso ao histórico de treinos (Cloudflare D1). `drizzle/` guarda as migrações SQL.
 - `worker/` — entrada do Cloudflare Worker. `build/` — plugin do Vite. `types/` — tipos compartilhados.
 - `scripts/` — instalação, build verificado, validação e checagem de avatares.
-- `tests/` — testes `*.test.mjs` (`node:test`).
+- `tests/` — testes `*.test.mjs` (`node:test`). Muitos leem o código-fonte por expressão regular via `tests/helpers/app-source.mjs`; se um deles reclamar de ordem/contagem depois de mover código, aponte a asserção para o arquivo novo (nunca afrouxe) — ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`. Os testes de navegador (`workout-celebration-flow`) às vezes estouram o tempo na suíte completa e passam quando rodados sozinhos.
 - `public/` — imagens (conquistas em `achievements/`, avatares em `avatars/`, logo).
 - `docs/` — arquitetura, backup e fechamentos de etapas.
 - `.openai/hosting.json` — configuração do D1; **não apagar** (o Vite, o build e a validação dependem dele).

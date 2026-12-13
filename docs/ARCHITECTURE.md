@@ -2,6 +2,8 @@
 
 ## Visão atual
 
+> **Atualização da Fase 2 (refatoração sem mudança de comportamento):** o antigo `app/page.tsx` (3.476 linhas) foi dividido. Hoje `app/page.tsx` tem ~150 linhas e só monta a tela; a lógica está em `app/hooks/use-app-controller.tsx`; cada tela e janela é um componente em `components/screens/`, `components/trainer/` e `components/modals/`; tipos, dados iniciais, utilitários, armazenamento e normalizadores estão em `lib/`. O mapa tela por tela está em [`docs/TELAS.md`](TELAS.md). O texto abaixo descreve o estado **anterior** à divisão e foi mantido como histórico do planejamento.
+
 O RPG TERRA é uma aplicação React 19/Next.js 16 compilada por Vinext/Vite e preparada para execução em Cloudflare Workers. `app/page.tsx` é um componente cliente que contém quase toda a experiência: seleção e autenticação por PIN do praticante, perfil, treino, conclusão, ranking, conquistas e painel do treinador.
 
 O estado nasce de dados de demonstração e é reidratado do `localStorage`. O histórico de treino tem persistência híbrida: usa o cache local para resposta imediata e sincroniza por `/api/workout-history` quando o binding D1 está disponível. O Worker encaminha essa API para `db/workout-history.ts`; Drizzle acessa a tabela definida em `db/schema.ts`. Em falha de rede ou D1, a interface continua em modo local.
@@ -72,6 +74,21 @@ docs/                        decisões e documentação
 ```
 
 Não devem existir pastas sem implementação real. `app/page.tsx` permanece como coordenador até que cada fronteira tenha testes e uma interface explícita.
+
+## Como ficou depois da Fase 2
+
+```text
+app/page.tsx                  monta a tela (~150 linhas) e a porta de entrada Home
+app/hooks/use-app-controller  toda a lógica de RPGTerraApplication (estados, efeitos, ações)
+components/screens/           Hall, PIN, Praticante (e abas), conclusão, criador de treino, barra superior
+components/trainer/           painel do treinador e uma aba por arquivo
+components/modals/            15 janelas de confirmação e formulários
+lib/                          types, seed-data, utils, storage, normalizers (extraídos do topo da página)
+```
+
+Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva").
+
+Os testes que conferem o código-fonte por expressão regular leem tudo por `tests/helpers/app-source.mjs` (ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`).
 
 ## Ordem segura de modularização
 
