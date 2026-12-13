@@ -80,13 +80,14 @@ Não devem existir pastas sem implementação real. `app/page.tsx` permanece com
 ```text
 app/page.tsx                  monta a tela (~150 linhas) e a porta de entrada Home
 app/hooks/use-app-controller  toda a lógica de RPGTerraApplication (estados, efeitos, ações)
+app/hooks/use-teacher-management  estados e ações dos Professores (extraído em 13/12/2026; chamado na mesma posição dos estados)
 components/screens/           Hall, PIN, Praticante (e abas), conclusão, criador de treino, barra superior
 components/trainer/           painel do treinador e uma aba por arquivo
 components/modals/            15 janelas de confirmação e formulários
 lib/                          types, seed-data, utils, storage, normalizers (extraídos do topo da página)
 ```
 
-Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva").
+Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva"). Primeiro grupo extraído (13/12/2026): Professores, em `app/hooks/use-teacher-management.tsx`, chamado no lugar exato onde os estados ficavam (a ordem dos hooks do React não muda).
 
 Os testes que conferem o código-fonte por expressão regular leem tudo por `tests/helpers/app-source.mjs` (ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`).
 

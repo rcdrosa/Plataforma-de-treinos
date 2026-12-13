@@ -4,7 +4,7 @@
 // As telas recebem o resultado deste hook (AppController) e só desenham.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { COUNSELOR_AVATARS, MASTER_PROFILE_STORAGE_KEY, masterAvatarPath, normalizeMasterProfile } from "../team-avatar-catalog.mjs";
+import { MASTER_PROFILE_STORAGE_KEY, masterAvatarPath, normalizeMasterProfile } from "../team-avatar-catalog.mjs";
 import { buildPractitionerDashboard } from "../practitioner-dashboard.mjs";
 import { MASTER_CONSULTATION_GRANT, MASTER_CONSULTATION_READY, authorizeMasterConsultation, consultationRequest } from "../master-calendar-consultation.mjs";
 import { seasonAvatarStageForLevel } from "../avatar-progression.mjs";
@@ -44,7 +44,7 @@ import { executionLoadSubmissionAllowed, previousExecutionLoads } from "../pract
 import { canChooseOwnWorkout, prepareFreeWorkoutSelection, projectCycleChronology, workoutLetterForId, workoutPrescriptionSignature } from "../free-workout-selection.mjs";
 import { closeDialogAndRestoreFocus } from "../modal-interactions.mjs";
 import { EXERCISE_CATALOG_KEY, EXERCISE_FILTER_OPTIONS_KEY, EXERCISE_QUARANTINE_KEY, commitExerciseCatalogTransfer, duplicateCatalogExercise, exerciseReferenceLocations, filterCatalogExercises, hydrateAndSeedExerciseCatalog, initialExerciseFilterOptions, legacyExerciseDuplicateGroups, mutateFilterOption, normalizeExerciseFilterOptions, permanentlyDeleteExercise, quarantineExercise, restoreExercise, validateCatalogExercise } from "../exercise-library.mjs";
-import { TEACHERS_STORAGE_KEY, activeCounselorsForPractitioner, addTeacherProfile, authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners, createTeacherProfile, initialTeacherProfiles, normalizeTeacherProfiles, permanentlyDeleteTeacher, prescriptionPractitioners, quarantineTeacher, readAccessSession, resolveAdministrativeAuthPhase, restoreTeacher, shouldMountAdministrativePanel, updateTeacherProfile, workoutIsPrescribedForPractitioners, writeAccessSession } from "../teacher-profiles.mjs";
+import { TEACHERS_STORAGE_KEY, activeCounselorsForPractitioner, authorizedPractitionersForSession, canAccessPractitioner, clearAccessSession, completedCyclesForPractitioners, initialTeacherProfiles, normalizeTeacherProfiles, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePanel, workoutIsPrescribedForPractitioners, writeAccessSession } from "../teacher-profiles.mjs";
 import { removeLegacyMenstrualData } from "../privacy-migrations.mjs";
 import { removeLegacyAchievements } from "../legacy-achievements-cleanup.mjs";
 import { WORKOUT_ARCHIVE_SNAPSHOTS_KEY, WORKOUT_QUARANTINE_KEY, archiveWorkout, commitWorkoutCompletion, createWorkoutCompletion, duplicateWorkoutTemplate, matchesPermanentDeleteConfirmation, permanentlyDeleteWorkout, persistWorkoutLibrary, recoverPendingLibraryMutation, recoverPendingWorkoutCompletion, removeWorkoutSourceLoads, restoreWorkout, saveWorkoutToStorage, snapshotPrescriptionWorkouts, sortWorkoutsForDisplay } from "../workout-operations.mjs";
@@ -52,7 +52,8 @@ import type { AdminExercise, CycleCompletion, CyclePlan, CyclePlans, ExerciseEdi
 import { flattenWorkoutHistory, mergeWorkoutHistory, normalizeAdminExercises, normalizeCyclePlan, normalizePractitionerProfiles, normalizeWorkoutHistory, snapshotWorkoutBlocks } from "../../lib/normalizers";
 import { emitStoredState, notifyTrainingSync, persistWorkoutHistory, readStoredJson, trainingSyncChannelName, useStoredJsonState, workoutHistoryApi } from "../../lib/storage";
 import { blankAdminExercise, blankWorkout, defaultAdminExercises, defaultPinMigrationKey, defaultPractitionerProfiles, defaultSequenceIds, defaultWorkoutLibrary, demoActivityMigrationKey, demoCycleMigrationKey, demoPractitionerMigrationKey, demoSequenceLengths, demoSequenceMigrationKey, students } from "../../lib/seed-data";
-import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, StoredStateUpdate, TeacherProfile } from "../../lib/types";
+import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, StoredStateUpdate } from "../../lib/types";
+import { useTeacherManagement } from "./use-teacher-management";
 import { applyExerciseSubstitutions, createId, getLocationSearch, localIsoDate, normalizeExerciseSearch, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../../lib/utils";
 import { appStorage } from "../../lib/app-storage";
 
@@ -279,12 +280,11 @@ export function useAppController() {
   const [lastCompletedWorkout, setLastCompletedWorkout] = useState("Treino");
   const [lastXpReward,setLastXpReward]=useState<{workout:number;achievements:number;total:number}>({workout:XP_REWARDS.workout,achievements:0,total:XP_REWARDS.workout});
   const [hallSearch, setHallSearch] = useState("");
-  const teacherNameRef = useRef<HTMLInputElement>(null);
-  const [teacherDraft, setTeacherDraft] = useState<{id:string;name:string;presentation:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] as string[] });
-  const [teacherView, setTeacherView] = useState<"active" | "quarantine">("active");
-  const [pendingTeacherAction, setPendingTeacherAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
-  const [teacherDeleteConfirmation, setTeacherDeleteConfirmation] = useState("");
-  const [teacherActionBusy, setTeacherActionBusy] = useState(false);
+  const {
+    teacherNameRef, teacherDraft, setTeacherDraft, teacherView, setTeacherView, pendingTeacherAction, setPendingTeacherAction,
+    teacherDeleteConfirmation, setTeacherDeleteConfirmation, teacherActionBusy,
+    resetTeacherDraft, toggleTeacherPractitioner, saveTeacher, editTeacher, requestTeacherAction, confirmTeacherAction,
+  } = useTeacherManagement({ teachers, setTeachers, adminStudents, currentRole, trainerAuthorized });
   useEffect(() => {
     hydrateAndSeedExerciseCatalog(appStorage, defaultAdminExercises);
     emitStoredState(EXERCISE_CATALOG_KEY);
@@ -1230,75 +1230,6 @@ export function useAppController() {
     } catch {
       setPractitionerFormErrors({ form: "Não foi possível persistir o perfil. Tente novamente." });
     } finally { practitionerSavingRef.current = false; setPractitionerSaving(false); }
-  }
-
-  function resetTeacherDraft() {
-    setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
-    window.setTimeout(() => teacherNameRef.current?.focus(), 0);
-  }
-
-  function toggleTeacherPractitioner(practitionerId: string) {
-    if (!teacherDraft.practitionerIds.includes(practitionerId)) {
-      const previous = activeCounselorsForPractitioner(teachers, practitionerId).filter((item: TeacherProfile) => item.id !== teacherDraft.id);
-      if (previous.length) {
-        const student = adminStudents.find(item => item.id === practitionerId);
-        const destination = teacherDraft.name.trim() || "este novo professor";
-        if (!window.confirm("Transferir " + (student?.name || "praticante") + " de " + previous.map((item: TeacherProfile) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
-      }
-    }
-    setTeacherDraft(current => ({
-      ...current,
-      practitionerIds: current.practitionerIds.includes(practitionerId)
-        ? current.practitionerIds.filter(id => id !== practitionerId)
-        : [...current.practitionerIds, practitionerId],
-    }));
-  }
-
-  function saveTeacher(event: React.FormEvent) {
-    event.preventDefault();
-    if (currentRole !== "guild-master" || !trainerAuthorized) return;
-    const unresolved = teacherDraft.practitionerIds.filter(id => activeCounselorsForPractitioner(teachers, id).some((owner: TeacherProfile) => owner.id !== teacherDraft.id));
-    if (unresolved.length && !window.confirm("Confirmar transferencia exclusiva de " + unresolved.map(id => adminStudents.find(item => item.id === id)?.name || id).join(", ") + " para " + (teacherDraft.name.trim() || "este professor") + "?")) return;
-    if (teacherDraft.id) {
-      setTeachers(updateTeacherProfile(teachers, teacherDraft.id, teacherDraft, currentRole));
-    } else {
-      const created = createTeacherProfile(teacherDraft, () => createId("counselor"), currentRole);
-      if (!created) return;
-      setTeachers(addTeacherProfile(teachers, created));
-    }
-    resetTeacherDraft();
-  }
-
-  function editTeacher(teacher: TeacherProfile) {
-    if (currentRole !== "guild-master") return;
-    setTeacherDraft({ id: teacher.id, name: teacher.name, presentation: teacher.presentation, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
-  }
-
-  function requestTeacherAction(teacherId: string, action: "quarantine" | "restore" | "permanent") {
-    if (currentRole !== "guild-master" || !trainerAuthorized) return;
-    const teacher = teachers.find(item => item.id === teacherId);
-    if (!teacher || (action === "quarantine" ? teacher.quarantined : !teacher.quarantined)) return;
-    setTeacherDeleteConfirmation("");
-    setPendingTeacherAction({ id: teacherId, action, step: "initial" });
-  }
-
-  function confirmTeacherAction() {
-    if (!pendingTeacherAction || teacherActionBusy || currentRole !== "guild-master" || !trainerAuthorized) return;
-    setTeacherActionBusy(true);
-    try {
-      if (pendingTeacherAction.action === "quarantine") {
-        setTeachers(quarantineTeacher(teachers, pendingTeacherAction.id, currentRole, new Date().toISOString()));
-      } else if (pendingTeacherAction.action === "restore") {
-        setTeachers(restoreTeacher(teachers, pendingTeacherAction.id, currentRole));
-      } else {
-        setTeachers(permanentlyDeleteTeacher(teachers, pendingTeacherAction.id, teacherDeleteConfirmation, currentRole));
-      }
-      if (teacherDraft.id === pendingTeacherAction.id) setTeacherDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: COUNSELOR_AVATARS[0].path, practitionerIds: [] });
-      setPendingTeacherAction(null);
-      setTeacherDeleteConfirmation("");
-    } finally {
-      setTeacherActionBusy(false);
-    }
   }
 
   function addExercise(event: React.FormEvent) {
