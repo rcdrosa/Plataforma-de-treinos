@@ -1,5 +1,3 @@
-export const EXERCISE_LATERALITIES = ["bilateral", "unilateral"];
-export const PRESCRIPTION_MODES = ["exact", "range"];
 export const PRESCRIPTION_UNITS = ["rep", "s", "m"];
 
 export function exerciseLaterality(exercise) {

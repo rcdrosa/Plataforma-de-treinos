@@ -10,10 +10,12 @@ import { MoreMenu } from "../shared/MoreMenu";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
 // Aba Treino de hoje: cabeçalho com progresso e o botão do topo (D-08: muda de rótulo, nunca desativa),
-// um painel por bloco, uma ação visível por exercício; observação e "Editar exercício" no menu "⋯".
+// um painel por bloco, uma ação visível por exercício; observação no menu "⋯".
+// "Editar exercício" só aparece no acesso assistido do Mestre (o praticante sozinho não vê o botão).
 // A carga é salva quando o praticante confirma o formulário (saveExerciseLoad), como antes.
 export function PractitionerTrainingTab({ ctx }: { ctx: AppController }) {
   const {
+    assistedAccessActive,
     blockCompletion,
     closeExerciseNote,
     completedBlocks,
@@ -90,7 +92,7 @@ export function PractitionerTrainingTab({ ctx }: { ctx: AppController }) {
                     <MoreMenu label={`Mais ações para ${exercise.name}`}>
                       <button type="button" className="exercise-note-add" onClick={() => openExerciseNote(exerciseNoteKeyValue)}>{savedExerciseNote ? "Editar observação" : "+ Observação"}</button>
                       {savedExerciseNote && <button type="button" className="exercise-note-delete gr-danger" onClick={() => deleteExerciseNote(exerciseNoteKeyValue)}>Apagar observação</button>}
-                      <button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button>
+                      {assistedAccessActive && <button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button>}
                     </MoreMenu>
                     {(editingExerciseNote || savedExerciseNote) && <aside className={`exercise-note ${savedExerciseNote ? "has-note" : ""}`}>
                       {editingExerciseNote ? <>

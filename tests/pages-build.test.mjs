@@ -76,8 +76,16 @@ test("workflow do Pages: main + manual, testes antes, só Variables públicas, p
   assert.match(workflow, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: \$\{\{ vars\.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \}\}/);
   assert.doesNotMatch(workflow, /secrets\./);
   assert.doesNotMatch(workflow.replace(/^\s*#.*$/gm, ""), /service_role|SERVICE_ROLE|sb_secret_/i);
-  assert.match(workflow, /actions\/upload-pages-artifact@v3[\s\S]*path: dist\/client/);
-  assert.match(workflow, /actions\/deploy-pages@v4/);
+  assert.match(workflow, /actions\/upload-pages-artifact@v5[\s\S]*path: dist\/client/);
+  assert.match(workflow, /actions\/deploy-pages@v5/);
+  // permissões por job: o arquivo só lê; escrever no Pages e o id-token ficam só no job de publicação
+  const [top, jobs] = workflow.replace(/\r\n/g, "\n").split(/^jobs:/m);
+  const [build, deploy] = jobs.split(/^  deploy:/m);
+  assert.match(top, /^permissions:\n  contents: read\n\n/m);
+  assert.doesNotMatch(top, /pages: write|id-token: write/);
+  assert.doesNotMatch(build, /pages: write|id-token: write/);
+  assert.match(build, /permissions:\n      contents: read[^\n]*\n      pages: read/);
+  assert.match(deploy, /permissions:\n      pages: write[^\n]*\n      id-token: write/);
 });
 
 test("build do Pages confere subcaminho e recusa chave que não é a publicável", async () => {

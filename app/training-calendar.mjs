@@ -52,7 +52,3 @@ export function calendarMonth(year, month, entries) {
   };
 }
 
-export function canNavigateToMonth(view, target, now = new Date()) {
-  const current = { year: now.getFullYear(), month: now.getMonth() };
-  return compareMonth(target, view) >= 0 && compareMonth(target, current) <= 0;
-}

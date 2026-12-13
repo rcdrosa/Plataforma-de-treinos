@@ -131,8 +131,6 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-hall .student-card.administrative-profile .student-footer{flex:1;padding:0;min-height:0;flex-direction:row;align-items:center;justify-content:space-between}
 .gr-hall .gr-hall-chev{font:400 var(--fs5)/1 var(--font-body);color:var(--mute)}
 .gr-hall .hall-empty{grid-column:1/-1;margin:0;color:var(--mute)}
-.gr-hall .station-note{margin:0;display:flex;gap:8px;align-items:center;font:500 var(--fs1)/1.2 var(--font-body);color:var(--mute);letter-spacing:0;justify-content:flex-start}
-.gr-hall .station-note span{color:var(--ok);font-size:var(--fs1)}
 .gr-hall .home-summaries{display:block;margin:0;padding:0;border:0}
 .gr-hall .loot-ranking{margin:0;padding:var(--pad-panel)}
 .gr-hall .ranking-list{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rank-rows,3),auto);grid-auto-flow:column;column-gap:48px;gap:0 48px}
@@ -320,6 +318,7 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-calendar .calendar-controls{grid-template-columns:40px minmax(95px,1fr) 88px 40px;gap:6px;align-items:end;margin-bottom:10px}
 .gr-calendar .calendar-controls label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);text-transform:none}
 .gr-calendar .calendar-controls select,.gr-calendar .calendar-controls button{height:40px;border:1px solid var(--line-control);border-radius:var(--r-field);background:var(--field);color:var(--text);font:500 var(--fs2)/1 var(--font-body)}
+.gr-calendar .calendar-controls button[aria-label]{position:relative}.gr-calendar .calendar-controls button[aria-label]::after{content:"";position:absolute;inset:-3px}
 .gr-calendar .calendar-controls .calendar-today{height:34px;border-radius:var(--r-pill);background:transparent;color:var(--ember);font:600 var(--fs1)/1 var(--font-body);text-transform:none}
 .gr-calendar .calendar-grid{gap:4px}
 .gr-calendar .calendar-grid>span,.gr-calendar .calendar-grid>button{height:34px;border-radius:10px;font:500 var(--fs1)/1 var(--font-body)}

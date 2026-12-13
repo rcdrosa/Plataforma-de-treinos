@@ -52,6 +52,20 @@ test("Editar exercício continua sendo substituição protegida da prescrição 
   assert.ok(page.includes('Todos os treinos já registrados continuam intactos.'));
 });
 
+test("praticante sozinho não vê 'Editar exercício'; só o Mestre no acesso assistido",async()=>{
+  const tab=(await readFile(new URL("../components/screens/PractitionerTrainingTab.tsx",import.meta.url),"utf8")).replace(/\r\n/g,"\n");
+  const buttons=tab.match(/>Editar exercício<\/button>/g)??[];
+  assert.equal(buttons.length,1,"um único botão 'Editar exercício' na aba Treino");
+  assert.ok(tab.includes('{assistedAccessActive && <button type="button" className="exercise-edit-button" onClick={() => openExerciseEditor(block.id,exercise)}>Editar exercício</button>}'),"o botão só existe com assistedAccessActive verdadeiro");
+  assert.match(tab,/const \{\s*assistedAccessActive,[\s\S]*?\} = ctx;/,"assistedAccessActive vem do controlador");
+  const controller=await readFile(new URL("../app/hooks/use-app-controller.tsx",import.meta.url),"utf8");
+  assert.ok(controller.includes("const assistedAccessActive=isAssistedAccessActive(assistedAccess,{authorizer:guildMasterProfile,target:assistedTargetProfile});"),"modo assistido depende da validação do PIN do Mestre");
+  // O modal e os handlers continuam (o Mestre ainda usa).
+  assert.ok(controller.includes("openExerciseEditor"));
+  const modal=await readFile(new URL("../components/modals/ExerciseEditModal.tsx",import.meta.url),"utf8");
+  assert.ok(modal.includes("Editar exercício?"));
+});
+
 test("cargas, observações e gráfico preservam confirmação e estados vazios",async()=>{
   const [page,frequency,loads,css]=await Promise.all([readAppSource(),readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/LoadHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   for(const marker of['Registrar carga','Observação pessoal','persistExerciseNote(exerciseNoteKeyValue)'])assert.ok(page.includes(marker));

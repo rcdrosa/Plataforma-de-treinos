@@ -2,7 +2,9 @@
 //   - carrega a nuvem ANTES de o app abrir (o portão espera), para a primeira tela já vir com os dados compartilhados;
 //   - depois disso, cada gravação feita pelo app (appStorage) entra na fila de envio;
 //   - a cada ~30 s, ao voltar para a janela e ao voltar a internet, busca o que outra máquina mudou;
-//   - mudança que chega da nuvem é avisada ao app como um evento "storage" (o mesmo de outra aba), sem eco.
+//   - mudança que chega da nuvem é avisada ao app como um evento "storage" (o mesmo de outra aba), sem eco;
+//   - a primeira carga e a leitura das conquistas especiais (IndexedDB) têm limite de tempo: ao estourar,
+//     o app abre com os dados deste computador, mostra o aviso de nuvem sem resposta e a carga segue sozinha.
 import { createCloudSync, SPECIAL_SYNC_KEY, type CloudHydrateResult, type CloudSyncEngine, type CloudSyncStatus } from "../app/cloud-sync.mjs";
 import { createSpecialAchievementsAdapter, createSupabaseRemote } from "../app/cloud-remote.mjs";
 import { collectSpecialAchievements } from "../app/backup-export.mjs";
@@ -10,6 +12,7 @@ import { createIndexedDbActiveStore } from "../app/backup-restoration.mjs";
 import { SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT } from "../app/special-achievement-grants.mjs";
 import { setAppStorageWriteListener } from "./app-storage";
 import { emitStoredState } from "./storage";
+import { CLOUD_STEP_TIMEOUT_MS, hydrateWithLimit, rejectAfter } from "../app/cloud-load-guard.mjs";
 
 export const CLOUD_REFRESH_MS = 30_000;
 
@@ -31,7 +34,7 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
   if (starting) return starting;
   let applyingSpecial = false;
   const special = typeof indexedDB === "undefined" ? null : createSpecialAchievementsAdapter({
-    collect: () => collectSpecialAchievements(indexedDB),
+    collect: () => rejectAfter(collectSpecialAchievements(indexedDB), CLOUD_STEP_TIMEOUT_MS, "conquistas especiais"),
     replace: (state) => createIndexedDbActiveStore(indexedDB).replace(state),
   });
   const created = createCloudSync({
@@ -56,7 +59,13 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
   engine = created;
   starting = (async () => {
     // um erro inesperado na carga não pode deixar o app aberto sem a fila de envio ligada
-    const result: CloudHydrateResult = await created.hydrate().catch((error: unknown) => ({ status: "error" as const, error }));
+    // e uma nuvem que não responde não pode prender a abertura: depois do limite, segue com o cache
+    const result: CloudHydrateResult = await hydrateWithLimit({ hydrate: () => created.hydrate().catch((error: unknown) => ({ status: "error" as const, error })) }, CLOUD_STEP_TIMEOUT_MS);
+    if (result.status === "timeout") {
+      console.info(`[nuvem] a nuvem não respondeu em ${CLOUD_STEP_TIMEOUT_MS} ms; abrindo com os dados deste computador`);
+      // mostra o aviso existente de nuvem sem resposta até o motor informar o estado real
+      if (current.state === "idle") { current = { ...current, state: "error" }; listeners.forEach((listener) => listener(current)); }
+    }
     setAppStorageWriteListener((key) => created.markDirty(key));
     window.addEventListener(SPECIAL_ACHIEVEMENT_GRANTS_CHANGED_EVENT, () => { if (!applyingSpecial) created.markSpecialDirty(); });
     const refresh = () => { if (document.visibilityState !== "hidden") void created.refresh(); };

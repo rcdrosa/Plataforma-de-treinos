@@ -1,12 +1,8 @@
 import type { CSSProperties } from "react";
-import { avatarAsset, avatarChromaticVariables, resolveAvatarClass } from "../../app/avatar-catalog.mjs";
+import { avatarAsset, avatarChromaticVariables } from "../../app/avatar-catalog.mjs";
 import { seasonAvatarStageForLevel } from "../../app/avatar-progression.mjs";
 
 import { assetUrl } from "../../lib/asset-url";
-export function avatarClassSlug(className: string) {
-  return resolveAvatarClass(className)?.id || "";
-}
-
 export function avatarStageForLevel(level = 1) {
   return seasonAvatarStageForLevel(level);
 }

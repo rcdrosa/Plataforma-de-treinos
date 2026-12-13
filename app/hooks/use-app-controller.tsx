@@ -230,6 +230,7 @@ export function useAppController() {
   const [trainingLog, setTrainingLog] = useState<TrainingLog>({});
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutHistory>({});
   const [historyStorage, setHistoryStorage] = useState<"loading" | "synced" | "local">("loading");
+  const [workoutHistoryLoaded, setWorkoutHistoryLoaded] = useState(false);
   const [pendingHistoryDelete, setPendingHistoryDelete] = useState<string | null>(null);
   const [historyDeleteStep, setHistoryDeleteStep] = useState<"initial" | "final">("initial");
   const [historyDeleteConfirmation, setHistoryDeleteConfirmation] = useState("");
@@ -349,7 +350,8 @@ export function useAppController() {
   const activeTeachers = useMemo(() => teachers.filter(teacher => teacher.active && !teacher.quarantined), [teachers]);
   const quarantinedTeachers = useMemo(() => teachers.filter(teacher => teacher.quarantined), [teachers]);
   const pendingTeacher = pendingTeacherAction ? teachers.find(teacher => teacher.id === pendingTeacherAction.id) || null : null;
-  const ranking = useMemo(() => practitionerMonthlyRanking(adminStudents, trainingLog) as RankedPractitioner[], [adminStudents, trainingLog]);
+  // Ranking do Hall: mesma fonte do Perfil (histórico de treinos); vazio até o histórico ser lido, para nunca mostrar número errado.
+  const ranking = useMemo(() => (workoutHistoryLoaded ? practitionerMonthlyRanking(adminStudents, workoutHistory) : []) as RankedPractitioner[], [adminStudents, workoutHistory, workoutHistoryLoaded]);
   const trackingDashboards = useMemo(() => {
     return currentAdminStudents.filter(({item})=>item.active).map(({item})=>{const inventoryRead=typeof window!=="undefined"?readAutomaticAchievementInventory(appStorage,item):null;const achievementDocument=inventoryRead?.compatible?{schemaVersion:1,inventories:[inventoryRead.inventory]}:null;const activation=typeof window!=="undefined"?readRealAchievementActivation(appStorage,item.id):null;return buildPractitionerDashboard({profile:item,history:workoutHistory[item.name]||[],plan:cyclePlans[item.name],workouts:workoutLibrary,teachers,catalog:masterAchievementCatalog,evaluationDate:localIsoDate(),achievementDocument,activationDate:activation?.compatible?activation.activation?.activationCivilDate:null});});
   },[currentAdminStudents,cyclePlans,masterAchievementCatalog,teachers,workoutHistory,workoutLibrary]);
@@ -869,6 +871,7 @@ export function useAppController() {
       }
       appStorage.setItem("rpg-terra-workout-history", JSON.stringify(cachedHistory));
       setWorkoutHistory(cachedHistory);
+      setWorkoutHistoryLoaded(true);
 
       void (async () => {
         try {

@@ -5,14 +5,24 @@
 // da nuvem para o cache local e só então abre o app. Depois, mostra um aviso no topo apenas
 // quando algo não está sincronizado (sem internet, conflito, nuvem vazia).
 // Usa apenas classes que já existiam (restoration-maintenance, inline-practitioner-form, primary,
-// field-error, restoration-gate-message).
+// field-error, restoration-gate-message, secondary).
+// Nenhuma etapa fica sem saída: a conferência de acesso e a carga têm limite de tempo (cloud-load-guard),
+// e depois de 12 s a tela de carga oferece "Tentar de novo" e "Abrir com os dados deste computador".
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { checkTeamMembership, signInTeam } from "../../app/cloud-auth.mjs";
+import { signInTeam } from "../../app/cloud-auth.mjs";
+import { membershipWithLimit } from "../../app/cloud-load-guard.mjs";
 import { syncStatusMessage } from "../../app/cloud-sync.mjs";
 import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../../lib/cloud-sync-client";
 import { getSupabase } from "../../lib/supabase-client";
+import { SlowLoadingActions } from "./SlowLoadingActions";
 
 type Stage = "checking" | "login" | "syncing" | "ready";
+
+// Registro de campo: cada etapa da abertura informa quanto demorou (aparece no console do navegador).
+function logStage(stage: string, startedAt: number) {
+  const elapsed = Math.round(performance.now() - startedAt);
+  console.info(`[nuvem] etapa ${stage} concluída em ${elapsed} ms`);
+}
 
 function CloudSyncNotice() {
   const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
@@ -34,7 +44,9 @@ export function CloudGate({ children }: { children: ReactNode }) {
     if (!supabase) return;
     let mounted = true;
     void (async () => {
-      const member = await checkTeamMembership(supabase);
+      const startedAt = performance.now();
+      const member = await membershipWithLimit(supabase);
+      logStage("checking", startedAt);
       if (!mounted) return;
       // sessão salva + sem rede: abre com o cache; o que for gravado fica na fila até a internet voltar
       if (member.ok || member.reason === "network") { setStage("syncing"); return; }
@@ -49,7 +61,11 @@ export function CloudGate({ children }: { children: ReactNode }) {
     if (!supabase || stage !== "syncing") return;
     let mounted = true;
     // qualquer resultado (ok, offline, erro, nuvem vazia) abre o app com os dados deste computador
-    void startCloudSync(supabase).catch(() => undefined).then(() => { if (mounted) setStage("ready"); });
+    const startedAt = performance.now();
+    void startCloudSync(supabase)
+      .then(() => logStage("syncing", startedAt))
+      .catch((error: unknown) => console.error("[nuvem] a carga inicial falhou; o app abre com os dados deste computador", error))
+      .then(() => { if (mounted) { setStage("ready"); logStage("ready", startedAt); } });
     return () => { mounted = false; };
   }, [supabase, stage]);
 
@@ -65,9 +81,16 @@ export function CloudGate({ children }: { children: ReactNode }) {
     else setMessage(result.message);
   }
 
+  // "Abrir com os dados deste computador": segue ao app; a carga e a fila de envio continuam em segundo plano
+  const openLocal = () => {
+    if (supabase) void startCloudSync(supabase).catch((error: unknown) => console.error("[nuvem] a carga em segundo plano falhou", error));
+    setStage("ready");
+  };
+  const retry = () => window.location.reload();
+
   if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}</>;
-  if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p></main>;
-  if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p></main>;
+  if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p><SlowLoadingActions key="checking" onRetry={retry} onLocal={openLocal} /></main>;
+  if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p><SlowLoadingActions key="syncing" onRetry={retry} onLocal={openLocal} /></main>;
   return (
     <main className="restoration-maintenance">
       <h1>RPG TERRA</h1>

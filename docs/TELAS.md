@@ -41,7 +41,7 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 - **Origem:** linha 2.887.
 
 ### Hall (seleção de praticante)
-- **O usuário vê:** "Quem está cruzando os Portões da Força?", o campo "LOCALIZAR PERFIL", os cartões de perfil (praticantes, Mestre e Conselheiros, cada um com seu avatar), "Tarefas concluídas" (avisos de ciclos terminados) e o ranking "Dias treinados" do mês.
+- **O usuário vê:** "Quem está cruzando os Portões da Força?", o campo "LOCALIZAR PERFIL", os cartões de perfil (praticantes, Mestre e Conselheiros, cada um com seu avatar), "Tarefas concluídas" (avisos de ciclos terminados) e o ranking "Dias treinados" do mês (conta os dias com treino concluído no histórico de treinos, a mesma fonte do Perfil: `practitionerMonthlyRanking` em `app/monthly-frequency.mjs`). O aviso "Estação disponível" foi retirado em 14/12/2026.
 - **Arquivo:** `components/screens/HallScreen.tsx`
 - **Estados/ações:** `hallSearch`/`setHallSearch`, `sortedActiveStudents`, `ranking`, `profileCompletedCyclePlans`, `chooseStudent`.
 - **Origem:** linhas 2.889–2.911.
@@ -117,7 +117,7 @@ Todas decidem sozinhas se aparecem (`return null` quando o estado não pede).
 | --- | --- | --- | --- | --- |
 | Concluir treino | "Concluir treino?" / "Encerrar treino parcial?" com registro opcional de café/chá, ou "Nenhum bloco concluído" (voltar ou abandonar a sessão) | `WorkoutCompletionConfirmationModal.tsx` | `showWorkoutCompletionConfirmation` | 3.044 |
 | Excluir registro do histórico | Confirmação em duas etapas | `HistoryDeleteModal.tsx` | `pendingHistoryDelete` | 3.079 |
-| Editar exercício da prescrição (praticante) | "Editar exercício?" → "Digite o PIN do Mestre" → escolha do substituto (vale só para a prescrição atual) | `ExerciseEditModal.tsx` | `exerciseEdit` | 3.092 |
+| Editar exercício da prescrição (só no acesso assistido do Mestre; o praticante sozinho não vê o botão no menu "⋯") | "Editar exercício?" → "Digite o PIN do Mestre" → escolha do substituto (vale só para a prescrição atual) | `ExerciseEditModal.tsx` | `exerciseEdit` | 3.092 |
 | Editar exercício da biblioteca | Formulário de edição | `AdminExerciseEditModal.tsx` | `editingAdminExercise` | 3.423 |
 | Enviar exercício à quarentena | Confirmação | `ExerciseRemovalModal.tsx` | `pendingExerciseRemoval` | 3.446 |
 | Excluir exercício definitivamente | Confirmação digitada | `ExercisePermanentDeleteModal.tsx` | `pendingExercisePermanentDelete` | 3.459 |
@@ -134,7 +134,7 @@ Todas decidem sozinhas se aparecem (`return null` quando o estado não pede).
 ## 4. Fora do `RPGTerraApplication`
 
 - **Porta de entrada (`Home`)**: confere se há restauração de backup pendente antes de abrir o app. Mostra "Verificando a integridade dos dados locais…", "RPG TERRA bloqueado" ou "Manutenção local em andamento" quando for o caso. Continua em `app/page.tsx` (origem: linhas 3.464–3.476).
-- **Portão da nuvem (Fase 3)**: `components/cloud/CloudGate.tsx`, logo depois da porta de entrada. Sem configuração do Supabase, não aparece (modo local). Com configuração: "Conectando à nuvem…", login da equipe (e-mail e senha), "Carregando os dados da equipe…" e, com o app aberto, o aviso no topo quando algo não está sincronizado (sem internet, sessão expirada, conflito, nuvem vazia). O texto dos avisos está em `SYNC_MESSAGES` (`app/cloud-sync.mjs`).
+- **Portão da nuvem (Fase 3)**: `components/cloud/CloudGate.tsx`, logo depois da porta de entrada. Sem configuração do Supabase, não aparece (modo local). Com configuração: "Conectando à nuvem…", login da equipe (e-mail e senha), "Carregando os dados da equipe…" e, com o app aberto, o aviso no topo quando algo não está sincronizado (sem internet, sessão expirada, conflito, nuvem vazia). O texto dos avisos está em `SYNC_MESSAGES` (`app/cloud-sync.mjs`). Cada etapa da carga tem limite de 15 s (`app/cloud-load-guard.mjs`); depois de 12 s numa tela de carga aparecem "Está demorando mais que o normal.", "Tentar de novo" e "Abrir com os dados deste computador" (`components/cloud/SlowLoadingActions.tsx`, também na porta de entrada em `app/page.tsx`). O console mostra `[nuvem] etapa X concluída em N ms`.
 - **Cartão "Nuvem"** (aba Segurança dos Dados, só Mestre): `components/cloud/CloudPanel.tsx` — envio inicial dos dados deste computador (resumo, confirmação, conferência) e "Sair da nuvem neste computador".
 - **Componentes de uso geral** (já existentes): `components/shared/GameAvatar.tsx`, `components/auth/PinFields.tsx`, `components/workout/TrainingCalendar.tsx`.
 - **Componentes extraídos antes das telas**: `components/shared/{ExerciseListHeading,AchievementFamilyChoice}.tsx` e `components/workout/{ExerciseAutocomplete,ExercisePrescriptionEditor,WorkoutLoadHistoryStrip}.tsx`.

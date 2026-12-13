@@ -5,17 +5,14 @@ import {
   validateAchievementDefinition,
 } from "./achievement-catalog.mjs";
 import {
-  CONTINUOUS_EVALUATION_STATES,
   evaluateContinuousAchievements,
 } from "./continuous-achievement-evaluator.mjs";
 import {
-  CONSECUTIVE_WEEKS_EVALUATION_STATES,
   civilDay,
   civilWeekIdentity,
   evaluateConsecutiveWeeks,
 } from "./consecutive-weeks-evaluator.mjs";
 import {
-  SEASONAL_EVALUATION_STATES,
   evaluateSeasonalAchievements,
 } from "./seasonal-achievement-evaluator.mjs";
 import {
@@ -342,9 +339,3 @@ export function evaluateAchievementEngine({ catalog, records = [], exerciseCatal
     diagnostics,
   };
 }
-
-export const ACHIEVEMENT_EVALUATOR_STATES = Object.freeze({
-  continuous: CONTINUOUS_EVALUATION_STATES,
-  consecutiveWeeks: CONSECUTIVE_WEEKS_EVALUATION_STATES,
-  seasonal: SEASONAL_EVALUATION_STATES,
-});

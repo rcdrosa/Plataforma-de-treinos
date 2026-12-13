@@ -30,7 +30,7 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 
 - `app/page.tsx` — só monta a tela (~150 linhas). A lógica está em `app/hooks/use-app-controller.tsx` (arquivo grande, ~2.480 linhas; estados e ações de tudo); os Professores estão em `app/hooks/use-teacher-management.tsx`.
 - `components/screens/` (Hall, PIN, Praticante, conclusão, criador de treino), `components/trainer/` (painel e abas do treinador) e `components/modals/` (janelas) — uma tela ou janela por arquivo. **Mapa completo em `docs/TELAS.md`: comece por ele para achar onde mexer.**
-- `components/cloud/` — portão da nuvem (login da equipe, carga inicial, aviso no topo) e cartão "Nuvem" da aba Segurança dos Dados (envio inicial e sair).
+- `components/cloud/` — portão da nuvem (login da equipe, carga inicial, aviso no topo, "Está demorando…" com "Tentar de novo"/"Abrir com os dados deste computador" em `SlowLoadingActions.tsx`) e cartão "Nuvem" da aba Segurança dos Dados (envio inicial e sair). Limites de tempo da carga: `app/cloud-load-guard.mjs`.
 - `lib/` — tipos, dados iniciais, utilitários, armazenamento e normalizadores. Nuvem: `app-storage.ts` (porta única de gravação), `cloud-sync-client.ts` (liga a sincronização no navegador), `supabase-client.ts` (cliente com a chave publicável), `asset-url.ts` (prefixo do Pages ao exibir imagens).
 - `app/*.mjs` (+ `.d.mts`) — regras de negócio: conquistas, XP/nível, avatares, backup, treinos, acesso por perfil. Nuvem: `cloud-sync.mjs` (motor: cache local, fila, conflitos), `cloud-remote.mjs` (supabase-js), `cloud-import.mjs`/`cloud-upload.mjs` (envio inicial), `cloud-auth.mjs` (login da equipe). É onde ficam os testes.
 - `app/globals.css`, `app/layout.tsx` — estilo e layout raiz.
