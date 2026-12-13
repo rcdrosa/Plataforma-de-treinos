@@ -102,7 +102,7 @@ function verify(html) {
   const problems = [];
   if (!html.includes(`${BASE}/assets/`)) problems.push("index.html não aponta para os arquivos em /Plataforma-de-treinos/assets/");
   for (const [, ref] of html.matchAll(/(?:src|href)="(\/[^"#?]+)/g)) {
-    if (!ref.startsWith(`${BASE}/`)) { if (!/\.woff2$/.test(ref)) problems.push(`referência fora do subcaminho: ${ref}`); continue; }
+    if (!ref.startsWith(`${BASE}/`)) { problems.push(`referência fora do subcaminho: ${ref}`); continue; }
     if (!existsSync(path.join(out, ref.slice(BASE.length + 1)))) problems.push(`arquivo referenciado não existe: ${ref}`);
   }
   for (const file of filesUnder(out)) {
