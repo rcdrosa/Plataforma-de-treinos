@@ -32,7 +32,7 @@ export function WorkoutCreatorScreen({ ctx }: { ctx: AppController }) {
     <div className={workoutCreatorStandalone ? "workout-creator-page page-enter" : "modal-backdrop"} onClick={workoutCreatorStandalone ? undefined : closeWorkoutBuilder}>
           <section className={workoutCreatorStandalone ? "grimoire-modal workout-creator-content" : "grimoire-modal"} onClick={e => e.stopPropagation()}>
             <button className="modal-close" aria-label="Fechar" onClick={closeWorkoutBuilder}>×</button>
-            <div className="grimoire-title"><span aria-hidden="true">📖</span><div><p className="eyebrow">BIBLIOTECA DE TREINOS</p><h2>{workoutDraft.id ? "Editar treino" : duplicatingWorkoutName ? "Duplicar treino" : "Novo treino"}</h2>{duplicatingWorkoutName && <small className="duplicate-workout-source">Baseado em “{duplicatingWorkoutName}” · edite antes de salvar a nova cópia</small>}</div></div>
+            <div className="grimoire-title"><span aria-hidden="true">📖</span><div><p className="eyebrow">Biblioteca de treinos</p><h2>{workoutDraft.id ? "Editar treino" : duplicatingWorkoutName ? "Duplicar treino" : "Novo treino"}</h2>{duplicatingWorkoutName && <small className="duplicate-workout-source">Baseado em “{duplicatingWorkoutName}” · edite antes de salvar a nova cópia</small>}</div></div>
             <form className="grimoire-form" onSubmit={saveGrimoireWorkout}>
               <div className="grimoire-fields">
                 <label>Nome do treino<input value={workoutDraft.name} onChange={e => setWorkoutDraft({...workoutDraft, name:e.target.value})} placeholder="Ex.: Força de Base" /></label>

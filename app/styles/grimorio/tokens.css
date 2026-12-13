@@ -1,0 +1,91 @@
+/* Sistema visual Grimório — tokens (cores, tipografia, espaçamento, forma, movimento).
+   Fonte: mockups aprovados d1-* (estudo-design/redesenho). As telas usam SOMENTE estas variáveis. */
+:root{
+  /* Cores */
+  --bg:#14100d;
+  --panel:#1d1611;
+  --panel2:#261d16;
+  --panel-hl:#2b1c13;           /* início do gradiente do painel em destaque */
+  --line:rgba(232,178,122,.20);
+  --line2:rgba(232,178,122,.42);
+  --line-control:rgba(232,178,122,.55); /* borda de campo e botão de contorno: 3,6:1 ou mais (a --line2 dá 2,7:1) */
+  --text:#f3e8d8;
+  --mute:#cdbca8;
+  --ember:#ff9a5c;              /* laranja de TEXTO e ícone */
+  --rust:#d85f24;               /* laranja só de PREENCHIMENTO (botão, barra, marcador) */
+  --rust-light:#f08a47;         /* topo do gradiente do botão primário */
+  --rust-shadow:#8f3a10;        /* sombra do botão primário */
+  --on-rust:#1a0f08;            /* texto sobre a ferrugem (5,0:1) */
+  --bronze:#e8b27a;             /* molduras, medalhões, rótulos de nível */
+  --ok:#69c096;                 /* só "feito/concluído" */
+  --danger:#f0a58f;             /* só destrutivo, erro e dado com defeito */
+  --field:#120d0a;              /* fundo de campo */
+  --track:#33261c;              /* trilho de barra de progresso */
+  --tier-squire:var(--bronze);  /* Escudeiro */
+  --tier-adventurer:var(--ember); /* Aventureiro */
+  --tier-legend:#b99ac4;        /* Lendário */
+  --scrim:rgba(10,7,5,.78);     /* fundo escurecido atrás de janelas */
+
+  /* Tipografia: exatamente 7 degraus */
+  --fs1:13px;  /* apoio, rótulos, chips */
+  --fs2:15px;  /* corpo e controles */
+  --fs3:17px;  /* item de lista, botão grande */
+  --fs4:20px;  /* título de painel */
+  --fs5:26px;  /* título de tela, nome do personagem */
+  --fs6:34px;  /* número de destaque (e título da Home no celular) */
+  --fs7:44px;  /* só o título da Home no desktop */
+  --font-display:"Fraunces Variable",Fraunces,serif;
+  --font-body:"Figtree Variable",Figtree,system-ui,sans-serif;
+
+  /* Espaçamento (grade de 8) e forma */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --pad-panel:20px;
+  --gap-panel:16px;
+  --r-panel:18px;
+  --r-field:12px;
+  --r-pill:999px;
+
+  /* Movimento */
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --t-screen:420ms;
+  --t-tab:280ms;
+  --t-button:180ms;
+
+  /* Apelidos das variáveis antigas (o CSS legado e alguns testes ainda usam estes nomes) */
+  --orange:var(--rust);
+  --orange-light:var(--bronze);
+  --ink:var(--bg);
+  --paper:var(--text);
+  --muted:var(--mute);
+}
+
+/* Base */
+html{background:var(--bg)}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:var(--fs2);line-height:1.45;
+  font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1,'tnum' 1;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-variant-numeric:inherit}
+
+/* Foco visível em todos os controles */
+:where(button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"]),[role=tab],[role=button]):focus-visible{
+  outline:3px solid var(--bronze)!important;outline-offset:2px!important;
+}
+
+/* Desativado */
+:where(button,input,select,textarea):disabled,[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+
+/* Movimento reduzido: só esmaecer, 120 ms */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:120ms!important;animation-iteration-count:1!important;transition-duration:120ms!important;scroll-behavior:auto!important}
+  .gr-rise,.page-enter,.gr-tab-enter,.gr-tab-enter-back{animation-name:gr-fade!important}
+  .gr-shake{animation-name:gr-fade!important}
+}
+@keyframes gr-fade{from{opacity:0}to{opacity:1}}
+@keyframes gr-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes gr-tab-forward{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes gr-tab-back{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes gr-shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes gr-modal-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}

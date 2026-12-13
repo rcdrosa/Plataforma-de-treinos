@@ -9,6 +9,6 @@ export function ExerciseListHeading({exercise,families,showLaterality=false}:{ex
     <span className="exercise-list-name">{exercise.name}</span>
     {badges.showTest&&<em className="test-data-badge">TESTE</em>}
     {badges.families.map(family=><em key={family.id} className="achievement-family-badge" aria-label={"Família de conquista: "+family.label}>{family.label}</em>)}
-    {showLaterality&&exerciseLaterality(exercise)==="unilateral"&&<em className="unilateral-badge">UNILATERAL</em>}
+    {showLaterality&&exerciseLaterality(exercise)==="unilateral"&&<em className="unilateral-badge">Unilateral</em>}
   </strong>;
 }

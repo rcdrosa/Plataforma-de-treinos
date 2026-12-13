@@ -107,10 +107,10 @@ test("componente é somente leitura, acessível e fecha por X, fora e Escape",as
 
 test("seção fica abaixo do contador, preserva duas colunas e painel móvel seguro",async()=>{
   const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
-  assert.match(page,/workout-counter[\s\S]*PractitionerEarnedEmblems/);assert.match(css,/\.practitioner-earned-emblems-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/width:min\(108px,100%\)/);assert.match(css,/@media\(max-width:620px\)[^{]*\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/position:fixed;z-index:100/);assert.match(css,/:focus-visible/);
+  assert.match(page,/className="avatar-evolution"[\s\S]*PractitionerEarnedEmblems/);assert.match(css,/\.practitioner-earned-emblems-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/width:min\(108px,100%\)/);assert.match(css,/@media\(max-width:620px\)[^{]*\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/position:fixed;z-index:100/);assert.match(css,/:focus-visible/);
 });
 
 test("estado vazio é discreto e Café ou Chá não são materializados pelo componente",async()=>{
   const source=await readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8");
-  assert.match(source,/Nenhum emblema conquistado\./);assert.doesNotMatch(source,/Café|Chá|special\.png|upload|concessão manual/i);
+  assert.match(source,/Nenhum emblema conquistado ainda\./);assert.doesNotMatch(source,/Café|Chá|special\.png|upload|concessão manual/i);
 });

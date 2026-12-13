@@ -136,5 +136,5 @@ test("interface conecta edição em nova aba, snapshots, memória pendente e lis
   assert.match(page, /prescriptionPickerGroups\(sortedWorkoutLibrary/);
   assert.doesNotMatch(page, /practitionerDeleteConfirmation\.trim\(\) !== "excluir"[\s\S]{0,150}setDuplicatingWorkoutName/);
   assert.doesNotMatch(page, /CARGA PRESCRITA/);
-  assert.match(page, /CARGA EXECUTADA/);
+  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
 });

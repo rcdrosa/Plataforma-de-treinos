@@ -43,7 +43,7 @@ test("duplicidade legada fica visivel e suspende novas prescricoes sem destruir 
 });
 test("interface usa NOVO, cartoes inteiros, foco e rolagem da pagina",async()=>{
  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
- for(const marker of ["resetTeacherDraft()","teacherNameRef.current?.focus",">NOVO</button>","teacher-mini-card ","aria-pressed={selected}","PRATICANTES VINCULADOS","SELECIONADOS","window.confirm","setTeachers(addTeacherProfile","prescriptionStudents.map(item=><option","duplicateTeacherLinks.length > 0"]) assert.ok(page.includes(marker),marker);
+ for(const marker of ["resetTeacherDraft()","teacherNameRef.current?.focus",">+ Novo professor</button>","teacher-mini-card ","aria-pressed={selected}","Praticantes vinculados","selecionados","window.confirm","setTeachers(addTeacherProfile","prescriptionStudents.map(item=><option","duplicateTeacherLinks.length > 0"]) assert.ok(page.includes(marker),marker);
  for(const marker of ["teacher-mini-card:focus-visible","overflow:visible","grid-template-columns:1fr"]) assert.ok(css.includes(marker),marker);
  assert.ok(!page.includes('<button className="teacher-mini-card"'));
 });

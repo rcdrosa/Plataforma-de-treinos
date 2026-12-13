@@ -72,7 +72,7 @@ test('PIN dialog has isolated fields, confirmation, cancel, keyboard control and
  const dialogs=walk(sf,node=>ts.isJsxElement(node)&&node.openingElement.tagName.getText(sf)==='section'&&className(node).includes('practitioner-pin-modal'));
  assert.equal(dialogs.length,1);
  const dialog=dialogs[0].getText(sf);
- for(const marker of ['role="dialog"','aria-modal="true"','NOVO PIN','CONFIRMAR NOVO PIN','CANCELAR','CONFIRMAR','aria-describedby','onKeyDown={handlePractitionerPinDialogKeyDown}'])assert.ok(dialog.includes(marker),marker);
+ for(const marker of ['role="dialog"','aria-modal="true"','Novo PIN','Confirmar novo PIN','Cancelar','Confirmar','aria-describedby','onKeyDown={handlePractitionerPinDialogKeyDown}'])assert.ok(dialog.includes(marker),marker);
  assert.ok(page.includes('pinEditFirstInput.current?.focus()'));
  assert.ok(page.includes('pinEditOpener.current?.focus()'));
  assert.ok(page.includes('event.key === "Escape"'));

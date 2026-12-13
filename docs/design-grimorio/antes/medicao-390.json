@@ -1,0 +1,1747 @@
+{
+ "hall-390": {
+  "sizes": [
+   [
+    9,
+    2
+   ],
+   [
+    10,
+    23
+   ],
+   [
+    11,
+    27
+   ],
+   [
+    12,
+    6
+   ],
+   [
+    14,
+    11
+   ],
+   [
+    16,
+    2
+   ],
+   [
+    17,
+    6
+   ],
+   [
+    18,
+    10
+   ],
+   [
+    20,
+    9
+   ],
+   [
+    21,
+    6
+   ],
+   [
+    22,
+    6
+   ],
+   [
+    24,
+    2
+   ],
+   [
+    27,
+    8
+   ],
+   [
+    30,
+    1
+   ],
+   [
+    38,
+    1
+   ]
+  ],
+  "small": [
+   "SPAN: LOCALIZAR PERFIL (10px)",
+   "test-profile-badge: PERFIL DE TESTE (9px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: A (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: ABC (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: ABCD (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: AB (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: AB (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: AB (10px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: ABC (10px)",
+   "test-profile-badge: PERFIL DE TESTE (9px)",
+   "card-sequence: TREINO (10px)",
+   "card-sequence: A (10px)",
+   "SMALL: Forjador (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)",
+   "SMALL: Calis (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)",
+   "SMALL: Sábio (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)",
+   "SMALL: Corredor (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)",
+   "SMALL: Lutador (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)",
+   "SMALL: Tank (12px)",
+   "I: ◆ (11px)",
+   "I: ◆ (11px)",
+   "SMALL: dias (10px)"
+  ],
+  "smallCount": 58,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 5429,
+  "targets": [],
+  "targetCount": 0
+ },
+ "pin-390": {
+  "sizes": [
+   [
+    14,
+    2
+   ],
+   [
+    16,
+    4
+   ],
+   [
+    17,
+    1
+   ],
+   [
+    20,
+    11
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 984,
+  "targets": [
+   "Encerrar sessão 129x24",
+   "← Voltar 68x24",
+   "primeiro número 38x44",
+   "segundo número 38x44",
+   "terceiro número 38x44",
+   "quarto número 38x44"
+  ],
+  "targetCount": 6
+ },
+ "perfil-390": {
+  "sizes": [
+   [
+    8,
+    4
+   ],
+   [
+    9,
+    19
+   ],
+   [
+    10,
+    11
+   ],
+   [
+    11,
+    15
+   ],
+   [
+    12,
+    39
+   ],
+   [
+    13,
+    17
+   ],
+   [
+    14,
+    5
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    16,
+    24
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    18,
+    1
+   ],
+   [
+    20,
+    14
+   ],
+   [
+    24,
+    5
+   ],
+   [
+    25,
+    3
+   ],
+   [
+    29,
+    2
+   ],
+   [
+    36,
+    1
+   ],
+   [
+    38,
+    1
+   ]
+  ],
+  "small": [
+   "avatar-evolution-chip: Avatar (10px)",
+   "avatar-evolution-chip: 1 (10px)",
+   "avatar-evolution-chip: / (10px)",
+   "avatar-evolution-chip: 5 (10px)",
+   "avatar-evolution-chip: · (10px)",
+   "avatar-evolution-chip: próxima evolução no nível 8 (10px)",
+   "SPAN: Experiência (10px)",
+   "B: 0 / 2.000 XP · 0 XP total (10px)",
+   "SMALL: 900 (10px)",
+   "SMALL: XP por treino (10px)",
+   "secondary: Ver Galeria completa (8px)",
+   "practitioner-earned-emblems-empty: Nenhum emblema conquistado. (12px)",
+   "P: Posição (12px)",
+   "P: 3 (12px)",
+   "P: de (12px)",
+   "P: 18 (12px)",
+   "P: na prescrição (12px)",
+   "SPAN: Ordem (11px)",
+   "B: 1 (11px)",
+   "B: 2 (11px)",
+   "B: 3 (11px)",
+   "SMALL: 10/12 (11px)",
+   "EM: ↗ (9px)",
+   "SMALL: 12/12 (11px)",
+   "EM: ↗ (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "SMALL: disponível (9px)",
+   "cycle-history-hint: Treinos futuros podem ser escolhidos liv (11px)",
+   "LABEL: Ano (11px)",
+   "SPAN: 5 (10px)",
+   "B: 2 (8px)",
+   "load-history-empty: Nenhum exercício possui carga válida e r (12px)",
+   "SMALL: dezembro de 2026 (12px)",
+   "LABEL: Mês (8px)",
+   "LABEL: Ano (8px)",
+   "calendar-today: Mês atual (9px)",
+   "SPAN: D (11px)",
+   "SPAN: S (11px)",
+   "SPAN: T (11px)",
+   "SPAN: Q (11px)",
+   "SPAN: Q (11px)",
+   "SPAN: S (11px)",
+   "SPAN: S (11px)",
+   "SPAN: 1 (12px)",
+   "SPAN: 2 (12px)",
+   "SPAN: 3 (12px)"
+  ],
+  "smallCount": 88,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3269,
+  "targets": [
+   "Encerrar sessão 129x24",
+   "Ver Galeria completa 354x40",
+   "Selecionar ano da frequência 100x40",
+   "29 de dez. a 04 de jan.: 0 treinos 11x148",
+   "05 de jan. a 11 de jan.: 0 treinos 11x148",
+   "12 de jan. a 18 de jan.: 0 treinos 11x148",
+   "19 de jan. a 25 de jan.: 0 treinos 11x148",
+   "26 de jan. a 01 de fev.: 0 treinos 11x148",
+   "02 de fev. a 08 de fev.: 0 treinos 11x148",
+   "09 de fev. a 15 de fev.: 0 treinos 11x148",
+   "16 de fev. a 22 de fev.: 0 treinos 11x148",
+   "23 de fev. a 01 de mar.: 0 treinos 11x148",
+   "02 de mar. a 08 de mar.: 0 treinos 11x148",
+   "09 de mar. a 15 de mar.: 0 treinos 11x148",
+   "16 de mar. a 22 de mar.: 0 treinos 11x148",
+   "23 de mar. a 29 de mar.: 0 treinos 11x148",
+   "30 de mar. a 05 de abr.: 0 treinos 11x148",
+   "06 de abr. a 12 de abr.: 0 treinos 11x148",
+   "13 de abr. a 19 de abr.: 0 treinos 11x148",
+   "20 de abr. a 26 de abr.: 0 treinos 11x148",
+   "27 de abr. a 03 de mai.: 0 treinos 11x148",
+   "04 de mai. a 10 de mai.: 0 treinos 11x148",
+   "11 de mai. a 17 de mai.: 0 treinos 11x148",
+   "18 de mai. a 24 de mai.: 0 treinos 11x148",
+   "25 de mai. a 31 de mai.: 0 treinos 11x148",
+   "01 de jun. a 07 de jun.: 0 treinos 11x148",
+   "08 de jun. a 14 de jun.: 0 treinos 11x148",
+   "15 de jun. a 21 de jun.: 0 treinos 11x148",
+   "22 de jun. a 28 de jun.: 0 treinos 11x148",
+   "29 de jun. a 05 de jul.: 0 treinos 11x148",
+   "06 de jul. a 12 de jul.: 0 treinos 11x148",
+   "13 de jul. a 19 de jul.: 0 treinos 11x148",
+   "20 de jul. a 26 de jul.: 2 treinos 11x148",
+   "27 de jul. a 02 de ago.: 0 treinos 11x148",
+   "03 de ago. a 09 de ago.: 0 treinos 11x148",
+   "10 de ago. a 16 de ago.: 0 treinos 11x148",
+   "17 de ago. a 23 de ago.: 0 treinos 11x148",
+   "24 de ago. a 30 de ago.: 0 treinos 11x148",
+   "31 de ago. a 06 de set.: 0 treinos 11x148",
+   "07 de set. a 13 de set.: 0 treinos 11x148"
+  ],
+  "targetCount": 61
+ },
+ "treino-390": {
+  "sizes": [
+   [
+    8,
+    1
+   ],
+   [
+    9,
+    4
+   ],
+   [
+    10,
+    18
+   ],
+   [
+    11,
+    8
+   ],
+   [
+    12,
+    11
+   ],
+   [
+    13,
+    6
+   ],
+   [
+    14,
+    7
+   ],
+   [
+    16,
+    5
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    18,
+    5
+   ],
+   [
+    20,
+    4
+   ],
+   [
+    22,
+    6
+   ],
+   [
+    27,
+    4
+   ],
+   [
+    36,
+    1
+   ],
+   [
+    38,
+    1
+   ]
+  ],
+  "small": [
+   "avatar-evolution-chip: Avatar (10px)",
+   "avatar-evolution-chip: 1 (10px)",
+   "avatar-evolution-chip: / (10px)",
+   "avatar-evolution-chip: 5 (10px)",
+   "avatar-evolution-chip: · (10px)",
+   "avatar-evolution-chip: próxima evolução no nível 8 (10px)",
+   "SPAN: Experiência (10px)",
+   "B: 0 / 2.000 XP · 0 XP total (10px)",
+   "SMALL: 900 (10px)",
+   "SMALL: XP por treino (10px)",
+   "secondary: Ver Galeria completa (8px)",
+   "practitioner-earned-emblems-empty: Nenhum emblema conquistado. (12px)",
+   "STRONG: 0 (12px)",
+   "STRONG: de (12px)",
+   "STRONG: 2 (12px)",
+   "STRONG: blocos concluídos (12px)",
+   "SMALL: BLOCO (10px)",
+   "SMALL: 1 (10px)",
+   "block-complete-button: Concluir bloco (12px)",
+   "exercise-order: 1 (12px)",
+   "exercise-edit-button: Editar exercício (10px)",
+   "SMALL: CARGA EXECUTADA (11px)",
+   "BUTTON: Registrar carga (11px)",
+   "exercise-note-add: + Observação (9px)",
+   "exercise-order: 2 (12px)",
+   "exercise-edit-button: Editar exercício (10px)",
+   "SMALL: CARGA EXECUTADA (11px)",
+   "BUTTON: Registrar carga (11px)",
+   "exercise-note-add: + Observação (9px)",
+   "SMALL: BLOCO (10px)",
+   "SMALL: 2 (10px)",
+   "block-complete-button: Concluir bloco (12px)",
+   "exercise-order: 1 (12px)",
+   "exercise-edit-button: Editar exercício (10px)",
+   "SMALL: CARGA EXECUTADA (11px)",
+   "BUTTON: Registrar carga (11px)",
+   "exercise-note-add: + Observação (9px)",
+   "exercise-order: 2 (12px)",
+   "exercise-edit-button: Editar exercício (10px)",
+   "SMALL: CARGA EXECUTADA (11px)",
+   "BUTTON: Registrar carga (11px)",
+   "exercise-note-add: + Observação (9px)"
+  ],
+  "smallCount": 42,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2743,
+  "targets": [
+   "Encerrar sessão 129x24",
+   "Ver Galeria completa 354x40",
+   "Editar exercício 136x36",
+   "Registrar carga 139x37",
+   "+ Observação 276x32",
+   "Editar exercício 136x36",
+   "Registrar carga 139x37",
+   "+ Observação 276x32",
+   "Editar exercício 136x36",
+   "Registrar carga 139x37",
+   "+ Observação 276x32",
+   "Editar exercício 136x36",
+   "Registrar carga 139x37",
+   "+ Observação 276x32"
+  ],
+  "targetCount": 14
+ },
+ "registro-390": {
+  "sizes": [
+   [
+    8,
+    9
+   ],
+   [
+    9,
+    7
+   ],
+   [
+    10,
+    15
+   ],
+   [
+    11,
+    6
+   ],
+   [
+    12,
+    8
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    14,
+    21
+   ],
+   [
+    15,
+    1
+   ],
+   [
+    16,
+    13
+   ],
+   [
+    17,
+    8
+   ],
+   [
+    18,
+    1
+   ],
+   [
+    20,
+    5
+   ],
+   [
+    22,
+    2
+   ],
+   [
+    35,
+    1
+   ],
+   [
+    36,
+    1
+   ],
+   [
+    38,
+    2
+   ]
+  ],
+  "small": [
+   "avatar-evolution-chip: Avatar (10px)",
+   "avatar-evolution-chip: 1 (10px)",
+   "avatar-evolution-chip: / (10px)",
+   "avatar-evolution-chip: 5 (10px)",
+   "avatar-evolution-chip: · (10px)",
+   "avatar-evolution-chip: próxima evolução no nível 8 (10px)",
+   "SPAN: Experiência (10px)",
+   "B: 0 / 2.000 XP · 0 XP total (10px)",
+   "SMALL: 900 (10px)",
+   "SMALL: XP por treino (10px)",
+   "secondary: Ver Galeria completa (8px)",
+   "practitioner-earned-emblems-empty: Nenhum emblema conquistado. (12px)",
+   "SMALL: sessões salvas (11px)",
+   "history-storage synced: Registro protegido (9px)",
+   "SMALL: Consultar não altera progresso. Excluir  (11px)",
+   "history-search: Buscar treino (12px)",
+   "LABEL: Data inicial (12px)",
+   "LABEL: Data final (12px)",
+   "LABEL: Conclusão (12px)",
+   "LABEL: Ordenação (12px)",
+   "SMALL: B · (9px)",
+   "SMALL: SEQUÊNCIA ABC (9px)",
+   "SMALL: · CICLO 1 (9px)",
+   "EM: ↟ Cargas (12px)",
+   "SMALL: BLOCO (8px)",
+   "SMALL: 1 (8px)",
+   "B: 3 (11px)",
+   "B: voltas (11px)",
+   "SPAN: 1 (10px)",
+   "SMALL: CARGA REGISTRADA (8px)",
+   "SPAN: 2 (10px)",
+   "SMALL: CARGA REGISTRADA (8px)",
+   "SMALL: BLOCO (8px)",
+   "SMALL: 2 (8px)",
+   "B: 4 (11px)",
+   "B: voltas (11px)",
+   "SPAN: 1 (10px)",
+   "SMALL: CARGA REGISTRADA (8px)",
+   "SPAN: 2 (10px)",
+   "SMALL: CARGA REGISTRADA (8px)",
+   "history-delete-button: Excluir registro (10px)",
+   "SMALL: A · (9px)",
+   "SMALL: SEQUÊNCIA ABC (9px)",
+   "SMALL: · CICLO 1 (9px)",
+   "EM: ↟ Cargas (12px)"
+  ],
+  "smallCount": 45,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3511,
+  "targets": [
+   "Encerrar sessão 129x24",
+   "Ver Galeria completa 354x40"
+  ],
+  "targetCount": 2
+ },
+ "galeria-390": {
+  "sizes": [
+   [
+    8,
+    1
+   ],
+   [
+    10,
+    10
+   ],
+   [
+    12,
+    1
+   ],
+   [
+    13,
+    1
+   ],
+   [
+    14,
+    2
+   ],
+   [
+    16,
+    1
+   ],
+   [
+    17,
+    4
+   ],
+   [
+    18,
+    1
+   ],
+   [
+    20,
+    5
+   ],
+   [
+    30,
+    1
+   ],
+   [
+    36,
+    1
+   ],
+   [
+    38,
+    1
+   ]
+  ],
+  "small": [
+   "avatar-evolution-chip: Avatar (10px)",
+   "avatar-evolution-chip: 1 (10px)",
+   "avatar-evolution-chip: / (10px)",
+   "avatar-evolution-chip: 5 (10px)",
+   "avatar-evolution-chip: · (10px)",
+   "avatar-evolution-chip: próxima evolução no nível 8 (10px)",
+   "SPAN: Experiência (10px)",
+   "B: 0 / 2.000 XP · 0 XP total (10px)",
+   "SMALL: 900 (10px)",
+   "SMALL: XP por treino (10px)",
+   "secondary: Ver Galeria completa (8px)",
+   "practitioner-earned-emblems-empty: Nenhum emblema conquistado. (12px)"
+  ],
+  "smallCount": 12,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 1533,
+  "targets": [
+   "Encerrar sessão 129x24",
+   "Ver Galeria completa 354x40"
+  ],
+  "targetCount": 2
+ },
+ "treinador-pin-390": {
+  "sizes": [
+   [
+    14,
+    2
+   ],
+   [
+    16,
+    3
+   ],
+   [
+    20,
+    11
+   ],
+   [
+    34,
+    1
+   ]
+  ],
+  "small": [],
+  "smallCount": 0,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 844,
+  "targets": [
+   "← Voltar 68x24"
+  ],
+  "targetCount": 1
+ },
+ "treinador-exercicios-390": {
+  "sizes": [
+   [
+    8,
+    8
+   ],
+   [
+    9,
+    10
+   ],
+   [
+    10,
+    25
+   ],
+   [
+    11,
+    35
+   ],
+   [
+    11.2,
+    3
+   ],
+   [
+    12,
+    1
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    52
+   ],
+   [
+    14,
+    32
+   ],
+   [
+    16,
+    4
+   ],
+   [
+    20,
+    23
+   ],
+   [
+    24,
+    1
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "active: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "SMALL: 0 (11.2px)",
+   "SMALL: / (11.2px)",
+   "SMALL: 300 (11.2px)",
+   "SUMMARY: Família de conquista (12px)",
+   "LABEL: Busca (9px)",
+   "LABEL: Organizar (9px)",
+   "LEGEND: Equipamento (10px)",
+   "LABEL: Peso corporal (11px)",
+   "LABEL: Kettlebell (11px)",
+   "LABEL: Halter (11px)",
+   "LABEL: Barra (11px)",
+   "LABEL: Anilha (11px)",
+   "LABEL: Elástico (11px)",
+   "LABEL: Argolas (11px)",
+   "LABEL: Barra fixa (11px)",
+   "LABEL: Banco (11px)",
+   "LABEL: Caixa (11px)",
+   "LABEL: Bola (11px)",
+   "LABEL: Corda (11px)",
+   "LEGEND: Padrão de movimento (10px)",
+   "LABEL: Agachar (11px)",
+   "LABEL: Empurrar (11px)",
+   "LABEL: Puxar (11px)",
+   "LABEL: Levantar (11px)",
+   "LABEL: Carregar (11px)",
+   "LABEL: Locomover (11px)",
+   "LABEL: Rotacionar (11px)",
+   "LABEL: Estabilizar (11px)",
+   "LABEL: Saltar (11px)",
+   "LEGEND: Categoria (10px)",
+   "LABEL: Força (11px)",
+   "LABEL: Potência (11px)",
+   "LABEL: Mobilidade (11px)",
+   "LABEL: Estabilidade (11px)",
+   "LABEL: Condicionamento (11px)",
+   "LABEL: Aquecimento (11px)",
+   "LABEL: Técnica (11px)",
+   "LEGEND: Família de conquista (10px)",
+   "LABEL: Agachamento (11px)",
+   "LABEL: Levantamento terra (11px)",
+   "LABEL: Swing (11px)",
+   "LABEL: Caminhada do fazendeiro (11px)",
+   "LABEL: Barra fixa (11px)",
+   "LABEL: Apoios (11px)",
+   "LABEL: Abdominais (11px)"
+  ],
+  "smallCount": 90,
+  "scrollWidth": 404,
+  "innerWidth": 404,
+  "height": 5111,
+  "targets": [
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 18x18",
+   "INPUT 360x36",
+   "Ordem alfabéticaPor categoria 360x36",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13"
+  ],
+  "targetCount": 87
+ },
+ "treinador-treinos-390": {
+  "sizes": [
+   [
+    9,
+    7
+   ],
+   [
+    10,
+    17
+   ],
+   [
+    11,
+    45
+   ],
+   [
+    11.2,
+    2
+   ],
+   [
+    12,
+    92
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    76
+   ],
+   [
+    14,
+    13
+   ],
+   [
+    16,
+    13
+   ],
+   [
+    18,
+    19
+   ],
+   [
+    20,
+    52
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    27,
+    1
+   ],
+   [
+    31,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "active: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "SMALL: SEQUÊNCIA ATUAL (9px)",
+   "LABEL: Praticante (12px)",
+   "LABEL: Número de ciclos (12px)",
+   "SMALL: 4 (11.2px)",
+   "SMALL: /4 escolhidos (11.2px)",
+   "LABEL: Buscar treino (12px)",
+   "LABEL: Nível (12px)",
+   "SMALL: Escudeiro (12px)",
+   "SMALL: · (12px)",
+   "SMALL: 3 (12px)",
+   "SMALL: blocos · (12px)",
+   "SMALL: 5 (12px)",
+   "SMALL: exercícios (12px)",
+   "SMALL: · Na prescrição atual (12px)",
+   "B: Selecionado (10px)",
+   "SMALL: Escudeiro (12px)",
+   "SMALL: · (12px)",
+   "SMALL: 2 (12px)",
+   "SMALL: blocos · (12px)",
+   "SMALL: 4 (12px)",
+   "SMALL: exercícios (12px)",
+   "SMALL: · Na prescrição atual (12px)",
+   "B: Selecionado (10px)",
+   "SMALL: Aventureiro (12px)",
+   "SMALL: · (12px)",
+   "SMALL: 2 (12px)",
+   "SMALL: blocos · (12px)",
+   "SMALL: 4 (12px)",
+   "SMALL: exercícios (12px)",
+   "SMALL: · Na prescrição atual (12px)",
+   "B: Selecionado (10px)",
+   "SMALL: Lendário (12px)",
+   "SMALL: · (12px)",
+   "SMALL: 2 (12px)",
+   "SMALL: blocos · (12px)",
+   "SMALL: 3 (12px)",
+   "SMALL: exercícios (12px)",
+   "SMALL: · Na prescrição atual (12px)",
+   "B: Selecionado (10px)",
+   "SMALL: Aventureiro (12px)",
+   "SMALL: · (12px)",
+   "SMALL: 1 (12px)",
+   "SMALL: blocos · (12px)",
+   "SMALL: 6 (12px)",
+   "SMALL: exercícios (12px)"
+  ],
+  "smallCount": 171,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 7584,
+  "targets": [
+   "Mover Fundamentos da Forja para a esquerda 137x25",
+   "Mover Fundamentos da Forja para a direita 137x25",
+   "Mover Base do Corredor para a esquerda 137x25",
+   "Mover Base do Corredor para a direita 137x25",
+   "Mover Conhecimento em Movimento para a esquerda 137x25",
+   "Mover Conhecimento em Movimento para a direita 137x25",
+   "Mover Ritmo da Terra para a esquerda 137x25",
+   "Mover Ritmo da Terra para a direita 137x25",
+   "Visualizar Base do Corredor 152x36",
+   "Editar 152x36",
+   "Duplicar Base do Corredor 152x36",
+   "Remover treino 310x36",
+   "Visualizar Conhecimento em Movimento 152x36",
+   "Editar 152x36",
+   "Duplicar Conhecimento em Movimento 152x36",
+   "Remover treino 310x36",
+   "Visualizar Fundamentos da Forja 152x36",
+   "Editar 152x36",
+   "Duplicar Fundamentos da Forja 152x36",
+   "Remover treino 310x36",
+   "Visualizar Ritmo da Terra 152x36",
+   "Editar 152x36",
+   "Duplicar Ritmo da Terra 152x36",
+   "Remover treino 310x36",
+   "Visualizar Teste — Evolução Avançada 152x36",
+   "Editar 152x36",
+   "Duplicar Teste — Evolução Avançada 152x36",
+   "Remover treino 310x36",
+   "Visualizar Teste — Evolução Inicial 152x36",
+   "Editar 152x36",
+   "Duplicar Teste — Evolução Inicial 152x36",
+   "Remover treino 310x36"
+  ],
+  "targetCount": 32
+ },
+ "treinador-acompanhamento-390": {
+  "sizes": [
+   [
+    10,
+    7
+   ],
+   [
+    12,
+    40
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    15
+   ],
+   [
+    14,
+    2
+   ],
+   [
+    16,
+    3
+   ],
+   [
+    20,
+    17
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    28,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "active: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "LI: Dados de acompanhamento inconsistentes (12px)",
+   "LI: Dados de acompanhamento inconsistentes (12px)",
+   "LI: Dados de acompanhamento inconsistentes (12px)",
+   "LI: 2 treinos restantes (12px)",
+   "LI: Nenhum treino concluído na semana anteri (12px)",
+   "LI: 2 treinos restantes (12px)",
+   "LI: Nenhum treino concluído na semana anteri (12px)",
+   "tracking-search: Buscar praticante (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Último: 26/07/2026 (12px)",
+   "SMALL: Próximo C: Conhecimento em Movimento (12px)",
+   "SMALL: 6 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Último: 11/12/2026 (12px)",
+   "SMALL: Próximo D: Ritmo da Terra (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Nenhum treino concluído (12px)",
+   "SMALL: Próximo A: Fundamentos da Forja (12px)",
+   "SMALL: 4 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Último: 13/12/2026 (12px)",
+   "SMALL: Próximo treino indisponível (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Nenhum treino concluído (12px)",
+   "SMALL: Próximo A: Fundamentos da Forja (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Nenhum treino concluído (12px)",
+   "SMALL: Próximo A: Fundamentos da Forja (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Nenhum treino concluído (12px)",
+   "SMALL: Próximo A: Teste — Evolução Avançada (12px)",
+   "SMALL: 0 (12px)",
+   "SMALL: treinos neste mês (12px)",
+   "SMALL: Nenhum treino concluído (12px)",
+   "SMALL: Próximo A: Teste — Evolução Inicial (12px)"
+  ],
+  "smallCount": 55,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3390,
+  "targets": [
+   "INPUT 320x42"
+  ],
+  "targetCount": 1
+ },
+ "treinador-professores-390": {
+  "sizes": [
+   [
+    10,
+    13
+   ],
+   [
+    11,
+    24
+   ],
+   [
+    11.2,
+    1
+   ],
+   [
+    12,
+    3
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    4
+   ],
+   [
+    14,
+    6
+   ],
+   [
+    16,
+    6
+   ],
+   [
+    20,
+    21
+   ],
+   [
+    24,
+    1
+   ],
+   [
+    25,
+    2
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "active: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "quarantine-view-button : ▣ Quarentena (12px)",
+   "B: 0 (12px)",
+   "LEGEND: PRATICANTES VINCULADOS (10px)",
+   "SPAN: Nenhum selecionado (10px)",
+   "SMALL: Forjador (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "EM: Com (10px)",
+   "EM: Conselheira (10px)",
+   "SMALL: Corredor (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "SMALL: Sábio (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "SMALL: Lutador (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "SMALL: Calis (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "SMALL: Tank (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "EM: Com (10px)",
+   "EM: Conselheira (10px)",
+   "SMALL: Aprendiz (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 1 (11px)",
+   "SMALL: Forjador (11px)",
+   "SMALL: · nível (11px)",
+   "SMALL: 13 (11px)",
+   "SMALL: Quarentena encerra vínculos sem apagar r (11.2px)",
+   "SPAN: 2 praticantes vinculados (12px)"
+  ],
+  "smallCount": 49,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 2833,
+  "targets": [
+   "Quarentena 92x34"
+  ],
+  "targetCount": 1
+ },
+ "treinador-praticantes-390": {
+  "sizes": [
+   [
+    10,
+    7
+   ],
+   [
+    11,
+    8
+   ],
+   [
+    11.2,
+    1
+   ],
+   [
+    12,
+    3
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    34
+   ],
+   [
+    14,
+    75
+   ],
+   [
+    16,
+    3
+   ],
+   [
+    20,
+    17
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    28,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "active: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "SMALL: 8 ativos · 0 desativados (12px)",
+   "quarantine-view-button : Quarentena (12px)",
+   "B: 0 (12px)",
+   "SMALL: Remover envia para a quarentena (11.2px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)",
+   "status: Ativo (11px)"
+  ],
+  "smallCount": 27,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3661,
+  "targets": [
+   "▣ Quarentena 0 302x43",
+   "INPUT 324x40",
+   "Editar dados de Ana 65x42",
+   "Editar PIN de Ana 90x42",
+   "Desativar Ana 90x42",
+   "Remover praticante Ana 92x34",
+   "Editar dados de Beatriz 65x42",
+   "Editar PIN de Beatriz 90x42",
+   "Desativar Beatriz 90x42",
+   "Remover praticante Beatriz 92x34",
+   "Editar dados de Carlos 65x42",
+   "Editar PIN de Carlos 90x42",
+   "Desativar Carlos 90x42",
+   "Remover praticante Carlos 92x34",
+   "Editar dados de Davi 65x42",
+   "Editar PIN de Davi 90x42",
+   "Desativar Davi 90x42",
+   "Remover praticante Davi 92x34",
+   "Editar dados de Luiza 65x42",
+   "Editar PIN de Luiza 90x42",
+   "Desativar Luiza 90x42",
+   "Remover praticante Luiza 92x34",
+   "Editar dados de Marcos 65x42",
+   "Editar PIN de Marcos 90x42",
+   "Desativar Marcos 90x42",
+   "Remover praticante Marcos 92x34",
+   "Editar dados de Teste Avançado 65x42",
+   "Editar PIN de Teste Avançado 90x42",
+   "Desativar Teste Avançado 90x42",
+   "Remover praticante Teste Avançado 92x34",
+   "Editar dados de Teste Inicial 65x42",
+   "Editar PIN de Teste Inicial 90x42",
+   "Desativar Teste Inicial 90x42",
+   "Remover praticante Teste Inicial 92x34"
+  ],
+  "targetCount": 34
+ },
+ "treinador-conquistas-390": {
+  "sizes": [
+   [
+    8,
+    72
+   ],
+   [
+    9,
+    18
+   ],
+   [
+    10,
+    85
+   ],
+   [
+    11,
+    2
+   ],
+   [
+    12,
+    18
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    19
+   ],
+   [
+    14,
+    3
+   ],
+   [
+    16,
+    7
+   ],
+   [
+    17,
+    18
+   ],
+   [
+    20,
+    80
+   ],
+   [
+    22,
+    4
+   ],
+   [
+    25,
+    1
+   ],
+   [
+    27,
+    1
+   ],
+   [
+    28,
+    1
+   ],
+   [
+    30,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "active: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "LABEL: Pesquisar (10px)",
+   "LABEL: Família (10px)",
+   "LABEL: Tipo (10px)",
+   "LABEL: Estado (10px)",
+   "LABEL: Unidade (10px)",
+   "achievement-library-results: 18 (11px)",
+   "achievement-library-results: resultado(s) (11px)",
+   "SMALL: Treinos concluídos (9px)",
+   "EM: Ativa (8px)",
+   "P: Quantidade acumulada de treinos concluíd (12px)",
+   "DT: Tipo (8px)",
+   "DT: Unidade (8px)",
+   "SMALL: MARCOS (8px)",
+   "SPAN: 10 (10px)",
+   "SPAN: 20 (10px)",
+   "SPAN: 50 (10px)",
+   "SPAN: 75 (10px)",
+   "SPAN: 100 (10px)",
+   "SPAN: 250 (10px)",
+   "SPAN: 500 (10px)",
+   "SMALL: Meses ativos (9px)",
+   "EM: Ativa (8px)",
+   "P: Meses com pelo menos quatro treinos conc (12px)",
+   "DT: Tipo (8px)",
+   "DT: Unidade (8px)",
+   "SMALL: MARCOS (8px)",
+   "SPAN: 1 (10px)",
+   "SPAN: 3 (10px)",
+   "SPAN: 6 (10px)",
+   "SPAN: 12 (10px)",
+   "SPAN: 24 (10px)",
+   "SPAN: 36 (10px)",
+   "SMALL: Agachamento (9px)",
+   "EM: Ativa (8px)",
+   "P: Tonelagem acumulada da família Agachamen (12px)",
+   "DT: Tipo (8px)",
+   "DT: Unidade (8px)",
+   "SMALL: MARCOS (8px)",
+   "SPAN: 1 t (10px)",
+   "SPAN: 5 t (10px)",
+   "SPAN: 10 t (10px)",
+   "SPAN: 25 t (10px)",
+   "SPAN: 50 t (10px)",
+   "SMALL: Levantamento terra (9px)",
+   "EM: Ativa (8px)"
+  ],
+  "smallCount": 203,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 8372,
+  "targets": [
+   "INPUT 274x38",
+   "TodasAbdominaisAgachamentoApoi 274x38",
+   "TodosContínuaQuatro EstaçõesSa 274x38",
+   "TodosAguardando fonte oficialA 274x38",
+   "Todascaféschásestaçõesmesesmet 274x38",
+   "Limpar filtros 274x38"
+  ],
+  "targetCount": 6
+ },
+ "treinador-avatares-390": {
+  "sizes": [
+   [
+    9,
+    149
+   ],
+   [
+    10,
+    294
+   ],
+   [
+    11,
+    42
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    141
+   ],
+   [
+    14,
+    4
+   ],
+   [
+    16,
+    2
+   ],
+   [
+    20,
+    7
+   ],
+   [
+    24,
+    3
+   ],
+   [
+    25,
+    4
+   ],
+   [
+    26,
+    14
+   ],
+   [
+    31,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "active: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "BUTTON: Segurança dos Dados (12.87px)",
+   "SPAN: classes (10px)",
+   "SPAN: estágios (10px)",
+   "SPAN: avatares (10px)",
+   "LABEL: Pesquisar (10px)",
+   "LABEL: Classe (10px)",
+   "LABEL: Gênero (10px)",
+   "LABEL: Estágio (10px)",
+   "SMALL: CLASSE OFICIAL (9px)",
+   "avatar-class-color: Laranja (11px)",
+   "SPAN: Feminino e Masculino (11px)",
+   "SPAN: · coleção completa (11px)",
+   "SMALL: Feminino (9px)",
+   "SMALL: Masculino (9px)",
+   "SMALL: Níveis (10px)",
+   "SMALL: 1 (10px)",
+   "SMALL: – (10px)",
+   "SMALL: 7 (10px)",
+   "SMALL: Feminino (9px)",
+   "SMALL: Masculino (9px)",
+   "SMALL: Níveis (10px)",
+   "SMALL: 8 (10px)",
+   "SMALL: – (10px)",
+   "SMALL: 14 (10px)",
+   "SMALL: Feminino (9px)",
+   "SMALL: Masculino (9px)",
+   "SMALL: Níveis (10px)",
+   "SMALL: 15 (10px)",
+   "SMALL: – (10px)",
+   "SMALL: 21 (10px)",
+   "SMALL: Feminino (9px)",
+   "SMALL: Masculino (9px)",
+   "SMALL: Níveis (10px)",
+   "SMALL: 22 (10px)",
+   "SMALL: – (10px)",
+   "SMALL: 28 (10px)",
+   "SMALL: Feminino (9px)",
+   "SMALL: Masculino (9px)",
+   "SMALL: Níveis (10px)",
+   "SMALL: 29 (10px)",
+   "SMALL: – (10px)",
+   "SMALL: 35 (10px)",
+   "SMALL: CLASSE OFICIAL (9px)",
+   "avatar-class-color: Prata (11px)",
+   "SPAN: Feminino e Masculino (11px)",
+   "SPAN: · coleção completa (11px)"
+  ],
+  "smallCount": 493,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 21300,
+  "targets": [
+   "INPUT 314x42",
+   "TodasAcrobataAprendizArtíficeC 314x42",
+   "TodosFemininoMasculino 314x42",
+   "TodosEstágio 1 · níveis 1–7Est 314x42",
+   "Limpar filtros 314x42"
+  ],
+  "targetCount": 5
+ },
+ "treinador-seguranca-390": {
+  "sizes": [
+   [
+    10,
+    7
+   ],
+   [
+    12,
+    5
+   ],
+   [
+    12.87,
+    8
+   ],
+   [
+    13,
+    11
+   ],
+   [
+    14,
+    3
+   ],
+   [
+    16,
+    3
+   ],
+   [
+    17,
+    3
+   ],
+   [
+    20,
+    20
+   ],
+   [
+    23,
+    1
+   ],
+   [
+    24,
+    4
+   ],
+   [
+    25,
+    2
+   ],
+   [
+    32,
+    1
+   ],
+   [
+    36,
+    1
+   ]
+  ],
+  "small": [
+   "BUTTON: Exercícios (12.87px)",
+   "B: 14 (10px)",
+   "BUTTON: Treinos (12.87px)",
+   "B: 6 (10px)",
+   "BUTTON: Acompanhamento (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Professores (12.87px)",
+   "B: 1 (10px)",
+   "BUTTON: Praticantes (12.87px)",
+   "B: 8 (10px)",
+   "BUTTON: Biblioteca de Conquistas (12.87px)",
+   "B: 18 (10px)",
+   "BUTTON: Avatares (12.87px)",
+   "B: 135 (10px)",
+   "active: Segurança dos Dados (12.87px)",
+   "LABEL: Senha do backup (12px)",
+   "LABEL: Confirmar senha (12px)",
+   "LABEL: Senha do arquivo (12px)",
+   "LABEL: Senha do backup pré-instalação (12px)",
+   "LABEL: Confirmar senha (12px)"
+  ],
+  "smallCount": 20,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "height": 3514,
+  "targets": [
+   "Remover aluno demonstrativo 306x34"
+  ],
+  "targetCount": 1
+ }
+}

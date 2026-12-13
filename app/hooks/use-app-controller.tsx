@@ -117,7 +117,7 @@ export function useAppController() {
   const workoutCreatorStandalone = route.workoutCreator;
   const [showGrimoire, setShowGrimoire] = useState(false);
   const [adminTabOverride, setAdminTab] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
-  const requestedAdminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "exercises");
+  const requestedAdminTab = adminTabOverride ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
   const adminTab = safeTrainerTab(currentRole, requestedAdminTab);
   const [adminStudents, setAdminStudents] = useStoredJsonState(
     "rpg-terra-practitioners",

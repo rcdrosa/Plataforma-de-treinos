@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+// Fontes do Grimório autohospedadas (o app roda offline e no GitHub Pages: nada vem de CDN).
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/figtree";
 import "./globals.css";
+// Telas do Grimório: carregado depois do globals.css para prevalecer sobre as regras antigas.
+import "./styles/grimorio/telas.css";
 import { assetUrl } from "../lib/asset-url";
 
 // As fontes Geist (next/font) foram retiradas: nenhuma regra do CSS usava --font-geist-*, então nunca
 // apareciam na tela, e no GitHub Pages os arquivos .woff2 eram pedidos fora do subcaminho (404).
 
 export const metadata: Metadata = {
-  title: "Starter Project",
-  description: "A clean starting point for building your site.",
+  title: "RPG TERRA",
+  description: "Plataforma de treinos da TERRA — Escola da Força.",
   other: {
     "codex-preview": "development",
   },

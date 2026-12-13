@@ -34,13 +34,13 @@ test("execução mantém progresso acessível, ação fixa e estados da 1.8.2B",
 
 test("perfil oferece próximo treino canônico, matriz, registros e Galeria",async()=>{
   const [page,emblems]=await Promise.all([readAppSource(),readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8")]);
-  assert.ok(page.includes('cycleProjection.nextWorkoutId&&<button'));
-  assert.ok(page.includes('onClick={()=>setProfileTab("training")}'));
-  assert.ok(page.includes('prescriptionProgressLabel(studentCycle.completed.length,totalCycleWorkouts)'));
+  assert.ok(page.includes('{cycleProjection.nextWorkoutId ? <>'));
+  assert.ok(page.includes('onClick={()=>setProfileTab("training")}>Iniciar treino {nextWorkoutLetter}</button>'));
+  assert.ok(page.includes('{ordinal(position)} de {totalCycleWorkouts} na sequência {studentSequence}'));
   assert.ok(page.includes('setHighlightedHistoryId(entry.id)'));
-  assert.ok(page.includes('recentWorkoutStatus(entry,completion)'));
-  assert.ok(emblems.includes('model.items.slice(0,6)'));
-  assert.ok(emblems.includes('Ver Galeria completa'));
+  assert.ok(page.includes('workoutHistoryCompletion(entry).kind==="partial"'));
+  assert.ok(emblems.includes('model.items.slice(0,3)'));
+  assert.ok(emblems.includes('Ver galeria'));
 });
 
 test("Editar exercício continua sendo substituição protegida da prescrição atual",async()=>{
@@ -54,7 +54,7 @@ test("Editar exercício continua sendo substituição protegida da prescrição 
 
 test("cargas, observações e gráfico preservam confirmação e estados vazios",async()=>{
   const [page,frequency,loads,css]=await Promise.all([readAppSource(),readFile(new URL("../components/practitioners/AnnualFrequency.tsx",import.meta.url),"utf8"),readFile(new URL("../components/practitioners/LoadHistory.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
-  for(const marker of['Registrar para esta execução','OBSERVAÇÃO PESSOAL','persistExerciseNote(exerciseNoteKeyValue)'])assert.ok(page.includes(marker));
+  for(const marker of['Registrar carga','Observação pessoal','persistExerciseNote(exerciseNoteKeyValue)'])assert.ok(page.includes(marker));
   assert.ok(frequency.includes('weeklyChartDensity(model.total)'));
   assert.ok(frequency.includes('Linha de referência: 5'));
   assert.ok(loads.includes('Nenhum exercício possui carga válida e rastreável.'));
@@ -63,12 +63,12 @@ test("cargas, observações e gráfico preservam confirmação e estados vazios"
 test("perfil não renderiza resíduo literal entre próximo treino e ciclo",async()=>{
   const page=await readAppSource();
   assert.equal(page.includes(String.fromCharCode(96)+"n"),false);
-  assert.match(page,/<\/div>\s*<div className="cycle-title">/);
+  assert.match(page,/<\/>\s*:\s*<div className="gr-next-copy">|<div className="gr-seq cycle-grid"/);
 });
 
-test("emblemas recentes usam duas colunas e limitam seis sem alterar interação",async()=>{
+test("emblemas recentes limitam três sem alterar interação",async()=>{
   const [component,css]=await Promise.all([readFile(new URL("../components/achievements/PractitionerEarnedEmblems.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
-  assert.ok(component.includes("model.items.slice(0,6)"));
+  assert.ok(component.includes("model.items.slice(0,3)"));
   assert.ok(component.includes('aria-haspopup="dialog"'));
   assert.ok(component.includes('event.key==="Escape"'));
   assert.ok(component.includes("requestAnimationFrame(()=>trigger?.focus())"));

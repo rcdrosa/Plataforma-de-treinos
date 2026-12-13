@@ -1,0 +1,749 @@
+/* Grimório — componentes e telas. Carregado DEPOIS do globals.css (app/layout.tsx).
+   Só usa variáveis de tokens.css. */
+
+/* ============ Página ============ */
+body{font-size:var(--fs2)}
+.app-shell,.app-shell.practitioner-neutral-shell{min-height:100vh;position:relative;background:var(--bg);isolation:isolate}
+.app-shell::before{content:"";position:absolute;inset:0 0 auto 0;height:420px;background:radial-gradient(70% 100% at 20% 0,color-mix(in srgb,var(--rust) 16%,transparent),transparent 70%);pointer-events:none;z-index:-1}
+.gr-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.page-enter{animation:gr-fade var(--t-screen) var(--ease) both}
+.gr-rise>*{animation:gr-rise var(--t-screen) var(--ease) backwards}
+.gr-rise>*:nth-child(2){animation-delay:40ms}.gr-rise>*:nth-child(3){animation-delay:80ms}.gr-rise>*:nth-child(4){animation-delay:120ms}.gr-rise>*:nth-child(5){animation-delay:160ms}.gr-rise>*:nth-child(n+6){animation-delay:200ms}
+.gr-tab-enter{animation:gr-tab-forward var(--t-tab) var(--ease) backwards}
+.gr-tab-enter-back{animation:gr-tab-back var(--t-tab) var(--ease) backwards}
+.eyebrow{font-size:var(--fs1);letter-spacing:0;text-transform:none;color:var(--mute);font-weight:600}
+
+/* ============ Barra superior ============ */
+.topbar{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid var(--line);background:transparent;position:relative}
+.topbar .brand{display:flex;align-items:center;border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+.topbar .brand-logo{width:auto;height:26px;object-fit:contain}
+.topbar .admin-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:var(--r-pill);background:transparent;color:var(--mute);font:600 var(--fs2)/1 var(--font-body);cursor:pointer;transition:color var(--t-button) var(--ease),border-color var(--t-button) var(--ease)}
+.topbar .admin-link:hover{color:var(--text);border-color:var(--line2)}
+
+/* ============ Botões ============ */
+.gr-btn,.primary,.secondary,button.primary,button.secondary{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:40px;padding:0 20px;border-radius:var(--r-pill);
+  font:600 var(--fs2)/1.1 var(--font-body);text-transform:none;letter-spacing:0;white-space:nowrap;cursor:pointer;text-decoration:none;
+  transition:filter var(--t-button) var(--ease),transform var(--t-button) var(--ease),box-shadow var(--t-button) var(--ease),background-color var(--t-button) var(--ease);
+}
+.primary,button.primary,.gr-btn-primary{background:linear-gradient(180deg,var(--rust-light),var(--rust))!important;color:var(--on-rust)!important;border:1px solid transparent!important;box-shadow:0 2px 0 var(--rust-shadow)}
+.primary:hover:not(:disabled),.gr-btn-primary:hover:not(:disabled){filter:brightness(1.1)}
+.primary:active:not(:disabled),.gr-btn-primary:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.secondary,button.secondary,.gr-btn-secondary{background:transparent!important;color:var(--ember)!important;border:1px solid var(--line-control)!important;box-shadow:none}
+.secondary:hover:not(:disabled),.gr-btn-secondary:hover:not(:disabled){background:color-mix(in srgb,var(--ember) 10%,transparent)!important}
+.secondary:active:not(:disabled),.gr-btn-secondary:active:not(:disabled){transform:translateY(2px);background:color-mix(in srgb,var(--ember) 18%,transparent)!important}
+.gr-btn-danger,.danger-button,button.danger{background:transparent!important;color:var(--danger)!important;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent)!important;box-shadow:none}
+.gr-btn-danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 10%,transparent)!important}
+.gr-btn-ok{background:transparent!important;color:var(--ok)!important;border:1px solid color-mix(in srgb,var(--ok) 50%,transparent)!important;box-shadow:none}
+.gr-btn-ok:hover:not(:disabled){background:color-mix(in srgb,var(--ok) 10%,transparent)!important}
+.gr-btn-lg{min-height:48px;padding:0 26px;font-size:var(--fs3)}
+.gr-btn-sm{min-height:34px;padding:0 14px;font-size:var(--fs1)}
+.gr-link{background:none;border:0;padding:0;min-height:0;color:var(--ember);font:600 var(--fs1)/1.2 var(--font-body);cursor:pointer;text-decoration:none}
+.gr-link:hover{text-decoration:underline}
+.gr-link-danger{color:var(--danger)}
+
+/* ============ Painel, chip, barra, sequência ============ */
+.gr-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);padding:var(--pad-panel)}
+.gr-panel.hl{background:linear-gradient(120deg,var(--panel-hl),var(--panel) 60%);border-color:var(--line2)}
+.gr-panel.done{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.gr-pt{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:0 0 14px;font:600 var(--fs4)/1.2 var(--font-display);color:var(--text)}
+.gr-pt small,.gr-pt .gr-sub{font:500 var(--fs1)/1.3 var(--font-body);color:var(--mute)}
+.gr-title{margin:0;font:600 var(--fs5)/1.15 var(--font-display);color:var(--text)}
+.gr-num{font:600 var(--fs6)/1 var(--font-display);color:var(--text)}
+.gr-mute{color:var(--mute)}
+.gr-xs{font-size:var(--fs1)}
+.gr-empty{margin:0;color:var(--mute);font-size:var(--fs2)}
+.gr-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border-radius:var(--r-pill);background:var(--panel2);border:1px solid var(--line);font:600 var(--fs1)/1 var(--font-body);color:var(--mute);white-space:nowrap}
+.gr-chip.on,button.gr-chip[aria-pressed=true]{background:color-mix(in srgb,var(--rust) 18%,transparent);color:var(--ember);border-color:color-mix(in srgb,var(--ember) 50%,transparent)}
+.gr-chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.gr-chip.state{text-transform:uppercase;letter-spacing:.06em}
+button.gr-chip{cursor:pointer}
+.gr-bar{height:8px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+.gr-bar>i,.gr-bar>span{display:block;height:100%;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--rust),var(--ember));transition:width 600ms var(--ease)}
+.gr-bar.ok>i,.gr-bar.ok>span{background:var(--ok)}
+.gr-seq{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.gr-sq{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 var(--fs3)/1 var(--font-display);border:1px solid var(--line2);color:var(--mute);background:var(--panel2);padding:0;cursor:default;position:relative}
+button.gr-sq{cursor:pointer;transition:transform var(--t-button) var(--ease)}
+button.gr-sq:hover{transform:translateY(-1px)}
+.gr-sq.done{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}
+.gr-sq.now{background:var(--rust);color:var(--on-rust);border-color:transparent;box-shadow:0 0 0 4px color-mix(in srgb,var(--ember) 22%,transparent)}
+.gr-sq-gap{width:1px;height:28px;background:var(--line2);margin:0 6px;flex:none}
+.gr-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.gr-row:first-child{border-top:0}
+.gr-row .g{flex:1;min-width:0}
+.gr-row b,.gr-row strong{font-weight:600}
+.gr-val{font:700 var(--fs3)/1.2 var(--font-body);color:var(--text)}
+.gr-up{color:var(--ok)}.gr-dn{color:var(--danger)}.gr-eq{color:var(--mute)}
+.gr-medal{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 5px color-mix(in srgb,var(--bronze) 14%,transparent)}
+.gr-dots{display:flex;gap:6px;flex-wrap:nowrap}
+.gr-dots i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--track);font:600 var(--fs1)/1 var(--font-body);color:var(--mute);font-style:normal}
+.gr-dots i.on{background:var(--rust);border-color:transparent;color:var(--on-rust)}
+.gr-dots i.now{border-color:var(--ember);color:var(--text)}
+.gr-minibars{display:flex;align-items:flex-end;gap:3px;height:84px}
+.gr-minibars i{flex:1;min-width:2px;border-radius:4px 4px 2px 2px;background:var(--track);min-height:4px}
+.gr-minibars i.on{background:linear-gradient(0deg,var(--rust),var(--ember))}
+.gr-field,.gr-field input,input.gr-field{min-height:40px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font:500 var(--fs2)/1.2 var(--font-body);padding:0 14px}
+.gr-grid{display:grid;gap:var(--gap-panel)}
+.gr-stack{display:grid;gap:var(--gap-panel);align-content:start;min-width:0}
+
+/* Abas em pílula */
+.gr-tabs,.profile-tabs{display:flex;gap:6px;padding:5px;border-radius:var(--r-pill);background:var(--panel);border:1px solid var(--line);width:max-content;max-width:100%;position:relative}
+.gr-tabs button,.profile-tabs button{position:relative;z-index:1;min-height:40px;padding:0 20px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font:600 var(--fs2)/1 var(--font-body);cursor:pointer;white-space:nowrap;transition:color var(--t-tab) var(--ease),background-color var(--t-tab) var(--ease)}
+.gr-tabs button:hover,.profile-tabs button:hover{color:var(--text)}
+.gr-tabs button.active,.profile-tabs button.active,.gr-tabs button[aria-selected=true]{background:var(--rust);color:var(--on-rust)}
+
+/* Menu "⋯" */
+.gr-more{position:relative;display:inline-flex}
+.gr-more>summary{list-style:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);color:var(--ember);cursor:pointer;font:700 var(--fs3)/1 var(--font-body)}
+.gr-more>summary::-webkit-details-marker{display:none}
+.gr-more[open]>summary{background:color-mix(in srgb,var(--ember) 12%,transparent)}
+.gr-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:210px;display:grid;gap:2px;padding:6px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.gr-more-menu button{display:flex;align-items:center;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 var(--fs2)/1.2 var(--font-body);text-align:left;cursor:pointer;white-space:nowrap}
+.gr-more-menu button:hover{background:color-mix(in srgb,var(--ember) 10%,transparent)}
+.gr-more-menu button.gr-danger{color:var(--danger)}
+
+/* ============ Hall ============ */
+.gr-hall{position:relative;width:100%;max-width:1360px;margin:0 auto;padding:36px 40px 56px;display:grid;gap:28px;animation:gr-fade var(--t-screen) var(--ease) both}
+.gr-hall-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+.gr-hall-head h1{margin:0;max-width:none;font:600 var(--fs7)/1.1 var(--font-display);color:var(--text);letter-spacing:0;text-wrap:balance}
+.gr-hall-head .lead{margin:6px 0 0;font-size:var(--fs3);color:var(--mute);max-width:none}
+.gr-hall .hall-search{display:block;width:300px;margin:0;flex:none}
+.gr-hall .hall-search input{width:100%;min-height:40px;height:40px;margin:0;letter-spacing:0;outline:0;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font:500 var(--fs2)/1.2 var(--font-body);padding:0 14px 0 40px;background-image:radial-gradient(circle at 18px 50%,transparent 5px,var(--mute) 5.5px,var(--mute) 6.8px,transparent 7.3px);box-shadow:none}
+.gr-hall .hall-search input::placeholder{color:var(--mute)}
+.gr-hall .student-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap-panel);margin:0;max-width:none}
+.gr-hall .student-card{position:relative;display:flex;flex-direction:column;min-height:0;height:auto;padding:0;border-radius:var(--r-panel);background:var(--panel);border:1px solid var(--line);overflow:hidden;cursor:pointer;text-align:left;color:var(--text);transition:transform var(--t-button) var(--ease),border-color var(--t-button) var(--ease);box-shadow:none}
+.gr-hall .student-card:hover{transform:translateY(-2px);border-color:var(--line2)}
+.gr-hall .student-card:focus-visible{outline:3px solid var(--bronze);outline-offset:2px}
+.gr-hall .student-card::before,.gr-hall .student-card::after{display:none}
+.gr-hall .student-card .game-avatar.card{position:relative;top:0;left:auto;right:auto;display:flex;justify-content:center;align-items:flex-end;width:100%;height:176px;margin:0;padding-top:10px;background:radial-gradient(70% 60% at 50% 42%,var(--avatar-glow,color-mix(in srgb,var(--rust) 45%,transparent)),transparent 75%);transform:none;filter:none;border:0;border-radius:0;overflow:hidden}
+.gr-hall .student-card .game-avatar.card img{position:static;width:auto;height:100%;max-width:100%;object-fit:contain;object-position:bottom center;transform:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+.gr-hall .student-footer{position:static;display:flex;align-items:center;gap:10px;padding:12px 16px 16px;background:none;border:0;margin:0}
+.gr-hall .student-copy{flex:1;min-width:0;display:grid;gap:2px}
+.gr-hall .student-copy strong{font:600 var(--fs4)/1.15 var(--font-display);color:var(--text);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-hall .student-copy small{font:500 var(--fs1)/1.3 var(--font-body);color:var(--mute);letter-spacing:0;text-transform:none}
+.gr-hall .student-stats{display:block;margin:0;padding:0;border:0;background:none}
+.gr-hall .student-stats .level{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze);font-size:var(--fs1);color:var(--ember);letter-spacing:0}
+.gr-hall .student-stats .level b{font:700 var(--fs3)/1 var(--font-display);color:var(--ember)}
+.gr-hall .test-profile-badge{position:absolute;z-index:2;top:10px;left:10px;display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--panel2);border:1px solid var(--line2);font:700 var(--fs1)/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--bronze)}
+.gr-hall .student-card.administrative-profile{grid-column:span 3;flex-direction:row;align-items:center;gap:16px;padding:14px 18px;min-height:0}
+.gr-hall .student-card.administrative-profile .game-avatar.card{width:60px;height:60px;flex:none;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 5px color-mix(in srgb,var(--bronze) 14%,transparent);align-items:flex-start}
+.gr-hall .student-card.administrative-profile .game-avatar.card img{height:auto;width:180%;max-width:none;margin-top:-4px;object-fit:contain;filter:none}
+.gr-hall .student-card.administrative-profile .student-footer{flex:1;padding:0;min-height:0;flex-direction:row;align-items:center;justify-content:space-between}
+.gr-hall .gr-hall-chev{font:400 var(--fs5)/1 var(--font-body);color:var(--mute)}
+.gr-hall .hall-empty{grid-column:1/-1;margin:0;color:var(--mute)}
+.gr-hall .station-note{margin:0;display:flex;gap:8px;align-items:center;font:500 var(--fs1)/1.2 var(--font-body);color:var(--mute);letter-spacing:0;justify-content:flex-start}
+.gr-hall .station-note span{color:var(--ok);font-size:var(--fs1)}
+.gr-hall .home-summaries{display:block;margin:0;padding:0;border:0}
+.gr-hall .loot-ranking{margin:0;padding:var(--pad-panel)}
+.gr-hall .ranking-list{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rank-rows,3),auto);grid-auto-flow:column;column-gap:48px;gap:0 48px}
+.gr-hall .ranking-row{display:flex;align-items:center;gap:14px;min-height:52px;padding:9px 0;border:0;border-radius:0;background:none;box-shadow:none}
+.gr-hall .rank-position{width:20px;font:600 var(--fs2)/1 var(--font-body);color:var(--mute)}
+.gr-hall .ranking-row .game-avatar.tiny{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze)}
+.gr-hall .ranking-row .game-avatar.tiny img{width:180%;max-width:none;height:auto;margin:-2px 0 0 -40%;object-fit:contain}
+.gr-hall .rank-name{width:96px;font:600 var(--fs2)/1.2 var(--font-body);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-hall .ranking-row .gr-bar{flex:1}
+.gr-hall .rank-days{width:64px;text-align:right;font:700 var(--fs2)/1 var(--font-body);color:var(--text)}
+.gr-hall .completion-notices{margin:0}
+.gr-hall .completion-balloon-list{display:flex;flex-wrap:wrap;gap:12px}
+.gr-hall .completion-balloon{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--panel2);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}
+.gr-hall .completion-balloon small{font:700 var(--fs1)/1 var(--font-body);letter-spacing:.06em;color:var(--ok)}
+.gr-hall .completion-balloon strong{display:block;font:600 var(--fs3)/1.2 var(--font-body)}
+.gr-hall .completion-balloon p{margin:0;font-size:var(--fs1);color:var(--mute)}
+.gr-hall .completion-mark{color:var(--ok);font-size:var(--fs3)}
+
+/* ============ PIN ============ */
+.gr-pin-backdrop{position:fixed;inset:60px 0 0 0;overflow:hidden;filter:blur(3px);pointer-events:none;z-index:0}
+.gr-pin-backdrop::after{content:"";position:absolute;inset:0;background:var(--scrim)}
+.gr-pin{position:relative;z-index:2;width:420px;max-width:calc(100vw - 32px);margin:96px auto 48px;padding:28px 32px 26px;display:grid;justify-items:center;text-align:center;gap:0;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-panel);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:gr-modal-in var(--t-tab) var(--ease) both}
+.gr-pin-medal{width:88px;height:88px;margin-bottom:12px;border-radius:50%;overflow:hidden;display:flex;justify-content:center;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 5px color-mix(in srgb,var(--bronze) 14%,transparent)}
+.gr-pin-medal .game-avatar{position:static;width:100%;height:auto;margin:0;border:0;background:none;box-shadow:none;filter:none;transform:none}
+.gr-pin-medal .game-avatar img{position:static;width:190%;max-width:none;height:auto;margin:-6px 0 0 -45%;object-fit:contain;filter:none;transform:none}
+.gr-pin h1{margin:0;font:600 var(--fs5)/1.15 var(--font-display);color:var(--text)}
+.gr-pin .gr-pin-help{margin:4px 0 0;color:var(--mute);font-size:var(--fs2)}
+.gr-pin-marks{margin:16px 0 18px}
+.gr-shake{animation:gr-shake 240ms ease-in-out 1}
+.gr-pin .pin-fields.main{display:flex;gap:14px;justify-content:center;margin:0}
+.gr-pin .pin-fields.main input{width:16px;height:16px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ember);background:transparent;color:transparent;caret-color:transparent;font-size:var(--fs1);text-align:center;box-shadow:none}
+.gr-pin .pin-fields.main input:not([value=""]){background:var(--ember)}
+.gr-pin .pin-fields.main input[aria-invalid=true]{border-color:var(--danger)}
+.gr-pin .pin-error{margin:-6px 0 12px;color:var(--danger);font-size:var(--fs1)}
+.gr-pin .keypad{display:grid;grid-template-columns:repeat(3,68px);gap:12px;justify-content:center;margin:0;width:auto;max-width:none}
+.gr-pin .keypad button{width:68px;height:68px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font:600 var(--fs5)/1 var(--font-display);cursor:pointer;box-shadow:none;transition:filter var(--t-button) var(--ease),transform var(--t-button) var(--ease)}
+.gr-pin .keypad button:hover:not(:disabled){filter:brightness(1.1)}
+.gr-pin .keypad button:active:not(:disabled){transform:translateY(2px)}
+.gr-pin .keypad button[aria-label]{background:transparent;color:var(--mute);border-color:var(--line);font:600 var(--fs4)/1 var(--font-body)}
+.gr-pin .gr-pin-back{margin-top:18px;min-height:44px;font-size:var(--fs1);color:var(--mute)}
+.gr-pin .assisted-master-entry{width:100%;margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px;justify-items:center;background:none;border-radius:0}
+.gr-pin .assisted-master-entry p{margin:0;font:600 var(--fs1)/1.2 var(--font-body);color:var(--mute);letter-spacing:0;text-transform:none}
+.gr-pin .assisted-master-entry small{font-size:var(--fs1);color:var(--mute)}
+.gr-pin .assisted-master-entry em{font-size:var(--fs1);color:var(--danger);font-style:normal}
+.gr-pin .pin-fields.compact{display:flex;gap:8px}
+.gr-pin .pin-fields.compact input{width:40px;height:40px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);text-align:center;font:600 var(--fs3)/1 var(--font-body)}
+
+/* ============ Praticante: casca ============ */
+.workout-screen.gr-shell{display:grid;grid-template-columns:296px minmax(0,1fr);gap:32px;width:100%;max-width:1440px;margin:0 auto;padding:28px 40px 48px;min-height:calc(100vh - 60px);align-items:start}
+.gr-shell .quest-panel{padding:0;min-width:0;display:grid;gap:24px;align-content:start}
+.gr-shell .profile-tabs{margin:0;border-bottom:1px solid var(--line);overflow:visible}
+.gr-shell .profile-tabs button{border-bottom:0;padding:0 20px;font-weight:600;color:var(--mute)}
+.gr-shell .profile-tabs button.active{color:var(--on-rust);border-color:transparent}
+.gr-tab-short{display:none}
+.gr-tab-body{min-width:0}
+
+/* Ficha do personagem (fixa ao rolar) */
+.gr-shell .character-panel.gr-ficha{position:sticky;top:20px;border:1px solid var(--line);border-right:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel);padding:28px 24px 24px;display:grid;gap:18px;justify-items:center;text-align:center}
+.gr-ficha-medal{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 7px color-mix(in srgb,var(--bronze) 14%,transparent)}
+.gr-ficha-medal .game-avatar.hero{position:relative!important;top:auto!important;left:auto!important;transform:none!important;width:132px!important;height:140px!important;margin:8px 0 0!important}
+.gr-ficha-medal .game-avatar.hero:after{display:none}
+.gr-ficha-medal .game-avatar img{width:100%!important;height:100%!important;object-fit:contain;object-position:50% 0}
+.gr-ficha-id h2{margin:0;font:600 var(--fs5)/1.15 var(--font-display);color:var(--text)}
+.gr-ficha-id .class-name{margin:6px 0 0;color:var(--mute);font-size:var(--fs2)}
+.gr-ficha-xp{width:100%;display:grid;gap:8px;text-align:left}
+.gr-ficha .xp-label{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:var(--fs1);color:var(--mute)}
+.gr-ficha .xp-label b{font-weight:500;color:var(--mute)}
+.gr-ficha .xp-label strong{font:600 var(--fs3)/1 var(--font-display);color:var(--text)}
+.gr-ficha .xp-bar{height:8px;background:var(--track)}
+.gr-ficha .avatar-evolution{margin:0;color:var(--mute);font-size:var(--fs1);line-height:1.4}
+.gr-ficha-exit{display:none}
+.gr-ficha .earned-emblems,.gr-ficha .practitioner-earned-emblems{width:100%}
+.gr-almost{width:100%;display:grid;gap:10px;text-align:left;border-top:1px solid var(--line);padding-top:16px}
+.gr-almost-head{display:flex;justify-content:space-between;align-items:baseline}
+.gr-almost-head h3{margin:0;font:600 var(--fs2)/1.2 var(--font-body);color:var(--text)}
+.gr-almost-row{display:grid;gap:6px}
+.gr-almost-line{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs1);color:var(--text)}
+
+/* ============ Perfil ============ */
+.gr-profile{display:grid;gap:var(--gap-panel)}
+.gr-next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center}
+.gr-next-copy{display:grid;gap:6px;min-width:0}
+.gr-next-copy p{margin:0}
+.gr-next-meta{font-size:var(--fs2)}
+.gr-next-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.gr-next .gr-seq,.gr-next .cycle-history-hint{grid-column:1/-1}
+.gr-next .gr-seq.cycle-grid{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--s2);overflow:visible;padding:0}
+.gr-next .cycle-history-hint{margin:0}
+.gr-profile-row3{display:grid;grid-template-columns:1fr 1.25fr 1.1fr;gap:var(--gap-panel);align-items:stretch}
+.gr-profile-row2{display:grid;grid-template-columns:.9fr 1.4fr;gap:var(--gap-panel);align-items:start;margin:0}
+.gr-week-count{margin:0 0 14px;display:flex;align-items:baseline;gap:8px}
+.gr-frequency.annual-frequency{margin:0;padding:var(--pad-panel);border:1px solid var(--line);background:var(--panel)}
+.gr-minibars button.gr-minibar{flex:1;min-width:2px;padding:0;border:0;border-radius:4px 4px 2px 2px;background:var(--track);cursor:pointer;align-self:flex-end}
+.gr-minibars button.gr-minibar.on{background:linear-gradient(0deg,var(--rust),var(--ember))}
+.gr-minibars-axis{display:flex;justify-content:space-between;margin-top:6px}
+.gr-week-detail{margin:8px 0 0}
+.gr-loads .gr-row .g b{font-size:var(--fs2)}
+.gr-delta{min-width:56px;text-align:right;font-weight:600}
+.gr-loads-more{margin-top:12px}
+.gr-loads .load-history,.gr-loads .horizontal-load-history{margin-top:12px}
+.gr-calendar .training-calendar{margin:0;padding:0;border:0;background:transparent}
+.gr-calendar .calendar-heading{display:flex;justify-content:space-between;align-items:center}
+.recent-workouts.gr-panel{margin:0;padding:var(--pad-panel)}
+.recent-workouts .gr-row .g{display:grid;gap:2px}
+.recent-workout-entry{width:100%;text-align:left;background:none;border:0;color:inherit;cursor:pointer;font:inherit}
+.gr-xp{font:600 var(--fs2)/1 var(--font-body);color:var(--ember);white-space:nowrap}
+
+/* ============ Treino de hoje ============ */
+.gr-training{display:grid;gap:var(--gap-panel)}
+.gr-shell .gr-training>.workout-action-bar{position:static;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:0 0 4px;margin:0;border:0;background:transparent;box-shadow:none}
+.gr-train-title{display:grid;gap:12px;min-width:0;flex:1}
+.gr-train-title .workout-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-train-progress{display:flex;align-items:center;gap:14px}
+.gr-train-progress .gr-bar{width:220px;flex:none}
+.gr-train-progress strong{font-weight:600;color:var(--text);font-size:var(--fs2)}
+.gr-shell .gr-training .workout-block-card{border:1px solid var(--line);background:var(--panel);border-radius:var(--r-panel);padding:var(--pad-panel);margin:0;box-shadow:none}
+.gr-shell .gr-training .workout-block-card.block-done{border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:var(--panel)}
+.gr-shell .gr-training .workout-block-header.gr-block-head{display:flex;align-items:center;gap:12px;padding:0 0 12px;margin:0;border:0;border-bottom:1px solid var(--line);background:transparent}
+.gr-block-head h2{margin:0;flex:1}
+.gr-rounds{font-size:var(--fs1)}
+.gr-shell .gr-training .block-complete-button{min-height:36px;font-size:var(--fs1)}
+.gr-shell .gr-training .block-done .block-complete-button{background:transparent;border-color:var(--line-control);color:var(--ember)}
+.gr-ex{display:grid;grid-template-columns:32px minmax(0,1fr) auto 40px;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.gr-ex:first-child{border-top:0}
+.gr-ex .exercise-order{justify-content:center;min-width:28px;padding:0}
+.gr-ex .exercise-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+.gr-ex .exercise-name strong{font:600 var(--fs3)/1.25 var(--font-body);color:var(--text)}
+.gr-ex-action{display:grid;justify-items:end;gap:8px;min-width:0}
+.gr-ex .current-load{display:flex;align-items:center;gap:10px}
+.gr-ex .load-input{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.gr-ex .load-number-field{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field)}
+.gr-ex .load-number-field input{width:72px;border:0;background:transparent;color:var(--text);font:600 var(--fs2)/1 var(--font-body);outline-offset:4px}
+.gr-ex .load-number-field b{color:var(--mute);font-weight:500;font-size:var(--fs1)}
+.gr-ex .load-input-actions{display:flex;gap:8px}
+.gr-ex .field-error{color:var(--danger);font-size:var(--fs1);width:100%;text-align:right}
+.gr-ex .exercise-note{grid-column:2/-1;margin:0;padding:12px 14px;border-radius:var(--r-field);border:1px solid var(--line);background:var(--panel2);display:grid;gap:8px}
+.gr-ex .exercise-note label,.gr-ex .exercise-note small{color:var(--mute);font-size:var(--fs1)}
+.gr-ex .exercise-note p{margin:0;color:var(--text)}
+.gr-ex .exercise-note textarea{width:100%;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font:500 var(--fs2)/1.4 var(--font-body);padding:10px 12px;resize:vertical}
+.gr-ex .exercise-note span{display:flex;gap:8px}
+.gr-training .block-change-log{margin-top:12px;display:grid;gap:8px}
+.gr-training .block-change-log article{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:var(--r-field);background:var(--panel2);font-size:var(--fs1);color:var(--mute)}
+.gr-training .block-change-log strong{color:var(--text);font-size:var(--fs2)}
+
+/* ============ Registro de treinos ============ */
+.gr-history{display:grid;gap:var(--gap-panel)}
+.gr-screen-head{display:grid;gap:6px}
+.gr-screen-head p{margin:0;color:var(--mute)}
+.gr-filters.history-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:0;border:0;background:transparent}
+.gr-filters input,.gr-filters select{min-height:40px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font:500 var(--fs2)/1.2 var(--font-body);padding:0 12px}
+.gr-filters .history-search{flex:1 1 220px}
+.gr-filters .history-search input{width:100%}
+.gr-history .history-session-card{margin:0;padding:0;overflow:hidden}
+.gr-history .history-session-toggle{width:100%;display:flex;align-items:center;gap:14px;padding:16px var(--pad-panel);background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gr-history .history-session-title{flex:1;display:grid;gap:4px;min-width:0}
+.gr-history .history-session-title strong{font:600 var(--fs3)/1.25 var(--font-body);color:var(--text)}
+.gr-history .history-indicators{display:flex;gap:6px;flex-wrap:wrap}
+.gr-chev{color:var(--ember);transition:transform var(--t-button) var(--ease)}
+.gr-history [aria-expanded=true] .gr-chev{transform:rotate(180deg)}
+.gr-history .history-session-content{padding:0 var(--pad-panel) var(--pad-panel);display:grid;gap:14px}
+.gr-history .history-block-list{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-panel)}
+.gr-history .history-block-card{margin:0;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel2)}
+.gr-history .history-block-card h3,.gr-history .history-block-card h4{margin:0 0 8px;font:600 var(--fs2)/1.2 var(--font-body);color:var(--text)}
+.gr-history .history-exercise-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:var(--fs2)}
+.gr-history .history-exercise-row:first-of-type{border-top:0}
+.gr-history .history-highlighted{border-color:var(--line2);box-shadow:0 0 0 3px color-mix(in srgb,var(--bronze) 30%,transparent)}
+.gr-history .history-notice,.history-notice{margin:0;padding:10px 14px;border-radius:var(--r-field);background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:var(--fs2)}
+.gr-history .history-block-card>header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 0 8px;margin:0;background:transparent;border-bottom:1px solid var(--line)}
+.gr-history .history-block-card>header>b{font:600 var(--fs2)/1.3 var(--font-body);color:var(--text)}
+.gr-history .history-block-card>header>span{width:auto;height:auto;display:inline;background:none;border:0;color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body)}
+.gr-history .history-exercise-row{min-height:0;display:flex;grid-template-columns:none;padding:8px 0}
+.gr-history .history-exercise-row>span{width:auto;height:auto;display:inline-flex;border:0;place-items:initial;font-size:var(--fs2);color:var(--text)}
+.gr-history .history-exercise-row>span.gr-chip{border:1px solid var(--line);font-size:var(--fs1);color:var(--mute)}
+.gr-history .history-exercise-row>span.gr-mute{color:var(--mute);font-size:var(--fs1)}
+.gr-history .history-session-card>footer{padding:12px 0 0;background:transparent;border-top:1px solid var(--line);color:var(--mute);font-size:var(--fs1)}
+.gr-history .history-block-list{padding:0}
+.gr-history .history-session-toggle>time{align-self:center}
+/* Ajustes finos do Perfil e do calendário */
+.gr-profile>.cycle-progress,.profile-home>.cycle-progress:first-child{margin:0}
+.gr-next .gr-seq.cycle-grid{gap:6px}
+.gr-next .gr-sq-gap{margin:0 3px}
+.gr-calendar .training-calendar{margin:0;padding:0;border:0}
+.gr-calendar .calendar-heading{margin:0 0 10px}
+.gr-calendar .calendar-heading h2{margin:0}
+.gr-calendar .calendar-controls{grid-template-columns:40px minmax(95px,1fr) 88px 40px;gap:6px;align-items:end;margin-bottom:10px}
+.gr-calendar .calendar-controls label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);text-transform:none}
+.gr-calendar .calendar-controls select,.gr-calendar .calendar-controls button{height:40px;border:1px solid var(--line-control);border-radius:var(--r-field);background:var(--field);color:var(--text);font:500 var(--fs2)/1 var(--font-body)}
+.gr-calendar .calendar-controls .calendar-today{height:34px;border-radius:var(--r-pill);background:transparent;color:var(--ember);font:600 var(--fs1)/1 var(--font-body);text-transform:none}
+.gr-calendar .calendar-grid{gap:4px}
+.gr-calendar .calendar-grid>span,.gr-calendar .calendar-grid>button{height:34px;border-radius:10px;font:500 var(--fs1)/1 var(--font-body)}
+.gr-calendar .calendar-grid>button{background:var(--rust);border-color:transparent;color:var(--on-rust);font-weight:700}
+.gr-calendar .calendar-grid>button i,.gr-calendar .calendar-grid>span.trained i{display:none}
+.gr-calendar .calendar-grid>.today{box-shadow:inset 0 0 0 1px var(--ember)}
+.gr-filters input[type=date]{width:150px}
+.gr-filters .history-search{flex:1 1 160px}
+.gr-calendar .calendar-controls .calendar-today:disabled{display:none}
+
+/* Emblemas recentes (ficha) */
+.gr-ficha .practitioner-earned-emblems{width:100%;max-width:none;margin:0;padding-top:16px;text-align:left}
+.gr-ficha .practitioner-earned-emblems-heading{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}
+.gr-ficha .practitioner-earned-emblems-heading h3{margin:0;font:600 var(--fs2)/1.2 var(--font-body);color:var(--text)}
+.gr-ficha .practitioner-earned-emblems-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gr-ficha .practitioner-earned-emblem-button{width:64px;height:64px;border-radius:50%;padding:0;border:0;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 5px color-mix(in srgb,var(--bronze) 14%,transparent);cursor:pointer;overflow:hidden;display:grid;place-items:center}
+
+/* ============ Galeria de conquistas ============ */
+.gr-shell .achievement-gallery-view{padding:0;background:transparent;color:var(--text);display:grid;gap:var(--gap-panel)}
+.gr-shell .achievement-gallery-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0;border:0}
+.gr-shell .achievement-gallery-heading h1{margin:0;font:600 var(--fs5)/1.15 var(--font-display)}
+.gr-shell .achievement-gallery-heading>div>p:last-child{margin:6px 0 0;color:var(--mute)}
+.gr-shell .achievement-gallery-summary{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-panel);padding:0;background:transparent;border:0;text-align:left}
+.gr-shell .achievement-gallery-summary p{margin:0;padding:var(--pad-panel);border-radius:var(--r-panel);background:var(--panel);border:1px solid var(--line);display:grid;gap:4px}
+.gr-shell .achievement-gallery-summary strong{font:600 var(--fs6)/1 var(--font-display);color:var(--text)}
+.gr-shell .achievement-gallery-summary span{margin:0;color:var(--mute);font-size:var(--fs2)}
+.achievement-gallery-first{margin:0}
+.gr-shell .achievement-gallery-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:0;background:transparent;border:0}
+.gr-shell .achievement-gallery-controls fieldset{display:flex;gap:8px;margin:0;padding:0;border:0}
+.gr-shell .achievement-gallery-controls fieldset button{min-height:36px;padding:0 14px}
+.gr-shell .achievement-gallery-section{margin:0}
+.gr-shell .achievement-gallery-section>header{margin:0 0 12px}
+.gr-shell .achievement-gallery-section>header h2{margin:0;justify-content:flex-start;gap:10px}
+.gr-shell .achievement-gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-panel)}
+.gr-shell .achievement-gallery-card{padding:var(--pad-panel);border-radius:var(--r-panel);background:var(--panel);border:1px solid var(--line);border-left:1px solid var(--line)}
+.gr-shell .achievement-gallery-card.is-earned{border-color:var(--line2)}
+.gr-shell .achievement-gallery-card-toggle{width:100%;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start;padding:0;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gr-shell .achievement-gallery-card-icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze)}
+.gr-shell .achievement-gallery-card.is-future .achievement-gallery-card-icon,.gr-shell .achievement-gallery-card.is-waiting .achievement-gallery-card-icon{box-shadow:0 0 0 2px var(--track)}
+.gr-shell .achievement-gallery-card-summary{display:grid;gap:8px;min-width:0}
+.gr-shell .achievement-gallery-title-line{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gr-shell .achievement-gallery-title-line strong{font:600 var(--fs3)/1.25 var(--font-body);color:var(--text)}
+.gr-shell .achievement-gallery-title-line em{font-style:normal;font-size:var(--fs1);color:var(--ember);white-space:nowrap}
+.gr-shell .achievement-gallery-objective{display:grid;gap:2px;font-size:var(--fs1);color:var(--mute)}
+.gr-shell .achievement-gallery-objective b{color:var(--text);font-size:var(--fs2)}
+.gr-shell .achievement-gallery-progress{display:block;height:8px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+.gr-shell .achievement-gallery-progress>span{display:block;height:100%;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--rust),var(--ember))}
+.gr-shell .achievement-gallery-toggle-label{grid-column:2;display:flex;gap:6px;color:var(--ember);font:600 var(--fs1)/1 var(--font-body)}
+.gr-shell .achievement-gallery-card-content{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px;font-size:var(--fs2);color:var(--mute)}
+.gr-shell .achievement-gallery-card-content h4{margin:0 0 6px;font:600 var(--fs2)/1.2 var(--font-body);color:var(--text)}
+.gr-shell .achievement-gallery-inactive{display:grid;gap:var(--gap-panel)}
+
+/* ============ Treino concluído ============ */
+.complete-screen.gr-complete{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 24px 48px;text-align:center}
+.gr-complete-medal{width:200px;height:200px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 8px color-mix(in srgb,var(--bronze) 14%,transparent);margin-bottom:12px}
+.gr-complete-medal .game-avatar.hero{position:relative!important;top:auto!important;left:auto!important;transform:none!important;width:180px!important;height:190px!important;margin-top:16px}
+.gr-complete-medal .game-avatar.hero:after{display:none}
+.gr-complete-medal img{width:100%!important;height:100%!important;object-fit:contain;object-position:50% 0}
+.gr-complete .gr-complete-title{margin:4px 0 0;font:600 var(--fs7)/1.1 var(--font-display);letter-spacing:0;color:var(--text)}
+.gr-complete>p{margin:0}
+.gr-complete .reward{width:min(420px,100%);margin:12px 0 16px;padding:24px;display:grid;gap:8px;text-align:center}
+.gr-complete-xp{font:600 var(--fs7)/1 var(--font-display);color:var(--ember);font-variant-numeric:tabular-nums lining-nums}
+.gr-complete-level{display:grid;gap:8px;margin-top:8px;text-align:left}
+.gr-complete-level-line{display:flex;justify-content:space-between;font-size:var(--fs1);color:var(--mute)}
+.gr-complete-level-line b{color:var(--text)}
+.gr-shell .achievement-gallery-inactive>div.gr-panel{margin:0;max-width:none;width:auto;text-align:left;display:grid;gap:6px}.gr-shell .achievement-gallery-inactive>div.gr-panel h2{margin:0}.gr-shell .achievement-gallery-inactive>header{padding:0;border:0}
+
+/* ============ Treinador: casca ============ */
+.trainer-page-shell.gr-trainer-shell{width:100%;max-width:1440px;margin:0 auto;padding:28px 40px 48px}
+.admin-modal.gr-trainer.trainer-page{display:grid;grid-template-columns:256px minmax(0,1fr);gap:32px;align-items:start;width:100%;min-height:0;padding:0;background:transparent;border:0;box-shadow:none;overflow:visible}
+.admin-modal.gr-trainer:not(.trainer-page){display:grid;grid-template-columns:256px minmax(0,1fr);gap:32px;background:var(--bg);border-radius:var(--r-panel)}
+.gr-trainer-side{position:sticky;top:20px;display:grid;gap:16px;align-content:start}
+.gr-trainer-me{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color var(--t-button) var(--ease)}
+.gr-trainer-me:hover,.gr-trainer-me[aria-expanded=true]{border-color:var(--line2)}
+.gr-trainer-me-medal{width:52px;height:52px}
+.gr-trainer-me-medal img{width:100%;height:100%;object-fit:cover;object-position:50% 10%}
+.gr-trainer-me-id{display:grid;gap:2px;min-width:0}
+.gr-trainer-me-id strong{font:600 var(--fs3)/1.2 var(--font-body);color:var(--text)}
+.gr-trainer-me-id small{font-size:var(--fs1);color:var(--mute)}
+.gr-trainer .gr-trainer-nav,.role-guild-master .gr-trainer-nav{display:grid;grid-template-columns:1fr;gap:2px;margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel);overflow:visible}
+.gr-trainer-group{margin:10px 10px 4px;font:600 var(--fs1)/1.2 var(--font-body);color:var(--mute)}
+.gr-trainer-group:first-child{margin-top:2px}
+.gr-trainer .gr-trainer-nav button,.role-guild-master .gr-trainer-nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--text);font:500 var(--fs2)/1.2 var(--font-body);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--t-button) var(--ease)}
+.gr-trainer .gr-trainer-nav button:hover{background:color-mix(in srgb,var(--ember) 8%,transparent)}
+.gr-trainer .gr-trainer-nav button.active,.role-guild-master .gr-trainer-nav button.active{background:color-mix(in srgb,var(--rust) 20%,transparent);color:var(--ember);font-weight:600}
+.gr-trainer .gr-trainer-nav b,.role-guild-master .gr-trainer-nav b{margin:0;padding:2px 8px;border-radius:var(--r-pill);background:var(--panel2);color:var(--mute);font:600 var(--fs1)/1.2 var(--font-body)}
+.gr-trainer .gr-trainer-nav button.active b{background:var(--rust);color:var(--on-rust)}
+.gr-trainer-main{display:grid;gap:var(--gap-panel);min-width:0;align-content:start}
+.gr-trainer-head{display:grid;gap:4px}
+.gr-trainer-head h1{margin:0}
+.gr-trainer-head p{margin:0}
+.gr-trainer-avatar{display:grid;gap:12px;justify-items:start}
+.gr-trainer .eyebrow{display:none}
+.gr-trainer h2:not(.gr-pt):not(.gr-title){font:600 var(--fs4)/1.2 var(--font-display);margin:0 0 12px}
+.gr-trainer h3{font:600 var(--fs3)/1.25 var(--font-body);color:var(--text)}
+
+/* ============ Treinador: Acompanhamento ============ */
+.gr-trainer .practitioner-tracking{padding:0;background:transparent;color:var(--text);display:grid;gap:var(--gap-panel)}
+.gr-trainer .practitioner-tracking>header.gr-tracking-head{display:grid;gap:8px;margin:0;padding:0;border:0;background:transparent}
+.gr-tracking-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-panel)}
+.gr-tracking-numbers p{margin:0;display:grid;gap:4px}
+.gr-tracking-head>p{margin:0}
+.gr-trainer .tracking-alerts{margin:0;padding:var(--pad-panel);border:1px solid var(--line2);border-radius:var(--r-panel);background:var(--panel)}
+.gr-trainer .tracking-alerts>header{margin-bottom:8px}
+.gr-trainer .tracking-alerts h4{font:600 var(--fs4)/1.2 var(--font-display);color:var(--text)}
+.gr-trainer .tracking-alerts>header strong{font-size:var(--fs1);color:var(--mute);font-weight:500}
+.gr-trainer .tracking-alerts>ul{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.gr-trainer .tracking-alerts>ul>li{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:12px 0;border:0;border-top:1px solid var(--line);background:transparent}
+.gr-trainer .tracking-alerts>ul>li:first-child{border-top:0}
+.gr-trainer .tracking-alerts>ul>li strong{color:var(--text);font-size:var(--fs3)}
+.gr-trainer .tracking-alerts>ul>li ul{margin:4px 0 0;padding:0;list-style:none;color:var(--mute);font-size:var(--fs2)}
+.gr-trainer .tracking-alerts>ul>li button{min-height:36px;font-size:var(--fs1)}
+.gr-trainer .tracking-views{display:flex;gap:8px;margin:0}
+.gr-trainer .tracking-views button{min-height:36px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--panel2);color:var(--mute);font:600 var(--fs1)/1 var(--font-body);cursor:pointer}
+.gr-trainer .tracking-views button.active{background:color-mix(in srgb,var(--rust) 18%,transparent);border-color:color-mix(in srgb,var(--ember) 50%,transparent);color:var(--ember)}
+.gr-trainer .practitioner-tracking label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body)}
+.gr-trainer .practitioner-tracking input{height:40px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);font:500 var(--fs2)/1 var(--font-body)}
+.gr-trainer .tracking-grid{gap:var(--gap-panel)}
+.gr-trainer .tracking-person{border:1px solid var(--line);border-left:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px}
+.gr-trainer .tracking-person:hover{border-color:var(--line2);background:var(--panel)}
+.gr-trainer .tracking-person b{color:var(--ember);font-weight:600}
+.gr-trainer .tracking-person small{color:var(--mute)}
+.gr-trainer .tracking-metrics{gap:var(--gap-panel)}
+.gr-trainer .tracking-metrics article,.gr-trainer .tracking-achievements{border-radius:var(--r-panel);padding:var(--pad-panel);background:var(--panel);border:1px solid var(--line)}
+.gr-trainer .tracking-metrics article>small{color:var(--mute);font-weight:600;letter-spacing:0;text-transform:none}
+.gr-trainer .tracking-metrics article p,.gr-trainer .tracking-metrics article em{color:var(--mute)}
+.gr-ex .load-input-actions button{min-height:34px;padding:0 14px;font-size:var(--fs1)}
+.gr-ex .load-input-actions.saving button[type=submit]{background:linear-gradient(180deg,var(--rust-light),var(--rust));color:var(--on-rust);border:1px solid transparent;border-radius:var(--r-pill);font-weight:600;cursor:pointer}
+.gr-ex .load-input-actions.clearing button[type=submit]{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);border-radius:var(--r-pill);font-weight:600;cursor:pointer}
+.gr-ex .load-input-actions button[type=submit]:disabled{opacity:.45;cursor:not-allowed}
+.gr-complete .primary{min-height:48px;padding:0 26px;font-size:var(--fs3)}
+
+/* ============ Telas médias ============ */
+@media (max-width:1180px){
+  .gr-hall .student-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gr-hall .student-card.administrative-profile{grid-column:span 2}
+  .gr-profile-row3{grid-template-columns:1fr 1fr}
+  .gr-profile-row3 .gr-loads{grid-column:1/-1}
+  .gr-shell .achievement-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .workout-screen.gr-shell{grid-template-columns:1fr;padding:16px 20px 48px}
+  .gr-shell .character-panel.gr-ficha{position:static}
+  .admin-modal.gr-trainer.trainer-page,.admin-modal.gr-trainer:not(.trainer-page){grid-template-columns:1fr;gap:16px}
+  .gr-trainer-side{position:static}
+  .gr-trainer .gr-trainer-nav,.role-guild-master .gr-trainer-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px;scrollbar-width:thin}
+  .gr-trainer .gr-trainer-nav .gr-trainer-group{display:none}
+  .gr-trainer .gr-trainer-nav button,.role-guild-master .gr-trainer-nav button{flex:none;min-height:44px}
+  .gr-profile-row2{grid-template-columns:1fr}
+}
+
+/* ============ Celular (≤640 px) ============ */
+@media (max-width:640px){
+  .topbar{height:52px;padding:0 16px}
+  .topbar .brand-logo{height:22px}
+  /* alvos de toque */
+  .gr-btn,.primary,.secondary,button.primary,button.secondary,.gr-btn-sm,.gr-tabs button,.profile-tabs button,button.gr-chip,.gr-more>summary,.topbar .admin-link{min-height:44px}
+  .gr-more>summary{width:44px;height:44px}
+  .gr-link{display:inline-flex;align-items:center;min-height:44px}
+  /* Hall */
+  .gr-hall{padding:20px 16px 40px;gap:20px}
+  .gr-hall-head{flex-direction:column;align-items:stretch;gap:16px}
+  .gr-hall-head h1{font-size:var(--fs6)}
+  .gr-hall .hall-search{width:100%}
+  .gr-hall .hall-search input{min-height:44px;height:44px}
+  .gr-hall .student-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .gr-hall .student-card .game-avatar.card{height:128px}
+  .gr-hall .student-card.administrative-profile{grid-column:1/-1;padding:0 14px;min-height:56px;gap:12px}
+  .gr-hall .student-card.administrative-profile .game-avatar.card{width:44px;height:44px}
+  .gr-hall .student-footer{padding:10px 12px 12px}
+  .gr-hall .student-copy strong{font-size:var(--fs3)}
+  .gr-hall .student-stats .level{width:34px;height:34px}
+  .gr-hall .ranking-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+  /* PIN */
+  .gr-pin-backdrop{inset:52px 0 0 0}
+  .gr-pin{margin:32px auto;padding:24px 16px}
+  /* Praticante: cabeçalho de até 72 px e abas curtas fixas */
+  .workout-screen.gr-shell{padding:0 0 calc(96px + env(safe-area-inset-bottom));gap:0}
+  .gr-shell .character-panel.gr-ficha{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;grid-template-rows:auto auto;align-items:center;justify-items:start;gap:2px 12px;max-height:72px;padding:8px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:var(--panel)}
+  .gr-ficha-medal{grid-row:1/3;width:52px;height:52px;box-shadow:0 0 0 2px var(--bronze)}
+  .gr-ficha-medal .game-avatar.hero{width:52px!important;height:52px!important;margin:0!important}
+  .gr-ficha-medal .game-avatar img{object-fit:cover;object-position:50% 8%;transform:scale(1.5);transform-origin:50% 10%}
+  .gr-ficha-id{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .gr-ficha-id h2{font-size:var(--fs4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gr-ficha-id .class-name{margin:0;font-size:var(--fs1);white-space:nowrap}
+  .gr-ficha-xp{grid-column:2;gap:4px}
+  .gr-ficha .xp-label{display:none}
+  .gr-ficha .xp-bar{height:6px}
+  .gr-ficha .avatar-evolution,.gr-ficha .gr-almost,.gr-ficha .practitioner-earned-emblems{display:none}
+  .gr-ficha-exit{display:grid;place-items:center;grid-column:3;grid-row:1/3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+  .gr-shell .quest-panel{gap:16px;padding:0 16px}
+  .gr-shell .profile-tabs{position:sticky;top:0;z-index:20;width:calc(100% + 32px);max-width:none;margin:0 -16px;padding:6px;border-radius:0;border:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+  .gr-shell .profile-tabs button{padding:0 6px}
+  .gr-tab-long{display:none}
+  .gr-tab-short{display:inline}
+  /* Perfil */
+  .gr-next{grid-template-columns:1fr}
+  .gr-next-actions{justify-content:stretch;flex-direction:column}
+  .gr-next-actions button{width:100%}
+  .gr-profile-row3,.gr-profile-row2{grid-template-columns:1fr}
+  .gr-dots{gap:4px}
+  /* Treino de hoje: botão do topo fixo embaixo */
+  .gr-shell .gr-training>.workout-action-bar{flex-direction:column;align-items:stretch;gap:12px}
+  .gr-train-title .workout-title{white-space:normal;font-size:var(--fs4)}
+  .gr-train-progress .gr-bar{width:auto;flex:1}
+  .gr-finish{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5)!important}
+  .gr-shell .gr-training .workout-block-header.gr-block-head{flex-wrap:wrap}
+  .gr-ex{grid-template-columns:28px minmax(0,1fr) 44px;gap:8px 10px}
+  .gr-ex-action{grid-column:2/-1;grid-row:2;justify-items:start}
+  .gr-ex .gr-more{grid-column:3;grid-row:1}
+  .gr-ex .load-input{justify-content:flex-start}
+  .gr-ex .load-input-actions button{min-height:44px}
+  .gr-ex .exercise-note{grid-column:1/-1}
+  /* Registro */
+  .gr-filters .history-search{flex-basis:100%}
+  .gr-filters input[type=date]{flex:1 1 140px;width:auto}
+  .gr-history .history-block-list{grid-template-columns:1fr}
+  .gr-history .history-session-toggle{padding:14px 16px;flex-wrap:wrap}
+  /* Galeria */
+  .gr-shell .achievement-gallery-grid{grid-template-columns:1fr}
+  .gr-shell .achievement-gallery-summary{gap:8px}
+  .gr-shell .achievement-gallery-summary p{padding:12px}
+  .gr-shell .achievement-gallery-summary strong{font-size:var(--fs5)}
+  /* Concluído */
+  .gr-complete-medal{width:160px;height:160px}
+  .gr-complete .gr-complete-title{font-size:var(--fs6)}
+  /* Treinador */
+  .trainer-page-shell.gr-trainer-shell{padding:16px 16px 40px}
+  .gr-tracking-numbers{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .gr-tracking-numbers p{padding:12px}
+  .gr-trainer .tracking-grid{grid-template-columns:1fr}
+  .gr-trainer .tracking-alerts>ul>li{flex-direction:column;align-items:stretch}
+}
+.gr-history .history-session-card>footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gr-history .history-delete-button{width:auto;height:auto;min-height:32px;padding:0;border:0;background:none;color:var(--danger);font:600 var(--fs1)/1.2 var(--font-body);text-transform:none;letter-spacing:0}
+/* Animações que terminam sem deixar transform (um transform "preso" prenderia o botão fixo do celular). */
+@media (max-width:640px){.app-shell:has(.gr-ficha) .topbar .admin-link{display:none}}
+
+/* ============ Treinador: camada comum das abas ============ */
+.gr-trainer-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.gr-trainer-main select,.gr-trainer-main textarea{border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);font-family:var(--font-body);font-size:var(--fs2)}
+.gr-trainer-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.gr-trainer-main select{min-height:40px}
+.gr-trainer-main label{text-transform:none;letter-spacing:0}
+.gr-trainer-main .remove-button{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pill);text-transform:none;letter-spacing:0;font-weight:600}
+.gr-more-menu button.secondary,.gr-more-menu button.remove-button{all:unset;box-sizing:border-box;display:flex!important;align-items:center;width:100%;min-height:40px;padding:0 12px!important;border-radius:10px;color:var(--text)!important;font:500 var(--fs2)/1.2 var(--font-body)!important;cursor:pointer;background:transparent!important;border:0!important}
+.gr-more-menu button.secondary:hover,.gr-more-menu button.remove-button:hover{background:color-mix(in srgb,var(--ember) 10%,transparent)!important}
+.gr-more-menu button.remove-button,.gr-more-menu button.gr-danger{color:var(--danger)!important}
+.gr-more-menu button:focus-visible{outline:3px solid var(--bronze);outline-offset:-3px}
+.gr-chips{display:flex;flex-wrap:wrap;gap:8px}
+.gr-chip b{font-weight:700;color:inherit}
+
+/* Praticantes */
+.gr-trainer .practitioner-management{border:0;display:grid;gap:12px}
+.gr-trainer .practitioner-management-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:0;margin:0;border:0;background:transparent}
+.gr-trainer .practitioner-management-header h2{margin:0 0 2px}
+.gr-trainer .practitioner-header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gr-trainer .practitioner-search{display:grid;gap:6px;margin:0;padding:0;border:0;background:transparent}
+.gr-trainer .practitioner-search label{color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body)}
+.gr-trainer .practitioner-search>div{display:flex;gap:8px}
+.gr-trainer .practitioner-search input{flex:1;max-width:420px}
+.gr-trainer .practitioner-search small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .list-heading{margin:4px 0 0;padding:0;border:0}
+.gr-trainer .management-row.practitioner-detail-row{grid-template-columns:40px minmax(0,1fr) auto auto auto;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:0}
+.gr-trainer .management-row.inactive{opacity:.6}
+.gr-trainer .practitioner-row-identity strong{font:600 var(--fs3)/1.2 var(--font-body);color:var(--text)}
+.gr-trainer .practitioner-row-identity small{color:var(--mute);font-size:var(--fs1);margin-top:2px}
+.gr-trainer .practitioner-row-meta{display:flex;align-items:center;gap:12px}
+.gr-trainer .pin-readout{display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent}
+.gr-trainer .pin-readout small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .pin-readout b{min-width:44px;color:var(--text);font:600 var(--fs2)/1 var(--font-body);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.gr-trainer .practitioner-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.gr-trainer .practitioner-row-actions>.secondary{padding:0 16px;min-height:36px}
+.gr-trainer .quarantine-empty,.gr-trainer .quarantine-explainer{display:grid;gap:4px;padding:var(--pad-panel);border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);color:var(--mute);text-align:left}
+.gr-trainer .quarantine-empty>span,.gr-trainer .quarantine-explainer>span{display:none}
+.gr-trainer .quarantine-card{border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+@media (max-width:640px){
+  .gr-trainer .management-row.practitioner-detail-row{grid-template-columns:40px minmax(0,1fr) 44px;gap:8px 12px}
+  .gr-trainer .practitioner-row-meta{grid-column:2/-1;grid-row:2}
+  .gr-trainer .practitioner-row-actions{grid-column:2/-1;grid-row:3}
+}
+
+/* Treinos */
+.gr-trainer .gr-subtabs{margin:0 0 16px}
+.gr-trainer .workout-tier-filter{gap:8px;padding:0;margin:12px 0 0;border:0;background:transparent}
+.gr-trainer .workout-tier-filter>button{min-height:56px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.gr-trainer .workout-tier-filter>button:hover{transform:none}
+.gr-trainer .workout-tier-filter>button.escudeiro strong{color:var(--tier-squire)}
+.gr-trainer .workout-tier-filter>button.aventureiro strong{color:var(--tier-adventurer)}
+.gr-trainer .workout-tier-filter>button.lendario strong{color:var(--tier-legend)}
+.gr-trainer .workout-tier-filter>button.escudeiro{border-color:color-mix(in srgb,var(--tier-squire) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.aventureiro{border-color:color-mix(in srgb,var(--tier-adventurer) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.lendario{border-color:color-mix(in srgb,var(--tier-legend) 45%,transparent)}
+.gr-trainer .workout-tier-filter>button.active{background:var(--panel-hl)!important;box-shadow:inset 0 0 0 1px currentColor!important}
+.gr-trainer .workout-library-grid{gap:12px}
+.gr-trainer .workout-library-grid>article{min-height:0;border-radius:var(--r-panel);padding:var(--pad-panel)}
+.gr-trainer .workout-library-grid article>header>span{border-radius:10px;font-size:var(--fs1)}
+.gr-trainer .workout-library-grid footer{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.gr-trainer .workout-tier-badge{font:700 var(--fs1)/1 var(--font-body);text-transform:uppercase;letter-spacing:.04em;padding:5px 10px;border-radius:var(--r-pill);border:1px solid currentColor;background:transparent}
+.gr-trainer .workout-tier-badge.escudeiro{color:var(--tier-squire)}
+.gr-trainer .workout-tier-badge.aventureiro{color:var(--tier-adventurer)}
+.gr-trainer .workout-tier-badge.lendario{color:var(--tier-legend)}
+.gr-trainer .template-blocks small{color:var(--mute);font-size:var(--fs1)}
+
+/* Exercícios: lista primeiro, cadastro no painel lateral */
+.gr-trainer .gr-ex-admin{grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.gr-trainer .gr-ex-admin>.admin-form{order:2;position:sticky;top:16px;border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);padding:var(--pad-panel)}
+.gr-trainer .gr-ex-admin>.exercise-library-list{order:1}
+.gr-trainer .exercise-library-nav button{min-height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line-control);background:transparent;color:var(--text);font:600 var(--fs1)/1 var(--font-body);text-transform:none;letter-spacing:0}
+.gr-trainer .exercise-library-nav button.active{background:var(--rust);border-color:var(--rust);color:var(--on-rust)}
+.gr-trainer .exercise-list-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:0;border:0;background:transparent}
+.gr-trainer .gr-filter-chips{padding:0;gap:12px;border:0;background:transparent}
+.gr-trainer .gr-filter-chips fieldset{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0}
+.gr-trainer .gr-filter-chips legend{width:100%;margin-bottom:4px;color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);text-transform:none;letter-spacing:0}
+.gr-trainer .gr-filter-chips label{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line-control);color:var(--text);font:500 var(--fs1)/1 var(--font-body);cursor:pointer}
+.gr-trainer .gr-filter-chips label:has(input:checked){background:var(--panel-hl);border-color:var(--ember);color:var(--ember)}
+.gr-trainer .gr-filter-chips input{position:absolute;opacity:0;width:1px;height:1px}
+.gr-trainer .gr-filter-chips label:has(input:focus-visible){outline:3px solid var(--bronze);outline-offset:2px}
+.gr-trainer .exercise-admin-row{grid-template-columns:40px minmax(0,1fr) auto;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:8px 0 0}
+.gr-trainer .exercise-row-actions{display:flex;align-items:center;gap:8px}
+.gr-trainer .exercise-admin-row small{color:var(--mute);font-size:var(--fs1)}
+.gr-trainer .exercise-glyph{font-size:var(--fs1);color:var(--mute)}
+
+/* Conquistas: tabela por família */
+.gr-trainer .gr-ach-table{display:grid;grid-template-columns:1fr;gap:24px}
+.gr-ach-family h4{margin:0 0 8px}
+.gr-ach-family h4 small{color:var(--mute);font:500 var(--fs1)/1 var(--font-body);margin-left:6px}
+.gr-ach-family table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gr-ach-family th{text-align:left;color:var(--mute);font:500 var(--fs1)/1.3 var(--font-body);padding:10px 12px;border-bottom:1px solid var(--line)}
+.gr-ach-family td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:var(--fs2);color:var(--text)}
+.gr-ach-family tr:last-child td{border-bottom:0}
+.gr-ach-family td strong{display:block;font-weight:600}
+.gr-ach-family td small{display:block;color:var(--mute);font-size:var(--fs1);margin-top:2px;max-width:46ch}
+.gr-ach-family td:first-child{width:56px}
+.gr-ach-family .achievement-library-milestones span{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:var(--fs1)}
+.gr-ach-family tr.achievement-library-card{display:table-row;min-height:0;padding:0;border:0;background:transparent;box-shadow:none}
+.gr-ach-family .secondary{min-height:36px;padding:0 14px;white-space:nowrap}
+.gr-trainer .achievement-library-summary span{border-radius:14px}
+
+/* Avatares: compactos, uma classe por vez, 5 estágios lado a lado */
+.gr-trainer .team-avatar-gallery>div{display:flex;flex-wrap:wrap;gap:8px}
+.gr-trainer .team-avatar-gallery button{width:96px;padding:6px;border-radius:12px}
+.gr-trainer .team-avatar-gallery img{width:84px;height:84px;object-fit:contain}
+.gr-trainer .team-avatar-gallery strong{font-size:var(--fs1)}
+.gr-trainer .avatar-class-tabs{margin:12px 0}
+.gr-trainer .avatar-stage-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px;padding:8px 0}
+.gr-trainer .avatar-stage-card{border-radius:12px}
+.gr-trainer .avatar-gallery-preview img{max-height:150px;object-fit:contain}
+
+/* Professores: lista primeiro */
+.gr-teachers .teacher-management{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.gr-teachers .teacher-list{order:1;grid-column:1;grid-row:1/span 2}
+.gr-teachers .teacher-form{order:2;grid-column:2;border-radius:var(--r-panel);border:1px solid var(--line);background:var(--panel);padding:var(--pad-panel)}
+.gr-teachers .teacher-links{order:3;grid-column:2;border-radius:var(--r-panel)}
+.gr-teachers .teacher-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:8px}
+.gr-teachers .teacher-row img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.gr-teachers .teacher-row>div:last-child{display:flex;align-items:center;gap:8px}
+.gr-teachers .teacher-row small,.gr-teachers .teacher-row span{color:var(--mute);font-size:var(--fs1);display:block}
+.gr-teachers legend{text-transform:none;letter-spacing:0;font:600 var(--fs2)/1.3 var(--font-body)}
+
+/* Segurança dos dados */
+.gr-warning{margin:0 0 16px;padding:12px 16px;border-radius:14px;border:1px solid var(--bronze);background:color-mix(in srgb,var(--bronze) 10%,var(--panel));color:var(--text);font:500 var(--fs2)/1.45 var(--font-body)}
+.gr-trainer .data-security-panel,.gr-trainer .data-security-card,.gr-trainer .data-security-tutorial{border-radius:var(--r-panel)}
+.gr-trainer .data-security-panel small,.gr-trainer .data-security-panel p,.gr-trainer .data-security-panel dt,.gr-trainer .data-security-panel dd,.gr-trainer .data-security-panel span{font-size:max(var(--fs1),1em)}
+.gr-trainer .data-security-card header>span{border-radius:50%;font-size:var(--fs2)}
+.gr-trainer .backup-restoration{border-color:color-mix(in srgb,var(--danger) 55%,transparent)!important}
+.gr-trainer .backup-restoration h3{color:var(--danger)}
+.gr-trainer .backup-restoration .primary,.gr-trainer .restoration-danger .primary{background:transparent!important;border:1px solid var(--danger)!important;color:var(--danger)!important;box-shadow:none!important}
+
+/* Janelas: um só tratamento visual para todas */
+.modal-backdrop,.data-security-dialog-backdrop{background:var(--scrim)!important;backdrop-filter:blur(2px)}
+.modal-backdrop>[role=dialog],.modal-backdrop>[role=alertdialog],.data-security-dialog{border-radius:var(--r-panel)!important;border:1px solid var(--line2)!important;background:var(--panel)!important;box-shadow:0 24px 70px rgba(0,0,0,.6)!important;color:var(--text);animation:gr-rise var(--t-tab) var(--ease) backwards}
+.modal-backdrop>[role=alertdialog]{border-color:color-mix(in srgb,var(--danger) 55%,transparent)!important}
+.modal-backdrop h3,.modal-backdrop h2,.data-security-dialog h3{font-family:var(--font-display);font-size:var(--fs4);text-transform:none;letter-spacing:0}
+.modal-backdrop .eyebrow{text-transform:none;letter-spacing:0;font-size:var(--fs1)}
+.modal-close,.data-security-dialog-close{min-width:44px;min-height:44px;border-radius:50%}
+
+@media (max-width:1180px){
+  .gr-trainer .gr-ex-admin,.gr-teachers .teacher-management{grid-template-columns:1fr}
+  .gr-trainer .gr-ex-admin>.admin-form{position:static}
+  .gr-teachers .teacher-list,.gr-teachers .teacher-form,.gr-teachers .teacher-links{grid-column:auto;grid-row:auto}
+}
+@media (max-width:640px){
+  .gr-trainer .avatar-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .gr-ach-family thead{display:none}
+  .gr-ach-family table,.gr-ach-family tbody{display:block}
+  .gr-ach-family tr.achievement-library-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;padding:12px;border-bottom:1px solid var(--line)}
+  .gr-ach-family td{border:0;padding:0}
+  .gr-ach-family td:first-child{grid-row:1/span 5}
+  .gr-trainer .exercise-admin-row{grid-template-columns:32px minmax(0,1fr);}
+  .gr-trainer .exercise-row-actions{grid-column:2}
+  .gr-trainer .exercise-library-nav button,.gr-trainer .gr-filter-chips label,.gr-ach-family .secondary{min-height:44px}
+}
+
+/* Piso de 13 px para textos de apoio do treinador (o CSS antigo usava 12 px em <small>) */
+.gr-trainer small,.gr-trainer .demo-practitioner-control summary,.gr-trainer .demo-practitioner-control small{font-size:var(--fs1)}
+@media (max-width:640px){
+  .gr-trainer-main button,.gr-trainer-main select,.gr-trainer-main input:not([type=checkbox]):not([type=radio]),.gr-more>summary,.gr-more-menu button{min-height:44px!important}
+  .gr-trainer-main .gr-link{min-height:44px;display:inline-flex;align-items:center}
+}
+.gr-trainer .gr-filter-chips label input[type=checkbox]{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;pointer-events:none}
+.gr-trainer .gr-filter-chips label{position:relative}
+/* Colunas iguais em todas as famílias, para as tabelas ficarem alinhadas umas sob as outras */
+@media (min-width:641px){
+  .gr-ach-family table{table-layout:fixed}
+  .gr-ach-family th:nth-child(1){width:56px}.gr-ach-family th:nth-child(2){width:auto}.gr-ach-family th:nth-child(3){width:120px}
+  .gr-ach-family th:nth-child(4){width:110px}.gr-ach-family th:nth-child(5){width:200px}.gr-ach-family th:nth-child(6){width:200px}.gr-ach-family th:nth-child(7){width:130px}
+}
+
+/* Caixa alta só em pílulas de estado: anula as maiúsculas herdadas do CSS antigo */
+body *:not(.gr-chip.state):not(.workout-tier-badge):not(.test-data-badge):not(.achievement-family-badge):not(.unilateral-badge):not(.block-complete-status){text-transform:none}
+
+/* PIN: o ponto continua com 16 px de desenho, mas a área de toque tem 44 px */
+.gr-pin .pin-fields.main{gap:2px}
+.gr-pin .pin-fields.main input{width:44px;height:44px;border:0;border-radius:50%;background:radial-gradient(circle at center,transparent 0 6px,var(--ember) 6px 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input:not([value=""]){background:radial-gradient(circle at center,var(--ember) 0 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input[aria-invalid=true]{background:radial-gradient(circle at center,transparent 0 6px,var(--danger) 6px 8px,transparent 8.5px)}
+.gr-pin .pin-fields.main input:focus-visible{outline:3px solid var(--bronze);outline-offset:-3px}
+@media (max-width:640px){
+  .gr-pin .pin-fields.compact input{width:44px;height:44px}
+  .gr-training .block-complete-button{min-height:44px!important}
+  .gr-trainer-main label.checkbox-field{min-height:44px;display:flex;align-items:center;gap:10px}
+}
+/* backdrop-filter num ancestral prende position:fixed; no celular o botão de finalizar precisa ficar preso à tela */
+@media (max-width:640px){.gr-shell .gr-training .workout-action-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media (max-width:640px){
+  .gr-shell .gr-training .gr-finish{width:auto!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+  .gr-shell .gr-training{padding-bottom:88px}
+}

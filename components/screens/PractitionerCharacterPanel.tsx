@@ -3,33 +3,51 @@
 import { GameAvatar } from "../shared/GameAvatar";
 import { CURRENT_SEASON } from "../../app/season-config.mjs";
 import { PractitionerEarnedEmblems } from "../achievements/PractitionerEarnedEmblems";
-import { XP_REWARDS } from "../../app/xp-progression.mjs";
 import type { AppController } from "../../app/hooks/use-app-controller";
 
-// Painel lateral do personagem: avatar, nível, experiência, contador de treinos e emblemas.
+// Painel lateral do personagem: avatar em medalhão, nível, experiência, evolução do avatar, emblemas e "Quase lá".
+// No celular vira um cabeçalho de até 72 px (medalhão, nome, classe e nível, barra de XP e sair).
 export function PractitionerCharacterPanel({ ctx }: { ctx: AppController }) {
   const {
+    achievementGalleryModel,
     achievementGalleryVisible,
     achievementShowcaseModel,
+    exitSession,
     levelXpTarget,
     setProfileTab,
     student,
     studentAvatarStage,
-    totalWorkouts,
     totalXp,
     xpProgress,
     xpView,
   } = ctx;
+  // "Quase lá": as 3 famílias da Galeria mais perto do próximo marco (dado já calculado pela Galeria).
+  const almost = achievementGalleryModel.visible && achievementGalleryModel.state === "active"
+    ? achievementGalleryModel.sections.flatMap(section => section.cards)
+      .filter(card => card.started && card.hasNext && card.status !== "waiting" && card.progressPercent < 100)
+      .sort((a, b) => b.progressPercent - a.progressPercent)
+      .slice(0, 3)
+    : [];
+  const evolution = studentAvatarStage < CURRENT_SEASON.avatarStageCount
+    ? `Próxima evolução do avatar no nível ${studentAvatarStage * CURRENT_SEASON.levelsPerAvatarStage + 1}`
+    : "Avatar na evolução máxima";
   return (
-    <aside className="character-panel">
-            <GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} gender={student.avatarGender} level={student.level} size="hero" context="profile" />
-            <p className="eyebrow">PRATICANTE</p>
-            <h2>{student.name}</h2>
-            <p className="class-name">{student.className} · Nível {student.level}</p>
-            <span className="avatar-evolution-chip">Avatar {studentAvatarStage}/{CURRENT_SEASON.avatarStageCount} · {studentAvatarStage < CURRENT_SEASON.avatarStageCount ? `próxima evolução no nível ${studentAvatarStage * CURRENT_SEASON.levelsPerAvatarStage + 1}` : "evolução máxima"}</span>
-            <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · ${xpView.maxLevelLabel}`:`${xpView.xp.toLocaleString("pt-BR")} / ${levelXpTarget?.toLocaleString("pt-BR")} XP · ${totalXp.toLocaleString("pt-BR")} XP total`}</b></div>
-            {!xpView.isMaxLevel&&<div className="xp-bar"><span style={{width:`${xpProgress}%`}} /></div>}
-            <div className="workout-counter"><span>Treinos realizados</span><strong>{totalWorkouts}</strong><small>{XP_REWARDS.workout.toLocaleString("pt-BR")} XP por treino</small></div>
+    <aside className="character-panel gr-ficha" aria-label={`Personagem de ${student.name}`}>
+            <div className="gr-ficha-medal"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} gender={student.avatarGender} level={student.level} size="hero" context="profile" /></div>
+            <div className="gr-ficha-id">
+              <h2>{student.name}</h2>
+              <p className="class-name">{student.className} · Nível {student.level}</p>
+            </div>
+            <div className="gr-ficha-xp">
+              <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · ${xpView.maxLevelLabel}`:<><strong>{xpView.xp.toLocaleString("pt-BR")}</strong> / {levelXpTarget?.toLocaleString("pt-BR")} XP</>}</b></div>
+              {!xpView.isMaxLevel&&<div className="gr-bar xp-bar" role="progressbar" aria-label="Experiência no nível atual" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpProgress)}><i style={{width:`${xpProgress}%`}} /></div>}
+              <p className="avatar-evolution">{evolution} · avatar {studentAvatarStage} de {CURRENT_SEASON.avatarStageCount}</p>
+            </div>
+            <button type="button" className="gr-ficha-exit" aria-label="Encerrar sessão" onClick={exitSession}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9M15 8l4 4-4 4M19 12H9.5"/></svg></button>
+            {almost.length > 0 && <section className="gr-almost" aria-labelledby="gr-almost-title">
+              <div className="gr-almost-head"><h3 id="gr-almost-title">Quase lá</h3>{achievementGalleryVisible&&<button type="button" className="gr-link" onClick={()=>setProfileTab("achievements")}>Ver galeria</button>}</div>
+              {almost.map(card => <div className="gr-almost-row" key={card.id}><div className="gr-almost-line"><span>{card.name}{card.nextLabel ? ` · ${card.nextLabel}` : ""}</span><span className="gr-mute">{card.currentLabel}</span></div><div className="gr-bar" aria-hidden="true"><i style={{width:`${card.progressPercent}%`}} /></div></div>)}
+            </section>}
             <PractitionerEarnedEmblems model={achievementShowcaseModel} onOpenGallery={achievementGalleryVisible?()=>setProfileTab("achievements"):undefined} />
           </aside>
   );

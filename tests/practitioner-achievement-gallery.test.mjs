@@ -137,12 +137,12 @@ test("perfil avançado usa somente seu próprio histórico e inventário",()=>{
 
 test("integração da aba é restrita por modelo técnico e continua disponível ao treinador que abre o perfil controlado",async()=>{
   const page=await readAppSource(),component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
-  assert.match(page,/achievementGalleryVisible && <button/);assert.match(page,/Galeria de Conquistas/);assert.doesNotMatch(page,/currentRole\s*===\s*["']practitioner["'].*achievementGalleryVisible/);assert.match(component,/Galeria de Conquistas/);assert.match(component,/marcos conquistados/);
+  assert.match(page,/achievementGalleryVisible && <button/);assert.match(page,/Galeria de conquistas/);assert.doesNotMatch(page,/currentRole\s*===\s*["']practitioner["'].*achievementGalleryVisible/);assert.match(component,/Galeria de conquistas/);assert.match(component,/marcos conquistados/);
 });
 
 test("UI usa emblemas oficiais de forma responsiva e continua sem ações de escrita",async()=>{
   const component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8"),adapter=await readFile(new URL("../app/achievement-gallery.mjs",import.meta.url),"utf8");
-  assert.match(component,/AchievementEmblem/);assert.doesNotMatch(component,/<img|localStorage|setItem|removeItem|incorporateAchievementCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestAchievementPersistence|processTestAchievementCompletion/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/carv|#151515|#1b1b1b/i);assert.match(css,/ferrugem|#ba5e31|#cd6736/i);
+  assert.match(component,/AchievementEmblem/);assert.doesNotMatch(component,/<img|localStorage|setItem|removeItem|incorporateAchievementCandidates/);assert.doesNotMatch(adapter,/setItem|removeItem|clearTestAchievementPersistence|processTestAchievementCompletion/);assert.match(css,/\.achievement-gallery-view/);assert.match(css,/@media\(max-width:620px\)/);assert.match(css,/var\(--panel\)/);assert.match(css,/var\(--rust\)/);
 });
 
 test("microetapa não cria Biblioteca Mestra, notificação, ativação real ou concessão visual",async()=>{
@@ -169,8 +169,8 @@ test("cartões preservam datas e IDs técnicos internamente, mas não os deixam 
 
 test("descrições e marcos futuros recebem regras maiores e continuam responsivos",async()=>{
   const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
-  assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:14px;[^}]*overflow-wrap:anywhere/);
-  assert.match(css,/\.achievement-gallery-earned li,[^}]*font-size:13px/);
+  assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:var\(--fs2\);[^}]*overflow-wrap:anywhere/);
+  assert.match(css,/\.achievement-gallery-earned li,[^}]*font-size:var\(--fs1\)/);
   assert.match(css,/\.achievement-gallery-grid\{grid-template-columns:minmax\(0,1fr\)\}/);assert.match(css,/\.achievement-gallery-months\{grid-template-columns:1fr\}/);
 });
 
@@ -216,7 +216,7 @@ test("interface fornece busca sem acentos, filtros inclusivos, cartões e detalh
 
 test("layout móvel mantém tipografia legível, reflow e rolagem normal da página",async()=>{
   const css=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
-  assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:14px/);assert.match(css,/\.achievement-gallery-objective\{[^}]*font-size:14px/);
+  assert.match(css,/\.achievement-gallery-description\{[^}]*font-size:var\(--fs2\)/);assert.match(css,/\.achievement-gallery-objective\{[^}]*font-size:var\(--fs2\)/);
   assert.match(css,/@media\(max-width:620px\).*\.achievement-gallery-months,\.achievement-gallery-seasons\{grid-template-columns:1fr\}/s);
   assert.doesNotMatch(css,/achievement-gallery-(?:card|months|seasons)[^}]*overflow-y:(?:auto|scroll)/);
 });
@@ -295,7 +295,7 @@ test("minicartão conquistado mostra somente imagem e data, mantendo nome acess�
   assert.doesNotMatch(collection,/<strong>\{emblem\.label\}<\/strong>|emblem\.displayValue&&<span>/);
   assert.match(emblem,/emblem\.earnedAt&&<figcaption><time/);
   assert.match(component,/id="achievement-emblem-detail-title">\{emblem\.label\}/);assert.match(component,/Marco: \{emblem\.displayValue\}/);assert.match(component,/event\.key==="Escape"/);assert.match(component,/originRef\.current\?\.focus/);
-  assert.match(css,/\.achievement-gallery-emblems button\{display:block;text-align:center\}/);assert.match(css,/figcaption time\{font-size:14px/);
+  assert.match(css,/\.achievement-gallery-emblems button\{display:block;text-align:center\}/);assert.match(css,/figcaption time\{font-size:var\(--fs2\)/);
   assert.match(css,/@media\(max-width:620px\).*\.achievement-gallery-emblems button\{display:block\}/s);
   assert.doesNotMatch(css,/\.achievement-gallery-emblems[^}]*overflow-x:(?:auto|scroll)/);
 });

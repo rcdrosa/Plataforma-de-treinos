@@ -43,10 +43,10 @@ export function PractitionerEarnedEmblems({model,onOpenGallery}:{model:Achieveme
   },[close,selectedId]);
 
   if(!model.visible)return null;
-  const visibleItems=model.items.slice(0,6);
+  const visibleItems=model.items.slice(0,3);
   return <section className="practitioner-earned-emblems" aria-labelledby="practitioner-earned-emblems-title" ref={rootRef}>
-    <div className="practitioner-earned-emblems-heading"><h3 id="practitioner-earned-emblems-title">Emblemas recentes</h3>{onOpenGallery&&<button type="button" className="secondary" onClick={onOpenGallery}>Ver Galeria completa</button>}</div>
-    {!model.items.length?<p className="practitioner-earned-emblems-empty">Nenhum emblema conquistado.</p>:<ul className="practitioner-earned-emblems-grid">
+    <div className="practitioner-earned-emblems-heading"><h3 id="practitioner-earned-emblems-title">Emblemas recentes</h3>{onOpenGallery&&<button type="button" className="gr-link" onClick={onOpenGallery}>Ver galeria</button>}</div>
+    {!model.items.length?<p className="practitioner-earned-emblems-empty gr-mute gr-xs">Nenhum emblema conquistado ainda.</p>:<ul className="practitioner-earned-emblems-grid">
       {visibleItems.map(item=>{
         const open=selectedId===item.id,panelId=`earned-emblem-panel-${item.id.replace(/[^a-zA-Z0-9_-]/g,"-")}`;
         return <li key={item.id} className={`is-${item.category}`}>

@@ -22,7 +22,7 @@ async function enterWorkout(browser,{priorSessions=0,profileId,profileName}={}){
   await browser.waitFor("document.querySelector('.keypad')!==null");
   for(let index=0;index<4;index++){await click(browser,"[...document.querySelectorAll('.keypad button')].find(item=>item.textContent.trim()==='0')");await delay(100);}
   await browser.waitFor("document.querySelector('.profile-tabs')!==null");
-  await click(browser,"[...document.querySelectorAll('.profile-tabs button')].find(item=>item.textContent.trim()==='Treino de hoje')");
+  await click(browser,"document.querySelector('.profile-tabs button[data-tab=training]')");
   await browser.waitFor("document.querySelector('.block-complete-button')!==null");
   await click(browser,"document.querySelector('.block-complete-button')");
   await click(browser,"[...document.querySelectorAll('button')].find(item=>item.textContent.includes('Finalizar treino'))");

@@ -11,12 +11,12 @@ const [page,css]=sources;
 
 test("Hall não renderiza emblemas nem feed antigo de conquistas",()=>{
   for(const marker of ["card-badges","home-badge-feed","home-award-list","Conquistas recentes","Últimas insígnias conquistadas"])assert.doesNotMatch(page,new RegExp(marker));
-  assert.match(page,/FREQUÊNCIA DO MÊS/);
+  assert.match(page,/Dias treinados em \{/);
 });
 
 test("perfil não renderiza Salão, cartões, kudos ou feed antigo",()=>{
   for(const marker of ["sidebar-achievements","SALÃO DE CONQUISTAS","received-kudos","Seus kudos","achievement-feed","Dar kudos","Kudos enviado"])assert.doesNotMatch(page,new RegExp(marker));
-  assert.match(page,/CICLO DE TREINO/);assert.match(page,/Últimos treinos/);assert.match(page,/Registro de treinos/);
+  assert.match(page,/Próximo treino · /);assert.match(page,/Últimos treinos/);assert.match(page,/Registro de treinos/);
 });
 
 test("painel do Mestre não oferece aba, concessão ou administração visual do legado",()=>{
@@ -30,7 +30,7 @@ test("modal de praticante não apresenta contadores ou textos visuais do legado"
 });
 
 test("feed de tarefas continua presente sem se apresentar como conquista",()=>{
-  assert.match(page,/completion-notices/);assert.match(page,/TAREFA CONCLUÍDA/);assert.match(page,/Tarefas concluídas/);assert.doesNotMatch(page,/CONQUISTA DESBLOQUEADA|achievement-trophy/);
+  assert.match(page,/completion-notices/);assert.match(page,/Tarefa concluída/);assert.match(page,/Tarefas concluídas/);assert.doesNotMatch(page,/CONQUISTA DESBLOQUEADA|achievement-trophy/);
 });
 
 test("estilos exclusivos do legado saíram e layout restante ocupa a largura",()=>{
