@@ -2,9 +2,14 @@
 -- RPG TERRA — esquema do Supabase (arquivo único, pode rodar mais de uma vez)
 -- Cole tudo no SQL Editor do projeto do Ricardo e clique em Run.
 --
+-- Atualizado na renomeação (14/12/2026) para um banco NOVO já nascer como o real ficará depois do
+-- 002_terminologia.sql: chaves terra-* (as antigas rpg-terra-* continuam aceitas) e views com os nomes novos.
+-- O banco real NÃO roda este arquivo de novo: lá se aplica só supabase/migrations/002_terminologia.sql.
+-- A versão aplicada em 12/12/2026 está guardada em tests/fixtures/supabase-001-aplicado-2026-12-12.sql.
+--
 -- Desenho (resumo):
 --  * app_documents ........ 1 linha por "chave" que hoje mora no localStorage
---                           (rpg-terra-*), em jsonb, sem perder nada. Tem controle
+--                           (terra-*; antes rpg-terra-*), em jsonb, sem perder nada. Tem controle
 --                           de versão para duas pessoas não sobrescreverem uma a outra.
 --  * app_document_versions  cópia das 30 versões anteriores de cada documento (desfazer).
 --  * workout_history_entries 1 linha por treino concluído (substitui a tabela do D1).
@@ -41,9 +46,9 @@ create table if not exists public.app_documents (
   version integer not null default 1,
   updated_at timestamptz not null default now(),
   updated_by uuid,
-  constraint app_documents_key_format check (key ~ '^rpg-terra-[a-z0-9-]+$' or key ~ '^special-achievements/[a-z]+$'),
+  constraint app_documents_key_format check (key ~ '^terra-[a-z0-9-]+$' or key ~ '^rpg-terra-[a-z0-9-]+$' or key ~ '^special-achievements/[a-z]+$'),
   -- o histórico de treinos NÃO mora aqui: tem tabela própria (linha por treino)
-  constraint app_documents_no_history check (key <> 'rpg-terra-workout-history')
+  constraint app_documents_no_history check (key <> 'rpg-terra-workout-history' and key <> 'terra-historico-treinos')
 );
 alter table public.app_documents enable row level security;
 
@@ -173,7 +178,7 @@ select p->>'id' as id,
        coalesce((p->>'isTestData')::boolean, false) as is_test_data,
        (p - 'pin') as profile            -- o PIN nunca sai por aqui
 from public.app_documents d, jsonb_array_elements(case jsonb_typeof(d.value) when 'array' then d.value else '[]'::jsonb end) p
-where d.key = 'rpg-terra-practitioners';
+where d.key = 'terra-alunos';
 
 create or replace view public.v_exercises with (security_invoker = true) as
 select e->>'id' as id,
@@ -186,7 +191,7 @@ select e->>'id' as id,
        coalesce((e->>'isTestData')::boolean, false) as is_test_data,
        e as item
 from public.app_documents d, jsonb_array_elements(case jsonb_typeof(d.value) when 'array' then d.value else '[]'::jsonb end) e
-where d.key = 'rpg-terra-exercise-catalog';
+where d.key = 'terra-exercicios-catalogo';
 
 create or replace view public.v_workouts with (security_invoker = true) as
 select w->>'id' as id,
@@ -197,7 +202,7 @@ select w->>'id' as id,
        jsonb_array_length(coalesce(w->'blocks','[]'::jsonb)) as block_count,
        w as template
 from public.app_documents d, jsonb_array_elements(case jsonb_typeof(d.value) when 'array' then d.value else '[]'::jsonb end) w
-where d.key = 'rpg-terra-workout-library';
+where d.key = 'terra-biblioteca-treinos';
 
 -- uma linha por exercício executado, com a carga digitada (texto) e o 1º número dela
 create or replace view public.v_exercise_loads with (security_invoker = true) as

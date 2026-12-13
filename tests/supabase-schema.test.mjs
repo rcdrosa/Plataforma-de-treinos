@@ -64,25 +64,25 @@ test("aplicar o esquema duas vezes não duplica nada", async () => {
 });
 
 test("anon não lê nem grava nada", async () => {
-  await db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-anon-check', '{"a":1}')`);
+  await db.exec(`insert into public.app_documents (key, value) values ('terra-anon-check', '{"a":1}')`);
   for (const sql of ["select * from public.app_documents", "select * from public.workout_history_entries", "select * from public.team_members", "select * from public.v_practitioners"]) {
     await assert.rejects(() => anon(db, () => rows(db, sql)), /permission denied/, sql);
   }
-  await assert.rejects(() => anon(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-anon', '1')`)), /permission denied/);
+  await assert.rejects(() => anon(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-anon', '1')`)), /permission denied/);
 });
 
 test("usuário fora de team_members não lê nem grava", async () => {
-  await db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-intruder-check', '{"a":1}') on conflict do nothing`);
+  await db.exec(`insert into public.app_documents (key, value) values ('terra-intruder-check', '{"a":1}') on conflict do nothing`);
   assert.deepEqual(await intruder(db, () => rows(db, "select key from public.app_documents")), []);
   assert.deepEqual(await intruder(db, () => rows(db, "select * from public.team_members")), []);
-  await assert.rejects(() => intruder(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-intruso', '1')`)), /row-level security/);
+  await assert.rejects(() => intruder(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-intruso', '1')`)), /row-level security/);
   await assert.rejects(() => intruder(db, () => db.exec(`insert into public.workout_history_entries (id, practitioner_name, workout_id, workout_name, letter, completed_date, completed_at, entry)
     values ('x', 'Ana', 'w', 'Treino', 'A', '2026-09-01', '2026-09-01T10:00:00Z', '{}')`)), /row-level security/);
 });
 
 test("membro grava e lê; o membro enxerga a própria linha em team_members", async () => {
-  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-cycle-plans', '{"Ana":{"totalCycles":2}}')`));
-  const [doc] = await member(db, () => rows(db, "select key, value, version, updated_by from public.app_documents where key = 'rpg-terra-cycle-plans'"));
+  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-planos-ciclo', '{"Ana":{"totalCycles":2}}')`));
+  const [doc] = await member(db, () => rows(db, "select key, value, version, updated_by from public.app_documents where key = 'terra-planos-ciclo'"));
   assert.deepEqual(doc.value, { Ana: { totalCycles: 2 } });
   assert.equal(doc.version, 1);
   assert.equal(doc.updated_by, MEMBER);
@@ -90,42 +90,43 @@ test("membro grava e lê; o membro enxerga a própria linha em team_members", as
 });
 
 test("UPDATE com versão errada falha com version_conflict (40001); com a certa, passa", async () => {
-  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-training-log', '[]')`));
+  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-registro-frequencia', '[]')`));
   await assert.rejects(
-    () => member(db, () => db.exec(`update public.app_documents set value = '[1]', version = 5 where key = 'rpg-terra-training-log'`)),
+    () => member(db, () => db.exec(`update public.app_documents set value = '[1]', version = 5 where key = 'terra-registro-frequencia'`)),
     (error) => error.code === "40001" && /version_conflict/.test(error.message),
   );
-  await assert.rejects(() => member(db, () => db.exec(`update public.app_documents set value = '[1]' where key = 'rpg-terra-training-log'`)), /version_conflict/, "sem mudar a versão também é conflito");
-  await member(db, () => db.exec(`update public.app_documents set value = '[1]', version = 2 where key = 'rpg-terra-training-log'`));
-  const [doc] = await member(db, () => rows(db, "select value, version from public.app_documents where key = 'rpg-terra-training-log'"));
+  await assert.rejects(() => member(db, () => db.exec(`update public.app_documents set value = '[1]' where key = 'terra-registro-frequencia'`)), /version_conflict/, "sem mudar a versão também é conflito");
+  await member(db, () => db.exec(`update public.app_documents set value = '[1]', version = 2 where key = 'terra-registro-frequencia'`));
+  const [doc] = await member(db, () => rows(db, "select value, version from public.app_documents where key = 'terra-registro-frequencia'"));
   assert.deepEqual([doc.value, doc.version], [[1], 2]);
   // a condição "where version = v" do app faz a segunda gravação concorrente não achar a linha
-  const res = await member(db, () => db.query(`update public.app_documents set value = '[9]', version = 2 where key = 'rpg-terra-training-log' and version = 1 returning key`));
+  const res = await member(db, () => db.query(`update public.app_documents set value = '[9]', version = 2 where key = 'terra-registro-frequencia' and version = 1 returning key`));
   assert.equal(res.rows.length, 0);
 });
 
 test("a versão anterior é guardada e a poda mantém 30", async () => {
-  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-exercise-notes', '{"n":0}')`));
+  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-exercicios-notas', '{"n":0}')`));
   for (let version = 1; version <= 35; version++) {
-    await member(db, () => db.exec(`update public.app_documents set value = '{"n":${version}}', version = ${version + 1} where key = 'rpg-terra-exercise-notes'`));
+    await member(db, () => db.exec(`update public.app_documents set value = '{"n":${version}}', version = ${version + 1} where key = 'terra-exercicios-notas'`));
   }
-  const versions = await member(db, () => rows(db, "select version, value from public.app_document_versions where key = 'rpg-terra-exercise-notes' order by version"));
+  const versions = await member(db, () => rows(db, "select version, value from public.app_document_versions where key = 'terra-exercicios-notas' order by version"));
   assert.equal(versions.length, 30);
   assert.deepEqual([versions[0].version, versions.at(-1).version], [6, 35]);
   assert.deepEqual(versions.at(-1).value, { n: 34 });
-  await assert.rejects(() => member(db, () => db.exec(`insert into public.app_document_versions (key, version, value) values ('rpg-terra-x', 1, '1')`)), /permission denied|row-level security/, "o histórico de versões é só leitura para o app (barrado pela permissão ou, no Supabase, pelo RLS sem política de escrita)");
+  await assert.rejects(() => member(db, () => db.exec(`insert into public.app_document_versions (key, version, value) values ('terra-x', 1, '1')`)), /permission denied|row-level security/, "o histórico de versões é só leitura para o app (barrado pela permissão ou, no Supabase, pelo RLS sem política de escrita)");
 });
 
 test("app_documents recusa a chave do histórico e chaves fora do padrão", async () => {
   await assert.rejects(() => member(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-workout-history', '{}')`)), /app_documents_no_history/);
-  for (const key of ["outra-chave", "rpg-terra-Maiuscula", "special-achievements/Errado", "rpg-terra-"]) {
+  await assert.rejects(() => member(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-historico-treinos', '{}')`)), /app_documents_no_history/);
+  for (const key of ["outra-chave", "rpg-terra-Maiuscula", "terra-Maiuscula", "special-achievements/Errado", "rpg-terra-", "terra-", "xterra-a"]) {
     await assert.rejects(() => member(db, () => db.exec(`insert into public.app_documents (key, value) values ('${key}', '{}')`)), /app_documents_key_format/, key);
   }
   await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('special-achievements/definitions', '[]')`));
 });
 
 test("v_practitioners não expõe o PIN", async () => {
-  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('rpg-terra-practitioners', '[{"id":"p1","name":"Ana","pin":"1234","level":"3"}]')`));
+  await member(db, () => db.exec(`insert into public.app_documents (key, value) values ('terra-alunos', '[{"id":"p1","name":"Ana","pin":"1234","level":"3"}]')`));
   const [row] = await member(db, () => rows(db, "select * from public.v_practitioners"));
   assert.equal(row.name, "Ana");
   assert.equal(row.level, 3);
