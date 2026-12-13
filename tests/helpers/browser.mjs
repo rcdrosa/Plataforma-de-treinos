@@ -1,0 +1,151 @@
+// Ajudantes dos testes de navegador (servidor de desenvolvimento + Chrome headless pelo DevTools).
+// Usado por tests/workout-celebration-flow.test.mjs e tests/avatar-floating-preview.test.mjs.
+//
+// Robustez para a suíte completa no Windows:
+//   - o Vite tem até 2 minutos para responder (na suíte cheia a primeira compilação demora);
+//   - o Chrome é fechado de verdade antes de apagar o perfil temporário (espera o processo sair);
+//   - o perfil é apagado com novas tentativas (EBUSY: arquivo ainda preso por um processo filho do Chrome);
+//   - se mesmo assim não der, o perfil fica na pasta temporária do sistema e o teste NÃO falha por isso.
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer as createTcpServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export const chromePath = process.env.TERRA_CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createTcpServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => { const chosen = server.address().port; server.close(() => resolve(chosen)); });
+  });
+}
+
+/** Espera o processo terminar (ou o tempo acabar). */
+function waitForExit(child, ms) {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), ms);
+    child.once("exit", () => { clearTimeout(timer); resolve(true); });
+  });
+}
+
+/** Encerra o processo e espera ele sair; no Windows usa taskkill /T para levar junto os processos filhos. */
+export async function stopProcess(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  child.kill();
+  if (await waitForExit(child, 5000)) return;
+  if (process.platform === "win32" && child.pid) {
+    await new Promise((resolve) => spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" }).once("exit", resolve).once("error", resolve));
+  } else child.kill("SIGKILL");
+  await waitForExit(child, 5000);
+}
+
+/** Apaga a pasta temporária tentando de novo (até 5 vezes, com ~500 ms entre elas). */
+export async function removeTempDir(dir) {
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try { await rm(dir, { recursive: true, force: true }); return true; }
+    catch (error) {
+      if (!["EBUSY", "EPERM", "ENOTEMPTY"].includes(error?.code)) throw error;
+      await delay(500);
+    }
+  }
+  console.warn(`[teste] pasta temporária do Chrome ficou para trás (arquivo preso): ${dir}`);
+  return false;
+}
+
+/**
+ * Aquece o Vite: pede a página e percorre os módulos que ela importa (como o navegador faria), para que a
+ * primeira compilação — lenta na suíte cheia — aconteça ANTES de o teste abrir o Chrome e começar a contar tempo.
+ */
+export async function warmUpVite(url, { budgetMs = 120_000, maxModules = 1500 } = {}) {
+  const origin = new URL(url).origin;
+  const deadline = Date.now() + budgetMs;
+  const seen = new Set();
+  const queue = [];
+  const enqueue = (spec, from) => {
+    if (!spec || /^(data:|blob:|https?:\/\/(?!127\.0\.0\.1))/.test(spec)) return;
+    let target;
+    try { target = new URL(spec, from); } catch { return; }
+    if (target.origin !== origin || seen.has(target.href) || seen.size >= maxModules) return;
+    seen.add(target.href);
+    queue.push(target.href);
+  };
+  const html = await (await fetch(url)).text();
+  for (const [, src] of html.matchAll(/<script[^>]+src="([^"]+)"/g)) enqueue(src, url);
+  for (const [, body] of html.matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)) for (const [, spec] of body.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) enqueue(spec, url);
+  while (queue.length && Date.now() < deadline) {
+    const batch = queue.splice(0, 8);
+    await Promise.all(batch.map(async (href) => {
+      try {
+        const response = await fetch(href);
+        if (!/javascript|typescript/.test(response.headers.get("content-type") || "")) return;
+        const code = await response.text();
+        for (const [, spec] of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)) enqueue(spec, href);
+      } catch { /* aquecimento é só ajuda: erro aqui não importa */ }
+    }));
+  }
+}
+
+/** Sobe o Vite (servidor de desenvolvimento) numa porta livre e aquece a compilação. Devolve { url, stop }. */
+export async function startViteApp({ readyTimeoutMs = 120_000 } = {}) {
+  const port = await freePort();
+  const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
+  const url = `http://127.0.0.1:${port}/`;
+  const stop = () => stopProcess(server);
+  const deadline = Date.now() + readyTimeoutMs;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw Error("Vite exited before ready");
+    let ready = false;
+    try { ready = (await fetch(url)).ok; } catch { /* ainda subindo */ }
+    if (ready) { await warmUpVite(url); return { url, stop }; }
+    await delay(100);
+  }
+  await stop();
+  throw Error("Vite did not start");
+}
+
+/** Abre o Chrome headless com um perfil temporário e conecta pelo DevTools. */
+export async function connectBrowser(profilePrefix = "terra-browser-") {
+  const profileDir = await mkdtemp(join(tmpdir(), profilePrefix));
+  const browser = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profileDir}`, "about:blank"], { stdio: "ignore" });
+  let socket;
+  const close = async () => {
+    try { if (socket?.readyState === WebSocket.OPEN) await Promise.race([send("Browser.close"), delay(1000)]); } catch { /* já fechado */ }
+    try { socket?.close(); } catch { /* já fechado */ }
+    await stopProcess(browser);
+    await removeTempDir(profileDir);
+  };
+  let serial = 0;
+  const pending = new Map();
+  const send = (method, params = {}) => new Promise((resolve, reject) => { const id = ++serial; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+  try {
+    let port;
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      try { port = Number((await readFile(join(profileDir, "DevToolsActivePort"), "utf8")).split("\n")[0]); if (port) break; } catch { await delay(100); }
+    }
+    if (!port) throw Error("Chrome DevTools did not start");
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    socket = new WebSocket(targets.find((item) => item.type === "page").webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { socket.addEventListener("open", resolve, { once: true }); socket.addEventListener("error", reject, { once: true }); });
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data);
+      if (!message.id) return;
+      const entry = pending.get(message.id);
+      if (!entry) return;
+      pending.delete(message.id);
+      if (message.error) entry.reject(Error(message.error.message)); else entry.resolve(message.result);
+    });
+    const evaluate = async (expression) => { const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw Error(result.exceptionDetails.text); return result.result.value; };
+    const waitFor = async (expression, timeout = 15000) => { const start = Date.now(); while (Date.now() - start < timeout) { if (await evaluate(expression)) return; await delay(100); } throw Error(`Timed out waiting for ${expression}`); };
+    const navigate = async (url) => { await send("Page.navigate", { url }); await waitFor("document.readyState==='complete'", 30000); };
+    await send("Page.enable");
+    await send("Runtime.enable");
+    return { browser, profileDir, socket, send, evaluate, waitFor, navigate, close };
+  } catch (error) {
+    await close(); // falhou ao conectar: não deixa o Chrome aberto nem a pasta para trás
+    throw error;
+  }
+}
