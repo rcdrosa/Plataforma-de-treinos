@@ -125,7 +125,10 @@ test("histórico não recebe campos de observação", async () => {
 
 test("catálogo de exercícios não recebe notas", async () => {
   const page = await readAppSource();
-  assert.doesNotMatch(page.slice(page.indexOf("function normalizeAdminExercises"), page.indexOf("function subscribeLocation")), /note|observa/i);
+  // A asserção original usava dois marcadores em ordem invertida (trecho sempre vazio); agora confere a função de verdade.
+  const start = page.indexOf("function normalizeAdminExercises");
+  assert.ok(start >= 0);
+  assert.doesNotMatch(page.slice(start, page.indexOf("\n}\n", start)), /note|observa/i);
 });
 
 test("Biblioteca de Treinos não recebe notas", () => {

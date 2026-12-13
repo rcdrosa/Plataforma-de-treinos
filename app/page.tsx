@@ -103,13 +103,15 @@ import {
 } from "./workout-operations.mjs";
 import type {
   AdminExercise, CycleCompletion, CyclePlan, CyclePlans,
-  ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType, ExerciseMovementPattern,
+  ExerciseEditState, ExerciseLoadHistory, ExerciseMeasureType,
   ExerciseSubstitution, ExerciseSubstitutions, MovementPattern,
   PractitionerProfile, PractitionerRemovalState, QuarantinedWorkout, Screen,
   TrainingLog, TrainingSyncMessage, WorkoutHistory, WorkoutHistoryBlock,
   WorkoutHistoryEntry, WorkoutBlock, WorkoutLetter, WorkoutTemplate, WorkoutTier,
   WorkoutExercise,
 } from "../types";
+import type { AdminStudent, ExerciseFilterOption, ExerciseFilterOptions, ExerciseFilterType, HallProfile, QuarantinedExercise, RankedPractitioner, SingleExerciseFilterType, StoredStateUpdate, TeacherProfile } from "../lib/types";
+import { applyExerciseSubstitutions, createId, exerciseFilterField, getLocationSearch, localIsoDate, movementPatternLabel, normalizeExerciseSearch, normalizeIdentityForId, resolveStateUpdate, sequenceLabel, subscribeLocation, workoutLetters } from "../lib/utils";
 
 const trainingClasses = TRAINING_CLASSES;
 const avatarStages = AVATAR_STAGES;
@@ -138,20 +140,6 @@ function createDefaultPractitionerProfiles() {
   }));
 }
 
-function normalizeIdentityForId(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
-type AdminStudent = PractitionerProfile;
-type HallProfile = AdminStudent & { role: "guild-master" | "counselor" | "practitioner"; roleLabel?: string; avatarSrc?: string };
-type RankedPractitioner = AdminStudent & { points: number };
-type TeacherProfile = (typeof initialTeacherProfiles)[number];
-type StoredStateUpdate<T> = T | ((current: T) => T);
-type ExerciseFilterType = "equipment"|"movementPattern"|"category"|"achievementFamily";
-type ExerciseFilterOption = {id:string;label:string;archived:boolean;builtIn?:boolean};
-type ExerciseFilterOptions = Record<ExerciseFilterType,ExerciseFilterOption[]>;
-type QuarantinedExercise = {exercise:AdminExercise;archivedAt:string};
-
 function ExerciseListHeading({exercise,families,showLaterality=false}:{exercise:AdminExercise;families:ExerciseFilterOption[];showLaterality?:boolean}) {
   const badges=exerciseListBadges(exercise,families);
   return <strong className="exercise-list-heading">
@@ -169,8 +157,6 @@ function AchievementFamilyChoice({selectedIds,options,onChange}:{selectedIds:str
     </div>
   </details>;
 }
-type SingleExerciseFilterType = Exclude<ExerciseFilterType,"achievementFamily">;
-const exerciseFilterField = (type:SingleExerciseFilterType):"equipmentId"|"movementPatternId"|"categoryId" => `${type}Id` as "equipmentId"|"movementPatternId"|"categoryId";
 
 const defaultPractitionerProfiles: PractitionerProfile[] = createDefaultPractitionerProfiles();
 const storedStateListeners = new Map<string, Set<() => void>>();
@@ -230,21 +216,6 @@ function normalizePractitionerProfiles(value: unknown): AdminStudent[] {
   })) as AdminStudent[];
 }
 
-function subscribeLocation(listener: () => void) {
-  window.addEventListener("popstate", listener);
-  return () => window.removeEventListener("popstate", listener);
-}
-
-function getLocationSearch() {
-  return window.location.search;
-}
-
-function resolveStateUpdate<T>(update: StoredStateUpdate<T>, current: T) {
-  return typeof update === "function"
-    ? (update as (current: T) => T)(current)
-    : update;
-}
-
 const exercises = [
   { block: "A", name: "Levantamento terra", prescription: "4 × 6" },
   { block: "A", name: "Stiff com halteres", prescription: "3 × 10" },
@@ -288,7 +259,6 @@ const defaultCatalogExerciseIds: Record<string, string> = {
   "Kettlebell swing": "catalog-exercise-5",
 };
 
-const workoutLetters: WorkoutLetter[] = ["A", "B", "C", "D"];
 const workoutTiers = WORKOUT_TIERS as { value: WorkoutTier; label: string; description: string }[];
 
 const rawDefaultWorkoutLibrary: WorkoutTemplate[] = [
@@ -392,18 +362,6 @@ function notifyTrainingSync(message: TrainingSyncMessage) {
   }
 }
 
-function sequenceLabel(count: number) {
-  return workoutLetters.slice(0, Math.max(1, Math.min(4, count))).join("");
-}
-
-function createId(prefix: string) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-function movementPatternLabel(pattern: ExerciseMovementPattern) {
-  return pattern || "Sem padrão de movimento";
-}
-
 function blankWorkout(): WorkoutTemplate {
   return {
     id: "",
@@ -430,17 +388,6 @@ function normalizeCyclePlan(plan?: Partial<CyclePlan>): CyclePlan {
       ? { nextWorkoutSelection: plan.nextWorkoutSelection }
       : {}),
   };
-}
-
-function localIsoDate(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function normalizeExerciseSearch(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 }
 
 function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string, loadHistory: ExerciseLoadHistory, completedHistory: WorkoutHistoryEntry[] = [], pendingLoads: Record<string, string> = {}, exerciseCatalog: AdminExercise[] = []): WorkoutHistoryBlock[] {
@@ -474,31 +421,6 @@ function snapshotWorkoutBlocks(workout: WorkoutTemplate, practitionerId: string,
       };
     }),
   }));
-}
-
-function applyExerciseSubstitutions(workout: WorkoutTemplate, substitutions: ExerciseSubstitution[]) {
-  if (!substitutions.length) return workout;
-  return {
-    ...workout,
-    blocks: workout.blocks.map((block) => ({
-      ...block,
-      exercises: block.exercises.map((exercise) => {
-        const latest = [...substitutions].reverse().find((change) => change.blockId === block.id && change.exerciseId === exercise.id);
-        return latest ? {
-          ...exercise,
-          catalogExerciseId: latest.replacementCatalogExerciseId,
-          name: latest.replacementName,
-          repetitions: latest.repetitions,
-          laterality: latest.laterality,
-          prescriptionMode: latest.prescriptionMode,
-          prescriptionUnit: latest.prescriptionUnit,
-          exactValue: latest.exactValue,
-          rangeMin: latest.rangeMin,
-          rangeMax: latest.rangeMax,
-        } : exercise;
-      }),
-    })),
-  };
 }
 
 function normalizeWorkoutHistory(raw: unknown, library: WorkoutTemplate[], loadHistory: ExerciseLoadHistory): WorkoutHistory {
