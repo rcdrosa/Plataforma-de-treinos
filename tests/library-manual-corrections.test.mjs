@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { duplicateWorkoutTemplate, saveWorkoutToStorage, snapshotPrescriptionWorkouts, WORKOUT_LIBRARY_KEY } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const workout = tier => ({ id: `workout-${tier}`, name: `Treino ${tier}`, tier, blocks: [{ id: `block-${tier}`, name: "Bloco", rounds: 3, exercises: [{ id: `slot-${tier}`, catalogExerciseId: "agachamento", name: "Agachamento", repetitions: "8 rep", laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "rep", exactValue: 8 }] }] });
 
@@ -11,14 +11,14 @@ function storage(initial) {
 }
 
 test("Criador standalone exclui estruturalmente o Painel do Treinador", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /!workoutCreatorStandalone && mountAdministrativePanel/);
   assert.match(page, /workoutCreatorStandalone \? "workout-creator-page page-enter"/);
   assert.match(page, /Fechar criador/);
 });
 
 test("validação de prescrição espera blur ou tentativa de salvar", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /const \[touched, setTouched\] = useState\(false\)/);
   assert.match(page, /onBlur=\{\(\) => setTouched\(true\)\}/);
   assert.match(page, /\(touched \|\| showValidation\) && !validation\.valid/);
@@ -26,7 +26,7 @@ test("validação de prescrição espera blur ou tentativa de salvar", async () 
 });
 
 test("visualização traduz a configuração sem enumerar chaves internas", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const preview = page.slice(page.indexOf("workout-preview-blocks"), page.indexOf("editingAdminExercise &&"));
   assert.match(preview, /exercisePrescriptionSummary\(exercise\)/);
   assert.doesNotMatch(preview, /Object\.entries\(exercise\)/);
@@ -43,7 +43,7 @@ test("duplicação das três categorias preserva estrutura sem alterar filtros d
     assert.notEqual(copyExerciseId, sourceExerciseId);
     assert.deepEqual(copyExercise, sourceExercise);
   }
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const duplicateHandler = page.slice(page.indexOf("function duplicateWorkout"), page.indexOf("function closeWorkoutBuilder"));
   assert.doesNotMatch(duplicateHandler, /setWorkoutTierFilter/);
 });

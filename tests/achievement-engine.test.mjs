@@ -8,6 +8,7 @@ import {
 } from "../app/achievement-catalog.mjs";
 import { INITIAL_TEST_EXERCISES, TEST_EXERCISE_IDS } from "../app/exercise-library.mjs";
 import { achievementCandidateId, evaluateAchievementEngine } from "../app/achievement-engine.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalog=(activation="2025-01-01")=>({...structuredClone(INITIAL_ACHIEVEMENT_CATALOG),evaluatorActivationDate:activation});
 const record=(id,date,studentId="practitioner-1",overrides={})=>({id,studentId,studentName:`Visible ${studentId}`,date,completedAt:`${date}T12:00:00-03:00`,workoutId:"workout-1",workoutName:"Synthetic",letter:"A",sequence:"ABC",cycleNumber:1,prescriptionAssignedAt:"2025-01-01",blocks:[],...overrides});
@@ -141,17 +142,17 @@ test("motor não usa nome visível como identidade estável",()=>{
 });
 
 test("módulos permanecem puros, sem persistência, concessão real, React ou relógio",async()=>{
-  const [engine,inventory,page,css]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")).concat([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]));
+  const [engine,inventory,page,css]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")).concat([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]));
   for(const source of [engine,inventory])assert.doesNotMatch(source,/localStorage|getItem\(|setItem\(|window\.|Date\.now|new Date\(\)|AchievementAward|xpGranted|react|<section|<button/);
   assert.doesNotMatch(page,/achievement-engine|achievement-inventory-v1/);assert.doesNotMatch(css,/achievement-inventory|achievement-engine/);assert.doesNotMatch(page,/card-badges|home-badge-feed|sidebar-achievements|received-kudos|achievement-feed/);
 });
 
 test("chave técnica nova permanece isolada da chave antiga e de perfis",async()=>{
-  const [engine,inventory,page]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs","page.tsx"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));
+  const [engine,inventory]=await Promise.all(["achievement-engine.mjs","achievement-inventory.mjs"].map(name=>readFile(new URL(`../app/${name}`,import.meta.url),"utf8")));const page=await readAppSource();
   assert.match(inventory,/rpg-terra-achievement-inventory-v1/);assert.doesNotMatch(engine,/rpg-terra-practitioners|Teste Inicial|Teste Avançado/);assert.doesNotMatch(page,/rpg-terra-achievement-inventory-v1/);
 });
 
 test("XP, níveis, ranking, testes controlados e Família de conquista continuam fora do motor",async()=>{
-  const [page,scenarios]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/test-scenarios.mjs",import.meta.url),"utf8")]);
+  const [page,scenarios]=await Promise.all([readAppSource(),readFile(new URL("../app/test-scenarios.mjs",import.meta.url),"utf8")]);
   assert.match(page,/totalXp/);assert.match(page,/practitionerMonthlyRanking/);assert.match(page,/Família de conquista/);assert.match(scenarios,/Teste Inicial/);assert.match(scenarios,/Teste Avançado/);assert.match(scenarios,/isTestData/);
 });

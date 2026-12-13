@@ -11,6 +11,7 @@ import { buildPractitionerAchievementGallery, formatGalleryAchievementAmount, fo
 import { ACHIEVEMENT_INVENTORY_STORAGE_KEY } from "../app/achievement-inventory.mjs";
 import { TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY } from "../app/test-achievement-persistence.mjs";
 import { INITIAL_TEST_PROFILES, TEST_PROFILE_IDS } from "../app/test-scenarios.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const profile = key => structuredClone(INITIAL_TEST_PROFILES.find(item => item.id === TEST_PROFILE_IDS[key]));
 const entry = (id, date, practitioner = profile("initial"), extra = {}) => ({
@@ -135,7 +136,7 @@ test("perfil avançado usa somente seu próprio histórico e inventário",()=>{
 });
 
 test("integração da aba é restrita por modelo técnico e continua disponível ao treinador que abre o perfil controlado",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
+  const page=await readAppSource(),component=await readFile(new URL("../components/achievements/PractitionerAchievementGallery.tsx",import.meta.url),"utf8");
   assert.match(page,/achievementGalleryVisible && <button/);assert.match(page,/Galeria de Conquistas/);assert.doesNotMatch(page,/currentRole\s*===\s*["']practitioner["'].*achievementGalleryVisible/);assert.match(component,/Galeria de Conquistas/);assert.match(component,/marcos conquistados/);
 });
 

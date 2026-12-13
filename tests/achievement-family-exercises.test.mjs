@@ -21,6 +21,7 @@ import {
   restoreExercise,
   seedInitialTestExercises,
 } from "../app/exercise-library.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const exercise = overrides => normalizeCatalogExercise({ id:"exercise-real", name:"Exercício real", laterality:"bilateral", measureType:"repetitions", ...overrides });
 const memoryStorage = entries => { const data=new Map(entries); return { getItem:key=>data.has(key)?data.get(key):null, setItem:(key,value)=>data.set(key,String(value)), removeItem:key=>data.delete(key) }; };
@@ -47,7 +48,7 @@ test("medidas especiais do seed são distância e tempo",()=>{assert.equal(INITI
 test("seed é idempotente e não duplica em recargas",()=>{const first=seedInitialTestExercises([]);const second=seedInitialTestExercises(first);assert.equal(first.length,8);assert.strictEqual(second,first)});
 test("seed não recria exercício que está na quarentena",()=>{const archived=INITIAL_TEST_EXERCISES[0];const seeded=seedInitialTestExercises([], [archived]);assert.equal(seeded.length,7);assert.equal(seeded.some(item=>item.id===archived.id),false)});
 test("seed respeita nome único preexistente sem alterar exercício real",()=>{const existing=exercise({id:"custom",name:"Teste de swing",isTestData:false});const seeded=seedInitialTestExercises([existing]);assert.equal(seeded.filter(item=>item.name==="Teste de swing").length,1);assert.strictEqual(seeded[0],existing)});
-test("Biblioteca expõe famílias, filtro múltiplo e identificação TESTE",async()=>{const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");assert.match(page,/Família de conquista/);assert.match(page,/exerciseFilters\[type\]\.includes/);assert.match(page,/test-data-badge">TESTE/);assert.match(page,/Dado de teste/)});
+test("Biblioteca expõe famílias, filtro múltiplo e identificação TESTE",async()=>{const page=await readAppSource();assert.match(page,/Família de conquista/);assert.match(page,/exerciseFilters\[type\]\.includes/);assert.match(page,/test-data-badge">TESTE/);assert.match(page,/Dado de teste/)});
 test("classificação de conquista não foi integrada às operações do Criador",async()=>{const operations=await readFile(new URL("../app/workout-operations.mjs",import.meta.url),"utf8");assert.doesNotMatch(operations,/achievementFamilyIds|isTestData/)});
 test("criar, persistir e hidratar mantém exercício ativo com família e dado de teste",()=>{const storage=memoryStorage();const created=exercise({id:"created",name:"Criado manualmente",achievementFamilyIds:[ACHIEVEMENT_FAMILY_IDS.squat],isTestData:true});persistExerciseCatalog(storage,[created]);const reloaded=hydrateAndSeedExerciseCatalog(storage,[]).active.find(item=>item.id===created.id);assert.deepEqual(reloaded.achievementFamilyIds,[ACHIEVEMENT_FAMILY_IDS.squat]);assert.equal(reloaded.isTestData,true)});
 test("hidratação semeia sem sobrescrever exercícios criados",()=>{const storage=memoryStorage();const created=exercise({id:"created",name:"Criado manualmente"});persistExerciseCatalog(storage,[created]);const result=hydrateAndSeedExerciseCatalog(storage,[]);assert.equal(result.active.some(item=>item.id===created.id),true);assert.equal(result.active.length,9)});
@@ -84,7 +85,7 @@ test("etiquetas respeitam opção arquivada e ignoram ID sem nome oficial",()=>{
   assert.deepEqual(badges.families,[{id:ACHIEVEMENT_FAMILY_IDS.deadlift,label:"Levantamento terra"}]);
 });
 test("Biblioteca, filtros e Quarentena usam o mesmo cabeçalho informativo",async()=>{
-  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   const heading=page.split("function ExerciseListHeading(")[1].split("\n}")[0];
   assert.match(heading,/badges\.showTest&&<em className="test-data-badge">TESTE<\/em>/);
   assert.match(heading,/badges\.families\.map\(family=><em/);
@@ -105,7 +106,7 @@ test("resumo de Família de conquista cobre zero, uma e várias seleções",()=>
   assert.equal(achievementFamilySelectionSummary([ACHIEVEMENT_FAMILY_IDS.squat,ACHIEVEMENT_FAMILY_IDS.abdominals]),"Família de conquista — 2 selecionadas");
 });
 test("Classificação e instrução começa recolhida no cadastro e na edição",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   assert.equal((page.match(/<details className="exercise-optional-fields" key=\{/g)||[]).length,2);
   assert.equal((page.match(/<summary>Classificação e instrução<\/summary>/g)||[]).length,2);
   assert.doesNotMatch(page,/<details className="exercise-optional-fields"[^>]*\sopen(?:=|\s|>)/);
@@ -121,7 +122,7 @@ test("Classificação e instrução começa recolhida no cadastro e na edição"
   assert.match(page,/key=\{editingAdminExercise\.id\}><summary>Classificação e instrução/);
 });
 test("Família de conquista começa recolhida e preserva seleção ao fechar",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   const choice=page.split("function AchievementFamilyChoice(")[1].split("type SingleExerciseFilterType")[0];
   assert.match(choice,/return <details className="achievement-family-choice">/);
   assert.match(choice,/<summary>\{achievementFamilySelectionSummary\(selectedIds\)\}<\/summary>/);
@@ -133,7 +134,7 @@ test("Família de conquista começa recolhida e preserva seleção ao fechar",as
   assert.match(page,/selectedIds=\{editingAdminExercise\.achievementFamilyIds\|\|\[\]\}/);
 });
 test("famílias ficam em uma coluna, com checkbox e rótulo completo clicável",async()=>{
-  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   const choice=page.split("function AchievementFamilyChoice(")[1].split("type SingleExerciseFilterType")[0];
   assert.match(choice,/options\.filter\([\s\S]*?\.map\(option=><label key=\{option\.id\}><input type="checkbox"/);
   assert.match(choice,/<span>\{option\.label\}/);
@@ -144,7 +145,7 @@ test("famílias ficam em uma coluna, com checkbox e rótulo completo clicável",
   assert.match(css,/\.exercise-optional-fields>summary:focus-visible/);
 });
 test("Biblioteca flui sem rolagem vertical interna ou altura limitadora",async()=>{
-  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/<div className="admin-list exercise-library-list">/);
   assert.match(css,/\.admin-list\.exercise-library-list\{height:auto;max-height:none;overflow:visible\}/);
   assert.match(css,/\.admin-modal\.trainer-page\{[^}]*overflow:visible/);
@@ -155,7 +156,7 @@ test("Biblioteca flui sem rolagem vertical interna ou altura limitadora",async()
   assert.match(page,/onClick=\{\(\)=>setPendingExerciseRemoval/);
 });
 test("Classificação e Família são details irmãos consecutivos nos dois formulários",async()=>{
-  const page=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const page=await readAppSource();
   const source=ts.createSourceFile("page.tsx",page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const forms=[];
   const visit=node=>{

@@ -4,6 +4,7 @@ import test from "node:test";
 import { EXERCISE_NOTE_MAX_LENGTH, exerciseNoteFor, exerciseNoteKey, normalizeExerciseNote, normalizeExerciseNotes, saveExerciseNote } from "../app/exercise-notes.mjs";
 import { recordExecutedLoad } from "../app/exercise-memory.mjs";
 import { snapshotPrescriptionWorkouts } from "../app/workout-operations.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const scope = overrides => ({ practitionerId: "ana-id", prescriptionId: "prescription-1", workoutId: "workout-a", blockId: "block-a", exerciseSlotId: "slot-1", ...overrides });
 
@@ -48,7 +49,7 @@ test("nota não entra em Biblioteca nem snapshot e memória de carga segue isola
 });
 
 test("interface limita controles ao Treino de hoje, usa texto React e protege rascunho", async () => {
-  const [page, css] = await Promise.all([readFile(new URL("../app/page.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
+  const [page, css] = await Promise.all([readAppSource(), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   const trainingStart = page.indexOf("TREINO DO DIA");
   const training = page.slice(trainingStart, page.indexOf("{pendingHistoryEntry", trainingStart));
   assert.match(training, /\+ Observação/);
@@ -117,14 +118,17 @@ test("serialização de snapshot não contém armazenamento de observações", (
 });
 
 test("histórico não recebe campos de observação", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const completion = page.slice(page.indexOf("function completeWorkout"), page.indexOf("function loadHistoryForExercise"));
   assert.doesNotMatch(completion, /exerciseNotes|exerciseNoteFor|noteKeyFor/);
 });
 
 test("catálogo de exercícios não recebe notas", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(page.slice(page.indexOf("function normalizeAdminExercises"), page.indexOf("function subscribeLocation")), /note|observa/i);
+  const page = await readAppSource();
+  // A asserção original usava dois marcadores em ordem invertida (trecho sempre vazio); agora confere a função de verdade.
+  const start = page.indexOf("function normalizeAdminExercises");
+  assert.ok(start >= 0);
+  assert.doesNotMatch(page.slice(start, page.indexOf("\n}\n", start)), /note|observa/i);
 });
 
 test("Biblioteca de Treinos não recebe notas", () => {
@@ -135,7 +139,7 @@ test("Biblioteca de Treinos não recebe notas", () => {
 });
 
 test("áreas administrativas não recebem controles de observação", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const beforeTraining = page.slice(0, page.indexOf("TREINO DO DIA"));
   assert.doesNotMatch(beforeTraining, /className="exercise-note/);
 });

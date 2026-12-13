@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { normalizePickerSearch, prescriptionPickerGroups } from "../app/prescription-picker.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
-const page = () => readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+const page = () => readAppSource();
 const css = () => readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("busca ignora caixa e acentos sem alterar nomes", () => {
@@ -17,7 +18,7 @@ test("Mestre e Conselheiro usam o mesmo fluxo com responsabilidade revalidada", 
   const source = await page();
   for (const fragment of [
     "prescriptionPractitioners(adminStudents, currentRole, route.accessProfileId, teachers)",
-    'adminTab === "workouts" && (',
+    'adminTab === "workouts" && <TrainerWorkoutsTab',
     "canAccessPractitioner(currentRole, expectedAdministrativeId, target.id, teachers)",
     "canAccessPractitioner(currentRole, expectedAdministrativeId, item.id, teachers)",
     "completedCyclePlans.filter(([name]) => prescriptionStudents.some"

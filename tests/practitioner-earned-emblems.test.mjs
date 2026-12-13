@@ -11,6 +11,7 @@ import { ACHIEVEMENT_DEFINITION_IDS, INITIAL_ACHIEVEMENT_CATALOG } from "../app/
 import { ACHIEVEMENT_INVENTORY_STORAGE_KEY } from "../app/achievement-inventory.mjs";
 import { TEST_ACHIEVEMENT_ACTIVATIONS_STORAGE_KEY } from "../app/test-achievement-persistence.mjs";
 import { INITIAL_TEST_PROFILES } from "../app/test-scenarios.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const emblem=(id,earnedAt,state="earned")=>({
   id,path:`/achievements/v1/test/${id}.png`,label:id,displayValue:null,numberingMode:"embedded_number",
@@ -105,7 +106,7 @@ test("componente é somente leitura, acessível e fecha por X, fora e Escape",as
 });
 
 test("seção fica abaixo do contador, preserva duas colunas e painel móvel seguro",async()=>{
-  const [page,css]=await Promise.all([readFile(new URL("../app/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/workout-counter[\s\S]*PractitionerEarnedEmblems/);assert.match(css,/\.practitioner-earned-emblems-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/width:min\(108px,100%\)/);assert.match(css,/@media\(max-width:620px\)[^{]*\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/position:fixed;z-index:100/);assert.match(css,/:focus-visible/);
 });
 

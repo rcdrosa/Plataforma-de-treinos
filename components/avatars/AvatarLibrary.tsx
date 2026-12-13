@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- PNGs oficiais versionados devem ser exibidos sem transformação */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";

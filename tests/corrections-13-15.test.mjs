@@ -8,6 +8,7 @@ import {
   WORKOUT_LIBRARY_KEY,
 } from "../app/workout-operations.mjs";
 import { lastExecutedLoad } from "../app/exercise-memory.mjs";
+import {readAppSource} from "./helpers/app-source.mjs";
 
 const versionA = {
   id: "workout-persistent",
@@ -32,7 +33,7 @@ function memoryStorage(initial = {}) {
 }
 
 test("Treino de hoje oculta a apresentação prescrita sem apagar o dado do modelo e criador", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.doesNotMatch(page, /CARGA PRESCRITA/);
   assert.doesNotMatch(page, /className="prescribed-load"/);
@@ -83,7 +84,7 @@ test("persistência só confirma sucesso quando a leitura canônica devolve a gr
 });
 
 test("interface protege duplo clique e mantém confirmação aberta em falha relacionada", async () => {
-  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const page = await readAppSource();
   assert.match(page, /if \(!pendingPractitionerRemoval \|\| removingPractitioner\) return/);
   assert.match(page, /remoteDeletes\.some\(result => result\.status === "rejected"\)/);
   assert.match(page, /Nenhum dado local foi alterado/);
