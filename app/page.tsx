@@ -47,6 +47,8 @@ import type {
   AdminExercise, ExerciseMeasureType, WorkoutTier,
 } from "../types";
 import { useAppController } from "./hooks/use-app-controller";
+import { WorkoutCompletionConfirmationModal } from "../components/modals/WorkoutCompletionConfirmationModal";
+import { HistoryDeleteModal } from "../components/modals/HistoryDeleteModal";
 import { ExerciseAutocomplete } from "../components/workout/ExerciseAutocomplete";
 import { ExercisePrescriptionEditor } from "../components/workout/ExercisePrescriptionEditor";
 import { WorkoutLoadHistoryStrip } from "../components/workout/WorkoutLoadHistoryStrip";
@@ -61,7 +63,6 @@ import { exerciseFilterField, localIsoDate, normalizeExerciseSearch, sequenceLab
 function RPGTerraApplication() {
   const ctx = useAppController();
   const {
-    abandonWorkout,
     accessibleAdminStudents,
     achievementGalleryModel,
     achievementGalleryProfile,
@@ -92,16 +93,13 @@ function RPGTerraApplication() {
     chooseStudent,
     clearPrescriptionSequence,
     closeExerciseNote,
-    closeHistoryDeleteModal,
     closePractitionerPinDialog,
     closePractitionerRegistration,
     closePrescriptionConfirmation,
     closeTrainerArea,
     closeWorkoutBuilder,
-    completeWorkout,
     completedBlocks,
     completedCyclePlans,
-    completedWorkoutSessions,
     completionAchievementItems,
     completionNotice,
     completionPhase,
@@ -121,7 +119,6 @@ function RPGTerraApplication() {
     currentWorkout,
     currentWorkoutArchived,
     currentWorkoutChanges,
-    currentWorkoutSession,
     currentWorkoutTier,
     cyclePlans,
     cyclePrescription,
@@ -129,7 +126,6 @@ function RPGTerraApplication() {
     deferAchievementNotifications,
     deleteExerciseNote,
     deleteQuarantinedExercise,
-    deleteWorkoutHistoryEntry,
     doneBlocks,
     duplicateAdminExercise,
     duplicateTeacherLinks,
@@ -160,14 +156,9 @@ function RPGTerraApplication() {
     filteredPickerWorkouts,
     finishClosingWorkoutBuilder,
     focusPrescriptionStudent,
-    hadCoffee,
-    hadTea,
     hallSearch,
     handlePractitionerPinDialogKeyDown,
     highlightedHistoryId,
-    historyDeleteBusy,
-    historyDeleteConfirmation,
-    historyDeleteStep,
     historyDeleteTriggerRef,
     historyNotice,
     historyStorage,
@@ -204,7 +195,6 @@ function RPGTerraApplication() {
     openWorkoutBuilder,
     pendingExercisePermanentDelete,
     pendingExerciseRemoval,
-    pendingHistoryEntry,
     pendingPractitionerRemoval,
     pendingPrescriptionConfirmation,
     pendingRemovalStudent,
@@ -332,7 +322,6 @@ function RPGTerraApplication() {
     setWorkoutQuarantineView,
     setWorkoutTierFilter,
     showNewPractitioner,
-    showWorkoutCompletionConfirmation,
     sortedActiveStudents,
     specialAchievementProfiles,
     student,
@@ -369,7 +358,6 @@ function RPGTerraApplication() {
     visibleWorkoutLibrary,
     workoutArchiveSnapshots,
     workoutBuilderVisible,
-    workoutCompletionSubmitting,
     workoutCreatorExitConfirmation,
     workoutCreatorStandalone,
     workoutDeleteConfirmation,
@@ -562,22 +550,7 @@ function RPGTerraApplication() {
         </section>
       )}
 
-      {showWorkoutCompletionConfirmation && screen === "workout" && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}>
-        <section className="library-exercise-modal library-exercise-confirm workout-completion-confirmation" role="dialog" aria-modal="true" aria-labelledby="workout-completion-title" onKeyDown={event => { if (event.key === "Escape" && !workoutCompletionSubmitting && !completedWorkoutSessions.current.has(currentWorkoutSession.executionId)) setShowWorkoutCompletionConfirmation(false); }}>
-          {blockCompletion.kind === "empty" ? <>
-            <h2 id="workout-completion-title">Nenhum bloco concluído</h2>
-            <p>Este treino não pode ser concluído sem ao menos um bloco. Volte à execução ou abandone somente esta sessão.</p>
-            <div className="library-exercise-actions"><button type="button" className="secondary" autoFocus onClick={() => setShowWorkoutCompletionConfirmation(false)}>Voltar ao treino</button><button type="button" className="remove-confirm-button" onClick={() => { if (window.confirm("Abandonar esta sessão sem registrar treino, XP ou frequência?")) abandonWorkout(); }}>Abandonar treino</button></div>
-          </> : <>
-            <h2 id="workout-completion-title">{blockCompletion.kind === "partial" ? "Encerrar treino parcial?" : "Concluir treino?"}</h2>
-            {blockCompletion.kind === "partial" && <div className="partial-completion-review"><strong>{completedBlocks} de {currentBlocks.length} blocos concluídos</strong><dl><dt>Concluídos</dt><dd>{blockCompletion.completedBlocks.map(block => block.name).join(", ")}</dd><dt>Não concluídos</dt><dd>{blockCompletion.incompleteBlocks.map(block => block.name).join(", ")}</dd></dl><p>Somente os blocos concluídos contarão para métricas, cargas e conquistas de família. O treino continuará contando para 900 XP, frequência e avanço da prescrição.</p></div>}
-            <p>Registro opcional. Marque o que acompanhou este treino.</p>
-            <label className="workout-beverage-option"><input type="checkbox" checked={hadCoffee} disabled={workoutCompletionSubmitting} onChange={event => setHadCoffee(event.target.checked)} /> Tomei caf&eacute;</label>
-            <label className="workout-beverage-option"><input type="checkbox" checked={hadTea} disabled={workoutCompletionSubmitting} onChange={event => setHadTea(event.target.checked)} /> Tomei ch&aacute;</label>
-            <div className="library-exercise-actions"><button type="button" className="secondary" autoFocus={blockCompletion.kind === "partial"} disabled={workoutCompletionSubmitting} onClick={() => setShowWorkoutCompletionConfirmation(false)}>{blockCompletion.kind === "partial" ? "Voltar ao treino" : "Cancelar"}</button><button type="button" className="primary" autoFocus={blockCompletion.kind === "complete"} disabled={workoutCompletionSubmitting} onClick={() => void completeWorkout()}>{blockCompletion.kind === "partial" ? "Encerrar treino mesmo assim" : "Confirmar conclusão"}</button></div>
-          </>}
-        </section>
-      </div>}
+      <WorkoutCompletionConfirmationModal ctx={ctx} />
 
       {screen === "complete" && !assistedAccessInvalid && (
         <section className="complete-screen page-enter">
@@ -597,18 +570,7 @@ function RPGTerraApplication() {
         <AchievementNotificationDialog items={achievementNotificationItems} busy={achievementNotificationBusy} onDefer={deferAchievementNotifications} onAcknowledge={()=>confirmAchievementNotifications(false)} onOpenGallery={()=>confirmAchievementNotifications(true)}/>
       }
 
-      {pendingHistoryEntry && (
-        <div className="modal-backdrop history-delete-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeHistoryDeleteModal(); }} onKeyDown={event=>{if(event.key==="Escape")closeHistoryDeleteModal()}}>
-          <section className="history-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="history-delete-title">
-            <p className="eyebrow">{historyDeleteStep === "initial" ? "PRIMEIRA CONFIRMAÇÃO" : "EXCLUSÃO PERMANENTE"}</p>
-            <h2 id="history-delete-title">{historyDeleteStep === "initial" ? "Excluir este registro?" : "Confirme a exclusão definitiva"}</h2>
-            <div className="history-delete-identity"><time dateTime={pendingHistoryEntry.date}>{new Date(`${pendingHistoryEntry.date}T12:00:00`).toLocaleDateString("pt-BR")}</time><strong>{pendingHistoryEntry.letter} · {pendingHistoryEntry.workoutName}</strong></div>
-            <p>{historyDeleteStep === "initial" ? "O snapshot desta sessão será excluído permanentemente. XP, frequência, ciclo, próximo treino e cargas consolidadas seguem a regra atual e não serão recalculados." : "Esta ação não possui quarentena e não poderá ser desfeita. Digite excluir para liberar o botão final."}</p>
-            {historyDeleteStep === "final" && <label className="confirmation-word">Digite excluir para confirmar<input autoFocus value={historyDeleteConfirmation} onChange={event => setHistoryDeleteConfirmation(event.target.value)} /></label>}
-            <div className="library-exercise-actions"><button type="button" className="secondary" disabled={historyDeleteBusy} onClick={closeHistoryDeleteModal}>Cancelar</button>{historyDeleteStep === "initial" ? <button type="button" className="primary" onClick={() => setHistoryDeleteStep("final")}>Continuar</button> : <button type="button" className="history-delete-confirm" disabled={historyDeleteBusy || !matchesPermanentDeleteConfirmation(historyDeleteConfirmation)} onClick={() => void deleteWorkoutHistoryEntry(pendingHistoryEntry)}>{historyDeleteBusy ? "Excluindo…" : "Excluir definitivamente"}</button>}</div>
-          </section>
-        </div>
-      )}
+      <HistoryDeleteModal ctx={ctx} />
 
       {exerciseEdit && (
         <div className="modal-backdrop exercise-edit-backdrop" onClick={() => setExerciseEdit(null)}>
