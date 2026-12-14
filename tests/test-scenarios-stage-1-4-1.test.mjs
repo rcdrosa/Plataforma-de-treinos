@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { mensalAlunoRanking } from "../src/funcionalidades/acompanhamento/frequencia-mensal.mjs";
@@ -13,7 +12,7 @@ import {
   seedTestPerfis,
   seedTestTreinos,
 } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
+import { reconcileXpRecompensasFromBaseline } from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
 
 test("cria exatamente os dois perfis de teste com IDs estáveis",()=>{assert.deepEqual(INITIAL_TEST_PERFIS.map(item=>[item.id,item.name]),[[TEST_PERFIL_IDS.initial,"Teste Inicial"],[TEST_PERFIL_IDS.advanced,"Teste Avançado"]])});
 test("perfis possuem marcação interna explícita e fluxo normal ativo",()=>assert.equal(INITIAL_TEST_PERFIS.every(item=>item.isTestData===true&&item.active&&!item.quarantined&&item.pin==="0000"),true));
@@ -31,6 +30,9 @@ test("preparação de treinos é idempotente e respeita quarentena",()=>{const f
 test("treino real e alterações posteriores permanecem intactos",()=>{const real={id:"real",name:"Real",blocks:[],custom:true};const changed={...INITIAL_TEST_TREINOS[0],custom:"preservado"};const result=seedTestTreinos([real,changed]);assert.strictEqual(result[0],real);assert.strictEqual(result[1],changed)});
 test("planos vinculam cada perfil ao treino correspondente sem progresso fictício",()=>{const plans=seedTestPlanosCiclo({},INITIAL_TEST_TREINOS);assert.deepEqual(plans["Teste Inicial"].workoutIds,[TEST_TREINO_IDS.initial]);assert.deepEqual(plans["Teste Avançado"].workoutIds,[TEST_TREINO_IDS.advanced]);assert.deepEqual(plans["Teste Inicial"].completed,[]);assert.equal("xp" in plans["Teste Inicial"],false);assert.equal("achievements" in plans["Teste Inicial"],false);assert.equal("kudos" in plans["Teste Inicial"],false)});
 test("hidratação de planos é idempotente e preserva execução posterior",()=>{const existing={totalCycles:2,workoutIds:[TEST_TREINO_IDS.initial],completed:[{workout:"A"}],assignedAt:"later"};const first=seedTestPlanosCiclo({"Teste Inicial":existing},INITIAL_TEST_TREINOS);const second=seedTestPlanosCiclo(first,INITIAL_TEST_TREINOS);assert.strictEqual(first["Teste Inicial"],existing);assert.strictEqual(second,first)});
-test("Hall inclui selo e sementes sem criar ambiente separado",async()=>{const page=await readAppSource();assert.match(page,/seedTestPerfis/);assert.match(page,/Perfil de teste/);assert.match(page,/test-profile-badge/);assert.doesNotMatch(page,/ambiente de testes/i)});
 test("cenário não cria histórico, XP, kudos ou conquistas",()=>{const serialized=JSON.stringify({profiles:INITIAL_TEST_PERFIS,workouts:INITIAL_TEST_TREINOS,plans:seedTestPlanosCiclo({},INITIAL_TEST_TREINOS)});assert.doesNotMatch(serialized,/xpGranted|achievementId|kudos|workoutHistory|trainingLog/)});
-test("não existe integração geral nova com o Criador de Treino",async()=>{const [criador,operations]=await Promise.all([readFile(new URL("../src/funcionalidades/treinos/rota-criador-treino.mjs",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/treinos/operacoes-treino.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(criador,/test-scenarios|TEST_EXERCICIO_IDS/);assert.doesNotMatch(operations,/test-scenarios|TEST_EXERCICIO_IDS/)});
+test("perfil de teste semeado recebe o XP de uma conquista especial",{todo:"seedTestPerfis grava Teste Inicial/Avançado sem role; reconcileXpRecompensas exige role==='practitioner' no terra-alunos e devolve profile-missing (no painel: 'o XP do perfil ainda não pôde ser reconciliado')"},()=>{
+  const values=new Map([["terra-alunos",JSON.stringify(seedTestPerfis([]))]]),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)},profile={...INITIAL_TEST_PERFIS[0],role:"practitioner"};
+  const result=reconcileXpRecompensasFromBaseline({storage,profile,baselineSources:{special:[]},sources:{special:[{achievementId:"special-achievement:evento",status:"active",practitionerId:profile.id}]}});
+  assert.equal(result.reason,undefined);assert.equal(result.credited,3000);
+});

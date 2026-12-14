@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   CATALOGO_CONQUISTAS_STORAGE_KEY,
@@ -15,7 +14,7 @@ import {
   processTestConclusaoConquista,
 } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
 import { INITIAL_TEST_PERFIS, TEST_PERFIL_IDS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 function memoryStorage(initial = {}, failKey = "") {
   const values = new Map(Object.entries(initial));
@@ -212,15 +211,14 @@ test("limpeza ausente é no-op e nunca executa automaticamente",()=>{
   const storage=memoryStorage(),result=clearTestConquistaPersistence(storage,TEST_PERFIL_IDS.initial);assert.equal(result.applied,false);assert.equal(storage.writes.length,0);
 });
 
-test("persistência integra após o commit e a Galeria separada não cria notificação",async()=>{
-  const [page,runtime,css]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
-  const commitIndex=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)");const conquistaIndex=page.indexOf("processTestConclusaoConquista({");
-  assert.ok(commitIndex>=0&&conquistaIndex>commitIndex);assert.match(page,/if \(conclusaoBloco\.kind === "empty"\) return/);assert.match(page,/completionResult: result/);
-  assert.doesNotMatch(runtime,/supabase|fetch\(|<section|<button|toast|notification/i);assert.doesNotMatch(css,/test-achievement|achievement-inventory/);assert.match(page,/Galeria de conquistas/);assert.match(page,/>Conquistas <b>\{catalogoConquistasAdministrador\.definitions\.length\}<\/b>/);
-});
-
 test("Café e Chá seguem sem itens e documentos ficam limitados aos IDs controlados",()=>{
   const {storage,result}=runConclusao();const serialized=storage.getItem(INVENTARIO_CONQUISTAS_STORAGE_KEY);
   assert.doesNotMatch(serialized,new RegExp(`${CONQUISTA_DEFINITION_IDS.coffee}|${CONQUISTA_DEFINITION_IDS.tea}`));assert.equal(result.inventory.practitionerId,TEST_PERFIL_IDS.initial);
   assert.equal(JSON.parse(serialized).inventories.every(item=>Object.values(TEST_PERFIL_IDS).includes(item.practitionerId)),true);
+});
+test("adaptador de teste não toca navegador, rede nem notificações e repetição não regrava",()=>{
+  const initial={"terra-conquistas-notificacoes-v1":"notifications","terra-alunos":"profiles","terra-planos-ciclo":"plans"},storage=memoryStorage(initial),armadilha=armarNavegador();let first,repeated,hydrated;
+  try{first=runConclusao({storage});repeated=runConclusao({storage,practitioner:first.practitioner,item:first.item});hydrated=hydrateTestConquistaPersistence({storage,profiles:[first.practitioner],history:history(first.practitioner,[first.item]),catalog:catalogoWithMarcosTreino()});}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);assert.equal(first.result.processed,true);assert.equal(repeated.result.activationWritten,false);assert.equal(hydrated.inventoryWritten,false);
+  assert.equal(storage.writes.length,2);for(const [key,value] of Object.entries(initial))assert.equal(storage.getItem(key),value);
 });

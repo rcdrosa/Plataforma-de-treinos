@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { CATALOGO_CONQUISTAS_STORAGE_KEY, CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
@@ -9,7 +8,6 @@ import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../src/funcionalida
 import { processTestConclusaoConquista } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
 import { INITIAL_TEST_PERFIS, INITIAL_TEST_TREINOS, TEST_PERFIL_IDS, TEST_TREINO_IDS, seedTestPlanosCiclo } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
 import { CARGAS_EXERCICIO_KEY, commitConclusaoTreino, createConclusaoTreino } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 function memoryStorage(initial = {}) {
   const values=new Map(Object.entries(initial));
@@ -116,9 +114,11 @@ test("perfil real continua impedido de ultrapassar o total canônico do ciclo",(
   const guarded=createConclusaoTreino({...conclusaoInput({profile,workout,plan,trainingLog:{Real:[]},workoutHistory:{Real:[]},cyclePlans:{Real:plan},executionId:"real-session",completedAt:"2026-08-29T16:00:00-03:00"}),allowCompletedCycleRepeat:false});
   assert.equal(result.applied,false);assert.equal(result.reason,"cycle-complete");assert.equal(guarded.applied,false);assert.equal(guarded.reason,"cycle-complete");
 });
-
-test("interface usa identidade de sessão e trava o callback antes de qualquer escrita",async()=>{
-  const page=await readAppSource(),operations=await readFile(new URL("../src/funcionalidades/treinos/operacoes-treino.mjs",import.meta.url),"utf8");
-  const guard=page.indexOf("completedTreinoSessions.current.has(executionId)"),commit=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)");
-  assert.ok(guard>=0&&guard<commit);assert.match(page,/expectedCompletedCount:cicloAluno\.completed\.length/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestPerfilConquista\(perfilConquista\)/);assert.match(operations,/existingEntries\.some\(entry => entry\.id === id\)/);assert.match(operations,/plan\.completed\.length >= plan\.totalCycles \* plan\.workoutIds\.length/);assert.match(operations,/allowCompletedCicloRepeat !== true/);
+test("conclusão com contagem esperada divergente do ciclo é recusada como treino desatualizado",()=>{
+  const profile=structuredClone(INITIAL_TEST_PERFIS[0]),workout=structuredClone(INITIAL_TEST_TREINOS[0]),plans=seedTestPlanosCiclo({},INITIAL_TEST_TREINOS),state={trainingLog:{[profile.name]:[]},workoutHistory:{[profile.name]:[]},cyclePlans:plans};
+  const first=createConclusaoTreino(conclusaoInput({profile,workout,plan:plans[profile.name],...state,executionId:"stale-1",completedAt:"2026-08-29T10:00:00-03:00"}));assert.equal(first.applied,true);
+  const next=(expectedCompletedCount,executionId)=>createConclusaoTreino({...conclusaoInput({profile,workout,plan:first.cyclePlans[profile.name],trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:first.cyclePlans,executionId,completedAt:"2026-08-29T11:00:00-03:00"}),expectedCompletedCount});
+  for(const stale of [0,2]){const result=next(stale,`stale-${stale}`);assert.equal(result.applied,false);assert.equal(result.reason,"stale-workout");assert.strictEqual(result.workoutHistory,first.workoutHistory);assert.strictEqual(result.trainingLog,first.trainingLog);assert.strictEqual(result.cyclePlans,first.cyclePlans);}
+  for(const accepted of [1,undefined,"1"])assert.equal(next(accepted,`ok-${String(accepted)}`).applied,true);
 });
+

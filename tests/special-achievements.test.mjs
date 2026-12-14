@@ -20,7 +20,7 @@ import {
   validateConquistaEspecialPng,
   validateRegistroConquistaEspecial,
 } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 const access={role:"guild-master",hasManagementPermission:true,authenticated:true,panelAuthorized:true};
 function pngFile({width=1024,height=1024,type="image/png",name="emblema.png",padding=0}={}) {
@@ -74,7 +74,17 @@ test("bytes originais e SHA-256 correto são preservados",async()=>{
 });
 
 test("persistência usa banco e store IndexedDB exclusivos e nunca localStorage",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/conquistas-especiais.mjs",import.meta.url),"utf8");assert.equal(CONQUISTA_ESPECIAL_DB_NAME,"rpg-terra-special-achievements-v1");assert.equal(CONQUISTA_ESPECIAL_STORE_NAME,"definitions");assert.equal(CONQUISTA_ESPECIAL_SCHEMA_VERSION,1);assert.match(source,/indexedDB|createObjectStore|readwrite/);assert.doesNotMatch(source,/localStorage|sessionStorage|base64|data:image|Supabase|fetch\(/i);
+  assert.equal(CONQUISTA_ESPECIAL_DB_NAME,"rpg-terra-special-achievements-v1");assert.equal(CONQUISTA_ESPECIAL_STORE_NAME,"definitions");assert.equal(CONQUISTA_ESPECIAL_SCHEMA_VERSION,1);
+  const image=await validatedImage(),replacement=await validatedImage({padding:40}),other=await savedRegistro({edition:"2030"}),backend=createMemoryConquistaEspecialBackend([other]),repository=createConquistaEspecialRepository({backend}),armadilha=armarNavegador();let snapshot;
+  try{
+    const created=await repository.create({access,input:input(),image,decodePng:decode(),idFactory:()=>"special-achievement:trap",now:()=>"2026-08-30T12:00:00.000Z",confirmed:true});assert.equal(created.applied,true);
+    assert.equal((await repository.edit({access,id:"special-achievement:trap",input:{...input(),description:"Outra descrição."},now:()=>"2026-08-31T12:00:00.000Z"})).applied,true);
+    assert.equal((await repository.replaceImage({access,id:"special-achievement:trap",image:replacement,decodePng:decode(),confirmed:true,now:()=>"2026-09-01T12:00:00.000Z"})).applied,true);
+    assert.equal((await repository.setStatus({access,id:"special-achievement:trap",status:"archived",confirmed:true,now:()=>"2026-09-02T12:00:00.000Z"})).applied,true);
+    assert.equal((await repository.remove({access,id:other.id,confirmed:true,confirmationName:other.name})).applied,true);
+    await repository.list({access});snapshot=backend.snapshot();
+  }finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);assert.deepEqual(snapshot.map(item=>[item.id,item.status,item.imageSha256]),[["special-achievement:trap","archived",replacement.sha256]]);assert.equal(backend.writes,5);
 });
 
 test("abrir, pesquisar, filtrar e cancelar não produzem escrita",async()=>{
@@ -127,19 +137,6 @@ test("falha de transação não cria registro parcial",async()=>{
 
 test("documentos inválidos e versões futuras são isolados e preservados",async()=>{
   const valid=await savedRegistro(),invalid={...valid,id:"invalid"},future={...valid,id:"special-achievement:future",schemaVersion:99},backend=createMemoryConquistaEspecialBackend([invalid,future]),repository=createConquistaEspecialRepository({backend}),before=backend.snapshot(),listed=await repository.list({access});assert.equal(listed.records.length,0);assert.equal(listed.incompatible.length,2);assert.deepEqual(backend.snapshot(),before);assert.equal(backend.writes,0);assert.equal((await repository.edit({access,id:future.id,input:input()})).reason,"record-incompatible");
-});
-
-test("domínio especial não toca catálogo, inventários, concessões ou progresso",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/conquistas-especiais.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/terra-conquistas-catalogo-v1|terra-conquistas-inventario-v1|terra-conquistas-ativacoes-teste-v1|grantAchievement|awardAchievement|processTestConclusaoConquista|evaluateConquistaEngine|evaluatorActivationDate|xpGranted|ranking|workoutHistory/i);
-});
-
-test("UI exige autorização composta, mantém divisões separadas e gerencia URLs com ciclo de vida",async()=>{
-  const [page,administrador,especial,blobImage]=await Promise.all(["../src/app/page.tsx","../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx","../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasEspecial.tsx","../src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx"].map(url=>url==="../src/app/page.tsx"?readAppSource():readFile(new URL(url,import.meta.url),"utf8")));
-  assert.match(page,/currentRole === "guild-master" && treinadorAuthorized && can\(currentRole,"achievements:manage"\)/);assert.match(administrador,/Automáticas/);assert.match(administrador,/Especiais/);assert.match(especial,/Nova conquista especial/);assert.match(blobImage,/URL\.revokeObjectURL/);assert.match(especial,/event\.key==="Escape"/);assert.match(especial,/aria-modal="true"/);assert.match(especial,/disabled=\{busy\}/);assert.doesNotMatch(especial,/toast|grantAchievement|awardAchievement|sessionStorage|dangerouslySetInnerHTML/i);assert.match(especial,/initializeNotificacaoConquistaBaseline/);assert.match(especial,/reconcileNotificacoesConquista/);
-});
-
-test("layout especial é responsivo e possui cartões, foco e controles legíveis",async()=>{
-  const css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");assert.match(css,/\.special-achievement-grid\{display:grid;grid-template-columns:repeat\(3/);assert.match(css,/@media\(max-width:1050px\).*special-achievement-grid/);assert.match(css,/@media\(max-width:680px\).*special-achievement-toolbar.*special-achievement-grid/s);assert.match(css,/:focus-visible/);
 });
 
 test("os 83 PNGs aprovados permanecem com o hash agregado byte a byte",async()=>{

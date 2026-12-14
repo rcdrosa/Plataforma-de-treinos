@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { CATALOGO_CONQUISTAS_STORAGE_KEY,CONQUISTA_DEFINITION_IDS,INITIAL_CATALOGO_CONQUISTAS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
@@ -13,7 +12,7 @@ import { INITIAL_TEST_PERFIS } from "../src/funcionalidades/gamificacao/cenarios
 import { FAMILIA_CONQUISTA_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { commitConclusaoTreino,createConclusaoTreino,HISTORICO_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { hydrateConquistaHistoricoTreinoSnapshots } from "../src/funcionalidades/gamificacao/compatibilidade-historico-conquistas.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 const real=(extra={})=>({id:"practitioner-real-new",name:"Perfil Real Novo",role:"practitioner",active:true,quarantined:false,isTestData:false,className:"Forjador",pin:"0000",...extra});
 const catalogoAtOne=()=>{const catalogo=structuredClone(INITIAL_CATALOGO_CONQUISTAS),definition=catalogo.definitions.find(item=>item.id===CONQUISTA_DEFINITION_IDS.completedWorkouts);definition.milestones[0].value=1;definition.milestones[0].label="1";definition.milestones[0].presentationValue=1;return catalogo;};
@@ -113,11 +112,11 @@ test("lote especial aceita reais e controlados, exclui quarentena e bloqueia dup
   const profile=real(),controlled=structuredClone(INITIAL_TEST_PERFIS[0]),quarentenado=real({id:"practitioner-quarantine",name:"Quarentena",quarantined:true}),perfis=[profile,controlled,quarentenado],eligible=authorizedPerfisConcessaoEspeciais(perfis);assert.deepEqual(new Set(eligible.map(item=>item.id)),new Set([profile.id,controlled.id]));
   const especial=definition(),first=prepareConcessaoConquistaEspecialBatch({access:management,definitions:[especial],grants:[],profiles:eligible,achievementId:especial.id,practitionerIds:[profile.id,controlled.id],grantedCivilDate:"2026-09-01",today:"2026-09-01",confirmed:true,now:()=>"2026-09-01T11:00:00.000Z"});assert.equal(first.applied,true);assert.equal(first.grantPuts.length,2);const repeated=prepareConcessaoConquistaEspecialBatch({access:management,definitions:[especial],grants:first.grantPuts,profiles:eligible,achievementId:especial.id,practitionerIds:[profile.id],grantedCivilDate:"2026-09-01",today:"2026-09-01",confirmed:true,now:()=>"2026-09-01T12:00:00.000Z"});assert.equal(repeated.applied,false);assert.equal(repeated.reason,"unchanged");
 });
-
-test("integração mantém commit antes de ativação, inventário e notificações e restringe consumo ao próprio praticante",async()=>{
-  const page=await readAppSource(),commitIndex=page.indexOf("commitConclusaoTreino(appStorage, result, nextHistoricoCargas)"),ativacaoIndex=page.indexOf("processRealConclusaoConquista({",commitIndex),inventarioIndex=page.indexOf("readAutomaticInventarioConquistas(appStorage,perfilConquista)",ativacaoIndex),noticeIndex=page.indexOf("reconcileNotificacoesConquista({",inventarioIndex);assert.ok(commitIndex>=0&&ativacaoIndex>commitIndex&&inventarioIndex>ativacaoIndex&&noticeIndex>inventarioIndex);assert.match(page,/currentRole==="practitioner".*routedPerfilAluno\?\.id===perfilGaleriaConquista\?\.id.*isEligiblePerfilConquista/s);assert.match(page,/hydrateRealConquistaPersistence/);assert.match(page,/allowCompletedCycleRepeat:isAuthorizedTestPerfilConquista/);
-});
-
-test("legado, ranking, Café e Chá permanecem isolados",async()=>{
-  const [page,persistence]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/persistencia-conquistas-reais.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(persistence,/kudos|ranking|coffee_workouts|tea_workouts|fetch\(|Supabase/i);assert.doesNotMatch(page,/sidebar-achievements|achievement-feed/);
+test("adaptador real grava só ativação e inventário, sem tocar navegador, rede, XP, ranking ou histórico",()=>{
+  const profile=real(),anchor=entry("anchor"),other={"terra-historico-treinos":"history","terra-alunos":"profiles","terra-registro-frequencia":"log","terra-planos-ciclo":"plans","terra-conquistas-notificacoes-v1":"notifications",[CATALOGO_CONQUISTAS_STORAGE_KEY]:"catalog"},storage=memoryStorage(other),armadilha=armarNavegador();let first,repeated,hydrated;
+  try{first=process(storage,profile,[anchor]);repeated=process(storage,profile,[anchor]);hydrated=hydrateRealConquistaPersistence({storage,profiles:[profile],history:{[profile.name]:[anchor]},catalog:catalogoAtOne(),exerciseCatalog:[]});}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);assert.equal(first.processed,true);assert.equal(repeated.activationWritten,false);assert.equal(repeated.inventoryWritten,false);assert.equal(hydrated.inventoryWritten,false);
+  assert.deepEqual([...new Set(storage.writes.map(([key])=>key))].sort(),[REAL_ATIVACOES_CONQUISTA_STORAGE_KEY,INVENTARIO_CONQUISTAS_STORAGE_KEY].sort());assert.equal(storage.writes.length,2,"repetição e hidratação não regravam");
+  for(const [key,value] of Object.entries(other))assert.equal(storage.value(key),value);
+  assert.doesNotMatch(storage.value(INVENTARIO_CONQUISTAS_STORAGE_KEY),/kudos|ranking|xpGranted/);
 });

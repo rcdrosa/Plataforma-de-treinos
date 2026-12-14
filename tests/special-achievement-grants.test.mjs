@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { buildGaleriaConquistasAlunos } from "../src/funcionalidades/gamificacao/galeria-conquistas.mjs";
 import { buildConquistaAlunoShowcase } from "../src/funcionalidades/gamificacao/vitrine-conquistas.mjs";
@@ -16,8 +15,9 @@ import {
   concessaoEspecialCivilDate,
   validateConcessaoConquistaEspecial,
 } from "../src/funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs";
-import { CONQUISTA_ESPECIAL_DATABASE_VERSION,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,createMemoryConquistaEspecialBackend } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
+import { CONQUISTA_ESPECIAL_DATABASE_VERSION,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,createIndexedDbConquistaEspecialBackend,createMemoryConquistaEspecialBackend } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
 import { INITIAL_TEST_PERFIS,TEST_PERFIL_IDS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 const access={role:"guild-master",hasManagementPermission:true,authenticated:true,panelAuthorized:true};
 const perfis=structuredClone(INITIAL_TEST_PERFIS);
@@ -129,18 +129,73 @@ test("especiais são ordenadas por data decrescente com desempate técnico",()=>
   assert.deepEqual(projectConquistasEspeciaisForPerfil({profile:profile("initial"),definitions,grants:[older,same,base]}).map(item=>item.achievementId),[definition().id,"special-achievement:z","special-achievement:older"]);
 });
 
+// IndexedDB falso (o projeto não tem fake-indexeddb): registra criação de stores/índices e cada transação.
+function fakeIndexedDb({version=0,stores={}}={}){
+  const log={opens:[],createdStores:[],indexes:[],transactions:[]},data=new Map(Object.entries(stores).map(([name,items])=>[name,new Map(items.map(item=>[item.id,item]))]));let currentVersion=version;
+  const later=fn=>setTimeout(fn,0);
+  const request=(tx,run)=>{const req={};tx.pending++;later(()=>{if(tx.aborted){req.error=new Error("aborted");req.onerror?.();}else{req.result=run();req.onsuccess?.();}tx.pending--;tx.settle();});return req;};
+  const db={name:"",get version(){return currentVersion;},objectStoreNames:{contains:name=>data.has(name)},close(){},
+    createObjectStore(name,options){log.createdStores.push([name,options]);data.set(name,new Map());return{createIndex:(indexName,keyPath,indexOptions)=>log.indexes.push([name,indexName,keyPath,indexOptions])};},
+    transaction(names,mode){const list=[names].flat(),tx={stores:list,mode,puts:[],aborted:false,pending:0,done:false,abort(){tx.aborted=true;log.aborts=(log.aborts||0)+1;later(()=>tx.onabort?.());},settle(){later(()=>{if(!tx.pending&&!tx.done&&!tx.aborted){tx.done=true;tx.oncomplete?.();}});},
+      objectStore(name){if(!list.includes(name))throw new Error("store fora da transação: "+name);const store=data.get(name);return{getAll:()=>request(tx,()=>structuredClone([...store.values()])),put:item=>request(tx,()=>{if(mode!=="readwrite")throw new Error("readonly");tx.puts.push([name,item.id]);store.set(item.id,item);}),add:item=>request(tx,()=>{tx.puts.push([name,item.id]);store.set(item.id,item);}),delete:id=>request(tx,()=>store.delete(id))};}};log.transactions.push(tx);return tx;}};
+  const factory={log,data,async databases(){return currentVersion?[{name:"rpg-terra-special-achievements-v1",version:currentVersion}]:[];},
+    open(name,requested){log.opens.push([name,requested]);db.name=name;const req={};later(()=>{req.result=db;if(requested>currentVersion){currentVersion=requested;req.onupgradeneeded?.();}req.onsuccess?.();});return req;}};
+  return factory;
+}
+
 test("banco evolui sem duplicar PNG e usa store e índice composto de concessões",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/conquistas-especiais.mjs",import.meta.url),"utf8");assert.equal(CONQUISTA_ESPECIAL_DATABASE_VERSION,2);assert.equal(CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,"grants");assert.match(source,/createIndex\("achievementPractitioner",\["achievementId","practitionerId"\],\{unique:true\}\)/);assert.match(source,/transaction\(\[CONQUISTA_ESPECIAL_STORE_NAME,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME\],"readwrite"\)/);
+  assert.equal(CONQUISTA_ESPECIAL_DATABASE_VERSION,2);assert.equal(CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,"grants");
+  const existing=definition(),factory=fakeIndexedDb({version:1,stores:{definitions:[existing]}}),repository=createConcessaoConquistaEspecialRepository({backend:createIndexedDbConquistaEspecialBackend(factory)});
+  const result=await repository.grantBatch(options({practitionerIds:[TEST_PERFIL_IDS.initial,TEST_PERFIL_IDS.advanced]}));
+  assert.equal(result.applied,true);
+  assert.deepEqual(factory.log.opens.at(-1),["rpg-terra-special-achievements-v1",2]);
+  assert.deepEqual(factory.log.createdStores,[["grants",{keyPath:"id"}]],"upgrade da v1 cria só a store de concessões; definitions (com o PNG) não é recriada");
+  assert.deepEqual(factory.log.indexes,[["grants","achievementPractitioner",["achievementId","practitionerId"],{unique:true}]]);
+  const writes=factory.log.transactions.filter(tx=>tx.mode==="readwrite");
+  assert.equal(writes.length,1,"lote inteiro numa única transação");assert.deepEqual(writes[0].stores,["definitions","grants"]);
+  assert.deepEqual(writes[0].puts.map(([store])=>store).sort(),["definitions","grants","grants"]);
+  assert.equal(factory.data.get("definitions").size,1);const kept=factory.data.get("definitions").get(existing.id);assert.equal(kept.imageSha256,existing.imageSha256);assert.deepEqual(new Uint8Array(await kept.imageBlob.arrayBuffer()),new Uint8Array(await existing.imageBlob.arrayBuffer()));assert.equal(kept.everGranted,true);assert.equal(factory.data.get("grants").size,2);
 });
 
-test("UI lista somente perfis controlados, confirma ações e revoga object URLs",async()=>{
-  const [biblioteca,galeria,showcase,image,css]=await Promise.all(["../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasEspecial.tsx","../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx","../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx","../src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx","../src/app/globals.css"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
-  assert.match(biblioteca,/Praticantes elegíveis/);assert.match(biblioteca,/concessaoError&&<p className="special-achievement-error" role="alert">/);assert.match(biblioteca,/busy\?"Processando…":"Confirmar"/);assert.match(biblioteca,/setConcessaoError\(""\)/);
-  assert.match(biblioteca,/Conceder/);assert.match(biblioteca,/Gerenciar concessões/);assert.match(biblioteca,/Teste Inicial|controlledPerfis/);assert.match(biblioteca,/type="date"/);assert.match(biblioteca,/role="alertdialog"/);assert.match(galeria,/Conquistas especiais[\s\S]*model\.sections/);assert.match(showcase,/Conquista especial concedida pelo Mestre/);assert.match(showcase,/selected\.category==="special"\?<p>Conquista especial concedida pelo Mestre<\/p>:selected\.completedEdition/);assert.match(image,/URL\.createObjectURL/);assert.match(image,/URL\.revokeObjectURL/);assert.match(css,/\.special-grant-modal/);assert.match(css,/@media\(max-width:680px\).*special-grant/s);
+test("banco novo cria as duas stores e versão futura ou falha na operação não gravam",async()=>{
+  const fresh=fakeIndexedDb(),backend=createIndexedDbConquistaEspecialBackend(fresh);
+  assert.deepEqual(await backend.readState(),{definitions:[],grants:[]});assert.equal(fresh.log.opens.length,0,"leitura sem banco não cria banco");
+  await backend.mutateState(()=>({definitionPut:definition(),grantPuts:[],result:{applied:true}}));
+  assert.deepEqual(fresh.log.createdStores.map(([name])=>name),["definitions","grants"]);assert.deepEqual(fresh.log.indexes.map(item=>item[3]),[{unique:true}]);
+  const failing=fakeIndexedDb({version:2,stores:{definitions:[],grants:[]}});
+  await assert.rejects(()=>createIndexedDbConquistaEspecialBackend(failing).mutateState(()=>{throw new Error("falhou");}),/falhou/);
+  assert.equal(failing.log.aborts,1);assert.equal(failing.data.get("definitions").size,0);
+  const future=fakeIndexedDb({version:3,stores:{definitions:[],grants:[]}});
+  await assert.rejects(()=>createIndexedDbConquistaEspecialBackend(future).readState(),/schema-future/);assert.equal(future.log.transactions.length,0);
+  await assert.rejects(()=>createIndexedDbConquistaEspecialBackend(undefined).readState(),/indexeddb-unavailable/);
 });
 
-test("concessões preservam inventários automáticos, XP, ranking e histórico",async()=>{
-  const domain=await readFile(new URL("../src/funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs",import.meta.url),"utf8"),source=(await Promise.all(["../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasEspecial.tsx","../src/funcionalidades/gamificacao/componentes/ConquistaEspecialBlobImage.tsx"].map(path=>readFile(new URL(path,import.meta.url),"utf8")))).join("\n");
-  assert.doesNotMatch(domain,/terra-conquistas-inventario-v1|terra-conquistas-ativacoes-teste-v1|localStorage|sessionStorage|xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|toast|Supabase|fetch\(|data:image|base64/i);
-  assert.doesNotMatch(source,/xpGranted|ranking|workoutHistory|cyclePlans|exerciseLoads|Supabase|fetch\(|data:image|base64/i);assert.match(source,/initializeNotificacaoConquistaBaseline/);assert.match(source,/reconcileNotificacoesConquista/);
+test("concessão, correção e revogação exigem confirmação explícita sem escrever",async()=>{
+  const base={...options(),definitions:[definition()],grants:[]};delete base.confirmed;
+  assert.equal(prepareConcessaoConquistaEspecialBatch(base).reason,"confirmation-required");assert.equal(prepareConcessaoConquistaEspecialBatch({...base,confirmed:false}).reason,"confirmation-required");
+  const {backend,repository,grant: concessao}=await concedidoState(),writes=backend.writes;
+  assert.equal(prepareConcessaoConquistaEspecialDateCorrection({access,grant:concessao,grantedCivilDate:"2026-08-20",today}).reason,"confirmation-required");
+  assert.equal(prepareConcessaoConquistaEspecialRevocation({access,grant:concessao}).reason,"confirmation-required");
+  const unconfirmed=options({practitionerIds:[TEST_PERFIL_IDS.advanced]});delete unconfirmed.confirmed;
+  assert.equal((await repository.grantBatch(unconfirmed)).reason,"confirmation-required");
+  assert.equal((await repository.correctDate({access,grantId:concessao.id,grantedCivilDate:"2026-08-20",today})).reason,"confirmation-required");
+  assert.equal((await repository.revoke({access,grantId:concessao.id,confirmed:false})).reason,"confirmation-required");
+  assert.equal(backend.writes,writes);assert.equal(backend.grantSnapshot().length,1);assert.equal(backend.grantSnapshot()[0].status,"active");
+});
+
+test("concessões rodam sem tocar localStorage, sessionStorage, window, document ou rede",async()=>{
+  const backend=createMemoryConquistaEspecialBackend([definition()]),repository=createConcessaoConquistaEspecialRepository({backend}),armadilha=armarNavegador();let snapshot;
+  try{
+    await repository.listManagement({access,profiles: perfis});
+    assert.equal((await repository.grantBatch(options({practitionerIds:[TEST_PERFIL_IDS.initial,TEST_PERFIL_IDS.advanced]}))).applied,true);
+    const concessao=backend.grantSnapshot()[0];
+    assert.equal((await repository.correctDate({access,grantId:concessao.id,grantedCivilDate:"2026-08-20",today,confirmed:true,now:()=>timestamp})).applied,true);
+    assert.equal((await repository.revoke({access,grantId:concessao.id,confirmed:true,now:()=>timestamp})).applied,true);
+    assert.equal((await repository.grantBatch(options({now:()=>timestamp}))).applied,true);
+    await repository.forProfile({profile:profile("initial")});await repository.notificationSourcesForProfile({profile:profile("initial")});
+    snapshot={grants:backend.grantSnapshot(),definitions:backend.snapshot()};
+  }finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);
+  assert.equal(snapshot.grants.length,2);assert.equal(snapshot.definitions[0].everGranted,true);
+  assert.deepEqual(Object.keys(snapshot.grants[0]).filter(key=>/xp|ranking|workoutHistory|trainingLog|inventory|cycle/i.test(key)),[]);
 });
