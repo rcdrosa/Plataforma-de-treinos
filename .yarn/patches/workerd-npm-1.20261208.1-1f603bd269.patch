@@ -1,3 +1,18 @@
+diff --git a/bin/workerd b/bin/workerd
+index c328ddb159aedffa676bb1e8007b8d3d61fbc62f..6b7fefded15ea4c736558031215742146f593e21 100755
+--- a/bin/workerd
++++ b/bin/workerd
+@@ -119,9 +119,7 @@ by workerd to install the correct binary executable for your current platform.`)
+   if (pnpapi) {
+     const root = pnpapi.getPackageInformation(pnpapi.topLevel).packageLocation;
+     const binTargetPath = import_path.default.join(
+-      root,
+-      "node_modules",
+-      ".cache",
++      process.env.TERRA_WORKERD_CACHE || import_path.default.join(root, "node_modules", ".cache"),
+       "workerd",
+       `pnpapi-${pkg.replace("/", "-")}-${"1.20261208.1"}-${import_path.default.basename(subpath)}`
+     );
 diff --git a/lib/main.js b/lib/main.js
 index 73bbc6df5b3c32533c35ab0c2848db519114c21b..fb73c47f400b0de120578113355c64a03f0f66bd 100755
 --- a/lib/main.js
