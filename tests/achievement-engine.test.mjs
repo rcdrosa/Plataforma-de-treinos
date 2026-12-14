@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 import {
   CONQUISTA_DEFINITION_IDS,
   INITIAL_CATALOGO_CONQUISTAS,
@@ -8,7 +8,6 @@ import {
 } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { INITIAL_TEST_EXERCICIOS, TEST_EXERCICIO_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { conquistaCandidateId, evaluateConquistaEngine } from "../src/funcionalidades/gamificacao/motor-conquistas.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalogo=(ativacao="2025-01-01")=>({...structuredClone(INITIAL_CATALOGO_CONQUISTAS),evaluatorActivationDate:ativacao});
 const registro=(id,date,studentId="practitioner-1",overrides={})=>({id,studentId,studentName:`Visible ${studentId}`,date,completedAt:`${date}T12:00:00-03:00`,workoutId:"workout-1",workoutName:"Synthetic",letter:"A",sequence:"ABC",cycleNumber:1,prescriptionAssignedAt:"2025-01-01",blocks:[],...overrides});
@@ -141,18 +140,15 @@ test("motor não usa nome visível como identidade estável",()=>{
   assert.equal(result.practitioners.length,0);assert.ok(result.diagnostics.some(item=>item.code==="stable_practitioner_identity_missing"));
 });
 
-test("módulos permanecem puros, sem persistência, concessão real, React ou relógio",async()=>{
-  const [engine,inventario,page,css]=await Promise.all(["motor-conquistas.mjs","inventario-conquistas.mjs"].map(name=>readFile(new URL(`../src/funcionalidades/gamificacao/${name}`,import.meta.url),"utf8")).concat([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]));
-  for(const source of [engine,inventario])assert.doesNotMatch(source,/localStorage|getItem\(|setItem\(|window\.|Date\.now|new Date\(\)|AchievementAward|xpGranted|react|<section|<button/);
-  assert.doesNotMatch(page,/achievement-engine|achievement-inventory-v1/);assert.doesNotMatch(css,/achievement-inventory|achievement-engine/);assert.doesNotMatch(page,/card-badges|home-badge-feed|sidebar-achievements|received-kudos|achievement-feed/);
-});
 
-test("chave técnica nova permanece isolada da chave antiga e de perfis",async()=>{
-  const [engine,inventario]=await Promise.all(["motor-conquistas.mjs","inventario-conquistas.mjs"].map(name=>readFile(new URL(`../src/funcionalidades/gamificacao/${name}`,import.meta.url),"utf8")));const page=await readAppSource();
-  assert.match(inventario,/terra-conquistas-inventario-v1/);assert.doesNotMatch(engine,/terra-alunos|Teste Inicial|Teste Avançado/);assert.doesNotMatch(page,/terra-conquistas-inventario-v1/);
-});
+// Roda fn com um relógio falso: new Date() sem argumento e Date.now() passam a devolver "agora".
+const comRelogio=(agora,fn)=>{const Real=Date;class Falso extends Real{constructor(...args){super(...(args.length?args:[agora]))}static now(){return new Real(agora).getTime()}}globalThis.Date=Falso;try{return fn()}finally{globalThis.Date=Real}};
 
-test("XP, níveis, ranking, testes controlados e Família de conquista continuam fora do motor",async()=>{
-  const [page,scenarios]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/cenarios-teste.mjs",import.meta.url),"utf8")]);
-  assert.match(page,/totalXp/);assert.match(page,/mensalAlunoRanking/);assert.match(page,/Família de conquista/);assert.match(scenarios,/Teste Inicial/);assert.match(scenarios,/Teste Avançado/);assert.match(scenarios,/isTestData/);
+test("motor executado não toca o navegador e não depende da data de hoje",()=>{
+  const executar=()=>evaluate([...weekRegistros("2026-01-05",4),...temporadaYearRegistros(2026),...Array.from({length:10},(_,index)=>registro(`dez-${index+1}`,`2026-02-${String(index+1).padStart(2,"0")}`))],{evaluationDate:"2026-12-01"});
+  const armadilha=armarNavegador();
+  let passado,futuro;
+  try{passado=comRelogio("2020-01-01T12:00:00.000Z",executar);futuro=comRelogio("2035-06-15T12:00:00.000Z",executar);}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);
+  assert.deepEqual(passado,futuro);
 });

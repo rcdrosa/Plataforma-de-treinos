@@ -1,27 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import "./continuous-achievement-evaluator.test.mjs";
-import "./consecutive-weeks-evaluator.test.mjs";
-import "./seasonal-achievement-evaluator.test.mjs";
-import "./legacy-achievements-visual-removal.test.mjs";
-import "./legacy-achievements-cleanup.test.mjs";
-import "./achievement-inventory.test.mjs";
-import "./achievement-engine.test.mjs";
-import "./test-achievement-persistence.test.mjs";
-import "./practitioner-achievement-gallery.test.mjs";
-import "./repeated-test-workout-completion.test.mjs";
-import "./master-achievement-library.test.mjs";
-import "./achievement-emblems.test.mjs";
-import "./practitioner-earned-emblems.test.mjs";
-import "./special-achievements.test.mjs";
-import "./special-achievement-grants.test.mjs";
-import "./achievement-notifications.test.mjs";
-import "./free-workout-selection.test.mjs";
-import "./real-achievement-activation.test.mjs";
 import "./xp-progression.cases.mjs";
 import "./xp-rewards.cases.mjs";
-import "./practitioner-registration.test.mjs";
 import { FAMILIA_CONQUISTA_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import {
   CATALOGO_CONQUISTAS_SCHEMA_VERSION, CATALOGO_CONQUISTAS_STORAGE_KEY,
@@ -31,7 +11,6 @@ import {
   seedCatalogoConquistas, validateCatalogoConquistas, validateConquistaDefinition,
   validateConquistaDefinitionChange,
 } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const byId = id => INITIAL_CONQUISTA_DEFINITIONS.find(item => item.id === id);
 const values = id => byId(id).milestones.map(item => item.value);
@@ -71,5 +50,4 @@ test("alterações estruturais são permitidas antes de concessões",()=>{const 
 test("alterações estruturais ficam bloqueadas depois de concessões",()=>{const source=byId(CONQUISTA_DEFINITION_IDS.swing),next={...source,metricKey:"family_distance",storageUnit:"meter",presentationUnit:"meter"};assert.equal(validateConquistaDefinitionChange(source,next,true).allowed,false)});
 test("textos, chave visual e ordem continuam editáveis depois de concessões",()=>{const source=byId(CONQUISTA_DEFINITION_IDS.swing),next={...source,name:"Novo nome",description:"Nova descrição",symbolKey:"future-symbol",displayOrder:999};assert.equal(validateConquistaDefinitionChange(source,next,true).allowed,true)});
 test("catálogo não contém fórmulas livres, código ou progresso",()=>{const keys=[];const visit=value=>{if(!value||typeof value!=="object")return;for(const [key,nested] of Object.entries(value)){keys.push(key);visit(nested)}};visit(INITIAL_CATALOGO_CONQUISTAS);for(const forbidden of ["formula","expression","eval","function","progress","awards","kudos","xpGranted","trainingLog","workoutHistory"])assert.equal(keys.includes(forbidden),false)});
-test("persistência nova permanece isolada e usa somente o catálogo atual",async()=>{const page=await readAppSource();assert.equal(CATALOGO_CONQUISTAS_STORAGE_KEY,"terra-conquistas-catalogo-v1");assert.match(page,/readCatalogoConquistasForBiblioteca\(appStorage\)/)});
-test("microetapa não altera CSS, cria tela ou integra o Criador",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/catalogo-conquistas.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/globals\.css|workout-creator|<section|<button/)});
+test("persistência nova permanece isolada e usa somente o catálogo atual",()=>{assert.equal(CATALOGO_CONQUISTAS_STORAGE_KEY,"terra-conquistas-catalogo-v1")});

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 import { INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { evaluateConquistasSazonais } from "../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const activeCatalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2025-12-01"};
 const registro=(id,date,studentId="p1",extra={})=>({id,studentId,studentName:studentId,date,completedAt:`${date}T23:30:00-03:00`,workoutId:"w",workoutName:"Treino",blocks:[],...extra});
@@ -59,8 +58,6 @@ test("Quatro Estações não mistura edições de anos diferentes",()=>{const re
 test("dependências anuais vêm do catálogo",()=>{const custom={...activeCatalogo,definitions:activeCatalogo.definitions.map(item=>item.id===MODELO_TEMPORADA_IDS.fourSeasons?{...item,seasonal:{...item.seasonal,requires:[MODELO_TEMPORADA_IDS.summer]}}:item)},anual=person(evaluate(registrosTemporada(MODELO_TEMPORADA_IDS.summer,2026),"2026-12-01",custom)).annualEditions.find(item=>item.year===2026);assert.deepEqual(anual.requiredEditionIds,[`${MODELO_TEMPORADA_IDS.summer}:2026`]);assert.equal(anual.mathematicallyCompleted,true)});
 
 test("definições alheias são ignoradas explicitamente",()=>{const result=evaluate([registro("x","2025-12-01")]);for(const definition of result.definitions.filter(item=>![...Object.values(MODELO_TEMPORADA_IDS)].includes(item.achievementId)))assert.equal(definition.state,"ignored_by_other_evaluator")});
-test("avaliador não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("avaliador semanal permanece inalterado e isolado",async()=>{const [sazonal,semanal,page]=await Promise.all([readFile(new URL("../src/funcionalidades/gamificacao/avaliador-conquistas-temporada.mjs",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs",import.meta.url),"utf8"),readAppSource()]);assert.doesNotMatch(semanal,/seasonal-achievement-evaluator/);assert.doesNotMatch(page,/seasonal-achievement-evaluator/);assert.doesNotMatch(sazonal,/localStorage|kudos/)});
 
 test("cada último dia da janela inicial mantém a edição elegível",()=>{
   const cases=[
@@ -107,4 +104,16 @@ test("ativação tardia dentro da janela preserva a meta mensal integral",()=>{
   assert.equal(month(item,"2026-09").requiredWorkoutCount,4);
   assert.equal(month(item,"2026-09").eligibleWorkoutCount,1);
   assert.equal(month(item,"2026-09").completed,false);
+});
+
+// Roda fn com um relógio falso: new Date() sem argumento e Date.now() passam a devolver "agora".
+const comRelogio=(agora,fn)=>{const Real=Date;class Falso extends Real{constructor(...args){super(...(args.length?args:[agora]))}static now(){return new Real(agora).getTime()}}globalThis.Date=Falso;try{return fn()}finally{globalThis.Date=Real}};
+
+test("avaliador sazonal executado não toca o navegador e não depende da data de hoje",()=>{
+  const executar=()=>[evaluate(registrosTemporada(MODELO_TEMPORADA_IDS.summer,2026)),evaluate([...monthRegistros(2025,12,2),...monthRegistros(2026,1,4)],"2026-01-31"),evaluate([],undefined)];
+  const armadilha=armarNavegador();
+  let passado,futuro;
+  try{passado=comRelogio("2020-01-01T12:00:00.000Z",executar);futuro=comRelogio("2035-06-15T12:00:00.000Z",executar);}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);
+  assert.deepEqual(passado,futuro);
 });

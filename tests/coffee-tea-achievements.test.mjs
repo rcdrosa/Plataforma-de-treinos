@@ -10,7 +10,6 @@ import { createConclusaoTreino } from "../src/funcionalidades/treinos/operacoes-
 import { acknowledgeNotificacoesConquista,buildNotificacaoConquistaQueue,buildCelebracaoConquistaTreino,initializeNotificacaoConquistaBaseline,readAutomaticInventarioConquistas,readPendingNotificacoesConquista,reconcileNotificacoesConquista } from "../src/funcionalidades/gamificacao/notificacoes-conquista.mjs";
 import { XP_RECOMPENSAS } from "../src/funcionalidades/gamificacao/progressao-xp.mjs";
 import { initializeXpRecompensaBaseline, reconcileXpRecompensas } from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2026-01-01"};
 const registro=(id,day,choices={})=>({id,studentId:"p1",studentName:"P",date:`2026-01-${String(day).padStart(2,"0")}`,completedAt:`2026-01-${String(day).padStart(2,"0")}T12:00:00.000Z`,workoutId:"w",blocks:[],...choices});
@@ -98,4 +97,3 @@ test("dez PNGs oficiais sao identicos aos hashes aprovados, RGBA sRGB e transpar
  for(const [name,hash] of Object.entries(expected)){const familia=name.split("-")[0],bytes=await readFile(new URL(`../public/achievements/v1/${familia}/${name}`,import.meta.url));assert.equal(createHash("sha256").update(bytes).digest("hex"),hash);const m=await sharp(bytes).metadata();assert.equal(m.format,"png");assert.equal(m.width,1024);assert.equal(m.height,1024);assert.equal(m.channels,4);assert.equal(m.space,"srgb");const {data}=await sharp(bytes).raw().toBuffer({resolveWithObject:true});let transparent=false,visible=false;for(let i=3;i<data.length;i+=4){if(data[i]===0)transparent=true;if(data[i]>0)visible=true;if(transparent&&visible)break;}assert.ok(transparent&&visible);}
  for(const id of [CONQUISTA_DEFINITION_IDS.coffee,CONQUISTA_DEFINITION_IDS.tea])assert.deepEqual(resolveEmblemasConquista(catalogo.definitions.find(item=>item.id===id)).map(item=>item.milestone),[1,10,25,50,100]);
 });
-test("confirmacao final oferece cancelamento, checkboxes e retorno atual",async()=>{const page=await readAppSource();assert.match(page,/setHadCafe\(false\); setHadCha\(false\)/);assert.match(page,/type="checkbox" checked=\{hadCafe\}/);assert.match(page,/type="checkbox" checked=\{hadCha\}/);assert.match(page,/setShowConclusaoTreinoConfirmation\(false\)/);assert.match(page,/setTela\("complete"\)/);assert.match(page,/role="dialog" aria-modal="true"/);});

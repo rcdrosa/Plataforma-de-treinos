@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS, MODELO_TEMPORADA_IDS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { civilDay, civilWeekIdentity, evaluateConsecutiveWeeks } from "../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const catalogo={...INITIAL_CATALOGO_CONQUISTAS,evaluatorActivationDate:"2026-01-01"};
 const registro=(id,date,studentId="p1",extra={})=>({id,studentId,studentName:studentId,date,completedAt:`${date}T23:30:00-03:00`,workoutId:"workout",...extra});
@@ -45,5 +44,15 @@ test("semana totalmente congelada é neutra",()=>{const source={...catalogo,eval
 test("semana parcialmente ativa após congelamento fica pendente e pode avançar",()=>{const source={...catalogo,evaluatorActivationDate:"2026-12-14"},pending=evaluate([registro("d20","2026-12-20")],"2027-01-01",source),treinado=evaluate([registro("d20","2026-12-20"),registro("jan1","2027-01-01")],"2027-01-01",source);assert.equal(person(pending).currentStreak,1);assert.equal(person(treinado).currentStreak,2)});
 test("treino congelado não compensa semana ativa anterior",()=>{const source={...catalogo,evaluatorActivationDate:"2026-12-07"},result=evaluate([registro("first","2026-12-10"),registro("frozen","2026-12-21")],"2026-12-25",source);assert.equal(person(result).currentStreak,0);assert.equal(person(result).lastBreakWeekId,"2026-12-14")});
 test("definições contínuas e sazonais são ignoradas sem erro",()=>{const result=evaluate([],"2026-01-01");assert.equal(result.definitions.find(item=>item.achievementId===CONQUISTA_DEFINITION_IDS.completedWorkouts).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===MODELO_TEMPORADA_IDS.summer).state,"ignored_by_other_evaluator");assert.equal(result.definitions.find(item=>item.achievementId===CONQUISTA_DEFINITION_IDS.consecutiveWeeks).state,"evaluated")});
-test("núcleo não persiste, concede, usa relógio implícito, React ou UI",async()=>{const source=await readFile(new URL("../src/funcionalidades/gamificacao/avaliador-semanas-consecutivas.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/localStorage|setItem|AchievementAward|xpGranted|Date\.now|new Date\(\)|react|page\.tsx|globals\.css|<section|<button/)});
-test("sistema antigo, catálogo e telas permanecem isolados",async()=>{const [page,catalogoSource]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/gamificacao/catalogo-conquistas.mjs",import.meta.url),"utf8")]);assert.doesNotMatch(page,/consecutive-weeks-evaluator/);assert.match(catalogoSource,/evaluatorActivationDate: null/)});
+
+// Roda fn com um relógio falso: new Date() sem argumento e Date.now() passam a devolver "agora".
+const comRelogio=(agora,fn)=>{const Real=Date;class Falso extends Real{constructor(...args){super(...(args.length?args:[agora]))}static now(){return new Real(agora).getTime()}}globalThis.Date=Falso;try{return fn()}finally{globalThis.Date=Real}};
+
+test("avaliador semanal executado não toca o navegador e não depende da data de hoje",()=>{
+  const executar=()=>[evaluate(semanal("2026-01-05",12)),evaluate([registro("d20","2026-12-20"),registro("j1","2027-01-01")],"2027-01-10",{...catalogo,evaluatorActivationDate:"2026-12-14"}),evaluate([],undefined)];
+  const armadilha=armarNavegador();
+  let passado,futuro;
+  try{passado=comRelogio("2020-01-01T12:00:00.000Z",executar);futuro=comRelogio("2035-06-15T12:00:00.000Z",executar);}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);
+  assert.deepEqual(passado,futuro);
+});

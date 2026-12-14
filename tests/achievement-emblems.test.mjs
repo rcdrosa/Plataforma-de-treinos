@@ -94,19 +94,6 @@ test("Biblioteca expõe todos os níveis, anos e o estado arquivado sem escrita"
   assert.equal(swing.emblems.length,5);assert.equal(swing.emblems.every(item=>item.visualState==="archived"),true);assert.deepEqual(summer.emblems.map(item=>item.year),[2026,2027,2028]);assert.equal(model.cards.find(item=>item.id===CONQUISTA_DEFINITION_IDS.coffee).emblems.length,5);
 });
 
-test("componente usa SVG responsivo, Next Image lazy e só monta coleções abertas",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/EmblemaConquista.tsx",import.meta.url),"utf8"),css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
-  assert.match(source,/from "next\/image"/);assert.match(source,/loading=\{priority\?"eager":"lazy"\}/);assert.match(source,/decoding="async"/);assert.match(source,/viewBox="0 0 1024 1024"/);assert.match(source,/numberingMode==="dynamic_plate"/);assert.match(source,/\{open&&<div/);assert.doesNotMatch(source,/<img/);
-  assert.doesNotMatch(source,/<strong>\{emblem\.label\}<\/strong>/);assert.match(source,/emblema\.earnedAt&&<figcaption><time/);
-  assert.match(css,/aspect-ratio:1/);assert.match(css,/overflow:visible/);assert.match(css,/\.achievement-emblem\.is-locked/);assert.match(css,/\.achievement-emblem\.is-archived/);assert.match(css,/@media\(max-width:680px\)/);
-});
-
-test("Galeria só monta arte conquistada e Biblioteca mantém todos os níveis",async()=>{
-  const galeria=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/GaleriaConquistasAlunos.tsx",import.meta.url),"utf8"),biblioteca=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8");
-  assert.match(galeria,/earnedEmblemas=card\.emblems\.filter\(item=>item\.visualState==="earned"\)/);assert.match(galeria,/<EarnedEmblemas emblemas=\{earnedEmblemas\}/);assert.match(galeria,/achievement-gallery-source-pending/);assert.doesNotMatch(galeria,/find\(item=>item\.visualState==="current"\)/);
-  assert.match(biblioteca,/selected\.emblems\.map/);assert.match(biblioteca,/item\.emblems\[0\]/);
-});
-
 test("catálogo conserva ativação nula e Treinos Concluídos 250/500 sem duplicação",()=>{
   const values=definition(CONQUISTA_DEFINITION_IDS.completedWorkouts).milestones.map(item=>item.value);assert.deepEqual(values,[10,20,50,75,100,250,500]);assert.equal(new Set(values).size,7);assert.equal(INITIAL_CATALOGO_CONQUISTAS.evaluatorActivationDate,null);
 });

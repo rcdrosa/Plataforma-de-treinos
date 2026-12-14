@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 import { INITIAL_CATALOGO_CONQUISTAS, validateConquistaDefinitionChange } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import {
   INVENTARIO_CONQUISTAS_SCHEMA_VERSION,
@@ -99,7 +99,15 @@ test("ausência de itens válidos mantém alterações estruturais liberadas",()
   assert.deepEqual(inventarioConquistasStructuralContext([]),{hasAwards:false,validItemCount:0,firstAwardAt:null,structuralChangesLocked:false,editableAfterAward:["name","description","symbolKey","displayOrder"]});
 });
 
-test("módulo técnico declara chave mas não acessa armazenamento ou relógio",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/inventario-conquistas.mjs",import.meta.url),"utf8");
-  assert.doesNotMatch(source,/localStorage|getItem\(|setItem\(|window\.|Date\.now|new Date\(\)|react|page\.tsx|<section|<button/);
+
+// Roda fn com um relógio falso: new Date() sem argumento e Date.now() passam a devolver "agora".
+const comRelogio=(agora,fn)=>{const Real=Date;class Falso extends Real{constructor(...args){super(...(args.length?args:[agora]))}static now(){return new Real(agora).getTime()}}globalThis.Date=Falso;try{return fn()}finally{globalThis.Date=Real}};
+
+test("inventário executado não toca o navegador e não depende da data de hoje",()=>{
+  const executar=()=>({vazio:createEmptyInventarioConquistas("practitioner-1"),incorporado:incorporateConquistaCandidates(null,[candidate("candidate-2",{targetId:"milestone-2",earnedAt:"2026-02-01",requiredValue:20}),candidate()],"practitioner-1"),normalizado:normalizeInventarioConquistas({bad:true},"practitioner-1"),validacao:validateInventarioConquistas(createEmptyInventarioConquistas("practitioner-1")),contexto:inventarioConquistasStructuralContext(incorporateConquistaCandidates(null,[candidate()],"practitioner-1").inventory)});
+  const armadilha=armarNavegador();
+  let passado,futuro;
+  try{passado=comRelogio("2020-01-01T12:00:00.000Z",executar);futuro=comRelogio("2035-06-15T12:00:00.000Z",executar);}finally{armadilha.desarmar();}
+  assert.deepEqual(armadilha.acessos,[]);
+  assert.deepEqual(passado,futuro);
 });
