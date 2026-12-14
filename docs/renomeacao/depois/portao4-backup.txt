@@ -1,0 +1,29 @@
+   [fim da restauração em http://127.0.0.1:4321/Plataforma-de-treinos/: em / (fora do site)]
+   [fim da restauração em http://127.0.0.1:4322/Plataforma-de-treinos/: no site]
+A) backup-antigo-demo.rpgterra restaurado pela interface:
+   item | site antigo | site novo
+   praticantes | 8 | 8
+   treinos | 6 | 6
+   exercícios | 14 | 14
+   histórico (praticantes) | 3 | 3
+   cargas | 0 | 0
+   planos de ciclo | 8 | 8
+   inventário de conquistas | 2 | 2
+   frequência | 6 | 6
+   registros de treino | 8 | 8
+   conteúdo idêntico chave a chave (antiga x nova): 8/8
+   chaves rpg-terra-* gravadas pelo site novo: 0
+   A) CONTAGENS IGUAIS
+B) backup gerado pelo site novo (no navegador com o backup antigo restaurado): terra-backup-20261213-235114.terra (82403 bytes)
+   [fim da restauração em http://127.0.0.1:4322/Plataforma-de-treinos/: no site]
+   praticantes | 8 | 8
+   treinos | 6 | 6
+   exercícios | 14 | 14
+   histórico (praticantes) | 3 | 3
+   cargas | 0 | 0
+   planos de ciclo | 8 | 8
+   inventário de conquistas | 2 | 2
+   frequência | 6 | 6
+   registros de treino | 8 | 8
+   conteúdo idêntico chave a chave: 8/8
+   B) CONTAGENS IGUAIS

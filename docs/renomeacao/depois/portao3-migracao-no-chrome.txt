@@ -1,0 +1,35 @@
+fase 1 (site antigo): 19 chaves no navegador, 19 com prefixo rpg-terra, 0 com prefixo terra-
+  rpg-terra-practitioners: 8
+  rpg-terra-workout-library: 6
+  rpg-terra-exercise-catalog: 14
+  rpg-terra-workout-history: 3
+  rpg-terra-exercise-loads: 1
+  rpg-terra-cycle-plans: 8
+  rpg-terra-achievement-inventory-v1: 2
+  rpg-terra-training-log: 6
+fase 2 (site novo): chaves antigas intactas 19/19
+marca terra-migracao-v1: {"v":1,"em":"2026-12-13T23:36:34.824Z","copiadas":19}
+chaves terra-*: 20
+cópias com conteúdo idêntico ao da chave antiga: 19/19
+  terra-alunos: 8
+  terra-biblioteca-treinos: 6
+  terra-exercicios-catalogo: 14
+  terra-historico-treinos: 3
+  terra-exercicios-cargas: 1
+  terra-planos-ciclo: 8
+  terra-conquistas-inventario-v1: 2
+  terra-registro-treinos: ausente
+tela selecao: texto IGUAL
+tela perfilAna: texto IGUAL
+tela registrosAna: texto IGUAL
+tela conquistasAna: texto IGUAL
+tela acompanhamento: texto IGUAL
+tela treinos: texto IGUAL
+tela exercicios: texto IGUAL
+tela conquistas: texto IGUAL
+tela avatares: texto IGUAL
+tela praticantes: texto IGUAL
+tela professores: texto IGUAL
+ao fim: chaves antigas ainda intactas 19/19
+PIN e avatar da Ana preservados: pin=true, avatar="female"
+carga 42,5 presente nas cargas novas: true

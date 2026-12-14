@@ -1,0 +1,44 @@
+ok 01-selecao-perfil-1440 1153px
+url do perfil: /Plataforma-de-treinos/aluno/practitioner-ana
+ok 02-pin-aluno-1440 989px
+ok 03-aluno-perfil-1440 1019px
+ok 04-aluno-treino-de-hoje-1440 900px
+ok 05-aluno-registros-1440 900px
+ok 06-aluno-conquistas-1440 900px
+ok 07-janela-concluir-treino-1440 900px
+ok 08-treino-concluido-1440 900px
+url do Mestre: /Plataforma-de-treinos/treinador?perfil=administrador
+ok 10-treinador-pin-1440 900px
+ok 11-treinador-exercicios-1440 2054px
+ok 12-treinador-treinos-1440 1727px
+ok 13-treinador-acompanhamento-1440 1445px
+ok 14-treinador-professores-1440 1443px
+ok 15-treinador-praticantes-1440 1207px
+ok 16-treinador-conquistas-1440 3999px
+ok 17-treinador-avatares-1440 1585px
+ok 18-treinador-seguranca-1440 1478px
+ok 20-janela-ajuda-backup-1440 1478px
+ok 19-criador-treino-1440 905px
+url final: /Plataforma-de-treinos/treinador/treinos/novo?perfil=administrador
+ok 01-selecao-perfil-390 1691px
+url do perfil: /Plataforma-de-treinos/aluno/practitioner-ana
+ok 02-pin-aluno-390 899px
+ok 03-aluno-perfil-390 1968px
+ok 04-aluno-treino-de-hoje-390 1351px
+ok 05-aluno-registros-390 1422px
+ok 06-aluno-conquistas-390 844px
+ok 07-janela-concluir-treino-390 1375px
+ok 08-treino-concluido-390 844px
+url do Mestre: /Plataforma-de-treinos/treinador?perfil=administrador
+ok 10-treinador-pin-390 844px
+ok 11-treinador-exercicios-390 4203px
+ok 12-treinador-treinos-390 3855px
+ok 13-treinador-acompanhamento-390 2851px
+ok 14-treinador-professores-390 2147px
+ok 15-treinador-praticantes-390 2502px
+ok 16-treinador-conquistas-390 7279px
+ok 17-treinador-avatares-390 2863px
+ok 18-treinador-seguranca-390 2490px
+ok 20-janela-ajuda-backup-390 2490px
+ok 19-criador-treino-390 865px
+url final: /Plataforma-de-treinos/treinador/treinos/novo?perfil=administrador

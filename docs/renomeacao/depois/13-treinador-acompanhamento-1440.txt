@@ -66,12 +66,12 @@ Calendário
 Buscar praticante
 Ana
 1 treinos neste mês
-Último: 14/12/2026
+Último: 13/12/2026
 15 restantes
 Próximo A: Fundamentos da Forja
 Beatriz
 3 treinos neste mês
-Último: 11/12/2026
+Último: 10/12/2026
 9 restantes
 Próximo D: Ritmo da Terra
 Carlos
@@ -81,7 +81,7 @@ Nenhum treino concluído
 Próximo A: Fundamentos da Forja
 Davi
 2 treinos neste mês
-Último: 13/12/2026
+Último: 12/12/2026
 Encerrada
 Próximo treino indisponível
 Luiza
