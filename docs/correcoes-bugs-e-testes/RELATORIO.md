@@ -11,7 +11,7 @@ Branch `bloco-5`, a partir de `999fb04` (main). Feito na nuvem; dado de demonstr
 | `typecheck`, `lint`, `build` | 0 erros | 0 erros |
 | `test:all` | 1.135 testes: 1.132 passam, 0 falham, 1 pulado, **2 todo** | 1.158 testes: 1.157 passam, 0 falham, 1 pulado, **0 todo** |
 | Tempo do `test:all` | ~7 min | 6 a 7 min (364 a 404 s) |
-| `test:rapido` (novo) | n/a | 1.104 testes em 54 s, sem Chrome |
+| `test:rapido` (novo) | n/a | 1.112 testes em 62 s, sem Chrome |
 | `npm audit` (hoje) | 16 alertas (1 crítico, 9 altos, 6 moderados) | 8 (0 crítico, 2 altos, 6 moderados); `--omit=dev`: 0 |
 
 O único teste pulado é o do `index.html` gerado do Pages, que só roda depois de `build:pages` (comportamento antigo).
