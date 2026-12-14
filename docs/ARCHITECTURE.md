@@ -91,7 +91,7 @@ lib/                          types, seed-data, utils, storage, normalizers (ext
 
 Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva"). Primeiro grupo extraído (13/12/2026): Professores, em `src/funcionalidades/treinadores/use-gestao-treinadores.tsx`, chamado no lugar exato onde os estados ficavam (a ordem dos hooks do React não muda).
 
-Os testes que conferem o código-fonte por expressão regular leem tudo por `tests/helpers/app-source.mjs` (ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`).
+Os testes executam o comportamento (módulos chamados com entradas reais e fluxos no navegador); ler o código só é aceito para contratos. Ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`.
 
 ## Ordem segura de modularização
 

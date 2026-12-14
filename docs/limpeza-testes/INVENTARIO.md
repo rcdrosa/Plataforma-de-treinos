@@ -1854,4 +1854,98 @@ Todas em `src/`; aplicar uma por vez, rodar só o teste indicado, desfazer.
 
 ## Correções durante a execução
 
-(preenchido na Parte 2)
+O que mudou de categoria ou de ação ao executar, por área (as tabelas acima são as da classificação).
+Além disso, o coordenador recolocou no navegador os botões de voltar (ver `PROVAS.md`, seção final).
+
+### Backup, nuvem, contratos
+
+
+- **cloud-sync-review** › "o cliente do navegador liga a fila de envio mesmo quando a primeira hidratação falha": P5 cancelado por decisão do coordenador (nada se extrai de `src`). O teste fica como está (O-contrato mantido).
+- **rotas** › "depois de restaurar um backup o app volta ao endereço do site…": era "misto, trocar o texto por F4"; agora o teste fica INTEIRO. O coordenador quis que a M18 fosse provada por esse teste, e no Vite local a raiz do site é "/", então o F4 sozinho não pega a M18. O F4 existe mesmo assim e confere o fim da restauração pela tela.
+- **rotas** › "botões de voltar não montam o endereço…": como planejado, saíram só os regex; o resto fica.
+- **cloud-auth** › "portão de login usa só classes…": virou "portão de login e painel da nuvem não citam a chave secreta" (só a asserção C). A ordem é conferida pelo F1.
+- **cloud-upload** › "botão de envio…": virou "painel de envio: frase de confirmação e nenhuma chave secreta" (só C + a constante).
+- **backup-restoration** › "fases e pontos de falha…": virou "fases da restauração são explícitas e estáveis" (só o deepEqual). Os pontos de falha viraram 10 testes de módulo (P1): 1 de ordem, 1 de "antes do journal", 6 casos de ida e 2 de rollback.
+- **backup-export** › "exportador é somente leitura" (B): reescrito como "exportador é somente leitura e não toca o navegador global", com a armadilha (pedido do coordenador). A negação de `localStorage.clear` na tela fica coberta pelo C de cloud-sync ("o app só grava no localStorage pela porta única"), não como B.
+- **backup-verification** › "verificador permanece puro…", **migracao-navegador** › "abertura do app…" e **backup-restoration** › "gate antecede…": a parte de pureza do domínio virou teste com a armadilha ("verificador permanece puro: não toca o navegador global", "migração do navegador não toca o navegador global", "restauração não toca o navegador global nem a rede").
+- **data-security-clarity** (10 testes) e **grimorio-d06-registro** (3 testes): arquivos apagados. Os P (senha curta, confirmações) estão em backup-export e backup-restoration; os N-alto estão em `tests/navegador-dados-locais.test.mjs` (F2 e F5).
+- **F1, passo 2**: a asserção "só o aluno legado em terra-alunos" virou "o aluno legado está em terra-alunos". O app semeia perfis de teste (`practitioner-test-*`) por conta própria. A prova de que a migração terminou antes de o app ler é a seleção de perfil já mostrar "Aluno Legado E2E" na primeira abertura.
+- **F3**: o caso "marca presente, sem journal" saiu. Sem journal a recuperação não abre o IndexedDB, então a tela de espera nunca aparece. Ficam 2 casos: journal novo (restauração pela metade) e journal antigo sem a marca (migração pela metade).
+- **F5, consulta**: a aba que abre a consulta é a própria janela (`window.opener = window`). Ela responde à mensagem de pronta com a permissão, como o Calendário faria.
+- **Ordem migração → recuperação**: cobertura parcial aceita (decisão 2). O F1 prova que as duas acontecem antes de o app montar. A ordem entre elas fica coberta só no módulo: migracao-navegador › "restauração interrompida no app antigo: o registro é convertido, ganha id novo e a recuperação termina com os nomes novos".
+- **F1 (mutação M14)**: a mutação planejada (`gate==="checking"&&false`) derrubava o servidor (500 no SSR). Troquei por "o app monta antes da migração e da recuperação". Na 1ª prova o F1 não pegou, porque o app relê o storage quando a migração grava. Acrescentei ao F1 "com restauração pela metade nada é gravado" (só a marca e o journal no localStorage) e a mutação passou a falhar.
+- **F2 (mutação M16c)**: a foto das chaves do navegador era tirada depois da tentativa com 11 caracteres, que já podia gravar, então uma chave nova passava despercebida. A foto foi para antes da 1ª tentativa e a mutação passou a falhar.
+- **F3 e F5 (consulta)**: a semente fica valendo nas recargas (`manter`). Sob carga, o servidor de desenvolvimento às vezes devolve "Network connection lost"; o teste recarrega a página até 3 vezes, e sem a semente a recarga perdia o IndexedDB travado ou a aba que abriu a consulta.
+
+### Motor e avaliadores de conquistas
+
+- `achievement-catalog-stage-1-4-1.test.mjs`, os 22 `import` de outros arquivos: **20 removidos e 2 mantidos**. `./xp-progression.cases.mjs` (11 testes) e `./xp-rewards.cases.mjs` (16 testes) não terminam em `.test.mjs`, e o `test:all` (`tests/*.test.mjs`) não os encontra. Só rodam por esse `import`; tirá-los apagaria 27 testes. Os outros 20 são `.test.mjs` e continuam rodando uma vez cada no `test:all`. Nenhum teste do arquivo dependia deles (o arquivo passa sozinho: 62 = 35 próprios + 27 dos `.cases`).
+- Guardas de pureza dos módulos (`achievement-engine` › módulos permanecem puros…; `achievement-inventory` › módulo técnico declara chave…; `consecutive-weeks-evaluator` › núcleo não persiste…; `continuous-achievement-evaluator` › núcleo não persiste…; `seasonal-achievement-evaluator` › avaliador não persiste…): **de B para P**. Em Node 26, `localStorage` é `undefined`, não ReferenceError, e `globalThis.localStorage?.…` passaria calado. Para cada um dos 5 módulos, entrou 1 teste que roda o módulo sob `armarNavegador()` (nenhum acesso a localStorage/window/document/fetch) e com dois relógios falsos (2020 e 2035): os resultados têm de ser iguais. Os testes novos estão no fim de cada arquivo: "motor executado…", "inventário executado…", "avaliador semanal executado…", "avaliador contínuo executado…" e "avaliador sazonal executado… não toca o navegador e não depende da data de hoje".
+- `achievement-notifications` › integração especial estabelece linha de base antes da mutação e reconcilia depois: **F3 delegado ao G3**. Ele cobre com `tests/navegador-conquistas-reais.test.mjs` › "concessão especial pelo painel dá +3000 XP e notifica só o alvo". A prova por mutação (mutação 13) fica com o G3.
+- F1-b, F1-c e F2: não estendi `workout-celebration-flow`. Estão no arquivo novo `tests/navegador-conquistas-mestre.test.mjs`, com 1 Vite e 3 subtestes.
+- F1-b: o botão de cancelar da confirmação de treino completo chama-se "Cancelar" (e não "Voltar"). O teste usa `.workout-completion-confirmation button.secondary`.
+- `achievement-notifications` › integração preserva ordem: commit, inventário, reconciliação e apresentação: **de O → B para O (ordem não observável)**. A mutação `inventory:after → before` não derrubou nenhum teste. A reconciliação seguinte do controlador cria o mesmo evento pendente; o que o usuário vê e o que fica gravado não mudam. A parte observável ficou coberta pelo subteste novo `navegador-conquistas-mestre` › conquista da conclusão vira aviso pendente gravado, aparece no perfil e é reconhecida uma vez. Esse subteste também cobre "celebração exige confirmação…" (mutações `exitSession` e `eventIds` derrubaram).
+- Cobertura citada: troquei `workout-celebration-flow` por `navegador-conquistas-mestre` › conquista da conclusão vira aviso pendente…. O fluxo antigo continua valendo, mas nesta máquina carregada ele falha até sem mutação (espera o teclado do PIN só por 15 s). O subteste novo espera até 120 s e serviu de prova.
+
+### Conquistas especiais, reais e de teste
+
+- **Fluxo C (Mestre olhando a tela do aluno não consome notificação): N-alto → N-baixo / inalcançável.** Na rota `/aluno/...` o papel é sempre `practitioner` (`currentRole = route.accessRole || "practitioner"`), e `/aluno/<id>?papel=guild-master` com sessão de Mestre redireciona para `/entrar/administrador?perfil=...` (sondagem `g3/probe-b1.mjs`). A checagem "só o próprio praticante consome" não tem caminho na interface; não foi escrito teste de navegador.
+- **Ordem "notificação depois do inventário" (parte de real › "integração mantém commit…"): B → redundante.** A mutação 1 (`before.inventory`) não derrubou o workout-celebration-flow: o refresh seguinte repara as notificações. A ordem que importa, "inventário lido depois da ativação", é provada por `M1b` (`const after=before;` derruba "uma/duas/três conquistas").
+- **Trava de duplo clique:** a guarda `completedTreinoSessions` é uma de quatro camadas (`disabled` do botão, guarda da sessão, idempotência por executionId no módulo, `expectedCompletedCount`). Tirar uma, duas ou três não muda o resultado; só as quatro juntas duplicam (Mdbl-a/c/d passam, Mdbl-e falha). O subteste de navegador prova o resultado; `M2` prova a idempotência no módulo.
+- **Sub-teste D concede a um perfil REAL**, não ao Teste Inicial: perfis de teste semeados não têm `role` e `reconcileXpRecompensas` devolve `profile-missing` ("o XP do perfil ainda não pôde ser reconciliado"). Bug registrado como `todo` em test-scenarios-stage-1-4-1 › "perfil de teste semeado recebe o XP de uma conquista especial".
+- **Mutação 10 (quarentena):** sozinha em `concessoes-conquistas-especiais.mjs` não derruba nada (redundante com `isEligiblePerfilConquista`); a prova usa também `acesso-perfil-conquistas.mjs`.
+- **B1 conta o ciclo (`terra-planos-ciclo`), não o histórico:** o D1 local (`/api/workout-history`) guarda o histórico entre execuções e polui perfis de ID fixo (Teste Inicial). A asserção usa `plan.completed` (2) + "existe entrada nova com data diferente".
+- **Mutação 14 no nível do repositório é redundante:** a etapa `prepare` também bloqueia sem confirmação; a prova tira as 3 checagens `confirmed`.
+- **Notas de execução:** as rodadas com mutação de navegador usaram Vite novo (`FRESH=1`), porque o HMR depois de editar `src/` devolvia 500/página vazia. `M26` precisou de `null` no lugar do vazio (JSX inválido).
+
+### Telas de conquistas e avatares
+
+
+- **Contagem**: o total real é **97** `test(...)`, não 98. `master-achievement-library` tem 16 testes (13 E, não 14) e `practitioner-achievement-gallery` tem 9 testes de texto (não 10; são 25 E). Totais corrigidos: E 66, C 2, B 2, N-alto 5, N-baixo 22.
+- **team-avatars › "biblioteca e seletores confirmam escolha sem tocar dados antes de confirmar"**, parte `currentRole!=="counselor"&&<HistoricoCargas`: de **N-alto para N-baixo**. Com o papel `counselor`, `student` é `activeAluno = routedAdministrativePerfil`, ou seja o PRÓPRIO perfil da Conselheira (use-app-controller ~141 e ~328). Esconder o histórico de cargas dela mesma não esconde dado de outra pessoa. O fluxo B não confere isso (passo 4 do plano retirado). O que sobrou do teste (só as linhas executadas `can`/`allowedAbaTreinador`) ficou com o nome "acompanhamento continua do Mestre e fechado ao Conselheiro".
+- **Dúvida 1** (praticante da counselor-initial): não foi preciso, porque o passo 4 saiu (ver acima). O fluxo B usa a `counselor-initial` dos dados iniciais (`initialPerfisTreinador`) com a sessão semeada.
+- **Dúvida 2** (abertura grava o catálogo?): conferido no código. Só `persistCatalogoConquistasChange` (Biblioteca do Mestre, ação explícita) grava `terra-conquistas-catalogo-v1`. `ensureCatalogoConquistas` nem é importado pelo app. A conferência ficou no fluxo A (e a mutação 5 prova que ela pega).
+- **Fluxo C, passo 5**: em vez de abrir a aba Professores depois da mudança (trocar de aba re-renderiza e releria o storage de qualquer jeito, o que mascararia a mutação), o teste já abre na aba Professores, grava em outra "aba" (setItem + StorageEvent) e espera o nome novo aparecer sem clicar em nada.
+- **Fluxo D e `allowCompletedCycleRepeat`**: ficaram com o G3, por decisão do coordenador (não feito aqui).
+- **team-avatars › "biblioteca e seletores…"**, parte do ouvinte `storage` (`event.key===PERFIL_ADMINISTRADOR_STORAGE_KEY||event.key===TREINADORES_STORAGE_KEY`): de **N-alto para N-baixo (redundante)**. A mutação `if(false)` não derrubou o fluxo C, porque os outros 4 ouvintes de `storage` do controlador re-renderizam e `useSyncExternalStore` relê a chave. Além disso, `setValue` de `useStoredJsonState` sempre lê o valor atual do storage antes de gravar, então não há sobrescrita com estado velho. O passo 5 do fluxo C continua (é o comportamento real). Ver provas-G4.md.
+- **Robustez do arquivo de navegador**: aquecimento das duas telas em `before`, até 3 tentativas de `startViteApp({ readyTimeoutMs: 150000 })` e reabertura (até 3 vezes) quando o servidor de desenvolvimento devolve a página de erro de SSR ("Error: internal error" ou "Network connection lost"), visto com a máquina sobrecarregada pelos outros grupos.
+
+### Alunos, treinadores, acesso
+
+
+- **annual-frequency T31** continua N-baixo (apagado); **T38** reduzido à parte executável e renomeado "virada de mês (31/01 → 01/02) não muda os totais do ano".
+- **practitioner-registration T28** reduzido à asserção executável e renomeado "rascunho de edição entrega o nascimento no formato do calendário (AAAA-MM-DD)".
+- **tracking-alerts T16**: as duas asserções C sobreviveram num teste novo, "test:all e a validação rodam todos os tests/*.test.mjs (o alerta não depende de lista de arquivos)".
+- **master-panel-visual.test.mjs** removido inteiro; a parte P (matriz de abas/permissões) foi para o arquivo novo **tests/matriz-permissoes.test.mjs** (matriz completa papel × permissão, abas por papel, recuos de `safeAbaTreinador`, papéis desconhecidos, pureza com a armadilha).
+- **P novos:** assisted-practitioner-access "módulo assistido grava só a própria chave de tentativas, sem PIN e sem tocar o navegador"; master-calendar-consultation "parser ignora PIN e papel na URL e só devolve destino e chave".
+- **Bug real (todo, não corrigido em src):** `can("constructor", …)` (e outros nomes do `Object.prototype`, ex. `?papel=constructor`) lança TypeError em `controle-acesso.mjs` porque a busca em `ROLE_PERMISSIONS` acha a propriedade herdada. Teste `{ todo }` em matriz-permissoes: "papel com nome de propriedade do Object (?papel=constructor) é recusado sem quebrar".
+- **Exclusão do histórico:** o botão só existe no cartão expandido (o primeiro); F1/F2 foram ajustados para isso.
+- **F2 troca de perfil:** a rota é lida de `location.search`; a troca usa `/?perfil=<id>` + `popstate` (um pushState só de caminho não é percebido pelo app).
+- **Demonstração:** a instalação exige ≥ 3 treinos reais (`demo-workouts-insufficient`); a semente de F4 tem 3.
+- **Lacuna DELETE /api/workout-history (decisão 1):** no Vite de teste o DELETE responde ok (D1 local do Worker). F2 prova o visível: o registro some da tela e do `localStorage`, e a chamada DELETE é feita. Que a linha some do D1 não é inspecionado.
+- **Demo nunca em produção (decisão 3):** sem cobertura aceita. Só se prova lendo `dist/client`, que exige `build:pages`/`build` (fora do que este grupo pode rodar), e um teste C que dependa de um build pronto falharia em quem não buildou.
+- **Mutação 30 (guarda `alunoSavingRef` do cadastro):** equivalente. O ref é ligado e desligado dentro do mesmo `try/finally` síncrono, então um segundo `requestSubmit` no mesmo tique já o encontra livre; com ou sem a guarda o comportamento é o mesmo (um perfil novo, pelo estado da closure). Reclassificada como sem cobertura aceita (código defensivo sem efeito observável).
+- **Mutação 26 (guarda da carga):** a carga final no `localStorage` é a mesma com ou sem a guarda (closure antiga); F1 passou a contar as gravações de `terra-exercicios-cargas` no espião (1 com a guarda; 2 sem ela).
+- **Mutação B5** na primeira tentativa (`xpTotal=0`) era nula, porque o perfil do teste já tem `xpTotal:0`; refeita com `12345`, e então falhou.
+- **Mutação 8 (tela do praticante com autorização inválida):** a primeira rodada não falhou (sem saída guardada para explicar); as duas seguintes falharam no passo da troca de perfil do F2. Acrescentado ao F2 um passo que chega ao estado inválido por outro caminho: o perfil é desativado no meio do modo Mestre e a tela tem que voltar ao PIN.
+- **Mutação 22 (ciclos concluídos com `adminAlunos` no lugar de `accessibleAdminAlunos`):** não falhou, porque a tela filtra de novo (`AbaTreinosTreinador` cruza com `prescriptionStudents`). Defesa em dobro, sem efeito visível; aceita sem cobertura.
+- **Mutação 1:** o F2 ganhou uma asserção explícita ("PIN errado do Mestre não autoriza o modo assistido"); antes a falha aparecia como TypeError.
+- **Tempo do navegador:** tests/navegador-acesso-alunos.test.mjs levou 55 s, 55 s e 55 s em 3 rodadas seguidas (5/5 em cada); não foi preciso dividir.
+
+### Treinos, exercícios, cargas
+
+
+| arquivo | teste | de → para | por quê |
+|---|---|---|---|
+| load-history | "Conselheiro não vê histórico de cargas" (l.17), parte do Conselheiro | N-alto → N-baixo | A regra só vale para o perfil assistido do próprio Conselheiro, e quem esconde o bloco é a `section.gr-loads` de fora (AbaPerfilAluno l.117). O `currentRole!=="counselor"` de dentro (l.125) é redundante: a mutação 24 não muda nada que se veja. |
+| free-workout-selection | l.102 (ordem gravar → conquistas) | F3 → coberto pelo G3 | Decisão do coordenador: navegador-conquistas-reais › "conclusão com falha de gravação não concede conquista (perfil real e de teste)". A mutação 14 fica com o G3. |
+| prescription-draft-guard | l.76, parte "entrar não marca edição" | N-alto → N-baixo | Marcar edição ao entrar é inofensivo: a proteção também exige rascunho diferente do salvo. O F4 confere só que entrar pelo PIN não protege a saída. |
+| corrections-13-15 | l.86 (trava de duplo clique na remoção) | N-alto → N-baixo | Em uso real, o botão já fica `disabled` depois do 1º clique. A trava `removingAluno` (mutação 34) só pesaria em 2 cliques no mesmo tique, o que um usuário não faz. O F6 usa 2 cliques em eventos separados. |
+| corrections-10-12 / partial-workout-completion | filtro `completedPendingCargas` / l.79 (mutação 13) | N-alto → N-baixo | Apagar `setPendingCargas` não muda o registro: a carga entra pelo `commitExecutedCargas`/memória. Risco baixo aceito (decisão 4). |
+| exercise-notes / source-load-removal | l.126 / l.104 | ficam N-baixo | Sem carregador `.ts` (decisão 5). |
+| (F2) | escolha do próximo treino | detalhe | Clicar no cartão do ciclo também troca para "Treino de hoje"; o `aria-current` é conferido depois, na aba do perfil. |
+| (F4) | mutação 21 (só ciclos) | passo novo | O F4 ganhou "mudar só os ciclos protege a saída", antes de "Limpar sequência". Com o rascunho sujo, "Limpar sequência" chama `window.confirm`, e o teste aceita e confere a pergunta. |
+| (F4) | mutação 17 (sem `workoutSnapshots` ao confirmar) | equivalente | O efeito de migração (use-app-controller l.678–680) acrescenta o retrato a todo plano sem `workoutSnapshots`, com a mesma biblioteca. A mutação não muda o que fica gravado. |
+| (F6) | mutação 29 (guarda da palavra no handler) | equivalente pela interface | Com "Excluir", o botão está `disabled` (mutação 30, que derruba o F6), e `click()` em botão desabilitado não chama o handler. A guarda do handler é a 2ª barreira. |
+| (F1) | mutação 8 | refeita (8b) | A 1ª versão pôs o botão dentro do painel de avatar (só abre ao clicar no avatar). A 8b põe no cabeçalho do painel. |
+
