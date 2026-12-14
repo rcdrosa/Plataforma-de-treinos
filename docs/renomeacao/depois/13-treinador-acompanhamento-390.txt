@@ -1,0 +1,97 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+Acompanhamento
+8
+Treinos
+6
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Acompanhamento
+
+Como cada praticante está treinando.
+
+Trajetória dos praticantes
+
+8
+praticantes acompanhados
+
+5
+precisam de atenção
+
+6
+treinos neste mês
+
+Indicadores baseados apenas em treinos concluídos.
+
+Precisam de atenção
+5 praticantes
+Ana
+Dados de acompanhamento inconsistentes: há registro de treino ligado a outro perfil
+Ver acompanhamento
+Beatriz
+Dados de acompanhamento inconsistentes: há registro de treino ligado a outro perfil
+Ver acompanhamento
+Davi
+Dados de acompanhamento inconsistentes: há registro de treino ligado a outro perfil
+Ver acompanhamento
+Teste Avançado
+2 treinos restantes
+Nenhum treino concluído na semana anterior
+Ver acompanhamento
+Teste Inicial
+2 treinos restantes
+Nenhum treino concluído na semana anterior
+Ver acompanhamento
+Praticantes
+Calendário
+Buscar praticante
+Ana
+1 treinos neste mês
+Último: 13/12/2026
+15 restantes
+Próximo A: Fundamentos da Forja
+Beatriz
+3 treinos neste mês
+Último: 10/12/2026
+9 restantes
+Próximo D: Ritmo da Terra
+Carlos
+0 treinos neste mês
+Nenhum treino concluído
+8 restantes
+Próximo A: Fundamentos da Forja
+Davi
+2 treinos neste mês
+Último: 12/12/2026
+Encerrada
+Próximo treino indisponível
+Luiza
+0 treinos neste mês
+Nenhum treino concluído
+12 restantes
+Próximo A: Fundamentos da Forja
+Marcos
+0 treinos neste mês
+Nenhum treino concluído
+15 restantes
+Próximo A: Fundamentos da Forja
+Teste Avançado
+0 treinos neste mês
+Nenhum treino concluído
+2 restantes
+Próximo A: Teste — Evolução Avançada
+Teste Inicial
+0 treinos neste mês
+Nenhum treino concluído
+2 restantes
+Próximo A: Teste — Evolução Inicial

@@ -1,0 +1,129 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+
+Dia a dia
+
+Acompanhamento
+8
+Treinos
+6
+
+Biblioteca
+
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+
+Gestão
+
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Treinos
+
+Monte os treinos e prescreva a sequência de cada praticante.
+
+Prescrever
+Biblioteca
+6
+Montar sequência de treinos
+Escolha de 1 a 4 treinos. A ordem selecionada define A, B, C e D.
+Sequência atual
+ABCD
+Praticante
+Beatriz
+Carlos
+Luiza
+Marcos
+Teste Avançado
+Teste Inicial
+Número de ciclos
+Selecione os treinos da sequência
+4/4 escolhidos
+Buscar treino
+Limpar busca
+Nível
+Todos os níveis
+Escudeiro
+Aventureiro
+Lendário
+Selecionados na ordem A–D
+A
+Fundamentos da Forja
+Escudeiro · 3 blocos · 5 exercícios · Na prescrição atual
+Selecionado
+B
+Base do Corredor
+Escudeiro · 2 blocos · 4 exercícios · Na prescrição atual
+Selecionado
+C
+Conhecimento em Movimento
+Aventureiro · 2 blocos · 4 exercícios · Na prescrição atual
+Selecionado
+D
+Ritmo da Terra
+Lendário · 2 blocos · 3 exercícios · Na prescrição atual
+Selecionado
+Outros treinos
++
+Teste — Evolução Avançada
+Aventureiro · 1 blocos · 6 exercícios
+Adicionar
++
+Teste — Evolução Inicial
+Escudeiro · 1 blocos · 5 exercícios
+Adicionar
+Ordem da sequência
+A
+Fundamentos da Forja
+←
+→
+B
+Base do Corredor
+←
+→
+C
+Conhecimento em Movimento
+←
+→
+D
+Ritmo da Terra
+←
+→
+
+Beatriz · ABCD · 3 ciclos × 4 treinos = 12 sessões
+
+Limpar sequência
+Prescrever sequência ABCD
+Prescrições em andamento
+Progresso das sequências atuais
+Ana · ABC
+3 / 18 treinos
+Próximo: A · Fundamentos da Forja
+Beatriz · ABCD
+3 / 12 treinos
+Próximo: D · Ritmo da Terra
+Carlos · AB
+0 / 8 treinos
+Próximo: A · Fundamentos da Forja
+Davi · AB
+2 / 2 treinos
+Ciclo concluído · prescrever novos treinos
+Luiza · AB
+0 / 12 treinos
+Próximo: A · Fundamentos da Forja
+Marcos · ABC
+0 / 15 treinos
+Próximo: A · Fundamentos da Forja
+Teste Avançado · A
+0 / 2 treinos
+Próximo: A · Teste — Evolução Avançada
+Teste Inicial · A
+0 / 2 treinos
+Próximo: A · Teste — Evolução Inicial

@@ -1,0 +1,87 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+
+Dia a dia
+
+Acompanhamento
+8
+Treinos
+6
+
+Biblioteca
+
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+
+Gestão
+
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Segurança dos dados
+
+Cópia de segurança e restauração dos dados deste computador.
+
+Backup e restauração
+
+Backup integral de praticantes, treinos, históricos, cargas, XP, conquistas e imagens especiais.
+
+Um backup só está realmente seguro quando foi gerado, verificado e guardado fora deste computador.
+
+Como proteger seus dados
+1. Gerar
+Cria e baixa uma cópia integral protegida por senha.
+2. Verificar
+Confere senha, integridade e compatibilidade sem alterar dados.
+3. Restaurar
+Substitui os dados atuais somente após uma verificação válida.
+1
+Gerar backup
+
+Crie uma cópia integral criptografada.
+
+Saiba mais
+Senha do backup
+Confirmar senha
+Mostrar senhas
+
+Use pelo menos 12 caracteres. Zeros e todos os caracteres informados são preservados.
+
+Gerar backup seguro
+2
+Verificar backup
+
+Nenhum dado será restaurado ou alterado.
+
+Saiba mais
+Selecionar backup
+Senha do arquivo
+Mostrar senha
+Verificar backup
+Limpar seleção
+3
+Restaurar dados
+
+Substitua os dados somente após uma verificação válida.
+
+Saiba mais
+Restauração indisponível
+
+Verifique um backup válido na etapa 2.
+
+×
+Gerar backup
+O arquivo inclui os dados locais catalogados e as imagens especiais.
+A senha protege o arquivo e não é armazenada. Uma senha perdida não pode ser recuperada.
+Guarde uma cópia em outro dispositivo ou local seguro.
+☁
+Nuvem
+
+Desligada (modo local): os dados ficam só neste navegador.

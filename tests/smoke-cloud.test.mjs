@@ -22,7 +22,7 @@ test("senha só pelo teclado: nunca de argumento, variável de ambiente ou arqui
 });
 
 test("mexe só no documento de teste e só com a chave publicável", () => {
-  assert.match(code, /const TEST_KEY = "rpg-terra-teste-nuvem";/);
+  assert.match(code, /const TEST_KEY = "terra-teste-nuvem";/);
   const tables = [...code.matchAll(/from\("([^"]+)"\)/g)].map((match) => match[1]);
   assert.deepEqual([...new Set(tables)].sort(), ["app_documents", "team_members"]);
   for (const match of code.matchAll(/from\("app_documents"\)[^;]*/g)) assert.match(match[0], /eq\("key", TEST_KEY\)|insert\(\{ key: TEST_KEY/);

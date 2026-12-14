@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// RPG TERRA — importa um backup (.rpgterra) para o Supabase do Ricardo.
+// RPG TERRA — importa um backup (.terra; o formato antigo .rpgterra continua aceito) para o Supabase do Ricardo.
+// Os documentos sobem SEMPRE com os nomes novos (terra-*): um backup antigo é convertido antes (backup-legado).
 // Fica em scripts/import-backup.mjs do repositório. Roda no computador (Node 22+), não no site.
 //
 // Uso (PowerShell, na pasta do repositório):
-//   node scripts/import-backup.mjs "C:\caminho\RPG-TERRA-backup-....rpgterra" --dry-run
-//   node scripts/import-backup.mjs "C:\caminho\RPG-TERRA-backup-....rpgterra"
+//   node scripts/import-backup.mjs "C:\caminho\terra-backup-....terra" --dry-run
+//   node scripts/import-backup.mjs "C:\caminho\terra-backup-....terra"
 //   (acrescente --sobrescrever para trocar documentos que já existem no Supabase)
 //
 // Variáveis de ambiente (nenhuma é gravada em arquivo):
@@ -20,10 +21,10 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { readValidatedBackupFile } from "../app/backup-verification.mjs";
-import { createRestWriter, planImport, runImport, summarize } from "../app/cloud-import.mjs";
+import { readValidatedBackupFile } from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import { createRestWriter, planImport, runImport, summarize } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
-export { HISTORY_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+export { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
 function ask(question, { hidden = false } = {}) {
   return new Promise((resolve) => {
@@ -37,7 +38,7 @@ async function main() {
   const args = process.argv.slice(2);
   const file = args.find((a) => !a.startsWith("--"));
   const dry = args.includes("--dry-run"), overwrite = args.includes("--sobrescrever");
-  if (!file) { console.error('Uso: node scripts/import-backup.mjs "<arquivo.rpgterra>" [--dry-run] [--sobrescrever]'); process.exit(2); }
+  if (!file) { console.error('Uso: node scripts/import-backup.mjs "<arquivo.terra ou .rpgterra>" [--dry-run] [--sobrescrever]'); process.exit(2); }
   const password = process.env.BACKUP_PASSWORD || await ask("Senha do backup: ", { hidden: true });
   const info = await stat(file);
   const { payload, summary } = await readValidatedBackupFile({ file: { name: path.basename(file), size: info.size, text: () => readFile(file, "utf8") }, password });

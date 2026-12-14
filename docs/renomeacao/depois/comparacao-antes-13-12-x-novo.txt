@@ -1,0 +1,47 @@
+A: docs/renomeacao/antes
+B: final
+texto (innerText) igual: 34/38
+pixels idênticos: 8/38
+
+05-aluno-registros-1440.txt: TEXTO DIFERENTE na linha 42: "19:30 · 2 de 2 blocos concluídos · sequência ABC · ciclo 1" x "08:30 · 2 de 2 blocos concluídos · sequência ABC · ciclo 1"
+05-aluno-registros-390.txt: TEXTO DIFERENTE na linha 31: "19:30 · 2 de 2 blocos concluídos · sequência ABC · ciclo 1" x "08:30 · 2 de 2 blocos concluídos · sequência ABC · ciclo 1"
+13-treinador-acompanhamento-1440.txt: TEXTO DIFERENTE na linha 69: "Último: 14/12/2026" x "Último: 13/12/2026"
+13-treinador-acompanhamento-390.txt: TEXTO DIFERENTE na linha 60: "Último: 14/12/2026" x "Último: 13/12/2026"
+01-selecao-perfil-1440.png: 1440x1153 pixels diferentes=115282 (6.9434%)
+01-selecao-perfil-390.png: 390x1691 pixels diferentes=0 (0.0000%)
+02-pin-aluno-1440.png: 1440x989 pixels diferentes=171921 (12.0717%)
+02-pin-aluno-390.png: 390x899 pixels diferentes=13539 (3.8616%)
+03-aluno-perfil-1440.png: 1440x1019 pixels diferentes=6157 (0.4196%)
+03-aluno-perfil-390.png: 390x1968 pixels diferentes=1006 (0.1311%)
+04-aluno-treino-de-hoje-1440.png: 1440x900 pixels diferentes=7 (0.0005%)
+04-aluno-treino-de-hoje-390.png: 390x1351 pixels diferentes=0 (0.0000%)
+05-aluno-registros-1440.png: 1440x900 pixels diferentes=939 (0.0725%)
+05-aluno-registros-390.png: 390x1422 pixels diferentes=930 (0.1677%)
+06-aluno-conquistas-1440.png: 1440x900 pixels diferentes=7 (0.0005%)
+06-aluno-conquistas-390.png: 390x844 pixels diferentes=0 (0.0000%)
+07-janela-concluir-treino-1440.png: 1440x900 pixels diferentes=7 (0.0005%)
+07-janela-concluir-treino-390.png: 390x1375 pixels diferentes=455678 (84.9749%)
+08-treino-concluido-1440.png: 1440x900 pixels diferentes=0 (0.0000%)
+08-treino-concluido-390.png: 390x844 pixels diferentes=0 (0.0000%)
+10-treinador-pin-1440.png: 1440x900 pixels diferentes=0 (0.0000%)
+10-treinador-pin-390.png: 390x844 pixels diferentes=198 (0.0602%)
+11-treinador-exercicios-1440.png: 1440x2054 pixels diferentes=2980 (0.1008%)
+11-treinador-exercicios-390.png: 390x4203 pixels diferentes=7002 (0.4272%)
+12-treinador-treinos-1440.png: 1440x1727 pixels diferentes=35541 (1.4291%)
+12-treinador-treinos-390.png: 390x3855 pixels diferentes=9572 (0.6367%)
+13-treinador-acompanhamento-1440.png: 1440x1445 pixels diferentes=776 (0.0373%)
+13-treinador-acompanhamento-390.png: 390x2851 pixels diferentes=4054 (0.3646%)
+14-treinador-professores-1440.png: 1440x1443 pixels diferentes=967 (0.0465%)
+14-treinador-professores-390.png: 390x2147 pixels diferentes=8709 (1.0401%)
+15-treinador-praticantes-1440.png: 1440x1207 pixels diferentes=2257 (0.1299%)
+15-treinador-praticantes-390.png: 390x2502 pixels diferentes=8638 (0.8852%)
+16-treinador-conquistas-1440.png: 1440x3999 pixels diferentes=40070 (0.6958%)
+16-treinador-conquistas-390.png: 390x7279 pixels diferentes=65413 (2.3042%)
+17-treinador-avatares-1440.png: 1440x1585 pixels diferentes=100408 (4.3992%)
+17-treinador-avatares-390.png: 390x2863 pixels diferentes=26852 (2.4049%)
+18-treinador-seguranca-1440.png: 1440x1478 pixels diferentes=1339 (0.0629%)
+18-treinador-seguranca-390.png: 390x2490 pixels diferentes=9551 (0.9835%)
+19-criador-treino-1440.png: 1440x905 pixels diferentes=0 (0.0000%)
+19-criador-treino-390.png: 390x865 pixels diferentes=0 (0.0000%)
+20-janela-ajuda-backup-1440.png: 1440x1478 pixels diferentes=1272234 (59.7764%)
+20-janela-ajuda-backup-390.png: 390x2490 pixels diferentes=774251 (79.7293%)

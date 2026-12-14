@@ -1,0 +1,21 @@
+"use client";
+
+import { DataSecurityBackup } from "../../backup/componentes/DataSecurityBackup";
+import { DemoAlunoControl } from "../../alunos/componentes/DemoAlunoControl";
+import { CloudPainel } from "../../nuvem/componentes/CloudPainel";
+import { can } from "../../../app/controle-acesso.mjs";
+import type { AppController } from "../../../app/hooks/use-app-controller";
+
+// Aba Segurança dos Dados: backup e restauração.
+export function TreinadorSecurityAba({ ctx }: { ctx: AppController }) {
+  const {
+    adminExercicios,
+    currentRole,
+    catalogoConquistasAdministrador,
+    treinadorAuthorized,
+    bibliotecaTreinos,
+  } = ctx;
+  return (
+    <><DataSecurityBackup authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")}/><CloudPainel authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")}/>{process.env.NODE_ENV==="development"&&<DemoAlunoControl authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"data-security:export")} treinos={bibliotecaTreinos} catalogoExercicios={adminExercicios} catalogo={catalogoConquistasAdministrador}/>}</>
+  );
+}

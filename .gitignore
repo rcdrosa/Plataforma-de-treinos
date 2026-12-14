@@ -23,6 +23,9 @@
 
 # local RPG TERRA data
 *.rpgterra
+*.terra
+# Única exceção: backup de DEMONSTRAÇÃO (sem dado real) usado nos testes da renomeação.
+!docs/renomeacao/backup-antigo-demo.rpgterra
 *.db
 *.sqlite
 *.sqlite3
@@ -49,3 +52,6 @@ next-env.d.ts
 /.sites-runtime/
 /outputs/
 /work/
+
+# gerado pelo vinext (fontes do next/font, que o app não usa mais); não é lido pelo build
+/.vinext/

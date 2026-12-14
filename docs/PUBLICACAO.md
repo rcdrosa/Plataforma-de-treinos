@@ -56,7 +56,7 @@ No PowerShell, na pasta do projeto:
 npm.cmd run smoke:nuvem
 ```
 
-O script pede o e-mail e a senha da equipe ali mesmo, sem mostrar o que é digitado e sem guardar nada. Ele grava e lê **só** o documento de teste `rpg-terra-teste-nuvem` e confere login, acesso da equipe e controle de versão. Nenhum dado de praticante é lido ou alterado.
+O script pede o e-mail e a senha da equipe ali mesmo, sem mostrar o que é digitado e sem guardar nada. Ele grava e lê **só** o documento de teste `terra-teste-nuvem` (aceito pelo banco só depois do `supabase/migrations/002_terminologia.sql`) e confere login, acesso da equipe e controle de versão. Nenhum dado de praticante é lido ou alterado.
 
 ## 6. Segurança: o que saber
 
@@ -64,7 +64,22 @@ O script pede o e-mail e a senha da equipe ali mesmo, sem mostrar o que é digit
 - **Cadastro de novos usuários no Supabase:** mesmo que o cadastro esteja ligado em *Authentication > Sign In / Providers*, um usuário novo **não vê nem altera nada**. As regras do banco (RLS) só liberam quem está na tabela `team_members`. Para fechar também essa porta, desligue **"Allow new users to sign up"** no painel do Supabase.
 - Para liberar outra pessoa no login da equipe, use a função `add_team_member` descrita em `supabase/LEIA-ME.md`.
 
-## 7. O que continua igual
+## 7. Endereços do site
+
+Desde a renomeação (Etapa 4), as telas têm endereço próprio em português, sempre depois de `https://rcdrosa.github.io/Plataforma-de-treinos`:
+
+- `/` seleção de perfil;
+- `/aluno/<id>` (e `/perfil`, `/treino-de-hoje`, `/registros`, `/conquistas`);
+- `/entrar/administrador` e `/entrar/treinador/<id>` (PIN);
+- `/treinador` e as abas `/acompanhamento`, `/treinos`, `/exercicios`, `/treinadores`, `/alunos`, `/conquistas`, `/avatares`, `/seguranca-dados`;
+- `/treinador/treinos/novo`, `/treinador/treinos/<id>/editar`;
+- `/treinador/alunos/<id>/consulta?chave=…` (consulta do Mestre).
+
+**Atualizar a página (F5) funciona em qualquer um deles.** O GitHub Pages não conhece esses caminhos e responde com o `404.html`; o build copia o `index.html` para o `404.html`, então o app abre e lê o endereço. O `npm.cmd run build:pages` falha se os dois arquivos ficarem diferentes.
+
+**Favoritos e links antigos continuam valendo** (`?papel=guild-master`, `?area=treinador&aba=treinos`, `?area=criador-treino…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…`): o app abre o mesmo destino e troca o endereço pelo novo, sem recarregar. Caminho desconhecido abre a seleção de perfil. Regras em `src/app/rotas.mjs`; lista completa em `docs/TELAS.md` > Endereços.
+
+## 8. O que continua igual
 
 - `npm.cmd run dev` abre o app em modo local, como antes, com os dados só no navegador.
 - `npm.cmd run dev:nuvem` abre o app local já ligado à nuvem. Ele lê `.env.cloud.local`, que não vai para o git.

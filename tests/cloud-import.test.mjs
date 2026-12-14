@@ -3,9 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { generateEncryptedBackup, sha256Hex } from "../app/backup-export.mjs";
-import { readValidatedBackupFile } from "../app/backup-verification.mjs";
-import { HISTORY_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../app/cloud-import.mjs";
+import { generateEncryptedBackup, sha256Hex } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { readValidatedBackupFile } from "../src/funcionalidades/backup/verificacao-backup.mjs";
+import { HISTORICO_KEY, createRestWriter, planImport, runImport, summarize, toJsonbValue } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 
 const password = "frase secreta longa do teste!";
 const storage = (initial = {}) => {
@@ -32,12 +32,12 @@ const png = () => {
 async function indexed() {
   const bytes = png(), hash = await sha256Hex(bytes), blob = new Blob([bytes], { type: "image/png" });
   const definition = { schemaVersion: 1, id: "special-achievement:test", category: "special", name: "Conquista fictícia", edition: "Teste", description: "Descrição fictícia", status: "active", imageBlob: blob, imageFileName: "ficticia.png", imageMime: "image/png", imageSize: blob.size, imageWidth: 1024, imageHeight: 1024, imageSha256: hash, createdAt: "2026-09-01T00:00:00.000Z", updatedAt: "2026-09-01T00:00:00.000Z", everGranted: true };
-  const grant = { id: "grant:test", achievementId: definition.id, practitionerId: "practitioner-ana", status: "active" };
+  const concessao = { id: "grant:test", achievementId: definition.id, practitionerId: "practitioner-ana", status: "active" };
   const db = {
     name: "rpg-terra-special-achievements-v1", version: 2,
     objectStoreNames: { contains: (n) => ["definitions", "grants"].includes(n) },
     transaction() {
-      const tx = { objectStore: (n) => ({ getAll() { const request = {}; queueMicrotask(() => request.onsuccess?.()); Object.defineProperty(request, "result", { value: n === "definitions" ? [definition] : [grant] }); return request; } }) };
+      const tx = { objectStore: (n) => ({ getAll() { const request = {}; queueMicrotask(() => request.onsuccess?.()); Object.defineProperty(request, "result", { value: n === "definitions" ? [definition] : [concessao] }); return request; } }) };
       setTimeout(() => tx.oncomplete?.(), 1);
       return tx;
     },
@@ -48,10 +48,10 @@ async function indexed() {
 const entry = (id, extra = {}) => ({ id, date: "2026-09-05", completedAt: "2026-09-05T10:00:00.000Z", workoutId: "w1", workoutName: "Treino A", letter: "A", blocks: [], ...extra });
 const RAW_MARKER = " marcador legado exato ";
 const localData = () => ({
-  "rpg-terra-practitioners": JSON.stringify([{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]),
-  "rpg-terra-demo-achievements-v44": RAW_MARKER,
-  "rpg-terra-demo-practitioners-v44": "1",
-  [HISTORY_KEY]: JSON.stringify({
+  "terra-alunos": JSON.stringify([{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]),
+  "terra-demo-conquistas-v44": RAW_MARKER,
+  "terra-demo-alunos-v44": "1",
+  [HISTORICO_KEY]: JSON.stringify({
     "Ana Fictícia": [entry("h1", { studentId: "practitioner-ana", studentName: "Ana Fictícia" }), entry("h2", { studentName: "Ana Fictícia" })],
     "Bia Fictícia": [entry("h1", { studentName: "Bia Fictícia" }), entry("h3")],
   }),
@@ -67,9 +67,9 @@ async function syntheticPlan({ withImage = true } = {}) {
 test("documentos do localStorage viram linhas e o histórico não vira documento", async () => {
   const plan = await syntheticPlan();
   const keys = plan.docs.map((d) => d.key);
-  assert.ok(keys.includes("rpg-terra-practitioners"));
-  assert.ok(!keys.includes(HISTORY_KEY), "histórico não pode ir para app_documents");
-  assert.deepEqual(plan.docs.find((d) => d.key === "rpg-terra-practitioners").value, [{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]);
+  assert.ok(keys.includes("terra-alunos"));
+  assert.ok(!keys.includes(HISTORICO_KEY), "histórico não pode ir para app_documents");
+  assert.deepEqual(plan.docs.find((d) => d.key === "terra-alunos").value, [{ id: "practitioner-ana", name: "Ana Fictícia" }, { id: "practitioner-bia", name: "Bia Fictícia" }]);
 });
 
 test("histórico: uma linha por registro, id repetido mantém o primeiro e avisa, id do praticante pelo nome", async () => {
@@ -91,12 +91,12 @@ test("histórico: uma linha por registro, id repetido mantém o primeiro e avisa
 
 test("texto que não é JSON vira {__raw} e volta idêntico; \"1\" segue número", async () => {
   const plan = await syntheticPlan();
-  const raw = plan.docs.find((d) => d.key === "rpg-terra-demo-achievements-v44");
+  const raw = plan.docs.find((d) => d.key === "terra-demo-conquistas-v44");
   assert.equal(raw.raw, true);
   assert.deepEqual(raw.value, { __raw: RAW_MARKER });
   assert.equal(raw.value.__raw, RAW_MARKER, "texto exato, com espaços");
-  assert.deepEqual(summarize(plan).documentosTextoPuro, ["rpg-terra-demo-achievements-v44"]);
-  const one = plan.docs.find((d) => d.key === "rpg-terra-demo-practitioners-v44");
+  assert.deepEqual(summarize(plan).documentosTextoPuro, ["terra-demo-conquistas-v44"]);
+  const one = plan.docs.find((d) => d.key === "terra-demo-alunos-v44");
   assert.equal(one.raw, false);
   assert.equal(one.value, 1);
   assert.deepEqual(toJsonbValue("não é json"), { value: { __raw: "não é json" }, raw: true });
@@ -117,8 +117,8 @@ test("imagem especial: 1 imagem com imagePath e sem imageBlob no documento", asy
 
 function fakeSupabase() {
   const requests = [];
-  const documents = new Map([["rpg-terra-practitioners", 3]]);
-  let historyRows = 0;
+  const documents = new Map([["terra-alunos", 3]]);
+  let historicoRows = 0;
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -129,8 +129,8 @@ function fakeSupabase() {
     if (url.pathname === "/auth/v1/token") return send(200, { access_token: "token-da-equipe" });
     if (url.pathname === "/rest/v1/app_documents" && req.method === "GET") return send(200, [...documents].map(([key, version]) => ({ key, version })));
     if (url.pathname === "/rest/v1/app_documents" && req.method === "POST") { documents.set(JSON.parse(body).key, 1); return send(201); }
-    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "POST") { historyRows += JSON.parse(body).length; return send(201); }
-    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "HEAD") return send(200, undefined, { "content-range": `0-0/${historyRows}` });
+    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "POST") { historicoRows += JSON.parse(body).length; return send(201); }
+    if (url.pathname === "/rest/v1/workout_history_entries" && req.method === "HEAD") return send(200, undefined, { "content-range": `0-0/${historicoRows}` });
     if (url.pathname.startsWith("/storage/v1/object/special-achievements/")) return send(200, { Key: url.pathname });
     send(404, { message: "rota inesperada" });
   });
@@ -165,7 +165,7 @@ test("createRestWriter: apikey no login, Bearer do login, upsert por id, x-upser
   assert.equal(images[0].headers["x-upsert"], "true");
   assert.equal(images[0].headers["content-type"], "image/png");
   assert.deepEqual(new Uint8Array(images[0].body), png());
-  assert.deepEqual(result.jaExistiam, ["rpg-terra-practitioners"], "documento que já existe na nuvem não é sobrescrito sem pedido");
+  assert.deepEqual(result.jaExistiam, ["terra-alunos"], "documento que já existe na nuvem não é sobrescrito sem pedido");
   assert.equal(result.historico, 3);
   assert.equal(result.imagens, 1);
   assert.deepEqual(await writer.counts(), { documentos: fake.documents.size, historico: 3 });
@@ -174,7 +174,7 @@ test("createRestWriter: apikey no login, Bearer do login, upsert por id, x-upser
 });
 
 test("o código do envio nunca menciona service-role", async () => {
-  for (const file of ["../app/cloud-import.mjs", "../scripts/import-backup.mjs"]) {
+  for (const file of ["../src/funcionalidades/nuvem/importacao-nuvem.mjs", "../scripts/import-backup.mjs"]) {
     const source = await readFile(new URL(file, import.meta.url), "utf8");
     const code = source.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
     assert.doesNotMatch(code, /service[_-]?role/i, file);

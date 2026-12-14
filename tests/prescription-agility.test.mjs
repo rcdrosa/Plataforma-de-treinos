@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { normalizePickerSearch, prescriptionPickerGroups } from "../app/prescription-picker.mjs";
+import { normalizePickerSearch, prescricaoPickerGroups } from "../src/funcionalidades/treinos/seletor-prescricao.mjs";
 import {readAppSource} from "./helpers/app-source.mjs";
 
 const page = () => readAppSource();
-const css = () => readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+const css = () => readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
 test("busca ignora caixa e acentos sem alterar nomes", () => {
   const name = "Lendário Força";
@@ -17,25 +17,25 @@ test("busca ignora caixa e acentos sem alterar nomes", () => {
 test("Mestre e Conselheiro usam o mesmo fluxo com responsabilidade revalidada", async () => {
   const source = await page();
   for (const fragment of [
-    "prescriptionPractitioners(adminStudents, currentRole, route.accessProfileId, teachers)",
-    'adminTab === "workouts" && <TrainerWorkoutsTab',
-    "canAccessPractitioner(currentRole, expectedAdministrativeId, target.id, teachers)",
-    "canAccessPractitioner(currentRole, expectedAdministrativeId, item.id, teachers)",
-    "completedCyclePlans.filter(([name]) => prescriptionStudents.some"
+    "prescriptionPractitioners(adminAlunos, currentRole, route.accessProfileId, treinadores)",
+    'adminAba === "workouts" && <AbaTreinosTreinador',
+    "canAccessAluno(currentRole, expectedAdministrativeId, target.id, treinadores)",
+    "canAccessAluno(currentRole, expectedAdministrativeId, item.id, treinadores)",
+    "completedPlanosCiclo.filter(([name]) => prescriptionStudents.some"
   ]) assert.ok(source.includes(fragment), fragment);
 });
 
 test("alerta seleciona o praticante e leva foco ao construtor", async () => {
   const source = await page();
-  for (const fragment of ["onClick={() => { setView(\"prescribe\"); focusPrescriptionStudent(name); }}", "prescriptionSearchRef.current?.focus", "prescriptionSearchRef.current?.scrollIntoView"]) assert.ok(source.includes(fragment), fragment);
+  for (const fragment of ["onClick={() => { setView(\"prescribe\"); focusAlunoPrescricao(name); }}", "prescricaoSearchRef.current?.focus", "prescricaoSearchRef.current?.scrollIntoView"]) assert.ok(source.includes(fragment), fragment);
 });
 
 test("busca, nível, ordem, nomes longos e estados dos cartões", async () => {
   const source = await page();
   for (const fragment of [
-    "prescriptionPickerGroups(sortedWorkoutLibrary, cyclePrescription.workoutIds, prescriptionSearch, prescriptionTier, normalizeWorkoutTier)",
-    "selectedPickerWorkouts.map((workout, index)",
-    "filteredPickerWorkouts.map(workout",
+    "prescricaoPickerGroups(sortedBibliotecaTreinos, prescricaoCiclo.workoutIds, prescricaoSearch, nivelPrescricao, normalizeNivelTreino)",
+    "selectedPickerTreinos.map((workout, index)",
+    "filteredPickerTreinos.map(workout",
     "Nenhum treino encontrado", "Todos os níveis", "Limpar busca",
     "title={workout.name}", "aria-pressed={true}", "Na prescrição atual"
   ]) assert.ok(source.includes(fragment), fragment);
@@ -44,12 +44,12 @@ test("busca, nível, ordem, nomes longos e estados dos cartões", async () => {
 test("rascunhos locais separados e confirmação de saída", async () => {
   const source = await page();
   for (const fragment of [
-    "prescriptionDrafts = useRef<Record<string",
-    "prescriptionDrafts.current[cyclePrescription.student]",
-    "if (prescriptionDrafts.current[name])",
-    "delete prescriptionDrafts.current[confirmation.studentName]",
-    "prescriptionEditedStudents.current.delete(confirmation.studentName)",
-    "confirmPrescriptionExit()", "beforeunload", "clearPrescriptionSequence"
+    "prescricaoDrafts = useRef<Record<string",
+    "prescricaoDrafts.current[prescricaoCiclo.student]",
+    "if (prescricaoDrafts.current[name])",
+    "delete prescricaoDrafts.current[confirmation.studentName]",
+    "prescricaoEditedAlunos.current.delete(confirmation.studentName)",
+    "confirmPrescricaoExit()", "beforeunload", "clearSequenciaPrescricao"
   ]) assert.ok(source.includes(fragment), fragment);
 });
 
@@ -58,8 +58,8 @@ test("substituição, progresso e resumo final", async () => {
   for (const fragment of [
     "Esta prescrição substituirá a sequência ativa",
     "previous.completed.length",
-    "pendingPrescriptionConfirmation.totalCycles * pendingPrescriptionConfirmation.workoutIds.length",
-    "onClick={closePrescriptionConfirmation}"
+    "pendingPrescricaoConfirmation.totalCycles * pendingPrescricaoConfirmation.workoutIds.length",
+    "onClick={closePrescricaoConfirmation}"
   ]) assert.ok(source.includes(fragment), fragment);
 });
 
@@ -73,16 +73,16 @@ test("foco e layout adaptado", async () => {
 });
 
 test("agrupador preserva A–D, exclui duplicados e combina filtros", () => {
-  const workouts = [
+  const treinos = [
     {id:"a", name:"Força", tier:"escudeiro"},
     {id:"b", name:"Lendário", tier:"lendario"},
     {id:"c", name:"Outra Força", tier:"aventureiro"}
   ];
-  const original = JSON.stringify(workouts);
-  const groups = prescriptionPickerGroups(workouts, ["c","a"], "FORCA", "aventureiro", tier => tier);
+  const original = JSON.stringify(treinos);
+  const groups = prescricaoPickerGroups(treinos, ["c","a"], "FORCA", "aventureiro", tier => tier);
   assert.deepEqual(groups.selected.map(item => item.id), ["c","a"]);
   assert.deepEqual(groups.available, []);
-  const all = prescriptionPickerGroups(workouts, ["a"], "lendario", "lendario", tier => tier);
+  const all = prescricaoPickerGroups(treinos, ["a"], "lendario", "lendario", tier => tier);
   assert.deepEqual(all.available.map(item => item.id), ["b"]);
-  assert.equal(JSON.stringify(workouts), original);
+  assert.equal(JSON.stringify(treinos), original);
 });

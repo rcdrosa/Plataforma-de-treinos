@@ -1,0 +1,34 @@
+import { TEST_EXERCICIO_IDS } from "../exercicios/biblioteca-exercicios.mjs";
+
+export const TEST_PERFIL_IDS = Object.freeze({ initial:"practitioner-test-initial",advanced:"practitioner-test-advanced" });
+export const TEST_TREINO_IDS = Object.freeze({ initial:"workout-test-initial-evolution",advanced:"workout-test-advanced-evolution" });
+
+export const INITIAL_TEST_PERFIS = Object.freeze([
+  Object.freeze({ id:TEST_PERFIL_IDS.initial,name:"Teste Inicial",className:"Aprendiz",level:1,initials:"TI",color:"ember",pin:"0000",birthDate:"",active:true,quarantined:false,avatarGender:"female",isTestData:true }),
+  Object.freeze({ id:TEST_PERFIL_IDS.advanced,name:"Teste Avançado",className:"Forjador",level:14,initials:"TA",color:"iron",pin:"0000",birthDate:"",active:true,quarantined:false,avatarGender:"male",isTestData:true }),
+]);
+
+const exactExercicio = (id,name,unit,value) => Object.freeze({ id:`slot-${id}`,catalogExerciseId:id,name,repetitions:`${value} ${unit}`,laterality:"bilateral",prescriptionMode:"exact",prescriptionUnit:unit,exactValue:value });
+export const INITIAL_TEST_TREINOS = Object.freeze([
+  Object.freeze({ id:TEST_TREINO_IDS.initial,name:"Teste — Evolução Inicial",tier:"escudeiro",isTestData:true,blocks:[Object.freeze({ id:"block-test-initial-evolution",name:"Evolução inicial",rounds:1,exercises:Object.freeze([
+    exactExercicio(TEST_EXERCICIO_IDS.squat,"Teste de agachamento","rep",5),
+    exactExercicio(TEST_EXERCICIO_IDS.swing,"Teste de swing","rep",10),
+    exactExercicio(TEST_EXERCICIO_IDS.pullUp,"Teste de barra fixa","rep",3),
+    exactExercicio(TEST_EXERCICIO_IDS.support,"Teste de apoio","rep",5),
+    exactExercicio(TEST_EXERCICIO_IDS.abdominal,"Teste de abdominal","rep",10),
+  ]) })] }),
+  Object.freeze({ id:TEST_TREINO_IDS.advanced,name:"Teste — Evolução Avançada",tier:"aventureiro",isTestData:true,blocks:[Object.freeze({ id:"block-test-advanced-evolution",name:"Evolução avançada",rounds:1,exercises:Object.freeze([
+    exactExercicio(TEST_EXERCICIO_IDS.deadlift,"Teste de levantamento terra","rep",5),
+    exactExercicio(TEST_EXERCICIO_IDS.farmerWalk,"Teste de caminhada do fazendeiro","m",20),
+    exactExercicio(TEST_EXERCICIO_IDS.pullUp,"Teste de barra fixa","rep",5),
+    exactExercicio(TEST_EXERCICIO_IDS.support,"Teste de apoio","rep",10),
+    exactExercicio(TEST_EXERCICIO_IDS.abdominal,"Teste de abdominal","rep",15),
+    exactExercicio(TEST_EXERCICIO_IDS.isometricAbdominal,"Teste de abdominal isométrico","s",20),
+  ]) })] }),
+]);
+
+const normalizedName = value => String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+export function seedTestPerfis(perfis) { const ids=new Set(perfis.map(item=>item.id));const names=new Set(perfis.map(item=>normalizedName(item.name)));const missing=INITIAL_TEST_PERFIS.filter(item=>!ids.has(item.id)&&!names.has(normalizedName(item.name))).map(item=>structuredClone(item));return missing.length?[...perfis,...missing]:perfis; }
+export function seedTestTreinos(active,quarentena=[]) { const occupied=[...active,...quarentena.map(entry=>entry.workout||entry)];const ids=new Set(occupied.map(item=>item.id));const names=new Set(occupied.map(item=>normalizedName(item.name)));const missing=INITIAL_TEST_TREINOS.filter(item=>!ids.has(item.id)&&!names.has(normalizedName(item.name))).map(item=>structuredClone(item));return missing.length?[...active,...missing]:active; }
+export function seedTestPlanosCiclo(plans,treinos) { let changed=false;const next={...plans};for(const [perfilNome,treinoId] of [["Teste Inicial",TEST_TREINO_IDS.initial],["Teste Avançado",TEST_TREINO_IDS.advanced]]){if(next[perfilNome])continue;const workout=treinos.find(item=>item.id===treinoId);if(!workout)continue;next[perfilNome]={totalCycles:2,workoutIds:[treinoId],workoutSnapshots:{[treinoId]:structuredClone(workout)},completed:[],assignedAt:"2026-08-25",updatedAt:"2026-08-25"};changed=true;}return changed?next:plans; }
+export function realMetricPerfis(perfis) { return perfis.filter(profile=>profile?.isTestData!==true); }

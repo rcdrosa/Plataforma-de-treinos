@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { AVATAR_ASSET_AGGREGATE_SHA256 } from "../app/avatar-asset-hashes.mjs";
-import { AVATAR_ASSET_HASHES, AVATAR_CLASSES } from "../app/avatar-catalog.mjs";
+import { AVATAR_ASSET_AGGREGATE_SHA256 } from "../src/funcionalidades/gamificacao/hashes-arquivos-avatar.mjs";
+import { AVATAR_ASSET_HASHES, AVATAR_CLASSES } from "../src/funcionalidades/gamificacao/catalogo-avatares.mjs";
 
 export const AVATAR_AGGREGATE_SHA256 = AVATAR_ASSET_AGGREGATE_SHA256;
 export const avatarRoot = path.resolve("public/avatars/season-1");

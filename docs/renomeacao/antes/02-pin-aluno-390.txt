@@ -1,0 +1,78 @@
+Encerrar sessão
+Quem está cruzando os Portões da Força?
+
+Escolha seu perfil para entrar.
+
+Buscar perfil por nome
+RR
+Mestre da Guilda
+›
+Conselheira
+Conselheira
+›
+Perfil de teste
+Teste
+Forjador
+13
+Ana
+Forjador
+1
+Beatriz
+Calis
+1
+Carlos
+Corredor
+1
+Davi
+Tank
+1
+Luiza
+Sábio
+1
+Marcos
+Lutador
+1
+Perfil de teste
+Teste
+Aprendiz
+1
+Dias treinados em dezembro
+zera todo dia 1
+1
+Beatriz
+3 dias
+2
+Davi
+2 dias
+3
+Ana
+0 dias
+4
+Carlos
+0 dias
+5
+Luiza
+0 dias
+6
+Marcos
+0 dias
+Ana
+
+Digite seu PIN de 4 números
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+0
+⌫
+Voltar aos perfis
+
+Acesso do Mestre
+
+Entrada reservada ao Mestre da Guilda.

@@ -6,13 +6,13 @@
 // - Pede e-mail e senha da equipe AQUI no terminal. Nenhum dos dois aparece enquanto é digitado,
 //   não vêm de argumento, arquivo nem variável de ambiente, e nunca são impressos nem gravados.
 // - Usa só a chave PUBLICÁVEL (lida de .env.cloud.local ou das variáveis NEXT_PUBLIC_*).
-// - Mexe em UMA chave só: o documento "rpg-terra-teste-nuvem" (o app não usa essa chave).
+// - Mexe em UMA chave só: o documento "terra-teste-nuvem" (o app não usa essa chave).
 //   Não lê nem grava praticantes, treinos, histórico ou imagens.
 // - Confere: login, acesso da equipe, gravar, ler de volta, versão otimista (recusa de gravação velha).
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
-const TEST_KEY = "rpg-terra-teste-nuvem";
+const TEST_KEY = "terra-teste-nuvem";
 
 function publicConfig() {
   const env = { ...process.env };
@@ -80,8 +80,8 @@ async function main() {
   if (login.error || !login.data.session) { fail(`login: ${login.error?.message || "sem sessão"}`); return 1; }
   ok("login da equipe");
   try {
-    const member = await supabase.from("team_members").select("user_id").eq("user_id", login.data.user.id).limit(1);
-    if (member.error || !member.data?.length) { fail(`acesso da equipe (team_members): ${member.error?.message || "este login não está na equipe"}`); return 1; }
+    const membro = await supabase.from("team_members").select("user_id").eq("user_id", login.data.user.id).limit(1);
+    if (membro.error || !membro.data?.length) { fail(`acesso da equipe (team_members): ${membro.error?.message || "este login não está na equipe"}`); return 1; }
     ok("login está em team_members");
 
     const stamp = new Date().toISOString();

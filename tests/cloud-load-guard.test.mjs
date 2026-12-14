@@ -4,21 +4,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../app/cloud-load-guard.mjs";
-import { createCloudSync, HISTORY_KEY, SYNC_MESSAGES } from "../app/cloud-sync.mjs";
-import { collectSpecialAchievements } from "../app/backup-export.mjs";
-import { SPECIAL_ACHIEVEMENT_DB_NAME } from "../app/special-achievements.mjs";
+import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../src/funcionalidades/nuvem/limite-carga-nuvem.mjs";
+import { createCloudSync, HISTORICO_KEY, SYNC_MESSAGES } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
+import { collectConquistasEspeciais } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { CONQUISTA_ESPECIAL_DB_NAME } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
-const PRACTITIONERS = "rpg-terra-practitioners";
+const ALUNOS = "terra-alunos";
 const noTimers = { set: () => 0, clear: () => {} };
 const never = () => new Promise(() => {});
 const ana = JSON.stringify([{ id: "p-ana", name: "Ana" }]);
 const history = JSON.stringify({ Ana: [{ id: "h1", date: "2026-12-01", completedAt: "2026-12-01T10:00:00.000Z" }] });
 function localData() {
   const storage = memoryStorage();
-  storage.setItem(PRACTITIONERS, ana);
-  storage.setItem(HISTORY_KEY, history);
+  storage.setItem(ALUNOS, ana);
+  storage.setItem(HISTORICO_KEY, history);
   return storage;
 }
 
@@ -46,12 +46,12 @@ test("withTimeout não chama o temporizador como método (no navegador isso dá 
   };
   assert.deepEqual(await withTimeout(Promise.resolve(1), 50, browserLike), { ok: true, value: 1 });
   assert.deepEqual(await withTimeout(never(), 20, browserLike), { ok: false, timedOut: true });
-  const source = await readFile(new URL("../app/cloud-load-guard.mjs", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/funcionalidades/nuvem/limite-carga-nuvem.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(source, /set: setTimeout|clear: clearTimeout|timers\.set\(|timers\.clear\(/);
 });
 
 test("cenário (b): nuvem lenta demais na primeira carga abre com os dados locais, sem apagar nada", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-bia", name: "Bia" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-bia", name: "Bia" }] } });
   cloud.remote.listDocuments = never;
   cloud.remote.listHistory = never;
   const storage = localData();
@@ -74,14 +74,14 @@ test("cenário (c): team_members com erro 500 tem saída (login), e team_members
 });
 
 test("cenário (d): a rede cai depois do login: a carga termina offline e os dados locais ficam intactos", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-bia", name: "Bia" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-bia", name: "Bia" }] } });
   cloud.state.offline = true;
   const storage = localData();
   const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers });
   const result = await hydrateWithLimit(engine, 1000);
   assert.equal(result.status, "offline");
-  assert.equal(storage.getItem(PRACTITIONERS), ana);
-  assert.equal(storage.getItem(HISTORY_KEY), history);
+  assert.equal(storage.getItem(ALUNOS), ana);
+  assert.equal(storage.getItem(HISTORICO_KEY), history);
   assert.equal(engine.status().state, "offline");
   assert.equal(SYNC_MESSAGES.offline.length > 0, true);
 });
@@ -89,7 +89,7 @@ test("cenário (d): a rede cai depois do login: a carga termina offline e os dad
 function blockedIndexedDb({ fireBlocked }) {
   // outra aba segura a conexão antiga: o pedido de abertura dispara "blocked" (ou nada) e nunca conclui
   return {
-    databases: async () => [{ name: SPECIAL_ACHIEVEMENT_DB_NAME, version: 2 }],
+    databases: async () => [{ name: CONQUISTA_ESPECIAL_DB_NAME, version: 2 }],
     open() {
       const request = {};
       if (fireBlocked) setTimeout(() => request.onblocked?.({ oldVersion: 1, newVersion: 2 }), 5);
@@ -99,16 +99,16 @@ function blockedIndexedDb({ fireBlocked }) {
 }
 
 test("cenário (e): IndexedDB bloqueado por outra aba não prende a coleta de conquistas especiais", async () => {
-  await assert.rejects(collectSpecialAchievements(blockedIndexedDb({ fireBlocked: true })), /blocked/i);
-  const silent = await withTimeout(collectSpecialAchievements(blockedIndexedDb({ fireBlocked: false })), 30);
+  await assert.rejects(collectConquistasEspeciais(blockedIndexedDb({ fireBlocked: true })), /blocked/i);
+  const silent = await withTimeout(collectConquistasEspeciais(blockedIndexedDb({ fireBlocked: false })), 30);
   assert.deepEqual(silent, { ok: false, timedOut: true });
 });
 
 test("cenário (e): com a nuvem cheia, uma coleta de conquistas especiais presa não impede a carga de terminar", async () => {
-  const cloud = fakeCloud({ docs: { [PRACTITIONERS]: [{ id: "p-ana", name: "Ana" }] } });
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-ana", name: "Ana" }] } });
   const storage = memoryStorage();
-  const special = { snapshot: never, apply: never };
-  const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers, special });
+  const especial = { snapshot: never, apply: never };
+  const engine = createCloudSync({ storage, remote: cloud.remote, timers: noTimers, special: especial });
   const result = await hydrateWithLimit(engine, 50);
   assert.equal(result.status, "timeout", "a etapa estoura o limite em vez de ficar parada");
 });
@@ -118,7 +118,7 @@ test("toda conexão IndexedDB do app fecha quando outra aba pede versão nova", 
   assert.equal(closeOnVersionChange(db), db);
   db.onversionchange();
   assert.equal(db.closed, true);
-  const sources = await Promise.all(["../app/backup-export.mjs", "../app/special-achievements.mjs", "../app/backup-restoration.mjs"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const sources = await Promise.all(["../src/funcionalidades/backup/exportacao-backup.mjs", "../src/funcionalidades/gamificacao/conquistas-especiais.mjs", "../src/funcionalidades/backup/restauracao-backup.mjs"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const opens = sources.join("\n").match(/\.open\(/g).length;
   const guarded = sources.join("\n").match(/closeOnVersionChange\(re(?:q|quest)\.result\)/g)?.length || 0;
   assert.ok(guarded >= opens, `cada abertura de banco precisa de closeOnVersionChange (${guarded} de ${opens})`);
@@ -128,10 +128,10 @@ test("toda conexão IndexedDB do app fecha quando outra aba pede versão nova", 
 
 test("portão: as três telas de carga oferecem saída depois de 12 s e registram cada etapa", async () => {
   const [gate, page, client, slow] = await Promise.all([
-    readFile(new URL("../components/cloud/CloudGate.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../lib/cloud-sync-client.ts", import.meta.url), "utf8"),
-    readFile(new URL("../components/cloud/SlowLoadingActions.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudGate.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/cliente-sincronizacao.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/funcionalidades/nuvem/componentes/SlowLoadingActions.tsx", import.meta.url), "utf8"),
   ]);
   // o aviso é um componente só, ligado ao limite SLOW_STAGE_MS, com as duas saídas
   assert.match(slow, /setTimeout\(\(\) => setSlow\(true\), SLOW_STAGE_MS\)/);
@@ -143,12 +143,14 @@ test("portão: as três telas de carga oferecem saída depois de 12 s e registra
   assert.match(gate, /<p>Carregando os dados da equipe…<\/p><SlowLoadingActions key="syncing" onRetry=\{retry\} onLocal=\{openLocal\} \/>/);
   assert.match(page, /<p>Verificando a integridade dos dados locais…<\/p><SlowLoadingActions onRetry=/);
   // restauração pela metade: não oferece abrir sem terminá-la (misturaria dados)
-  assert.match(page, /onLocal=\{pendingRestoration\?undefined:/);
+  assert.match(page, /onLocal=\{pendingRestoration\|\|pendingMigration\?undefined:/);
+  // migração dos nomes antigos sem a marca: também não oferece abrir (leria chaves novas pela metade)
+  assert.match(page, /const pendingMigration=gate==="checking"&&typeof window!=="undefined"&&!migracaoConcluida\(appStorage\);/);
   assert.match(gate, /console\.info\(`\[nuvem\] etapa \$\{[^}]+\} concluída em \$\{[^}]+\} ms`\)/);
   for (const stage of ["checking", "syncing", "ready"]) assert.match(gate, new RegExp(`logStage\\("${stage}"`));
   assert.match(gate, /console\.error\("\[nuvem\]/);
   assert.doesNotMatch(gate, /\.catch\(\(\) => undefined\)/);
   assert.match(gate, /membershipWithLimit\(/);
   assert.match(client, /hydrateWithLimit\(/);
-  assert.match(client, /rejectAfter\(collectSpecialAchievements\(/);
+  assert.match(client, /rejectAfter\(collectConquistasEspeciais\(/);
 });

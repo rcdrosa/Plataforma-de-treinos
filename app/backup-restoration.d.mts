@@ -1,7 +1,0 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- fronteira para snapshots versionados */
-export declare const RESTORATION_CONFIRMATION_PHRASE:string,RECOVERY_DB_NAME:string,RECOVERY_DB_VERSION:number,RECOVERY_STORE_NAME:string,RESTORATION_PHASES:readonly string[];
-export declare class BackupRestorationError extends Error{code:string;cause?:unknown;constructor(code:string,cause?:unknown)}
-export declare function restorationJournal(storage:any):any;export declare function restorationConfirmationsValid(value:any):boolean;
-export declare function prepareBackupRestoration(options:any):Promise<any>;export declare function executeBackupRestoration(prepared:any,confirmations:any,options:any):Promise<any>;export declare function recoverPendingRestoration(options:any):Promise<any>;export declare function cancelPreparedRestoration(prepared:any,options?:any):Promise<any>;
-export declare function createMemoryRecoveryStore():any;export declare function createIndexedDbRecoveryStore(factory?:IDBFactory):any;export declare function createMemoryActiveStore(initial?:any,options?:any):any;export declare function createIndexedDbActiveStore(factory?:IDBFactory):any;
-export declare function createRestorationTabCoordinator(options?:any):any;export declare function sharedRestorationTabCoordinator():any;export declare function backupRestorationErrorMessage(error:any):string;export declare function replaceIncludedLocalStorage(storage:any,candidate:any):void;export declare function payloadCandidate(payload:any):any;

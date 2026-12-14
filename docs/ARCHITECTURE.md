@@ -2,9 +2,11 @@
 
 ## Visão atual
 
-> **Atualização da Fase 2 (refatoração sem mudança de comportamento):** o antigo `app/page.tsx` (3.476 linhas) foi dividido. Hoje `app/page.tsx` tem ~150 linhas e só monta a tela; a lógica está em `app/hooks/use-app-controller.tsx`; cada tela e janela é um componente em `components/screens/`, `components/trainer/` e `components/modals/`; tipos, dados iniciais, utilitários, armazenamento e normalizadores estão em `lib/`. O mapa tela por tela está em [`docs/TELAS.md`](TELAS.md). O texto abaixo descreve o estado **anterior** à divisão e foi mantido como histórico do planejamento.
+> **Estrutura de pastas (Etapa 5 da renomeação, 14/12/2026):** o código mora em `src/`. `src/app/` é a casca (página, layout, rotas, controle de acesso, controlador e telas de entrada); `src/funcionalidades/{alunos,treinadores,treinos,exercicios,acompanhamento,gamificacao,backup,nuvem}/` guarda as regras de negócio (`*.mjs`) e, em `componentes/`, as telas e janelas de cada área; `src/compartilhado/{armazenamento,utilitarios,tipos,ui}/` o que é usado por todas; `src/tema/grimorio/` o estilo do Grimório. Os arquivos foram movidos com `git mv` (o histórico segue com `git log --follow`), sem mudar lógica. O legado da Cloudflare (`db/`, `drizzle/`, `worker/`, `build/`, `.openai/`) ficou onde estava.
 
-O RPG TERRA é uma aplicação React 19/Next.js 16 compilada por Vinext/Vite e preparada para execução em Cloudflare Workers. `app/page.tsx` é um componente cliente que contém quase toda a experiência: seleção e autenticação por PIN do praticante, perfil, treino, conclusão, ranking, conquistas e painel do treinador.
+> **Atualização da Fase 2 (refatoração sem mudança de comportamento):** o antigo `app/page.tsx` (3.476 linhas) foi dividido. Hoje `src/app/page.tsx` tem ~150 linhas e só monta a tela; a lógica está em `src/app/hooks/use-app-controller.tsx`; cada tela e janela é um componente (desde a Etapa 5 da renomeação, em `src/app/telas/` e em `src/funcionalidades/<área>/componentes/`); tipos, dados iniciais, utilitários, armazenamento e normalizadores estão em `src/compartilhado/`. O mapa tela por tela está em [`docs/TELAS.md`](TELAS.md). O texto abaixo descreve o estado **anterior** à divisão e foi mantido como histórico do planejamento.
+
+O RPG TERRA é uma aplicação React 19/Next.js 16 compilada por Vinext/Vite e preparada para execução em Cloudflare Workers. `src/app/page.tsx` é um componente cliente que contém quase toda a experiência: seleção e autenticação por PIN do praticante, perfil, treino, conclusão, ranking, conquistas e painel do treinador.
 
 O estado nasce de dados de demonstração e é reidratado do `localStorage`. O histórico de treino tem persistência híbrida: usa o cache local para resposta imediata e sincroniza por `/api/workout-history` quando o binding D1 está disponível. O Worker encaminha essa API para `db/workout-history.ts`; Drizzle acessa a tabela definida em `db/schema.ts`. Em falha de rede ou D1, a interface continua em modo local.
 
@@ -51,7 +53,7 @@ As telas dependem do mesmo grafo de estado: alterações do treinador alimentam 
 
 ## Concentração excessiva
 
-`app/page.tsx` mistura modelo de domínio, seeds, migrações, adaptadores de armazenamento, regras, handlers e JSX. Isso cria dependências implícitas por fechamento, dificulta testes unitários e faz uma alteração pequena recompilar e potencialmente afetar todas as telas. Persistência e apresentação também compartilham tratamento de erro, o que dificulta substituir D1 ou o cache sem regressões.
+`src/app/page.tsx` mistura modelo de domínio, seeds, migrações, adaptadores de armazenamento, regras, handlers e JSX. Isso cria dependências implícitas por fechamento, dificulta testes unitários e faz uma alteração pequena recompilar e potencialmente afetar todas as telas. Persistência e apresentação também compartilham tratamento de erro, o que dificulta substituir D1 ou o cache sem regressões.
 
 ## Estrutura modular recomendada
 
@@ -73,12 +75,12 @@ data/                        seeds e constantes imutáveis
 docs/                        decisões e documentação
 ```
 
-Não devem existir pastas sem implementação real. `app/page.tsx` permanece como coordenador até que cada fronteira tenha testes e uma interface explícita.
+Não devem existir pastas sem implementação real. `src/app/page.tsx` permanece como coordenador até que cada fronteira tenha testes e uma interface explícita.
 
 ## Como ficou depois da Fase 2
 
 ```text
-app/page.tsx                  monta a tela (~150 linhas) e a porta de entrada Home
+src/app/page.tsx                  monta a tela (~150 linhas) e a porta de entrada Home
 app/hooks/use-app-controller  toda a lógica de RPGTerraApplication (estados, efeitos, ações)
 app/hooks/use-teacher-management  estados e ações dos Professores (extraído em 13/12/2026; chamado na mesma posição dos estados)
 components/screens/           Hall, PIN, Praticante (e abas), conclusão, criador de treino, barra superior
@@ -87,7 +89,7 @@ components/modals/            15 janelas de confirmação e formulários
 lib/                          types, seed-data, utils, storage, normalizers (extraídos do topo da página)
 ```
 
-Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva"). Primeiro grupo extraído (13/12/2026): Professores, em `app/hooks/use-teacher-management.tsx`, chamado no lugar exato onde os estados ficavam (a ordem dos hooks do React não muda).
+Decisão de projeto: os estados **ficam no controlador** e as telas recebem o conjunto inteiro (`ctx`, do tipo `AppController`), pegando só o que usam. Mover um `useState` para dentro de uma tela faria o estado zerar toda vez que a tela fechasse, o que mudaria o comportamento. Dividir o controlador por assunto (praticantes, treinos, exercícios, conquistas…) ficou para uma etapa futura, porque os estados são muito entrelaçados (ver "Concentração excessiva"). Primeiro grupo extraído (13/12/2026): Professores, em `src/funcionalidades/treinadores/use-gestao-treinadores.tsx`, chamado no lugar exato onde os estados ficavam (a ordem dos hooks do React não muda).
 
 Os testes que conferem o código-fonte por expressão regular leem tudo por `tests/helpers/app-source.mjs` (ver `docs/TESTES-QUE-LEEM-O-CODIGO.md`).
 
@@ -106,23 +108,23 @@ Os testes que conferem o código-fonte por expressão regular leem tudo por `tes
 
 O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cache síncrono** dos dados que vivem no Supabase.
 
-- **Porta única de gravação:** `lib/app-storage.ts` (`appStorage`). Grava igual ao `localStorage` e, com a nuvem ligada, avisa o motor (`markDirty`). Nenhum código do app grava em `window.localStorage` direto.
-- **Portão:** `components/cloud/CloudGate.tsx`, depois do portão de restauração. Sem configuração do Supabase → modo local, igual a antes. Com configuração → login da equipe (`team_members`) → `startCloudSync` carrega a nuvem para o cache ANTES de o app abrir → app.
-- **Motor:** `app/cloud-sync.mjs`.
+- **Porta única de gravação:** `src/compartilhado/armazenamento/app-storage.ts` (`appStorage`). Grava igual ao `localStorage` e, com a nuvem ligada, avisa o motor (`markDirty`). Nenhum código do app grava em `window.localStorage` direto.
+- **Portão:** `src/funcionalidades/nuvem/componentes/CloudGate.tsx`, depois do portão de restauração. Sem configuração do Supabase → modo local, igual a antes. Com configuração → login da equipe (`team_members`) → `startCloudSync` carrega a nuvem para o cache ANTES de o app abrir → app.
+- **Motor:** `src/funcionalidades/nuvem/sincronizacao-nuvem.mjs`.
   - Documentos: as chaves `include` do backup (menos o histórico) viram linhas de `app_documents` (jsonb). Texto que não é JSON vai como `{"__raw": texto}` e volta idêntico.
-  - Histórico: `rpg-terra-workout-history` vira uma linha por treino em `workout_history_entries`. Remover vira `deleted_at`, nunca é apagado de verdade.
+  - Histórico: `terra-historico-treinos` vira uma linha por treino em `workout_history_entries`. Remover vira `deleted_at`, nunca é apagado de verdade.
   - Conquistas especiais (IndexedDB): documentos `special-achievements/definitions` e `special-achievements/grants`, com as imagens no bucket `special-achievements`. Usa o mesmo formato do envio de backup.
-  - Base por documento `{version, hash}` em `rpg-terra-sync-base-v1`. Com ela o motor distingue "mudou aqui" (envia com `UPDATE ... WHERE version = base`), "mudou lá" (aplica) e "mudou nos dois" (conflito: a nuvem não é sobrescrita e o valor local vai para `rpg-terra-sync-queue-v1`).
-  - Primeiro contato: o local é guardado em `rpg-terra-local-before-cloud-v1`, uma cópia que nunca é sobrescrita.
-  - Nuvem vazia: nada sobe sozinho até o envio confirmado (Segurança dos Dados > Nuvem, `app/cloud-upload.mjs`).
+  - Base por documento `{version, hash}` em `terra-nuvem-base-v1`. Com ela o motor distingue "mudou aqui" (envia com `UPDATE ... WHERE version = base`), "mudou lá" (aplica) e "mudou nos dois" (conflito: a nuvem não é sobrescrita e o valor local vai para `rpg-terra-sync-queue-v1`).
+  - Primeiro contato: o local é guardado em `terra-local-antes-da-nuvem-v1`, uma cópia que nunca é sobrescrita.
+  - Nuvem vazia: nada sobe sozinho até o envio confirmado (Segurança dos Dados > Nuvem, `src/funcionalidades/nuvem/envio-nuvem.mjs`).
 - **Atualização:** a cada 30 s, ao focar a janela e ao voltar a internet. O que chega da nuvem é gravado direto (sem eco) e avisado ao app como evento `storage`, o mesmo de outra aba.
 - **Garantias da fila (revisão de 13/12/2026, `tests/cloud-sync-review.test.mjs`):**
   - nada é enviado antes de uma hidratação completa; se a primeira carga falhou (sem internet, erro, navegador sem espaço), a próxima atualização refaz a carga completa (com a cópia do primeiro contato e a regra da nuvem vazia) antes de enviar;
   - uma gravação feita durante o envio da mesma chave continua na fila e sobe na rodada seguinte;
   - uma chave recusada pela nuvem fica na fila sem impedir as outras; sem rede ou sem sessão, a rodada para e tudo fica guardado;
   - sessão expirada ou login sem acesso (401/403/42501) mostra o aviso `SYNC_MESSAGES.auth` ("Recarregue a página e entre de novo"); conflito de versão (40001) continua indo para a fila de conflitos.
-- **Carga com limite de tempo (14/12/2026, `app/cloud-load-guard.mjs`, `tests/cloud-load-guard.test.mjs`):** conferência da sessão, conquistas especiais (IndexedDB) e hidratação têm limite de 15 s; estourado, o app abre com o cache local e a fila liga do mesmo jeito (a próxima atualização refaz a carga). Toda conexão IndexedDB fecha ao receber `onversionchange` e trata `onblocked`. Falhas vão para `console.error` em vez de serem engolidas.
-- **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`lib/storage.ts`) não chamam mais a API do Worker (`tests/cloud-no-d1-history-api.test.mjs`). Exceção: em "Abrir com os dados deste computador", antes de a sincronização ligar, a leitura pode ir ao endereço uma vez; no Pages ela responde 404 e o app fica no cache local, sem gravar nada. O Worker e o D1 continuam no projeto e no build do Cloudflare.
+- **Carga com limite de tempo (14/12/2026, `src/funcionalidades/nuvem/limite-carga-nuvem.mjs`, `tests/cloud-load-guard.test.mjs`):** conferência da sessão, conquistas especiais (IndexedDB) e hidratação têm limite de 15 s; estourado, o app abre com o cache local e a fila liga do mesmo jeito (a próxima atualização refaz a carga). Toda conexão IndexedDB fecha ao receber `onversionchange` e trata `onblocked`. Falhas vão para `console.error` em vez de serem engolidas.
+- **Histórico (D1):** com a nuvem ligada, `workoutHistoryApi`/`persistWorkoutHistory` (`src/compartilhado/armazenamento/armazenamento.ts`) não chamam mais a API do Worker (`tests/cloud-no-d1-history-api.test.mjs`). Exceção: em "Abrir com os dados deste computador", antes de a sincronização ligar, a leitura pode ir ao endereço uma vez; no Pages ela responde 404 e o app fica no cache local, sem gravar nada. O Worker e o D1 continuam no projeto e no build do Cloudflare.
 - **Publicação:** `npm run build:pages` gera o site estático (output `export`, basePath `/Plataforma-de-treinos`). Imagens exibidas passam por `assetUrl()`. O workflow `.github/workflows/pages.yml` publica a cada push na `main`. Passo a passo em `docs/PUBLICACAO.md`.
 - **Segurança:** só a chave publicável no navegador e no build. O acesso é decidido pelo banco (RLS + `team_members`).
 

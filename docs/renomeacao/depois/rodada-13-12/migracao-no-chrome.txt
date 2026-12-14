@@ -1,0 +1,8 @@
+chaves antigas preparadas: 19
+chaves antigas intactas depois de abrir o site novo: 19/19
+chaves novas criadas: 19/19
+marca terra-migracao-v1: {"v":1,"em":"2026-12-13T21:29:01.451Z","copiadas":19}
+terra-alunos: 8 praticantes
+nomes dos praticantes na tela inicial: 6/8
+aviso de bloqueio na tela: não
+segunda abertura: marca igual=true, antigas iguais=true

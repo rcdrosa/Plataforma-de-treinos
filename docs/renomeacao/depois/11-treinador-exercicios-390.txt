@@ -1,0 +1,172 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+Acompanhamento
+8
+Treinos
+6
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Exercícios
+
+Biblioteca de exercícios usada nos treinos.
+
+Cadastrar exercício
+O exercício entra na biblioteca e pode ser usado nos treinos.
+Nome *
+Lateralidade *
+Bilateral
+Unilateral
+Tipo de medida *
+Repetições
+Tempo
+Distância
+Classificação e instrução
+Família de conquista
+Salvar
+Biblioteca (14)
+Quarentena (0)
+Gerenciar filtros
+Biblioteca de exercícios
+14 resultado(s)
+Busca
+Organizar
+Ordem alfabética
+Por categoria
+Limpar filtros
+Só dados de teste
+8
+Equipamento
+Peso corporal
+Kettlebell
+Halter
+Barra
+Anilha
+Elástico
+Argolas
+Barra fixa
+Banco
+Caixa
+Bola
+Corda
+Padrão de movimento
+Agachar
+Empurrar
+Puxar
+Levantar
+Carregar
+Locomover
+Rotacionar
+Estabilizar
+Saltar
+Categoria
+Força
+Potência
+Mobilidade
+Estabilidade
+Condicionamento
+Aquecimento
+Técnica
+Família de conquista
+Agachamento
+Levantamento terra
+Swing
+Caminhada do fazendeiro
+Barra fixa
+Apoios
+Abdominais
+01
+Kettlebell swing
+Repetições
+Editar
+⋯
+02
+Levantamento terra
+Repetições
+Editar
+⋯
+03
+Passada com suporte
+Repetições
+Editar
+⋯
+04
+Prancha frontal
+Tempo
+Editar
+⋯
+05
+Remada no TRX
+Repetições
+Editar
+⋯
+06
+Stiff com halteres
+Repetições
+Editar
+⋯
+07
+Teste de abdominal
+TESTE
+ABDOMINAIS
+Repetições · Abdominais
+Editar
+⋯
+08
+Teste de abdominal isométrico
+TESTE
+ABDOMINAIS
+Tempo · Abdominais
+Editar
+⋯
+09
+Teste de agachamento
+TESTE
+AGACHAMENTO
+Repetições · Agachamento
+Editar
+⋯
+10
+Teste de apoio
+TESTE
+APOIOS
+Repetições · Apoios
+Editar
+⋯
+11
+Teste de barra fixa
+TESTE
+BARRA FIXA
+Repetições · Barra fixa
+Editar
+⋯
+12
+Teste de caminhada do fazendeiro
+TESTE
+CAMINHADA DO FAZENDEIRO
+Distância · Caminhada do fazendeiro
+Editar
+⋯
+13
+Teste de levantamento terra
+TESTE
+LEVANTAMENTO TERRA
+Repetições · Levantamento terra
+Editar
+⋯
+14
+Teste de swing
+TESTE
+SWING
+Repetições · Swing
+Editar
+⋯

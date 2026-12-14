@@ -1,0 +1,275 @@
+Fechar aba
+Mestre da Guilda
+Mestre
+
+Dia a dia
+
+Acompanhamento
+8
+Treinos
+6
+
+Biblioteca
+
+Exercícios
+14
+Conquistas
+18
+Avatares
+135
+
+Gestão
+
+Praticantes
+8
+Professores
+1
+Segurança dos dados
+Conquistas
+
+Famílias de conquistas, marcos e conquistas especiais.
+
+Regras e eventos oficiais
+Automáticas 18
+Especiais
+Biblioteca de conquistas
+
+Consulte e administre as regras e os marcos oficiais do sistema.
+
+18
+conquistas catalogadas
+18
+Total
+16
+Ativas
+0
+Arquivadas
+2
+Aguardando fonte
+Quantidade por família e tipo
+Pesquisar
+Família
+Todas
+Abdominais
+Agachamento
+Apoios
+Barra fixa
+Café
+Caminhada do fazendeiro
+Chá
+Estações
+Kettlebell swing
+Levantamento terra
+Meses ativos
+Quatro Estações
+Semanas consecutivas
+Treinos concluídos
+Tipo
+Todos
+Contínua
+Quatro Estações
+Sazonal
+Semanas consecutivas
+Estado
+Todos
+Aguardando fonte oficial
+Ativa
+Unidade
+Todas
+cafés
+chás
+estações
+meses
+metros
+quilogramas
+repetições
+segundos
+semanas
+treinos
+Limpar filtros
+
+18 resultado(s)
+
+Treinos concluídos
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Treinos concluídos
+Quantidade acumulada de treinos concluídos.
+	Contínua	treinos	10205075100250500	ATIVA	Ver detalhes
+Meses ativos
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+1
+	
+Meses ativos
+Meses com pelo menos quatro treinos concluídos.
+	Contínua	meses	136122436	ATIVA	Ver detalhes
+Agachamento
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+1 t
+	
+Agachamento
+Tonelagem acumulada da família Agachamento.
+	Contínua	quilogramas	1 t5 t10 t25 t50 t	ATIVA	Ver detalhes
+Levantamento terra
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+1 t
+	
+Levantamento terra
+Tonelagem acumulada da família Levantamento terra.
+	Contínua	quilogramas	1 t5 t10 t25 t50 t	ATIVA	Ver detalhes
+Kettlebell swing
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+100
+	
+Swing
+Repetições acumuladas da família Swing.
+	Contínua	repetições	100500100025005000	ATIVA	Ver detalhes
+Caminhada do fazendeiro
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+100 m
+	
+Caminhada do fazendeiro
+Distância acumulada da família Caminhada do fazendeiro.
+	Contínua	metros	1005001000500010000	ATIVA	Ver detalhes
+Barra fixa
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+10
+	
+Barra fixa
+Repetições compatíveis acumuladas da família Barra fixa.
+	Contínua	repetições	1050100250500	ATIVA	Ver detalhes
+Apoios
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+100
+	
+Apoios
+Repetições acumuladas da família Apoios.
+	Contínua	repetições	100500100025005000	ATIVA	Ver detalhes
+Abdominais
+2
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+100
+	
+Abdominais por repetição
+Repetições compatíveis acumuladas da família Abdominais.
+	Contínua	repetições	100500100025005000	ATIVA	Ver detalhes
+
+5 min
+	
+Abdominais por isometria
+Tempo compatível acumulado da família Abdominais.
+	Contínua	segundos	300900180036007200	ATIVA	Ver detalhes
+Café
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Café
+Treinos em que o praticante marcou Tomei café.
+	Contínua	cafés	1102550100	AGUARDANDO FONTE OFICIAL	Ver detalhes
+Chá
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Chá
+Treinos em que o praticante marcou Tomei chá.
+	Contínua	chás	1102550100	AGUARDANDO FONTE OFICIAL	Ver detalhes
+Semanas consecutivas
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Semanas consecutivas
+Semanas consecutivas com ao menos um treino.
+	Semanas consecutivas	semanas	48122652	ATIVA	Ver detalhes
+Estações
+4
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Verão
+Três meses ativos do verão do Hemisfério Sul.
+	Sazonal	estações	Regra sazonal	ATIVA	Ver detalhes
+
+	
+Outono
+Três meses ativos do outono do Hemisfério Sul.
+	Sazonal	estações	Regra sazonal	ATIVA	Ver detalhes
+
+	
+Inverno
+Três meses ativos do inverno do Hemisfério Sul.
+	Sazonal	estações	Regra sazonal	ATIVA	Ver detalhes
+
+	
+Primavera
+Três meses ativos da primavera do Hemisfério Sul.
+	Sazonal	estações	Regra sazonal	ATIVA	Ver detalhes
+Quatro Estações
+1
+Emblema
+	Conquista	Tipo	Unidade	Marcos	Estado	
+Ações
+
+
+	
+Quatro Estações
+Conclusão das quatro estações do mesmo ano.
+	Quatro Estações	estações	Regra sazonal	ATIVA	Ver detalhes

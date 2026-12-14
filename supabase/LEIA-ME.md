@@ -2,7 +2,7 @@
 
 Esta pasta guarda o **esquema do banco** que o app usa na nuvem (Supabase).
 
-- `001_schema.sql` cria as tabelas, as regras de segurança (RLS), as views de leitura e o espaço privado das imagens das conquistas especiais.
+- `migrations/001_esquema.sql` (antes `001_schema.sql`, mesmo conteúdo) cria as tabelas, as regras de segurança (RLS), as views de leitura e o espaço privado das imagens das conquistas especiais.
 - **Este esquema já foi aplicado** no projeto do Ricardo ("rcdrosa's Project", ref `wcglsitykeiuuzztokst`) em 12/12/2026, como a migration `terra_cloud_storage_v1`. Não é preciso rodar de novo.
 - O arquivo serve como documentação e para reconstruir o banco um dia. Ele é **idempotente**: pode rodar mais de uma vez sem duplicar nada (usa `if not exists`, `create or replace` e `drop ... if exists`).
 
@@ -11,7 +11,7 @@ Esta pasta guarda o **esquema do banco** que o app usa na nuvem (Supabase).
 | Parte | Para que serve |
 |---|---|
 | `team_members` | Quem pode entrar. Só quem está aqui lê ou grava qualquer coisa. |
-| `app_documents` | Uma linha por chave `rpg-terra-*` que o app guardava só no navegador. Tem número de versão: se duas pessoas salvarem ao mesmo tempo, a segunda recebe "conflito" em vez de apagar o trabalho da primeira. |
+| `app_documents` | Uma linha por chave `terra-*` (antes `rpg-terra-*`) que o app guardava só no navegador. Tem número de versão: se duas pessoas salvarem ao mesmo tempo, a segunda recebe "conflito" em vez de apagar o trabalho da primeira. |
 | `app_document_versions` | As 30 versões anteriores de cada documento (para desfazer). |
 | `workout_history_entries` | Uma linha por treino concluído. Remover marca `deleted_at`, não apaga. |
 | `v_practitioners`, `v_exercises`, `v_workouts`, `v_exercise_loads`, `v_attendance` | Leitura fácil em SQL (o PIN nunca aparece). |
@@ -34,3 +34,25 @@ Para tirar o acesso, apague a linha da pessoa em `team_members` (ou o usuário e
 
 - O site usa só a **chave publicável** (pública por desenho). Ela não dá acesso a nada sozinha: o RLS só libera quem fez login **e** está em `team_members`.
 - Nunca coloque a chave `service_role` no site, no repositório ou em variáveis do GitHub.
+
+## Renomeação: `migrations/002_terminologia.sql` — JÁ APLICADO (não aplicar de novo)
+
+O 002 **já foi aplicado no Supabase real** em 13/12/2026, como migration `terra_terminologia_v2` (conferido pelo
+Claude do Vinicius). **Não rode este SQL de novo** e não o altere: ele é o registro do que está no banco.
+
+O que ele fez: o banco passou a aceitar os nomes novos (`terra-*`, em português), cada documento `rpg-terra-*` (e as
+30 versões anteriores) foi copiado para o nome novo com a mesma versão, e um espelho de transição repete no nome novo
+o que o site antigo ainda gravar. Depois do merge, cada computador migra os próprios dados ao abrir o site (copia, não
+apaga).
+
+Para conferir (só leitura, pelo conector): a consulta comentada no fim do arquivo. Para cada chave antiga, a coluna
+`igual` deve dar `true` e `versao_nova` deve ser igual a `versao_antiga`.
+
+O que o 002 NÃO faz: não apaga linha nenhuma, não muda tabelas, colunas, RLS nem permissões, não mexe no histórico
+de treinos (`workout_history_entries`) nem nas imagens. As linhas antigas `rpg-terra-*` ficam guardadas.
+
+Testado só em Postgres em memória (`tests/supabase-terminologia.test.mjs`), partindo do esquema exatamente como foi
+aplicado em 12/12/2026 (`tests/fixtures/supabase-001-aplicado-2026-12-12.sql`).
+
+O espelho de transição (gatilho `espelhar_chave_legado_trg`) pode ficar ligado: depois que nenhuma aba antiga estiver
+aberta ele não tem o que fazer. Desligá-lo é uma decisão futura, com SQL próprio.

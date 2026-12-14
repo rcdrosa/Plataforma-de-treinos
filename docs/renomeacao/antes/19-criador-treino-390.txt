@@ -1,0 +1,19 @@
+Fechar criador
+×
+📖
+
+Biblioteca de treinos
+
+Novo treino
+Nome do treino
+Nível do treino
+Escudeiro
+Aventureiro
+Lendário
+01
+Nome do bloco
+Voltas
++ Adicionar exercício ao bloco
++ Adicionar novo bloco
+Voltar
+Adicionar à biblioteca

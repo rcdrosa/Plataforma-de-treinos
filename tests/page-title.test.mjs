@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-// Título da aba e descrição do site: vêm de app/layout.tsx (metadata). Antes era "Starter Project".
+// Título da aba e descrição do site: vêm de src/app/layout.tsx (metadata). Antes era "Starter Project".
 const TITLE = "<title>RPG TERRA</title>";
 const DESCRIPTION = /<meta(?=[^>]*\bname=["']description["'])(?=[^>]*\bcontent=["']Plataforma de treinos da TERRA — Escola da Força\.["'])[^>]*>/i;
 
@@ -16,7 +16,7 @@ function checkHtml(html, where) {
 }
 
 test("layout.tsx define o título e a descrição do RPG TERRA", async () => {
-  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  const layout = await readFile(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
   assert.ok(layout.includes('title: "RPG TERRA",'));
   assert.ok(layout.includes('description: "Plataforma de treinos da TERRA — Escola da Força.",'));
   assert.ok(!/Starter/i.test(layout));

@@ -1,0 +1,48 @@
+== Rotas novas, abertas direto (F5) ==
+ok   / -> / | seleção de perfil
+ok   /aluno/practitioner-ana (PIN) -> /aluno/practitioner-ana | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok      depois do PIN -> /aluno/practitioner-ana | tela do aluno | aba: PerfilPerfil
+ok   /aluno/practitioner-ana/perfil (PIN) -> /aluno/practitioner-ana/perfil | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok      depois do PIN -> /aluno/practitioner-ana/perfil | tela do aluno | aba: PerfilPerfil
+ok   /aluno/practitioner-ana/treino-de-hoje (PIN) -> /aluno/practitioner-ana/treino-de-hoje | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok      depois do PIN -> /aluno/practitioner-ana/treino-de-hoje | tela do aluno | aba: Treino de hojeHoje
+ok   /aluno/practitioner-ana/registros (PIN) -> /aluno/practitioner-ana/registros | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok      depois do PIN -> /aluno/practitioner-ana/registros | tela do aluno | aba: Registro de treinosRegistro
+ok   /aluno/practitioner-ana/conquistas (PIN) -> /aluno/practitioner-ana/conquistas | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok      depois do PIN -> /aluno/practitioner-ana/conquistas | tela do aluno | aba: Galeria de conquistasConquistas
+ok   F5 em /aluno/practitioner-ana/registros já dentro -> /aluno/practitioner-ana/registros | PIN | Encerrar sessão / Quem está cruzando os Portões da Força? / Escolha seu perfil para entrar.
+ok   /entrar/administrador -> /entrar/administrador | PIN | Mestre da Guilda / Digite seu PIN de 4 números / 1
+ok   /entrar/treinador/counselor-initial -> /entrar/treinador/counselor-initial | PIN | Conselheira / Digite seu PIN de 4 números / 1
+ok   /treinador?perfil=administrador -> /treinador?perfil=administrador | painel do treinador | aba: Acompanhamento
+ok   /treinador/acompanhamento?perfil=administrador -> /treinador/acompanhamento?perfil=administrador | painel do treinador | aba: Acompanhamento
+ok   /treinador/treinos?perfil=administrador -> /treinador/treinos?perfil=administrador | painel do treinador | aba: Treinos
+ok   /treinador/exercicios?perfil=administrador -> /treinador/exercicios?perfil=administrador | painel do treinador | aba: Exercícios
+ok   /treinador/treinadores?perfil=administrador -> /treinador/treinadores?perfil=administrador | painel do treinador | aba: Professores
+ok   /treinador/alunos?perfil=administrador -> /treinador/alunos?perfil=administrador | painel do treinador | aba: Praticantes
+ok   /treinador/conquistas?perfil=administrador -> /treinador/conquistas?perfil=administrador | painel do treinador | aba: Conquistas
+ok   /treinador/avatares?perfil=administrador -> /treinador/avatares?perfil=administrador | painel do treinador | aba: Avatares
+ok   /treinador/seguranca-dados?perfil=administrador -> /treinador/seguranca-dados?perfil=administrador | painel do treinador | aba: Segurança dos dados
+ok   F5 em /treinador/seguranca-dados já dentro -> /treinador/seguranca-dados?perfil=administrador | painel do treinador | aba: Segurança dos dados
+ok   /treinador/treinos/novo -> /treinador/treinos/novo?perfil=administrador | criador de treino
+ok   /treinador/treinos/workout-forja/editar (Editar treino: true) -> /treinador/treinos/workout-forja/editar?perfil=administrador | criador de treino
+ok   /treinador/alunos/practitioner-ana/consulta (sem a janela do Calendário) -> /treinador/alunos/practitioner-ana/consulta?chave=sem-concessao | aviso: Abra novamente pelo Calendário do Mestre
+ok      'Voltar ao Acompanhamento' (corrigido nesta rodada) -> /entrar/administrador | painel do treinador | aba: Acompanhamento
+ok   /administracao (reservada) -> / | seleção de perfil
+ok   /qualquer-coisa (inválida) -> / | seleção de perfil
+ok   /treinador/nao-existe (inválida) -> / | seleção de perfil
+ok   /entrar/treinador/inexistente -> /entrar/treinador/inexistente | aviso: Perfil administrativo não encontrado
+ok      'Voltar' do acesso inválido (corrigido nesta rodada) -> / | seleção de perfil
+
+== Links antigos: o site novo abre o mesmo destino que o site antigo e troca o endereço ==
+ok   ?papel=guild-master -> /entrar/administrador | antigo: PIN > painel do treinador (Acompanhamento) | novo: PIN > painel do treinador (Acompanhamento)
+ok   ?papel=counselor&perfil-admin=counselor-initial -> /entrar/treinador/counselor-initial | antigo: PIN > painel do treinador (Treinos) | novo: PIN > painel do treinador (Treinos)
+ok   ?area=treinador -> /treinador | antigo: outra: Fechar aba > outra: Fechar aba | novo: outra: Fechar aba > outra: Fechar aba
+ok   ?area=treinador&papel=guild-master&aba=treinos&nivel=lendario -> /treinador/treinos?perfil=administrador&nivel=avancado | antigo: PIN > painel do treinador (Acompanhamento) | novo: PIN > painel do treinador (Acompanhamento)
+ok   ?area=criador-treino&papel=guild-master&retorno-aba=treinos -> /treinador/treinos/novo?perfil=administrador | antigo: PIN > painel do treinador (Acompanhamento) | novo: PIN > painel do treinador (Acompanhamento)
+ok   ?area=criador-treino&papel=guild-master&treino=workout-forja&retorno-aba=treinos&retorno-nivel=escudeiro -> /treinador/treinos/workout-forja/editar?perfil=administrador&retorno-nivel=iniciante | antigo: PIN > painel do treinador (Acompanhamento) | novo: PIN > painel do treinador (Acompanhamento)
+ok   ?perfil=practitioner-ana -> /aluno/practitioner-ana | antigo: PIN > tela do aluno (PerfilPerfil) | novo: PIN > tela do aluno (PerfilPerfil)
+ok   ?perfil=practitioner-ana&registro=r-inexistente -> /aluno/practitioner-ana/registros?registro=r-inexistente | antigo: PIN > tela do aluno (Registro de treinosRegistro) | novo: PIN > tela do aluno (Registro de treinosRegistro)
+ok   ?praticante=Ana -> /aluno?nome=Ana | antigo: PIN > tela do aluno (PerfilPerfil) | novo: PIN > tela do aluno (PerfilPerfil)
+ok   ?papel=guild-master&consulta-perfil=practitioner-ana&consulta-chave=n1 -> /treinador/alunos/practitioner-ana/consulta?chave=n1 | antigo: PIN > painel do treinador (Acompanhamento) | novo: PIN > painel do treinador (Acompanhamento)
+
+falhas: 0

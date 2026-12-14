@@ -15,9 +15,9 @@ const connectBrowser=()=>connectChrome("terra-celebration-");
 
 async function click(browser,expression){assert.equal(await browser.evaluate(`Boolean((()=>{const target=${expression};if(!target)return false;target.click();return true})())`),true,`missing click target: ${expression}`);}
 
-async function enterWorkout(browser,{priorSessions=0,profileId,profileName}={}){
-  const seed=await browser.send("Page.addScriptToEvaluateOnNewDocument",{source:`(()=>{localStorage.clear();const priorSessions=${priorSessions};const profile={id:${JSON.stringify(profileId)},name:${JSON.stringify(profileName)},role:'practitioner',className:'Forjador',classId:'forjador',level:1,xpBalance:0,xpTotal:0,initials:'CE',color:'ember',pin:'0000',birthDate:'',active:true,quarantined:false,avatarGender:'female',isTestData:false};const workout={id:'workout-e2e',name:'Treino E2E',tier:'escudeiro',blocks:[{id:'block-e2e',name:'Bloco E2E',rounds:1,exercises:[]}]};localStorage.setItem('rpg-terra-practitioners',JSON.stringify([profile]));localStorage.setItem('rpg-terra-workout-library',JSON.stringify([workout]));const history=Array.from({length:priorSessions},(_,index)=>{const date='2026-09-'+String(index+1).padStart(2,'0');return{id:'history-e2e-'+index,studentId:profile.id,studentName:profile.name,date,completedAt:date+'T12:00:00.000Z',workoutId:workout.id,workoutName:workout.name,workoutTier:'escudeiro',letter:'A',sequence:'A',cycleNumber:index+1,prescriptionAssignedAt:'2026-09-01',blocks:[],xpGranted:900};});localStorage.setItem('rpg-terra-cycle-plans',JSON.stringify({[profile.name]:{totalCycles:12,workoutIds:[workout.id],completed:history.map(item=>({workout:'A',workoutId:workout.id,workoutName:workout.name,date:item.date})),assignedAt:'2026-09-01',updatedAt:'2026-09-01'}}));localStorage.setItem('rpg-terra-training-log',JSON.stringify({[profile.name]:history.map(item=>item.date)}));localStorage.setItem('rpg-terra-workout-history',JSON.stringify({[profile.name]:history}));if(priorSessions)localStorage.setItem('rpg-terra-achievement-activations-v1',JSON.stringify({schemaVersion:1,activations:[{schemaVersion:1,practitionerId:profile.id,activationCivilDate:'2026-09-01',activationWorkoutEntryId:history[0].id,createdAt:'2026-09-01T12:00:00.000Z'}]}));for(const key of ['rpg-terra-demo-activities-v44','rpg-terra-default-pin-v1','rpg-terra-demo-cycles-v44','rpg-terra-demo-practitioners-v44'])localStorage.setItem(key,'1');})()`});
-  await browser.navigate(new URL("?perfil="+encodeURIComponent(profileId),appUrl).href);
+async function enterTreino(browser,{priorSessions=0,profileId: perfilId,profileName: perfilNome}={}){
+  const seed=await browser.send("Page.addScriptToEvaluateOnNewDocument",{source:`(()=>{localStorage.clear();const priorSessions=${priorSessions};const profile={id:${JSON.stringify(perfilId)},name:${JSON.stringify(perfilNome)},role:'practitioner',className:'Forjador',classId:'forjador',level:1,xpBalance:0,xpTotal:0,initials:'CE',color:'ember',pin:'0000',birthDate:'',active:true,quarantined:false,avatarGender:'female',isTestData:false};const workout={id:'workout-e2e',name:'Treino E2E',tier:'escudeiro',blocks:[{id:'block-e2e',name:'Bloco E2E',rounds:1,exercises:[]}]};localStorage.setItem('terra-alunos',JSON.stringify([profile]));localStorage.setItem('terra-biblioteca-treinos',JSON.stringify([workout]));const history=Array.from({length:priorSessions},(_,index)=>{const date='2026-09-'+String(index+1).padStart(2,'0');return{id:'history-e2e-'+index,studentId:profile.id,studentName:profile.name,date,completedAt:date+'T12:00:00.000Z',workoutId:workout.id,workoutName:workout.name,workoutTier:'escudeiro',letter:'A',sequence:'A',cycleNumber:index+1,prescriptionAssignedAt:'2026-09-01',blocks:[],xpGranted:900};});localStorage.setItem('terra-planos-ciclo',JSON.stringify({[profile.name]:{totalCycles:12,workoutIds:[workout.id],completed:history.map(item=>({workout:'A',workoutId:workout.id,workoutName:workout.name,date:item.date})),assignedAt:'2026-09-01',updatedAt:'2026-09-01'}}));localStorage.setItem('terra-registro-frequencia',JSON.stringify({[profile.name]:history.map(item=>item.date)}));localStorage.setItem('terra-historico-treinos',JSON.stringify({[profile.name]:history}));if(priorSessions)localStorage.setItem('terra-conquistas-ativacoes-v1',JSON.stringify({schemaVersion:1,activations:[{schemaVersion:1,practitionerId:profile.id,activationCivilDate:'2026-09-01',activationWorkoutEntryId:history[0].id,createdAt:'2026-09-01T12:00:00.000Z'}]}));for(const key of ['terra-demo-atividades-v44','terra-pin-padrao-v1','terra-demo-ciclos-v44','terra-demo-alunos-v44'])localStorage.setItem(key,'1');})()`});
+  await browser.navigate(new URL("?perfil="+encodeURIComponent(perfilId),appUrl).href);
   await browser.send("Page.removeScriptToEvaluateOnNewDocument",{identifier:seed.identifier});
   await browser.waitFor("document.querySelector('.keypad')!==null");
   for(let index=0;index<4;index++){await click(browser,"[...document.querySelectorAll('.keypad button')].find(item=>item.textContent.trim()==='0')");await delay(100);}
@@ -44,38 +44,38 @@ async function authenticate(browser){
 
 async function runScenario(scenario){
   const browser=await connectBrowser();
-  const profileId=`practitioner-e2e-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-  const profileName=`E2E ${profileId}`;
+  const perfilId=`practitioner-e2e-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+  const perfilNome=`E2E ${perfilId}`;
   try{
-    await enterWorkout(browser,{...scenario,profileId,profileName});
+    await enterTreino(browser,{...scenario,profileId: perfilId,profileName: perfilNome});
     if(scenario.coffee)await click(browser,"[...document.querySelectorAll('.workout-beverage-option input')][0]");
     if(scenario.tea)await click(browser,"[...document.querySelectorAll('.workout-beverage-option input')][1]");
     await click(browser,"document.querySelector('.workout-completion-confirmation button.primary')");
     await browser.waitFor("document.querySelector('.complete-screen')!==null",30000);
     const summary=await browser.evaluate("document.querySelector('.complete-screen .reward')?.textContent");
     const dialogBefore=await browser.evaluate("document.querySelector('.achievement-notification-dialog')?.textContent||null");
-    const historyCount=await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-workout-history'))[${JSON.stringify(profileName)}].length`);
-    const xpBefore=await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-practitioners')).find(item=>item.id===${JSON.stringify(profileId)}).xpTotal`);
+    const historicoCount=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`);
+    const xpBefore=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`);
     assert.match(summary,new RegExp(scenario.total.toLocaleString("pt-BR")));
     assert.equal(dialogBefore,null,"resumo de XP deve aparecer antes da celebração");
-    assert.equal(historyCount,scenario.priorSessions+1,"conclusão deve ser persistida uma única vez");
+    assert.equal(historicoCount,scenario.priorSessions+1,"conclusão deve ser persistida uma única vez");
     await browser.evaluate("window.close=()=>window.location.assign('/')");
     await click(browser,"document.querySelector('.complete-screen button.primary')");
     if(scenario.count){
       await browser.waitFor("document.querySelector('.achievement-notification-dialog')!==null");
-      const celebration=await browser.evaluate("({names:[...document.querySelectorAll('.achievement-notification-dialog h3')].map(item=>item.textContent),text:document.querySelector('.achievement-notification-dialog').textContent})");
-      assert.equal(celebration.names.length,scenario.count);
-      if(scenario.coffee)assert.ok(celebration.names.some(name=>name.includes('Café')));
-      if(scenario.tea)assert.ok(celebration.names.some(name=>name.includes('Chá')));
-      assert.match(celebration.text,new RegExp(scenario.total.toLocaleString("pt-BR")));
+      const celebracao=await browser.evaluate("({names:[...document.querySelectorAll('.achievement-notification-dialog h3')].map(item=>item.textContent),text:document.querySelector('.achievement-notification-dialog').textContent})");
+      assert.equal(celebracao.names.length,scenario.count);
+      if(scenario.coffee)assert.ok(celebracao.names.some(name=>name.includes('Café')));
+      if(scenario.tea)assert.ok(celebracao.names.some(name=>name.includes('Chá')));
+      assert.match(celebracao.text,new RegExp(scenario.total.toLocaleString("pt-BR")));
       assert.equal(await browser.evaluate("document.querySelector('.select-screen')!==null"),false,"Hall não pode aparecer antes da confirmação");
       await click(browser,"document.querySelector('.achievement-notification-dialog footer button.primary')");
     }
     await browser.waitFor("document.querySelector('.select-screen')!==null");
-    const pending=await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-achievement-notifications-v1'))?.profiles.find(item=>item.practitionerId===${JSON.stringify(profileId)})?.events.filter(item=>item.state==='pending').length||0`);
+    const pending=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-conquistas-notificacoes-v1'))?.profiles.find(item=>item.practitionerId===${JSON.stringify(perfilId)})?.events.filter(item=>item.state==='pending').length||0`);
     assert.equal(pending,scenario.count,"celebração não reconhece notificações do perfil");
-    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-practitioners')).find(item=>item.id===${JSON.stringify(profileId)}).xpTotal`),xpBefore);
-    await browser.navigate(new URL("?perfil="+encodeURIComponent(profileId),appUrl).href);
+    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`),xpBefore);
+    await browser.navigate(new URL("?perfil="+encodeURIComponent(perfilId),appUrl).href);
     await authenticate(browser);
     if(scenario.count){
       await browser.waitFor("document.querySelector('.achievement-notification-dialog')!==null");
@@ -83,11 +83,11 @@ async function runScenario(scenario){
       await click(browser,"document.querySelector('.achievement-notification-dialog footer button.primary')");
       await browser.waitFor("document.querySelector('.achievement-notification-dialog')===null");
     }else assert.equal(await browser.evaluate("document.querySelector('.achievement-notification-dialog')===null"),true);
-    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-practitioners')).find(item=>item.id===${JSON.stringify(profileId)}).xpTotal`),xpBefore);
-    await browser.navigate(new URL("?perfil="+encodeURIComponent(profileId),appUrl).href);
+    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`),xpBefore);
+    await browser.navigate(new URL("?perfil="+encodeURIComponent(perfilId),appUrl).href);
     await authenticate(browser);
     assert.equal(await browser.evaluate("document.querySelector('.achievement-notification-dialog')===null"),true,"conquista reconhecida não deve reaparecer");
-    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('rpg-terra-workout-history'))[${JSON.stringify(profileName)}].length`),historyCount);
+    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`),historicoCount);
   }finally{await browser.close();}
 }
 

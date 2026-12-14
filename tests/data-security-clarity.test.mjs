@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-const load=async()=>Promise.all(["../components/security/DataSecurityBackup.tsx","../components/security/DemoPractitionerControl.tsx","../app/globals.css","../app/backup-export.mjs","../app/backup-verification.mjs","../app/backup-restoration.mjs"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
+const load=async()=>Promise.all(["../src/funcionalidades/backup/componentes/DataSecurityBackup.tsx","../src/funcionalidades/alunos/componentes/DemoAlunoControl.tsx","../src/app/globals.css","../src/funcionalidades/backup/exportacao-backup.mjs","../src/funcionalidades/backup/verificacao-backup.mjs","../src/funcionalidades/backup/restauracao-backup.mjs"].map(path=>readFile(new URL(path,import.meta.url),"utf8")));
 
 test("tutorial apresenta Gerar, Verificar e Restaurar na ordem operacional",async()=>{const [ui]=await load();const positions=["Como proteger seus dados","1. Gerar","2. Verificar","3. Restaurar"].map(text=>ui.indexOf(text));assert.ok(positions.every(position=>position>=0));assert.deepEqual([...positions].sort((a,b)=>a-b),positions);assert.match(ui,/Um backup só está realmente seguro quando foi gerado, verificado e guardado fora deste computador/);});
 test("geração explica senha real, preserva campos na falha e bloqueia duplicação",async()=>{const [ui,,,{length}]=await load();assert.match(ui,/minLength=\{12\}/);assert.match(ui,/zeros e todos os caracteres informados são preservados/i);assert.match(ui,/if\(busy\)return/);assert.match(ui,/Gerando backup…/);assert.match(ui,/setPassword\(""\).*setConfirmation\(""\)/s);assert.doesNotMatch(ui,/finally[^}]+setPassword/s);assert.ok(length>0);});
