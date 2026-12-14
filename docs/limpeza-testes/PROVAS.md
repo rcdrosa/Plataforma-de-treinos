@@ -2223,3 +2223,12 @@ teste de navegador `tests/rotas-navegador.test.mjs` › "rotas novas abrem diret
   em http://127.0.0.1:57531/entrar/treinador/inexistente: Acesso inválido
 ```
 Mutações desfeitas; `git diff --stat -- src` vazio.
+
+### Reconfirmação com a máquina livre: "sem `exitSession()`" (G2)
+Sob carga, `navegador-conquistas-mestre` falhou algumas vezes sem mutação, o que enfraquecia esta prova. Com a
+máquina livre: 3 rodadas seguidas sem mutação passaram (33 s, 33 s, 32 s; 5/5 cada); com a mutação (tirar
+`exitSession();` depois de `setConclusaoPhase("summary");` em `src/app/hooks/use-app-controller.tsx`) falhou:
+```
+✖ conquista da conclusão vira aviso pendente gravado, aparece no perfil e é reconhecida uma vez (62147.337ms)
+```
+Mutação desfeita; `git diff --stat -- src` vazio.
