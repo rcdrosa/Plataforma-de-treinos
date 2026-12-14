@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -54,7 +55,21 @@ export async function projectEnvironment() {
 }
 
 export async function localBin(packageName, binName = packageName) {
-  const packageDirectory = path.join(projectRoot, "node_modules", packageName);
+  // Resolve pelo mecanismo do Node (funciona com node_modules e com Yarn PnP, sem pasta node_modules).
+  let packageDirectory = path.join(projectRoot, "node_modules", packageName);
+  const require = createRequire(path.join(projectRoot, "package.json"));
+  try {
+    packageDirectory = path.dirname(require.resolve(`${packageName}/package.json`));
+  } catch {
+    try { // pacote que não exporta o package.json: acha a pasta subindo a partir do ponto de entrada
+      let directory = path.dirname(fileURLToPath(import.meta.resolve(packageName)));
+      for (let i = 0; i < 8; i += 1, directory = path.dirname(directory)) {
+        try {
+          if (JSON.parse(await readFile(path.join(directory, "package.json"), "utf8")).name === packageName) { packageDirectory = directory; break; }
+        } catch { /* sobe mais um nível */ }
+      }
+    } catch { /* fica o caminho clássico */ }
+  }
   let manifest;
 
   try {

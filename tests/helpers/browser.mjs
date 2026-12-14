@@ -10,7 +10,8 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { createRequire } from "node:module";
 
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const chromePath = process.env.TERRA_CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -92,7 +93,7 @@ export async function warmUpVite(url, { budgetMs = 120_000, maxModules = 1500 } 
 /** Sobe o Vite (servidor de desenvolvimento) numa porta livre e aquece a compilação. Devolve { url, stop }. */
 export async function startViteApp({ readyTimeoutMs = 120_000 } = {}) {
   const port = await freePort();
-  const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
+  const server = spawn(process.execPath, [join(dirname(createRequire(import.meta.url).resolve("vite/package.json")), "bin", "vite.js"), "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { stdio: "ignore" });
   const url = `http://127.0.0.1:${port}/`;
   const stop = () => stopProcess(server);
   const deadline = Date.now() + readyTimeoutMs;

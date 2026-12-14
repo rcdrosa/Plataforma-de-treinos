@@ -55,3 +55,7 @@ next-env.d.ts
 
 # gerado pelo vinext (fontes do next/font, que o app não usa mais); não é lido pelo build
 /.vinext/
+
+# Yarn PnP (rodar do Google Drive, ver docs/RODAR-DO-DRIVE.md): só os patches vão para o git
+/.yarn/*
+!/.yarn/patches

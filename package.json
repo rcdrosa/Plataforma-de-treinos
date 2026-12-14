@@ -52,6 +52,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
     "react-server-dom-webpack": "19.2.9",
+    "sharp": "0.35.5",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vinext": "0.0.50",
@@ -68,5 +69,9 @@
     "unrs-resolver@1.11.1": true,
     "workerd@1.20261201.1": true,
     "workerd@1.20261208.1": true
+  },
+  "resolutions": {
+    "workerd@npm:1.20261201.1": "patch:workerd@npm%3A1.20261201.1#~/.yarn/patches/workerd-npm-1.20261201.1-4656e6d7ad.patch",
+    "workerd@npm:1.20261208.1": "patch:workerd@npm%3A1.20261208.1#~/.yarn/patches/workerd-npm-1.20261208.1-1f603bd269.patch"
   }
 }

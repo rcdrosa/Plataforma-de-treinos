@@ -8,6 +8,9 @@ const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
 
 const { d1, r2 } = hostingConfig;
 
+// Rodando do Google Drive (docs/RODAR-DO-DRIVE.md): o cache do Vite vai para fora do Drive (terra.bat define a variável).
+const cacheFora = process.env.TERRA_VITE_CACHE ? { cacheDir: process.env.TERRA_VITE_CACHE } : {};
+
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 
@@ -37,7 +40,7 @@ export default defineConfig(async () => {
   // GitHub Pages (npm run build:pages): site estático, sem Worker/D1 (os dados vêm do Supabase).
   // O Worker e o D1 continuam no projeto e no build normal; só não entram neste.
   if (process.env.TERRA_PAGES === "1") {
-    return { plugins: [vinext()] };
+    return { ...cacheFora, plugins: [vinext()] };
   }
 
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
@@ -50,6 +53,7 @@ export default defineConfig(async () => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    ...cacheFora,
     server: {
       host: "0.0.0.0",
       port: 5173,

@@ -1,0 +1,15 @@
+diff --git a/lib/main.js b/lib/main.js
+index 73bbc6df5b3c32533c35ab0c2848db519114c21b..fb73c47f400b0de120578113355c64a03f0f66bd 100755
+--- a/lib/main.js
++++ b/lib/main.js
+@@ -133,9 +133,7 @@ by workerd to install the correct binary executable for your current platform.`)
+   if (pnpapi) {
+     const root = pnpapi.getPackageInformation(pnpapi.topLevel).packageLocation;
+     const binTargetPath = import_path.default.join(
+-      root,
+-      "node_modules",
+-      ".cache",
++      process.env.TERRA_WORKERD_CACHE || import_path.default.join(root, "node_modules", ".cache"),
+       "workerd",
+       `pnpapi-${pkg.replace("/", "-")}-${"1.20261208.1"}-${import_path.default.basename(subpath)}`
+     );
