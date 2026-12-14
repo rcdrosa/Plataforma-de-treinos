@@ -26,7 +26,7 @@ test("edição mantém o próprio nome",()=>assert.equal(validateExercicioCatalo
 test("conflito com quarentena é bloqueado",()=>assert.equal(validateExercicioCatalogo(base,[],[{exercise:base}]).reason,"duplicate"));
 test("duplicidades legadas são apenas relatadas",()=>assert.equal(legacyExercicioDuplicateGroups([base,{...base,id:"2",name:"flexao"}]).length,1));
 test("opções iniciais são idempotentes",()=>assert.deepEqual(normalizeExercicioFilterOptions(initialExercicioFilterOptions()),normalizeExercicioFilterOptions(normalizeExercicioFilterOptions(initialExercicioFilterOptions()))));
-test("exercício aceita uma opção por tipo",()=>assert.equal(typeof base.equipmentId,"string"));
+test("exercício aceita uma opção por tipo",()=>{const n=normalizeExercicioCatalogo(base);for(const campo of ["equipmentId","movementPatternId","categoryId"])assert.equal(typeof n[campo],"string",campo);assert.equal(n.equipmentId,base.equipmentId)});
 test("adiciona opção",()=>assert.equal(mutateFilterOption(initialExercicioFilterOptions(),"category","add",{id:"custom",label:"Reabilitação"}).applied,true));
 test("impede opção equivalente",()=>assert.equal(mutateFilterOption(initialExercicioFilterOptions(),"equipment","add",{id:"x",label:"  elastico "}).reason,"duplicate"));
 test("renomear preserva ID",()=>{const r=mutateFilterOption(initialExercicioFilterOptions(),"equipment","rename",{id:"equipment-halter",label:"Halteres"});assert.equal(r.options.equipment.find(x=>x.id==="equipment-halter").label,"Halteres")});
@@ -49,7 +49,7 @@ test("original permanece intacto",()=>{duplicateExercicioCatalogo([base],base,()
 test("filtros são estado externo à duplicação",()=>assert.equal(duplicateExercicioCatalogo([base],base,()=>"new").equipmentId,base.equipmentId));
 test("remover envia à quarentena",()=>assert.equal(exercicioQuarentena([base],[],base.id,"now").quarantine.length,1));
 test("quarentena remove das novas seleções",()=>assert.equal(exercicioQuarentena([base],[],base.id,"now").active.length,0));
-test("quarentena preserva referências externas",()=>{const refs={workout:{catalogExerciseId:base.id}};exercicioQuarentena([base],[],base.id,"now");assert.equal(refs.workout.catalogExerciseId,base.id)});
+test("quarentena preserva referências externas",()=>{const refs={Treinos:{catalogExerciseId:base.id}};const q=exercicioQuarentena([base],[],base.id,"now");assert.equal(q.quarantine[0].exercise.id,base.id);assert.deepEqual(exercicioReferenceLocations(base.id,refs),["Treinos"])});
 test("restaurar preserva ID",()=>{const q=exercicioQuarentena([base],[],base.id,"now");assert.equal(restoreExercicio([],q.quarantine,base.id).active[0].id,base.id)});
 test("restauração bloqueia conflito de nome",()=>assert.equal(restoreExercicio([{...base,id:"other"}],[{exercise:base}],base.id).reason,"name-conflict"));
 test("exclusão exige excluir",()=>assert.equal(permanentlyDeleteExercicio([{exercise:base}],base.id,"não",[]).reason,"confirmation"));
@@ -58,7 +58,7 @@ test("exclusão segura remove nunca utilizado",()=>assert.equal(permanentlyDelet
 test("classificações e instrução sobrevivem restauração",()=>{const q=exercicioQuarentena([base],[],base.id,"now"),r=restoreExercicio([],q.quarantine,base.id);assert.equal(r.active[0].instruction,base.instruction)});
 test("referências encontram treino canônico",()=>assert.deepEqual(exercicioReferenceLocations(base.id,{Treinos:{catalogExerciseId:base.id},XP:{value:2}}),["Treinos"]));
 test("memória usa ID e não é copiada",()=>assert.notEqual(duplicateExercicioCatalogo([base],base,()=>"new").id,base.id));
-test("treino antigo não é reescrito pela normalização",()=>{const workout={catalogExerciseId:base.id};normalizeExercicioCatalogo(base);assert.equal(workout.catalogExerciseId,base.id)});
-test("prescrição antiga não é reescrita",()=>{const plan={exerciseId:base.id};exercicioQuarentena([base],[],base.id,"now");assert.equal(plan.exerciseId,base.id)});
+test("treino antigo não é reescrito pela normalização",()=>{const antes=structuredClone(base);const n=normalizeExercicioCatalogo(base);assert.deepEqual(base,antes);assert.equal(n.id,base.id)});
+test("prescrição antiga não é reescrita",()=>{const ativos=[base],antes=structuredClone(ativos);const q=exercicioQuarentena(ativos,[],base.id,"now");assert.deepEqual(ativos,antes);assert.equal(q.quarantine[0].exercise.id,base.id)});
 test("campos de observações não pertencem ao catálogo",()=>assert.equal(normalizeExercicioCatalogo(base).exerciseNotes,undefined));
 test("domínio não altera permissões",()=>assert.equal(normalizeExercicioCatalogo(base).role,undefined));

@@ -381,7 +381,7 @@ async function f6RemocaoAluno() {
     assert.equal(await b.bruto("terra-alunos"), alunosAntes, "falha no histórico remoto: alunos intactos");
     assert.equal(await b.bruto("terra-historico-treinos"), historicoAntes, "falha no histórico remoto: histórico intacto");
     await b.ev("sessionStorage.setItem('__historicoRemoto','ok');window.__deletes=0");
-    await b.ev(`${final}.click()`); await b.ev(`${final}?.click()`); // dois cliques, como um duplo clique de verdade (eventos separados)
+    await b.ev(`(()=>{const x=${final};x.click();x.click();})()`); // duplo clique rápido: os dois cliques chegam antes de a tela redesenhar
     await b.esperar(`!(JSON.parse(localStorage.getItem('terra-alunos'))||[]).some(x=>x.id===${JSON.stringify(ana.id)})`);
     const restantes = (await b.lido("terra-alunos")).map(item => item.id);
     assert.equal(restantes.includes(ana.id), false);

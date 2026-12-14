@@ -187,11 +187,11 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     assert.deepEqual(await historico(), [`h1-${p.ana}`, `h2-${p.ana}`], "'errado' não apaga");
     await b.evaluate("window.__type(document.querySelector('.confirmation-word input'),'excluir')");
     await delay(150);
-    await b.evaluate("document.querySelector('.history-delete-confirm').click()");
+    await b.evaluate("(()=>{const x=document.querySelector('.history-delete-confirm');x.click();x.click();})()"); // duplo clique rápido
     await b.waitFor("document.querySelector('.history-notice')?.textContent.includes('Registro excluído')", 20000);
     assert.deepEqual(await historico(), [`h1-${p.ana}`], "só o registro escolhido sai");
     assert.equal(await b.evaluate("document.querySelectorAll('.history-session-card').length"), 1);
-    assert.ok((await b.evaluate("window.__log()")).some((x) => x[0] === "fetch" && x[1] === `/api/workout-history?id=h2-${p.ana}` && x[2] === "DELETE"));
+    assert.equal((await b.evaluate("window.__log()")).filter((x) => x[0] === "fetch" && x[1] === `/api/workout-history?id=h2-${p.ana}` && x[2] === "DELETE").length, 1, "duplo clique apaga o registro remoto uma vez");
 
     // Troca de perfil com o modo ativo: volta ao PIN do outro perfil.
     await b.evaluate(`history.pushState({},'',${js(`/?perfil=${p.bia}`)});dispatchEvent(new PopStateEvent('popstate'))`);

@@ -2,7 +2,7 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import type { D1Binding } from "../db";
-import { deleteWorkoutHistory, isValidWorkoutHistoryEntry, listWorkoutHistory, saveWorkoutHistory, type WorkoutHistoryPayload } from "../db/workout-history";
+import { handleWorkoutHistoryApi } from "./api-historico";
 
 interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
@@ -23,37 +23,6 @@ interface Env {
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException(): void;
-}
-
-function apiError(error: unknown) {
-  return error instanceof Error ? error.message : "Não foi possível acessar o registro de treinos.";
-}
-
-async function handleWorkoutHistoryApi(request: Request, database: D1Binding) {
-  try {
-    if (request.method === "GET") {
-      return Response.json({ entries: await listWorkoutHistory(database) });
-    }
-
-    if (request.method === "POST") {
-      const payload = await request.json() as { entries?: WorkoutHistoryPayload[] };
-      const entries = Array.isArray(payload.entries) ? payload.entries.filter(isValidWorkoutHistoryEntry) : [];
-      if (!entries.length) return Response.json({ error: "Nenhum registro válido foi informado." }, { status: 400 });
-      await saveWorkoutHistory(database, entries);
-      return Response.json({ saved: entries.length }, { status: 201 });
-    }
-
-    if (request.method === "DELETE") {
-      const id = new URL(request.url).searchParams.get("id")?.trim();
-      if (!id) return Response.json({ error: "O registro é obrigatório." }, { status: 400 });
-      await deleteWorkoutHistory(database, id);
-      return Response.json({ deleted: id });
-    }
-
-    return Response.json({ error: "Método não permitido." }, { status: 405, headers: { allow: "GET, POST, DELETE" } });
-  } catch (error) {
-    return Response.json({ error: apiError(error) }, { status: 500 });
-  }
 }
 
 // Image security config. SVG sources with .svg extension auto-skip the

@@ -280,3 +280,8 @@ data,codigo,projeto,classe,pedido,rodou,potencia_vista,tempo_codigo_min,tempo_ve
 ```
 
 Motor que rodou: Opus 5.5 (claude-opus-5-5) · potência [NÃO VERIFICADO] (pedido: Opus 5.5 · Alto; igual) — suficiente
+
+> **Nota posterior (14/12/2026, bloco 5):** os 5 testes vazios e o teste instável da celebração foram tratados em
+> `docs/correcoes-bugs-e-testes/RELATORIO.md`. O teste da celebração agora espera condições (nunca pausa fixa), e a causa do
+> "+6.900 XP" foi corrigida no app (concluir o treino espera a hidratação das conquistas antigas).
+

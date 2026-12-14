@@ -1,3 +1,5 @@
+import { propriaDe } from "../compartilhado/utilitarios/propriedade-propria.mjs";
+
 export const ROLE_PERMISSIONS = {
   "guild-master": new Set(["trainer:open", "exercises:manage", "workouts:manage", "practitioners:manage", "achievements:manage", "avatars:view", "teachers:manage", "data-security:export", "attendance:manage", "tracking:view"]),
   counselor: new Set(["trainer:open", "workouts:manage", "attendance:manage", "history:view", "loads:view"]),
@@ -5,7 +7,7 @@ export const ROLE_PERMISSIONS = {
 };
 
 export function can(role, permission) {
-  return Boolean(ROLE_PERMISSIONS[role]?.has(permission));
+  return Boolean(propriaDe(ROLE_PERMISSIONS, role)?.has(permission));
 }
 
 export function allowedAbaTreinador(role, aba) {
@@ -19,7 +21,7 @@ export function allowedAbaTreinador(role, aba) {
     security: "data-security:export",
     tracking: "tracking:view",
   };
-  return can(role, permissionByAba[aba]);
+  return can(role, propriaDe(permissionByAba, aba));
 }
 
 export function safeAbaTreinador(role, requested) {

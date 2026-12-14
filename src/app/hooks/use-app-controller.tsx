@@ -54,6 +54,7 @@ import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJ
 import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMigrationKey, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos, demoActivityMigrationKey, demoCicloMigrationKey, demoAlunoMigrationKey, demoSequenciaLengths, demoSequenciaMigrationKey, alunos } from "../../compartilhado/armazenamento/dados-iniciais";
 import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
+import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
@@ -184,6 +185,7 @@ export function useAppController() {
   const pinEditDialog = useRef<HTMLElement | null>(null);
   const [pendingRemocaoAluno, setPendingRemocaoAluno] = useState<RemocaoAlunoState | null>(null);
   const [removingAluno, setRemovingAluno] = useState(false);
+  const removendoAlunoEmAndamento = useRef(false); // trava síncrona contra duplo clique (o estado só vale depois de redesenhar)
   const [alunoDeleteConfirmation, setAlunoDeleteConfirmation] = useState("");
   const [remocaoAlunoError, setRemocaoAlunoError] = useState("");
   const [adminExercicios, setAdminExercicios] = useStoredJsonState<AdminExercicio[]>(CATALOGO_EXERCICIOS_KEY, defaultAdminExercicios, normalizeAdminExercicios);
@@ -235,11 +237,17 @@ export function useAppController() {
   const [registroFrequencia, setRegistroFrequencia] = useState<RegistroFrequencia>({});
   const [historicoTreinos, setHistoricoTreinos] = useState<HistoricoTreinos>({});
   const [historicoStorage, setHistoricoStorage] = useState<"loading" | "synced" | "local">("loading");
+  // Conclusão de treino espera a hidratação silenciosa das conquistas antigas (que só roda depois de o histórico carregar);
+  // sem isso, com o histórico remoto lento, conquistas antigas entram como novas, com XP e aviso.
+  const hidratacaoConquistasPronta = useRef<{ promise: Promise<void>; resolve: () => void }>((() => { let resolve = () => {}; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; })());
+  const completeTreinoRef = useRef<() => Promise<void>>(async () => {});
+  const aguardandoHidratacaoConclusao = useRef(false);
   const [historicoTreinosLoaded, setHistoricoTreinosLoaded] = useState(false);
   const [pendingHistoricoDelete, setPendingHistoricoDelete] = useState<string | null>(null);
   const [historicoDeleteStep, setHistoricoDeleteStep] = useState<"initial" | "final">("initial");
   const [historicoDeleteConfirmation, setHistoricoDeleteConfirmation] = useState("");
   const [historicoDeleteBusy, setHistoricoDeleteBusy] = useState(false);
+  const historicoDeleteEmAndamento = useRef(false); // trava síncrona: o estado só vale depois de redesenhar, e um duplo clique chega antes
   const [highlightedHistoricoId, setHighlightedHistoricoId] = useState<string | null>(null);
   const [historicoNotice, setHistoricoNotice] = useState("");
   const historicoDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -324,6 +332,7 @@ export function useAppController() {
         if(rewarded.credited>0&&rewarded.profiles)setAdminAlunos(rewarded.profiles as AdminAluno[]);
       }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
+    hidratacaoConquistasPronta.current.resolve();
   }, [adminExercicios, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
   const student = activeAluno;
   const studentMemoryId = practitionerMemoryId(adminAlunos.find(item => item.name === student.name) || student);
@@ -486,7 +495,7 @@ export function useAppController() {
   const completedBlocos = conclusaoBloco.completedBlockIds.length;
   const progress = currentBlocos.length ? Math.round((completedBlocos / currentBlocos.length) * 100) : 0;
   const prescricaoBase = useCallback((name: string) => {
-    const plan = planosCiclo[name] ? normalizePlanoCiclo(planosCiclo[name]) : undefined;
+    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : undefined;
     return { student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenciaIds };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
@@ -527,9 +536,9 @@ export function useAppController() {
   const pendingAlunoRemocao = pendingRemocaoAluno ? adminAlunos[pendingRemocaoAluno.index] : null;
   const pendingRemocaoTrajectory = pendingAlunoRemocao ? (() => {
     const name = pendingAlunoRemocao.name;
-    const treinoDates = registroFrequencia[name] || [];
-    const historicoEntries = historicoTreinos[name] || [];
-    const plan = planosCiclo[name] ? normalizePlanoCiclo(planosCiclo[name]) : null;
+    const treinoDates = propriaDe<string[]>(registroFrequencia, name) || [];
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
+    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : null;
     const timelineDates = [...treinoDates, ...historicoEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: treinoDates.length,
@@ -1394,6 +1403,19 @@ export function useAppController() {
     if (conclusaoBloco.kind === "empty") return;
     const executionId = currentTreinoSession.executionId;
     if (completedTreinoSessions.current.has(executionId)) return;
+    if (historicoStorage === "loading") {
+      if (aguardandoHidratacaoConclusao.current) return;
+      aguardandoHidratacaoConclusao.current = true;
+      setConclusaoTreinoSubmitting(true);
+      try {
+        await Promise.race([hidratacaoConquistasPronta.current.promise, new Promise<void>(done => window.setTimeout(done, 15000))]);
+      } finally {
+        aguardandoHidratacaoConclusao.current = false;
+        setConclusaoTreinoSubmitting(false);
+      }
+      await completeTreinoRef.current(); // versão mais recente: enxerga o histórico e as conquistas já hidratados
+      return;
+    }
     completedTreinoSessions.current.add(executionId);
     setConclusaoTreinoSubmitting(true);
     setConclusaoNotice("");
@@ -1519,6 +1541,8 @@ export function useAppController() {
     }
   }
 
+  completeTreinoRef.current = completeTreino;
+
   function abandonTreino() {
     setTreinoSession({signature:"",executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
     setHadCafe(false);
@@ -1529,7 +1553,8 @@ export function useAppController() {
   }
 
   async function deleteHistoricoTreinosEntry(entry: RegistroTreino) {
-    if (historicoDeleteBusy || pendingHistoricoDelete !== entry.id || historicoDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historicoDeleteConfirmation)) return;
+    if (historicoDeleteEmAndamento.current || historicoDeleteBusy || pendingHistoricoDelete !== entry.id || historicoDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historicoDeleteConfirmation)) return;
+    historicoDeleteEmAndamento.current = true;
     setHistoricoNotice("");
     setHistoricoDeleteBusy(true);
     try {
@@ -1549,6 +1574,7 @@ export function useAppController() {
     } catch {
       setHistoricoNotice("Não foi possível excluir agora. O registro continua preservado.");
     } finally {
+      historicoDeleteEmAndamento.current = false;
       setHistoricoDeleteBusy(false);
     }
   }
@@ -1878,7 +1904,16 @@ export function useAppController() {
   }
 
   async function confirmRemocaoAluno() {
-    if (!pendingRemocaoAluno || removingAluno) return;
+    if (!pendingRemocaoAluno || removingAluno || removendoAlunoEmAndamento.current) return;
+    removendoAlunoEmAndamento.current = true;
+    try {
+      await executarRemocaoAluno(pendingRemocaoAluno);
+    } finally {
+      removendoAlunoEmAndamento.current = false;
+    }
+  }
+
+  async function executarRemocaoAluno(pendingRemocaoAluno: RemocaoAlunoState) {
     const removedAluno = adminAlunos[pendingRemocaoAluno.index];
     if (!removedAluno) {
       setPendingRemocaoAluno(null);
@@ -1905,7 +1940,7 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
-    const historicoEntries = historicoTreinos[name] || [];
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
     const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`history-delete-${response.status}`);
