@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   CATALOGO_CONQUISTAS_STORAGE_KEY, CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS,
@@ -11,7 +10,6 @@ import {
 } from "../src/funcionalidades/gamificacao/biblioteca-conquistas.mjs";
 import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
 import { allowedAbaTreinador, safeAbaTreinador } from "../src/app/controle-acesso.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 function storage(initial={}) { const values=new Map(Object.entries(initial)),writes=[];return{values,writes,getItem:key=>values.get(key)??null,setItem(key,value){writes.push([key,value]);values.set(key,value)},removeItem:key=>values.delete(key)}; }
 const cloneCatalogo=()=>structuredClone(INITIAL_CATALOGO_CONQUISTAS);
@@ -97,17 +95,13 @@ test("regras sazonais são legíveis e preservam meses, datas e IDs",()=>{
   assert.deepEqual(summer.seasonPreview.months.map(item=>item.label),["dezembro de 2025","janeiro de 2026","fevereiro de 2026"]);assert.equal(winter.seasonPreview.months.at(-1).label,"agosto de 2026");assert.equal(winter.seasonPreview.periodLabel,"01/06/2026 a 31/08/2026");assert.equal(summer.seasonal.decemberMinimumCompletedWorkouts,2);assert.equal(summer.seasonal.decemberEligibleThroughDay,20);assert.equal(summer.seasonPreview.id,`${MODELO_TEMPORADA_IDS.summer}:2026`);assert.deepEqual(anual.seasonPreview.dependencies,["Verão","Outono","Inverno","Primavera"]);
 });
 
-test("integração exige autenticação do Mestre e não oferece acesso forjado",async()=>{
-  const page=await readAppSource(),component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8");
-  assert.match(page,/allowedAbaTreinador\(currentRole,"achievements"\)/);assert.match(page,/adminAba === "achievements" && currentRole === "guild-master" && treinadorAuthorized/);assert.match(page,/if\(currentRole!=="guild-master"\|\|!treinadorAuthorized\)return/);assert.doesNotMatch(page,/ensureCatalogoConquistas\((?:window\.localStorage|appStorage)\)/);assert.doesNotMatch(component,/localStorage|sessionStorage|processTestConclusaoConquista|evaluateConquistaEngine/);
-});
-
-test("UI protege campos estruturais, confirma ações sensíveis e não oferece exclusão",async()=>{
-  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8"),domain=await readFile(new URL("../src/funcionalidades/gamificacao/biblioteca-conquistas.mjs",import.meta.url),"utf8"),css=await readFile(new URL("../src/app/globals.css",import.meta.url),"utf8");
-  assert.match(component,/ID técnico/);assert.match(component,/Somente leitura/);assert.match(component,/Protegid[oa]/);assert.match(component,/Alterar este marco poderá modificar o progresso calculado/);assert.match(component,/Arquivar conquista/);assert.match(component,/Restaurar conquista/);assert.match(component,/EmblemaConquista/);assert.doesNotMatch(component,/Excluir permanentemente|grantAchievement|awardAchievement|toast|notification|<img/);assert.doesNotMatch(domain,/Supabase|fetch\(|processTestConclusaoConquista|incorporateConquistaCandidates/);assert.match(css,/achievement-library-grid/);assert.match(css,/@media\(max-width:680px\)/);
-});
-
-test("cancelar e abrir são locais da interface; perfis, XP, ranking e Galeria ficam isolados",async()=>{
-  const component=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx",import.meta.url),"utf8"),page=await readAppSource();
-  assert.match(component,/onClick=\{\(\)=>setEditing\(false\)\}>Cancelar/);assert.doesNotMatch(component,/setItem|removeItem|workoutHistory|trainingLog|xpGranted|ranking/);assert.match(page,/isAuthorizedTestPerfilConquista\(perfilConquista\)/);assert.match(page,/completedTreinoSessions\.current\.has\(executionId\)/);assert.match(page,/galeriaConquistasVisible && <button/);
+test("papel que não é o Mestre não altera nem grava o catálogo, em nenhuma ação",()=>{
+  const id=CONQUISTA_DEFINITION_IDS.swing,pedidos=[{changes:{name:"Swing forjado"}},{action:"archive",confirmed:true},{action:"restore",confirmed:true},{action:"milestones",changes:{values:[200,500,1000,2500,5000]},confirmed:true}];
+  for(const role of ["counselor","practitioner","Mestre",undefined,null,""])for(const pedido of pedidos){
+    const catalogo=cloneCatalogo(),antes=structuredClone(catalogo),result=prepareCatalogoConquistasChange({role,catalog:catalogo,definitionId:id,...pedido});
+    assert.equal(result.applied,false,`${role} ${pedido.action||"edit"}`);assert.equal(result.reason,"forbidden");assert.deepEqual(result.catalog,antes);assert.deepEqual(catalogo,antes);
+    const store=storage({[CATALOGO_CONQUISTAS_STORAGE_KEY]:JSON.stringify(antes)}),saved=persistCatalogoConquistasChange(store,readCatalogoConquistasForBiblioteca(store),result);
+    assert.equal(saved.written,false);assert.deepEqual(store.writes,[]);assert.equal(store.getItem(CATALOGO_CONQUISTAS_STORAGE_KEY),JSON.stringify(antes));
+  }
+  assert.equal(prepareCatalogoConquistasChange({role:"guild-master",catalog:cloneCatalogo(),definitionId:id,changes:{name:"Swing do Mestre"}}).applied,true);
 });

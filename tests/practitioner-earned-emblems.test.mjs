@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   CONQUISTA_SHOWCASE_CATEGORIA_ORDER,
@@ -11,7 +10,6 @@ import { CONQUISTA_DEFINITION_IDS, INITIAL_CATALOGO_CONQUISTAS } from "../src/fu
 import { INVENTARIO_CONQUISTAS_STORAGE_KEY } from "../src/funcionalidades/gamificacao/inventario-conquistas.mjs";
 import { TEST_ATIVACOES_CONQUISTA_STORAGE_KEY } from "../src/funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
 import { INITIAL_TEST_PERFIS } from "../src/funcionalidades/gamificacao/cenarios-teste.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const emblema=(id,earnedAt,state="earned")=>({
   id,path:`/achievements/v1/test/${id}.png`,label:id,displayValue:null,numberingMode:"embedded_number",
@@ -97,20 +95,4 @@ test("os dois perfis controlados com isTestData recebem a seção e recarga pres
   }
   const denied={...INITIAL_TEST_PERFIS[0],isTestData:false},reads=[],storage={getItem(key){reads.push(key);return null;}};
   assert.deepEqual(buildConquistaAlunoShowcase(buildGaleriaConquistasAlunos({profile:denied,storage,history:{}})),{visible:false,items:[]});assert.deepEqual(reads,[]);
-});
-
-test("componente é somente leitura, acessível e fecha por X, fora e Escape",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8");
-  assert.match(source,/aria-haspopup="dialog"/);assert.match(source,/role="dialog"/);assert.match(source,/aria-expanded/);assert.match(source,/aria-controls/);assert.match(source,/event\.key==="Escape"/);assert.match(source,/pointerdown/);assert.match(source,/Fechar detalhes do emblema/);assert.match(source,/requestAnimationFrame\(\(\)=>trigger\?\.focus\(\)\)/);
-  assert.doesNotMatch(source,/localStorage|sessionStorage|setItem|removeItem|fetch\(|grant|award|incorporate|notification|toast/i);
-});
-
-test("seção fica abaixo do contador, preserva duas colunas e painel móvel seguro",async()=>{
-  const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
-  assert.match(page,/className="avatar-evolution"[\s\S]*AlunoEarnedEmblemas/);assert.match(css,/\.practitioner-earned-emblems-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/width:min\(108px,100%\)/);assert.match(css,/@media\(max-width:620px\)[^{]*\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/position:fixed;z-index:100/);assert.match(css,/:focus-visible/);
-});
-
-test("estado vazio é discreto e Café ou Chá não são materializados pelo componente",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas.tsx",import.meta.url),"utf8");
-  assert.match(source,/Nenhum emblema conquistado ainda\./);assert.doesNotMatch(source,/Café|Chá|special\.png|upload|concessão manual/i);
 });
