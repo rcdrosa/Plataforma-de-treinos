@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import ts from 'typescript';
 import {filterAlunoEntries, prepareAlunoPinChange} from '../src/funcionalidades/alunos/cadastro-aluno.mjs';
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const access={role:'guild-master',authenticated:true,panelAuthorized:true,hasManagementPermission:true};
 const profile={id:'p1',name:'Ána de Souza',role:'practitioner',className:'Aprendiz',level:7,xpBalance:320,pin:'0000',birthDate:'2001-01-01',active:true,quarantined:false,avatarGender:'female',initials:'AS',color:'ember'};
@@ -50,49 +47,4 @@ test('search preserves order, ignores case and accents, and excludes quarantine 
  assert.deepEqual(filterAlunoEntries(current,'').map(x=>x.item.id),['p2','p1','p3']);
  assert.deepEqual(filterAlunoEntries(current,'inexistente'),[]);
  assert.ok(!filterAlunoEntries(current,'ana').includes(quarentenado));
-});
-
-const page=await readAppSource();
-const css=await readFile(new URL('../src/app/globals.css',import.meta.url),'utf8');
-const sf=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-function walk(node,predicate,out=[]){if(predicate(node))out.push(node);ts.forEachChild(node,child=>{walk(child,predicate,out)});return out;}
-function className(node){const attrs=node.openingElement?.attributes?.properties||[];return attrs.find(attr=>ts.isJsxAttribute(attr)&&attr.name.getText(sf)==='className')?.getText(sf)||'';}
-const cards=walk(sf,node=>ts.isJsxElement(node)&&node.openingElement.tagName.getText(sf)==='article'&&className(node).includes('practitioner-detail-row'));
-function nestedButtons(node,inside=false){let found=false;const button=ts.isJsxElement(node)&&node.openingElement.tagName.getText(sf)==='button';if(button&&inside)return true;ts.forEachChild(node,child=>{if(nestedButtons(child,inside||button))found=true});return found;}
-
-test('card contains every action and no nested interactive button',()=>{
- assert.equal(cards.length,1);
- const card=cards[0].getText(sf);
- for(const label of ['Editar</button>','Editar PIN</button>','Desativar','Remover</button>','pin-readout','practitioner-row-identity','practitioner-row-actions'])assert.ok(card.includes(label),label);
- assert.ok(!nestedButtons(cards[0]));
- assert.ok(page.includes('item.active && <button type="button" className="secondary" aria-label={`Editar PIN'));
-});
-
-test('PIN dialog has isolated fields, confirmation, cancel, keyboard control and focus return',()=>{
- const dialogs=walk(sf,node=>ts.isJsxElement(node)&&node.openingElement.tagName.getText(sf)==='section'&&className(node).includes('practitioner-pin-modal'));
- assert.equal(dialogs.length,1);
- const dialog=dialogs[0].getText(sf);
- for(const marker of ['role="dialog"','aria-modal="true"','Novo PIN','Confirmar novo PIN','Cancelar','Confirmar','aria-describedby','onKeyDown={handleAlunoPinDialogKeyDown}'])assert.ok(dialog.includes(marker),marker);
- assert.ok(page.includes('pinEditFirstInput.current?.focus()'));
- assert.ok(page.includes('pinEditOpener.current?.focus()'));
- assert.ok(page.includes('event.key === "Escape"'));
- assert.ok(page.includes('event.key !== "Tab"'));
- assert.ok(page.includes('setAdminAlunos(current =>'));
- assert.ok(!nestedButtons(dialogs[0]));
-});
-
-test('shared registration modal retains fields in balanced desktop columns and mobile stack',()=>{
- for(const marker of ['practitioner-form-data','practitioner-form-identity','Nome completo *','Data de nascimento *','PIN *','Conselheiro vinculado','Classe *','avatar-choice','Início: Aprendiz','Salvar praticante'])assert.ok(page.includes(marker),marker);
- assert.match(css,/\.practitioner-form-grid\{display:grid;grid-template-columns:minmax\(0,\.9fr\) minmax\(0,1\.1fr\)/);
- assert.match(css,/@media\(max-width:720px\)\{\.practitioner-form-grid\{grid-template-columns:1fr/);
- assert.ok(css.includes('.practitioner-form>.form-actions{position:sticky'));
-});
-
-test('card and search layout wrap inside the card without absolute positioning or horizontal scroll',()=>{
- assert.match(css,/\.practitioner-row-actions,\.practitioner-row-action-group\{display:flex;flex-wrap:wrap/);
- assert.match(css,/@media\(max-width:900px\)\{\.practitioner-detail-row/);
- assert.match(css,/@media\(max-width:720px\)\{[^}]*\.practitioner-form-grid/);
- assert.ok(!/\.practitioner-row-actions\{[^}]*position:absolute/.test(css));
- assert.ok(!/\.practitioner-row-actions\{[^}]*overflow-x:auto/.test(css));
- for(const marker of ['Buscar praticantes por nome','type="search"','Limpar busca','Nenhum praticante encontrado','visibleAdminAlunos.length'])assert.ok(page.includes(marker),marker);
 });

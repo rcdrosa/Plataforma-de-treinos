@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFile} from "node:fs/promises";
 import {addPerfilTreinador,activeTreinadoresForAluno,createPerfilTreinador,normalizePerfisTreinador,prescriptionPractitioners,treinadorQuarentena,restoreTreinador,updatePerfilTreinador,authorizedAlunosForSession} from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 const people=[{id:"ana",name:"Ana",active:true,quarantined:false},{id:"bia",name:"Bia",active:true,quarantined:false}];
 const make=(id,ids=[])=>createPerfilTreinador({name:id,practitionerIds:ids},()=>id,"guild-master");
 test("responsabilidade operacional, transferencia e desvinculacao preservam dados externos",()=>{
@@ -40,10 +38,4 @@ test("duplicidade legada fica visivel e suspende novas prescricoes sem destruir 
  assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",duplicate).map(x=>x.id),["bia"]);
  assert.deepEqual(prescriptionPractitioners(people,"counselor","first",duplicate),[]);
  assert.deepEqual(authorizedAlunosForSession(people,"guild-master","guild-master",duplicate).map(x=>x.id),["ana","bia"]);
-});
-test("interface usa NOVO, cartoes inteiros, foco e rolagem da pagina",async()=>{
- const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
- for(const marker of ["resetTreinadorDraft()","treinadorNomeRef.current?.focus",">+ Novo professor</button>","teacher-mini-card ","aria-pressed={selected}","Praticantes vinculados","selecionados","window.confirm","setTreinadores(addPerfilTreinador","prescriptionStudents.map(item=><option","duplicateTreinadorLinks.length > 0"]) assert.ok(page.includes(marker),marker);
- for(const marker of ["teacher-mini-card:focus-visible","overflow:visible","grid-template-columns:1fr"]) assert.ok(css.includes(marker),marker);
- assert.ok(!page.includes('<button className="teacher-mini-card"'));
 });

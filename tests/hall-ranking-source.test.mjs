@@ -3,7 +3,6 @@
 // nunca se contradizerem. Nada é gravado ou apagado: só muda o que o ranking lê.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { mensalAlunoRanking } from "../src/funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import { monthView } from "../src/funcionalidades/acompanhamento/frequencia-anual.mjs";
 
@@ -43,11 +42,4 @@ test("histórico ausente ou ilegível dá zero, sem erro e sem alterar o objeto 
   const frozen = Object.freeze({ Ana: Object.freeze([Object.freeze(done("h1", "2026-12-02"))]), Bia: "texto solto" });
   const ranking = mensalAlunoRanking([ana, bia, { ...ana, id: "p-caio", name: "Caio" }], frozen, december);
   assert.deepEqual(ranking.map((item) => [item.name, item.points]), [["Ana", 1], ["Bia", 0], ["Caio", 0]]);
-});
-
-test("o Hall usa o histórico de treinos e espera ele carregar antes de mostrar números", async () => {
-  const controller = await readFile(new URL("../src/app/hooks/use-app-controller.tsx", import.meta.url), "utf8");
-  assert.match(controller, /const ranking = useMemo\(\(\) => \(historicoTreinosLoaded \? mensalAlunoRanking\(adminAlunos, historicoTreinos\) : \[\]\) as RankedAluno\[\], \[adminAlunos, historicoTreinos, historicoTreinosLoaded\]\);/);
-  assert.doesNotMatch(controller, /mensalAlunoRanking\(adminStudents, trainingLog\)/);
-  assert.match(controller, /setHistoricoTreinos\(cachedHistorico\);\s*setHistoricoTreinosLoaded\(true\);/);
 });

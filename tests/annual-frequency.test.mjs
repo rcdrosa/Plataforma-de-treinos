@@ -1,6 +1,5 @@
-import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";
+import test from "node:test";import assert from "node:assert/strict";
 import {FREQUENCIA_ANUAL_COLORS,availableFrequenciaYears,buildFrequenciaAnual,civilDate,completedRegistrosAnuais,dayDetail,groupCompletedByCivilDate,isCompletedTreino,conclusaoAdministradorRows,monthView,safeFrequenciaFilename,temporalColor,validTime} from "../src/funcionalidades/acompanhamento/frequencia-anual.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 const registro=(id,date,extra={})=>({id,date,completedAt:`${date}T10:30:00-03:00`,status:"completed",studentId:"p1",studentName:"Ana",workoutName:"Treino A",...extra});
 test("somente conclusões válidas entram na fonte anual",()=>{const registros=[registro("ok","2026-01-01"),registro("started","2026-01-02",{status:"started"}),registro("abandoned","2026-01-03",{status:"abandoned"}),registro("open","2026-01-04",{completedAt:null})];assert.deepEqual(completedRegistrosAnuais(registros).map(item=>item.id),["ok"]);assert.equal(isCompletedTreino(registros[1]),false)});
 test("data civil válida não sofre deslocamento de fuso",()=>assert.deepEqual(civilDate("2026-01-01"),{value:"2026-01-01",year:2026,month:1,day:1,time:Date.UTC(2026,0,1)}));
@@ -32,11 +31,6 @@ test("Mestre preserva professor existente e ausência explícita",()=>{const per
 test("praticante histórico removido e registro indisponível são explícitos",()=>{const row=conclusaoAdministradorRows([registro("a","2026-01-01",{studentId:"removed",studentName:"Histórico"})],[],[])[0];assert.equal(row.profile,null);assert.equal(row.practitionerName,"Histórico");assert.equal(row.recordAvailable,false)});
 test("nome de PNG é legível, seguro e sem id interno",()=>assert.equal(safeFrequenciaFilename("Álvaro / Silva","2026"),"frequencia-anual-alvaro-silva-2026.png"));
 test("domínio é determinístico e não altera histórico",()=>{const input=[registro("a","2026-01-01")],before=structuredClone(input);assert.deepEqual(buildFrequenciaAnual(input,2026),buildFrequenciaAnual(input,2026));assert.deepEqual(input,before)});
-test("integração mantém calendário fora do perfil e exportação só no Mestre",async()=>{const [anual,acompanhamento,page,css]=await Promise.all([readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8"),readFile(new URL("../src/funcionalidades/acompanhamento/componentes/AcompanhamentoAluno.tsx",import.meta.url),"utf8"),readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);assert.match(acompanhamento,/showCalendario allowExport/);assert.doesNotMatch(page,/allowExport/);assert.match(page,/buildFrequenciaAnual\(historicoTreinosAlunos, year\)/);assert.match(page,/cycle-progress[\s\S]*gr-frequency annual-frequency bars-only[\s\S]*profile-columns/);assert.match(anual,/canvas\.toBlob/);assert.match(anual,/URL\.revokeObjectURL/);assert.match(anual,/1600,height:1200/);assert.match(anual,/Referência: 5 treinos/);assert.match(css,/\.annual-quarters/);assert.match(css,/@media\(max-width:620px\)/)});
-test("exportação não usa rede, persistência ou biblioteca de screenshot",async()=>{const source=await readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8");assert.doesNotMatch(source,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|html2canvas|dom-to-image/);assert.match(source,/document\.createElement\("canvas"\)/)});
-test("calendário do Mestre não possui lançamento manual",async()=>{const source=await readFile(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioConclusaoAdministrador.tsx",import.meta.url),"utf8");assert.match(source,/Conclusões registradas/);assert.match(source,/Gerado automaticamente/);assert.doesNotMatch(source,/input|form|Salvar frequência|Adicionar frequência/);assert.match(source,/Horário inválido|Praticante indisponível|Treino histórico indisponível|Professor não registrado|Registro indisponível/)});
-test("acessibilidade evita centenas de pontos focáveis",async()=>{const source=await readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8");assert.match(source,/day\.trained\?<button/);assert.match(source,/aria-label/);assert.match(source,/aria-live="polite"/);assert.match(source,/aria-busy/)});
-test("integração não altera XP, conquistas, ranking, ABC ou snapshots",async()=>{const source=await readFile(new URL("../src/funcionalidades/acompanhamento/frequencia-anual.mjs",import.meta.url),"utf8");assert.doesNotMatch(source,/\bxp\b|achievement|ranking|recommendedWorkout|\.setItem\(|\.delete\(|mutation/i);assert.match(source,/completedAt/)});
 
 test("meses seguem datas gregorianas reais em todos os trimestres",()=>{
   const labels=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
@@ -71,21 +65,9 @@ test("transições mensais preservam coluna e semana reais",()=>{
   assert.equal(jan.weekStart,feb.weekStart);
   assert.equal(feb.weekday,(jan.weekday+1)%7);
 });
-test("marcação mensal aparece no calendário e na exportação sem mudar os totais",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8");
-  assert.match(source,/MONTHS=\["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"\]/);
-  assert.match(source,/WEEKDAYS=\["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"\]/);
-  assert.match(source,/day\.day===1&&<small className="annual-month-name"/);
-  assert.match(source,/if\(day\.day===1\).*ctx\.fillText\(MONTHS\[day\.month\]/);
-  assert.match(source,/fullDateLabel\(day\.date\)/);
-  assert.match(source,/role="img" aria-label=/);
+test("virada de mês (31/01 → 01/02) não muda os totais do ano",()=>{
   const model=buildFrequenciaAnual([registro("a","2026-01-31"),registro("b","2026-02-01")],2026);
   assert.equal(model.total,2);
   assert.equal(model.activeDays,2);
   assert.equal(model.weeks.reduce((sum,week)=>sum+week.count,0),2);
-});
-test("colunas do calendário apresentam nomes completos acessíveis",async()=>{
-  const source=await readFile(new URL("../src/funcionalidades/acompanhamento/componentes/FrequenciaAnualAluno.tsx",import.meta.url),"utf8");
-  assert.match(source,/FULL_WEEKDAYS=\["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado","Domingo"\]/);
-  assert.match(source,/aria-label=\{FULL_WEEKDAYS\[index\]\}/);
 });

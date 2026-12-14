@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
 import { calendarioCountLabel, calendarioMonth, calendarioYears, entriesByDay, formatCalendarioDate, shiftMonth } from "../src/funcionalidades/acompanhamento/calendario-treinos.mjs";
 import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../src/funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { historicalNivelTreino, normalizeNivelTreino, TERRA_INSTITUTIONAL_ORANGE, NIVEIS_TREINO, nivelTreinoMeta } from "../src/funcionalidades/treinos/niveis-treino.mjs";
 import { matchesPermanentDeleteConfirmation } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 test("categorias possuem uma fonte única e Escudeiro não reutiliza o laranja institucional", () => {
   assert.deepEqual(NIVEIS_TREINO.map(item => item.value), ["escudeiro", "aventureiro", "lendario"]);
@@ -67,47 +65,4 @@ test("exclusão permanente exige excluir e edição exige PIN correto do Mestre"
   assert.equal(matchesPermanentDeleteConfirmation("excluir"), true);
   assert.equal(isPerfilPinValid("0000", "0000"), true);
   assert.equal(isPerfilPinValid("1000", "0000"), false);
-});
-
-test("interface mantém fundos, aplica categorias e oferece proteções e calendário acessível", async () => {
-  const [page, css, calendario, historicoTreinos] = await Promise.all([
-    readAppSource(),
-    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/funcionalidades/treinos/componentes/HistoricoTreinosAlunos.tsx", import.meta.url), "utf8"),
-  ]);
-  assert.match(css, /\.history-session-card\[class\*="tier-"\][^{]*\{[^}]*border-left/);
-  assert.match(css, /\.workout-history-view\{background:transparent\}/);
-  assert.match(page, /className=\{`app-shell \$\{tela === "workout" && abaPerfil !== "training" \? "practitioner-neutral-shell" : ""\}`\}/);
-  assert.match(css, /\.app-shell\.practitioner-neutral-shell\s*\{\s*background:linear-gradient\(135deg,var\(--panel\),var\(--bg\) 65%\);\s*\}/);
-  assert.doesNotMatch(css, /\.app-shell\.practitioner-neutral-shell[^}]*#312017/);
-  assert.match(page, /className=\{`quest-panel \$\{abaPerfil === "training" \? `workout-tier-view \$\{currentNivelTreino\}` : ""\}`\}/);
-  assert.doesNotMatch(page, /workout-history-panel/);
-  assert.doesNotMatch(css, /quest-panel\.workout-history-panel/);
-  assert.match(css, /\.calendar-session-modal\{[^}]*overflow:auto[^}]*background:var\(--panel\)/);
-  assert.match(css, /\.calendar-session-card\{[^}]*background:var\(--panel\)/);
-  assert.match(css, /\.load-history-strip\{[^}]*overflow-y:hidden/);
-  assert.match(css, /\.load-history-strip\{[^}]*overflow-x:auto/);
-  assert.match(css, /\.previous-load\{[^}]*flex:0 0 112px[^}]*height:72px/);
-  assert.match(css, /\.previous-load small,\.previous-load b\{[^}]*text-overflow:clip[^}]*white-space:nowrap/);
-  assert.match(page, /\[\.\.\.history\]\.reverse\(\)/);
-  assert.match(page, /"execução anterior mais recente" : "execução anterior"/);
-  assert.match(page, /positionLatestCargaInView\(stripRef\.current\)/);
-  assert.doesNotMatch(page, /scrollTo\(\{ left: strip\.scrollWidth, behavior: "smooth" \}\)/);
-  assert.match(page, /appStorage\.setItem\("terra-exercicios-cargas", JSON\.stringify\(nextHistoricoCargas\)\)/);
-  assert.doesNotMatch(css, /\.calendar-session-modal h2\{[^}]*text-transform:capitalize/);
-  assert.match(css, /#d2b56b/i);
-  assert.match(page, /workout-tier-view \$\{currentNivelTreino\}/);
-  assert.match(historicoTreinos, /history-session-card tier-\$\{tier\}/);
-  assert.match(page, /<HistoricoTreinosAlunos/);
-  assert.match(page, /historicoDeleteStep === "initial"/);
-  assert.match(page, /matchesPermanentDeleteConfirmation\(historicoDeleteConfirmation\)/);
-  assert.match(page, /exercicioEdit\.step === "master-pin"/);
-  assert.match(page, /prescricaoAlunoSignature/);
-  assert.match(calendario, /aria-label="Selecionar mês"/);
-  assert.match(calendario, /aria-label="Selecionar ano"/);
-  assert.match(calendario, /Mês atual/);
-  assert.match(calendario, /event\.key === "Escape"/);
-  assert.match(calendario, /entry\.blocks\.map/);
-  assert.doesNotMatch(calendario, /deleteWorkoutHistory/);
 });

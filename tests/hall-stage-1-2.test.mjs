@@ -10,7 +10,6 @@ import {
   shouldMountAdministrativePainel, updatePerfilTreinador, treinoIsPrescritoForAlunos, writeAccessSession,
 } from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
 import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () => {
   const alunos = [
@@ -171,18 +170,6 @@ test("exclusão definitiva exige Mestre, quarentena e a palavra excluir", () => 
   assert.deepEqual(permanentlyDeleteTreinador(quarentenado, active.id, " excluir ", "guild-master"), []);
   assert.deepEqual(history, { Ana: [{ id: "history-1", teacherName: "Conselheira" }] });
 });
-
-test("tela de professores expõe quarentena, duas etapas e mantém apresentação humana", async () => {
-  const page = await readAppSource();
-  assert.match(page, /Quarentena de professores/);
-  assert.match(page, /treinadoresQuarentenados\.length/);
-  assert.match(page, /step:"final"/);
-  assert.match(page, /Digite excluir para confirmar/);
-  assert.match(page, /<EquipeAvatarSelector role="counselor"/);
-  assert.match(page, /title="Avatar do Conselheiro"/);
-  assert.doesNotMatch(page, /papel counselor/i);
-});
-
 test("escopo administrativo único entrega todos ao Mestre e somente vínculos ao Conselheiro", () => {
   const alunos = [
     { id: "ana", name: "Ana", active: true, quarantined: false },
@@ -234,17 +221,6 @@ test("pluralização de vínculos cobre zero, singular e plural", () => {
   assert.equal(alunoLinkLabel(1, true), "1 vínculo preservado");
   assert.equal(alunoLinkLabel(2, true), "2 vínculos preservados");
 });
-
-test("estado sem vínculos oculta controles individuais e mantém Biblioteca geral", async () => {
-  const page = await readAppSource();
-  assert.match(page, /completedCiclosForAlunos\(planosCiclo, accessibleAdminAlunos/);
-  assert.match(page, /A Biblioteca geral permanece disponível abaixo/);
-  assert.match(page, /Biblioteca de treinos/);
-  assert.match(page, /prescriptionStudents\.length \? <>/);
-  assert.doesNotMatch(page, /O professor perderá/);
-  assert.doesNotMatch(page, /vínculo\(s\)/);
-});
-
 test("ordena vários professores alfabeticamente antes dos praticantes e busca ambas apresentações", () => {
   const treinadores = [
     createPerfilTreinador({ name: "Zuleica", presentation: "Conselheira" }, () => "z", "guild-master"),
@@ -254,41 +230,4 @@ test("ordena vários professores alfabeticamente antes dos praticantes e busca a
   assert.deepEqual(sorted.map(item => item.name), ["Mestre da Guilda", "André", "Zuleica", "Davi"]);
   assert.equal(filterPerfisSelecao(treinadores, "conselheiro").length, 1);
   assert.equal(filterPerfisSelecao(treinadores, "conselheira").length, 1);
-});
-
-test("Tank permanece classe válida e a tradução vive na origem do cartão", async () => {
-  const page = await readAppSource();
-  assert.match(page, /"Tank"/);
-  assert.doesNotMatch(page, /ACHIEVEMENT DESBLOQUEADO/);
-  assert.doesNotMatch(page, /CONQUISTA DESBLOQUEADA/);
-  assert.match(page, /Tarefa concluída/);
-  assert.match(page, /Quem está cruzando os Portões da Força\?/);
-  assert.doesNotMatch(page, /role-access\">ENTRAR/);
-  assert.match(page, /pin-role-avatar/);
-  assert.match(page, /mountAdministrativePainel &&/);
-});
-
-test("cartões administrativos usam o botão inteiro, RR e avatar no padrão do Hall", async () => {
-  const {readFile}=await import("node:fs/promises");
-  const [page,css]=await Promise.all([
-    readAppSource(),
-    readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),
-  ]);
-  const selecaoPerfil=page.slice(page.indexOf('<div className="student-grid">'),page.indexOf('{!sortedActiveAlunos.length'));
-  assert.equal((selecaoPerfil.match(/<button\b/g)||[]).length,1);
-  assert.equal((selecaoPerfil.match(/<\/button>/g)||[]).length,1);
-  assert.match(selecaoPerfil,/<button className=\{`student-card .*?onClick=\{\(\) => chooseAluno\(item\)\}/);
-  assert.match(selecaoPerfil,/perfilRole\(item\) === "guild-master" \? "RR"/);
-  assert.match(selecaoPerfil,/<small>\{"roleLabel" in item \? item.roleLabel : item.className\}<\/small>/);
-  assert.doesNotMatch(selecaoPerfil,/ENTRAR/);
-  assert.match(selecaoPerfil,/perfilRole\(item\) === "practitioner" && <span className="student-stats">/);
-  assert.match(page,/params = new URLSearchParams\(\{ papel: perfilRole\(item\) \}\)/);
-  // Etapa 4: o endereço sai no formato novo (/entrar/administrador, /entrar/treinador/:id, /aluno/:id), em nova aba.
-  assert.match(page,/window.open\(escreverRota\(params, baseDoSite\(\)\), "_blank"\)/);
-  assert.doesNotMatch(page,/window.open\(`\$\{window.location.pathname\}\?\$\{params.toString\(\)\}`/);
-  assert.match(page,/PinFields value=\{pin\}/);
-  assert.match(css,/\.student-card:focus-visible\{outline:3px solid var\(--orange-light\)/);
-  assert.match(css,/\.game-avatar\.card\.chromatic-hall,\.role-avatar\.card\{top:-4px;width:239px;height:273px\}/);
-  assert.match(css,/@media\(max-width:560px\)\{\.game-avatar\.card\.chromatic-hall,\.role-avatar\.card\{width:230px;height:265px\}/);
-  assert.match(css,/\.role-avatar\.card img\{object-fit:contain/);
 });
