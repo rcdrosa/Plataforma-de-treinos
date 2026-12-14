@@ -36,5 +36,5 @@ O último não é furo do teste: `submitPerfilPin` e `enterAssistidoMode` já re
 |---|---|
 | `DELETE` sem `WHERE` (apaga tudo) | 5 testes FALHARAM |
 | Sem a recusa de id vazio (400) | FALHOU ("sem id, vazio ou só espaços") |
-| Sem o 405 para método inesperado | FALHOU (405 e id vazio) |
+| Sem o 405 para método inesperado (rodado de novo, isolado, depois do commit) | FALHOU só o teste do 405 |
 | `WHERE` pelo nome do aluno em vez do id | 7 testes FALHARAM |
