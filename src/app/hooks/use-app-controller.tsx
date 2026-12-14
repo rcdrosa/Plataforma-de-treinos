@@ -185,6 +185,7 @@ export function useAppController() {
   const pinEditDialog = useRef<HTMLElement | null>(null);
   const [pendingRemocaoAluno, setPendingRemocaoAluno] = useState<RemocaoAlunoState | null>(null);
   const [removingAluno, setRemovingAluno] = useState(false);
+  const removendoAlunoEmAndamento = useRef(false); // trava síncrona contra duplo clique (o estado só vale depois de redesenhar)
   const [alunoDeleteConfirmation, setAlunoDeleteConfirmation] = useState("");
   const [remocaoAlunoError, setRemocaoAlunoError] = useState("");
   const [adminExercicios, setAdminExercicios] = useStoredJsonState<AdminExercicio[]>(CATALOGO_EXERCICIOS_KEY, defaultAdminExercicios, normalizeAdminExercicios);
@@ -241,6 +242,7 @@ export function useAppController() {
   const [historicoDeleteStep, setHistoricoDeleteStep] = useState<"initial" | "final">("initial");
   const [historicoDeleteConfirmation, setHistoricoDeleteConfirmation] = useState("");
   const [historicoDeleteBusy, setHistoricoDeleteBusy] = useState(false);
+  const historicoDeleteEmAndamento = useRef(false); // trava síncrona: o estado só vale depois de redesenhar, e um duplo clique chega antes
   const [highlightedHistoricoId, setHighlightedHistoricoId] = useState<string | null>(null);
   const [historicoNotice, setHistoricoNotice] = useState("");
   const historicoDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1530,7 +1532,8 @@ export function useAppController() {
   }
 
   async function deleteHistoricoTreinosEntry(entry: RegistroTreino) {
-    if (historicoDeleteBusy || pendingHistoricoDelete !== entry.id || historicoDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historicoDeleteConfirmation)) return;
+    if (historicoDeleteEmAndamento.current || historicoDeleteBusy || pendingHistoricoDelete !== entry.id || historicoDeleteStep !== "final" || !matchesPermanentDeleteConfirmation(historicoDeleteConfirmation)) return;
+    historicoDeleteEmAndamento.current = true;
     setHistoricoNotice("");
     setHistoricoDeleteBusy(true);
     try {
@@ -1550,6 +1553,7 @@ export function useAppController() {
     } catch {
       setHistoricoNotice("Não foi possível excluir agora. O registro continua preservado.");
     } finally {
+      historicoDeleteEmAndamento.current = false;
       setHistoricoDeleteBusy(false);
     }
   }
@@ -1879,7 +1883,16 @@ export function useAppController() {
   }
 
   async function confirmRemocaoAluno() {
-    if (!pendingRemocaoAluno || removingAluno) return;
+    if (!pendingRemocaoAluno || removingAluno || removendoAlunoEmAndamento.current) return;
+    removendoAlunoEmAndamento.current = true;
+    try {
+      await executarRemocaoAluno(pendingRemocaoAluno);
+    } finally {
+      removendoAlunoEmAndamento.current = false;
+    }
+  }
+
+  async function executarRemocaoAluno(pendingRemocaoAluno: RemocaoAlunoState) {
     const removedAluno = adminAlunos[pendingRemocaoAluno.index];
     if (!removedAluno) {
       setPendingRemocaoAluno(null);
