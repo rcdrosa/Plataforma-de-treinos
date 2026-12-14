@@ -8,7 +8,8 @@ set "YARN_GLOBAL_FOLDER=%TERRA_DIR%\yarn"
 set "YARN_PNP_UNPLUGGED_FOLDER=%TERRA_DIR%\unplugged"
 set "YARN_INSTALL_STATE_PATH=%TERRA_DIR%\install-state.gz"
 set "TERRA_WORKERD_CACHE=%TERRA_DIR%\workerd"
-set "TERRA_VITE_CACHE=%TERRA_DIR%\vite"
+rem O caminho TEM de conter node_modules\.vite: com outro nome o Vite quebra (testado)
+set "TERRA_VITE_CACHE=%TERRA_DIR%\vite\node_modules\.vite"
 set "YARN_ENABLE_TELEMETRY=0"
 set "YARN_IGNORE_PATH=1"
 if not exist "%TERRA_DIR%\yarn-cli\node_modules\@yarnpkg\cli-dist\bin\yarn.js" (
