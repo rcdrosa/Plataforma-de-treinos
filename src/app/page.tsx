@@ -9,7 +9,7 @@ import { CloudGate } from "../funcionalidades/nuvem/componentes/CloudGate";
 import { SlowLoadingActions } from "../funcionalidades/nuvem/componentes/SlowLoadingActions";
 import { BACKUP_RESTORATION_JOURNAL_KEY } from "../funcionalidades/backup/contrato-backup.mjs";
 import { migracaoConcluida, migrarNavegador } from "../compartilhado/armazenamento/migracao-navegador.mjs";
-import { baseDoSite, canonicalizarEndereco } from "./rotas.mjs";
+import { baseDoSite, canonicalizarEndereco, escreverRota } from "./rotas.mjs";
 import { TelaAluno } from "../funcionalidades/alunos/componentes/TelaAluno";
 import { AppTopBar } from "./telas/AppTopBar";
 import { TelaSelecaoPerfil } from "./telas/TelaSelecaoPerfil";
@@ -83,8 +83,8 @@ function AplicacaoTerra() {
 
       {route.accessRole && administrativeAuthPhase === "denied" && <AccessDeniedTela />}
 
-      {route.masterConsultation && administrativeAuthPhase === "authenticated" && consultaAdministrador.authorized && <AdministradorReadOnlyConsulta consulta={consultaAdministrador} registros={allHistoricoTreinos.filter(entry=>entry.studentId===consultaAdministrador.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(`${window.location.pathname}?papel=guild-master`);}} />}
-      {route.masterConsultation && administrativeAuthPhase === "authenticated" && !consultaAdministrador.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(`${window.location.pathname}?papel=guild-master`)}>Voltar ao Acompanhamento</button></section>}
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && consultaAdministrador.authorized && <AdministradorReadOnlyConsulta consulta={consultaAdministrador} registros={allHistoricoTreinos.filter(entry=>entry.studentId===consultaAdministrador.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(escreverRota({ papel: "guild-master" }, baseDoSite()));}} />}
+      {route.masterConsultation && administrativeAuthPhase === "authenticated" && !consultaAdministrador.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário do Mestre</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(escreverRota({ papel: "guild-master" }, baseDoSite()))}>Voltar ao Acompanhamento</button></section>}
 
       {tela === "pin" && !assistidoAccessInvalid && !route.accessRole && route.practitioner && <div className="gr-pin-backdrop" aria-hidden="true" inert><TelaSelecaoPerfil ctx={ctx} /></div>}
       {(tela === "pin"||assistidoAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinTela ctx={ctx} />}
