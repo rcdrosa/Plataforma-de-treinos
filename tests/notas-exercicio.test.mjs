@@ -114,7 +114,10 @@ test("histórico não recebe campos de observação", () => {
 test("Biblioteca de Treinos não recebe notas", () => {
   const workout = { id: "w", name: "W", tier: "escudeiro", blocks: [{ id: "b", name: "B", rounds: 1, exercises: [{ id: "slot", name: "Terra", repetitions: "8 rep" }] }] };
   const before = JSON.stringify(workout);
-  saveNotaExercicio({}, notaExercicioKey(scope({})), "nota externa");
+  const key = notaExercicioKey(scope({}));
+  const notas = saveNotaExercicio({}, key, "nota externa");
+  assert.deepEqual(Object.keys(notas), [key], "a nota fica só no armazenamento de observações, sob a própria chave");
+  assert.doesNotMatch(JSON.stringify(snapshotTreinosPrescricao([workout], ["w"])), /nota externa/);
   assert.equal(JSON.stringify(workout), before);
 });
 
