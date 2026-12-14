@@ -56,3 +56,12 @@ texto: rode a função dentro de `armarNavegador()` (`tests/helpers/armadilha-na
   devolver "Network connection lost" ou não subir. Os arquivos novos repetem a abertura da página nesse caso.
 - **Se um deles falhar:** rode-o sozinho antes de concluir que quebrou. O histórico da instabilidade está em
   `docs/limpeza-testes/INSTABILIDADE.md`.
+
+## Teste que passa sem provar nada (bloco 5, 14/12/2026)
+
+A mesma regra vale para o contrário: teste que não consegue falhar. Cinco testes antigos (4 em
+`biblioteca-exercicios.test.mjs`, 1 em `notas-exercicio.test.mjs`) conferiam um objeto que o próprio teste criou e que a
+função testada nunca recebia (por exemplo, `refs` que nunca ia para a função). Passaram a exercitar a função: a lista de
+entrada não muda, o item aparece na quarentena com o mesmo ID, a nota fica só sob a própria chave. Ao escrever um teste novo,
+quebre o código de propósito uma vez e confirme que o teste falha (mostre isso no relatório, como em `docs/correcoes-bugs-e-testes/PROVAS.md`).
+

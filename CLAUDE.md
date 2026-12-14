@@ -12,6 +12,7 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 - `npm.cmd run build` — build do Cloudflare (Worker + D1) e validação do artefato.
 - `npm.cmd run build:pages` — build do site estático do GitHub Pages em `dist/client/` (subcaminho `/Plataforma-de-treinos`).
 - `npm.cmd run test:all` — todos os testes de `tests/`, um por vez (é o que o checkpoint usa; ~10 min, precisa do `build` antes e do Chrome instalado). `npm.cmd run test:discover` roda em paralelo. Um arquivo só: `node --test tests/<assunto>.test.mjs`. Grupos: `test:seguranca` (backup), `test:versoes-backup`, `test:acompanhamento-alunos`, `test:frequencia-e-consulta`, `test:acesso-assistido`.
+- `npm.cmd run test:rapido` — só os testes que NÃO abrem navegador (~1 min, não precisa de Chrome nem de `build`). `npm.cmd run test:navegador` — só os que abrem o Chrome (minutos). A divisão é automática (quem importa `tests/helpers/browser.mjs` é de navegador; `node scripts/rodar-testes.mjs listar` mostra). `test:all` e o CI continuam rodando tudo.
 - `npm.cmd run smoke:nuvem` — teste contra o Supabase REAL; quem roda é o Ricardo ou o Vinicius (pede o login no terminal, sem eco).
 - `npm.cmd run validate` — avatares, instalação, tipos, lint e build.
 
@@ -25,6 +26,8 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 6. Não apague funcionalidades (conquistas, XP, avatares) sem decisão explícita.
 7. Trabalhe em branch; não faça push direto na `main` (a `main` publica o site no GitHub Pages).
 8. Mudou código: rode typecheck, lint, build e testes, e mostre a saída real.
+9. **Correção de bug começa pelo teste que falha.** Escreva o teste de comportamento, rode, veja a falha real (mostre a saída), só então corrija e rode de novo. Teste que nunca falhou não prova nada. Teste de navegador espera CONDIÇÕES (`waitFor`), nunca pausa fixa. Chave que vem de fora (endereço, localStorage, nuvem) lida num objeto usa `propriaDe`/`temPropria` (`src/compartilhado/utilitarios/propriedade-propria.mjs`), não `obj[chave]`.
+10. Clique que dispara escrita ou DELETE precisa de trava SÍNCRONA (`useRef`), não só estado: um duplo clique chega antes de a tela redesenhar.
 
 ## Mapa de pastas
 
