@@ -1,0 +1,87 @@
+// Matriz de permissões (src/app/controle-acesso.mjs): quem pode o quê e quais abas do painel cada perfil vê.
+// Risco alto: uma permissão a mais abre dados ou ações a quem não deveria. Por isso a matriz é conferida
+// INTEIRA (papel × permissão e papel × aba), não por amostra.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ROLE_PERMISSIONS, allowedAbaTreinador, can, safeAbaTreinador } from "../src/app/controle-acesso.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
+
+const PERMISSOES = {
+  "guild-master": ["achievements:manage", "attendance:manage", "avatars:view", "data-security:export", "exercises:manage", "practitioners:manage", "teachers:manage", "tracking:view", "trainer:open", "workouts:manage"],
+  counselor: ["attendance:manage", "history:view", "loads:view", "trainer:open", "workouts:manage"],
+  practitioner: ["profile:view", "workout:complete"],
+};
+const TODAS = [...new Set(Object.values(PERMISSOES).flat())].sort();
+const ABAS = ["tracking", "workouts", "exercises", "achievements", "avatars", "practitioners", "teachers", "security"];
+const ABAS_POR_PAPEL = {
+  "guild-master": ABAS,
+  counselor: ["workouts"],
+  practitioner: [],
+};
+const DESCONHECIDOS = ["", "x", "admin", "Guild-Master", "GUILD-MASTER", "counselor ", "practitioners", undefined, null];
+const DO_PROTOTIPO = ["constructor", "__proto__", "toString", "hasOwnProperty"];
+
+test("cada papel tem exatamente as permissões combinadas, nem uma a mais", () => {
+  assert.deepEqual(Object.keys(ROLE_PERMISSIONS).sort(), ["counselor", "guild-master", "practitioner"]);
+  for (const [papel, esperadas] of Object.entries(PERMISSOES)) assert.deepEqual([...ROLE_PERMISSIONS[papel]].sort(), esperadas, papel);
+});
+
+test("can() responde a matriz inteira papel × permissão", () => {
+  for (const papel of Object.keys(PERMISSOES)) {
+    for (const permissao of [...TODAS, "", "x", "trainer", "trainer:*", undefined]) {
+      assert.equal(can(papel, permissao), PERMISSOES[papel].includes(permissao), `${papel} × ${permissao}`);
+    }
+  }
+});
+
+test("Praticante e Conselheiro nunca administram cadastro, professores, conquistas, exercícios, segurança ou acompanhamento", () => {
+  for (const papel of ["practitioner", "counselor"]) {
+    for (const permissao of ["practitioners:manage", "teachers:manage", "achievements:manage", "exercises:manage", "data-security:export", "tracking:view", "avatars:view"]) assert.equal(can(papel, permissao), false, `${papel} × ${permissao}`);
+  }
+  assert.equal(can("practitioner", "trainer:open"), false);
+  assert.equal(can("practitioner", "workouts:manage"), false);
+});
+
+test("papel desconhecido, mal escrito ou herdado do protótipo não recebe nada", () => {
+  for (const papel of DESCONHECIDOS) {
+    for (const permissao of TODAS) assert.equal(can(papel, permissao), false, `${String(papel)} × ${permissao}`);
+    for (const aba of ABAS) assert.equal(allowedAbaTreinador(papel, aba), false, `${String(papel)} × aba ${aba}`);
+    assert.equal(safeAbaTreinador(papel, "workouts"), null, String(papel));
+  }
+});
+
+test("abas do painel por papel: Mestre as 8, Conselheiro só Treinos, Praticante nenhuma", () => {
+  for (const [papel, esperadas] of Object.entries(ABAS_POR_PAPEL)) {
+    assert.deepEqual(ABAS.filter((aba) => allowedAbaTreinador(papel, aba)), esperadas, papel);
+  }
+  for (const papel of Object.keys(ABAS_POR_PAPEL)) {
+    for (const aba of ["", "x", "dashboard", "constructor", undefined]) assert.equal(allowedAbaTreinador(papel, aba), false, `${papel} × aba ${String(aba)}`);
+  }
+});
+
+test("aba pedida fora da permissão cai em Treinos (quem pode) ou em nada", () => {
+  for (const aba of ABAS) {
+    assert.equal(safeAbaTreinador("guild-master", aba), aba);
+    assert.equal(safeAbaTreinador("counselor", aba), "workouts");
+    assert.equal(safeAbaTreinador("practitioner", aba), null);
+  }
+  assert.equal(safeAbaTreinador("guild-master", "inventada"), "workouts");
+  assert.equal(safeAbaTreinador("counselor", undefined), "workouts");
+});
+
+test("papel com nome de propriedade do Object (?papel=constructor) é recusado sem quebrar", { todo: "can() lança TypeError (ROLE_PERMISSIONS[role]?.has não é função) para papel vindo da URL como constructor/toString: a página quebra em vez de negar. Falha fechada (não vaza dado), mas derruba a tela com um link forjado." }, () => {
+  for (const papel of DO_PROTOTIPO) {
+    for (const permissao of TODAS) assert.equal(can(papel, permissao), false, `${papel} × ${permissao}`);
+    assert.equal(safeAbaTreinador(papel, "workouts"), null, papel);
+  }
+});
+
+test("a matriz é pura: não toca o navegador e não muda entre chamadas", () => {
+  const antes = Object.fromEntries(Object.entries(ROLE_PERMISSIONS).map(([papel, set]) => [papel, [...set].sort()]));
+  const armadilha = armarNavegador();
+  try {
+    for (const papel of [...Object.keys(PERMISSOES), ...DESCONHECIDOS]) for (const aba of ABAS) { can(papel, aba); allowedAbaTreinador(papel, aba); safeAbaTreinador(papel, aba); }
+  } finally { armadilha.desarmar(); }
+  assert.deepEqual(armadilha.acessos, []);
+  assert.deepEqual(Object.fromEntries(Object.entries(ROLE_PERMISSIONS).map(([papel, set]) => [papel, [...set].sort()])), antes);
+});

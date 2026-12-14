@@ -149,3 +149,37 @@ export async function connectBrowser(perfilPrefix = "terra-browser-") {
     throw error;
   }
 }
+
+/**
+ * Espera abrir uma aba nova (por exemplo, por window.open) cujo endereço satisfaça `match` e conecta a ela
+ * pelo DevTools. Devolve { url, send, evaluate, waitFor, close } da aba filha; `close` só desconecta (o Chrome
+ * é fechado pelo `close` de connectBrowser). Usado pelo teste da consulta do calendário do Mestre (aba filha
+ * que recebe a permissão por postMessage do opener).
+ */
+export async function connectChildPage(browser, match, { timeout = 30_000 } = {}) {
+  const port = Number((await readFile(join(browser.profileDir, "DevToolsActivePort"), "utf8")).split("\n")[0]);
+  const deadline = Date.now() + timeout;
+  let target;
+  while (!target && Date.now() < deadline) {
+    const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    target = list.find((item) => item.type === "page" && match(item.url));
+    if (!target) await delay(100);
+  }
+  if (!target) throw Error("child page did not open");
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.addEventListener("open", resolve, { once: true }); socket.addEventListener("error", reject, { once: true }); });
+  let serial = 0;
+  const pending = new Map();
+  socket.addEventListener("message", (event) => {
+    const message = JSON.parse(event.data);
+    const entry = message.id && pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    if (message.error) entry.reject(Error(message.error.message)); else entry.resolve(message.result);
+  });
+  const send = (method, params = {}) => new Promise((resolve, reject) => { const id = ++serial; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+  const evaluate = async (expression) => { const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw Error(result.exceptionDetails.text); return result.result.value; };
+  const waitFor = async (expression, ms = 15000) => { const start = Date.now(); while (Date.now() - start < ms) { if (await evaluate(expression)) return; await delay(100); } throw Error(`Timed out waiting for ${expression}`); };
+  const close = async () => { try { socket.close(); } catch { /* já fechado */ } };
+  return { url: target.url, send, evaluate, waitFor, close };
+}
