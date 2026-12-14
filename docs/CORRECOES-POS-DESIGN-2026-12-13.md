@@ -93,3 +93,5 @@ As capturas antes e depois são iguais. Na tela do treinador só 62 pixels de bo
 1. Abra **Actions > Publicar no GitHub Pages** e veja se ficou verde (se não rodou: **Run workflow**).
 2. Se o passo `configure-pages` falhar com 403, troque `pages: read` por `pages: write` no job `build` do `.github/workflows/pages.yml`. Se outra coisa falhar, reverta dffd511.
 3. Abra o site e confira que o Hall abre. Se a nuvem demorar, aos 12 s aparece a saída. Os tempos de cada etapa ficam no console (F12) como `[nuvem] etapa …`.
+
+> **Nota (2026-12-14, lote limpeza-testes):** os arquivos de teste citados aqui foram renomeados para nomes em português. O texto acima ficou como estava na época; o de/para está em `docs/limpeza-testes/MAPA-NOMES-TESTES.md`.

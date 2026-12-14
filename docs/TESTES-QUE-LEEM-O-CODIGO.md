@@ -1,59 +1,58 @@
-# Testes que leem o texto do app
+# Testes que leem arquivos do repositório
 
-Vários testes não executam o app: eles leem o código-fonte e conferem trechos por expressão regular.
-Para que continuem valendo depois de a página ser dividida em vários arquivos, todos usam
-`readAppSource()` (em `tests/helpers/app-source.mjs`), que devolve `src/app/page.tsx` mais o texto do controlador,
-das telas, das janelas e dos utilitários, concatenados numa ordem fixa (a lista `DENTRO` do helper).
+Até 14/12/2026 cerca de 70 testes liam o código do app por expressão regular, ordem (`indexOf`/`split`) e contagem,
+por meio de `readAppSource()` (`tests/helpers/app-source.mjs`, que concatenava ~56 arquivos). Eles quebravam em
+refatorações que não mudavam nada para o usuário. Na limpeza (`docs/limpeza-testes/`):
 
-Desde a Etapa 5 da renomeação (arquivos em `src/`), a lista é **explícita** e mantém a mesma ordem de antes
-(o que antes estava em `lib/`, `components/shared/`, `components/workout/`, `app/hooks/`, `components/screens/`,
-`components/trainer/`, `components/cloud/`, `components/modals/` e, por último, a página). Todo `.ts`/`.tsx` de `src/` precisa
-estar em `DENTRO` ou em `FORA`; um arquivo novo sem classificação faz `readAppSource()` falhar dizendo qual é.
+- cada um foi classificado (`INVENTARIO.md`);
+- o que protegia comportamento virou teste que EXECUTA: módulo chamado com entradas reais, ou fluxo no navegador
+  (`tests/navegador-*.test.mjs`);
+- a troca foi provada quebrando o código de propósito (`PROVAS.md`);
+- `readAppSource()` e o helper foram removidos.
 
-Quando um trecho muda de arquivo, o texto concatenado continua achando o trecho. O que pode quebrar é a
-**ordem** (um trecho que antes vinha antes de outro) e a **contagem** (quantas vezes algo aparece).
+## Regra para teste novo
 
-## Regra de correção
+**Teste novo executa comportamento; não lê o código.** Ler um arquivo do repositório só é aceitável quando o próprio
+arquivo é o contrato (categoria C do inventário):
 
-Se um teste de ordem/contagem reclamar depois de uma extração, a correção certa é **apontar a asserção
-para o arquivo novo onde o trecho passou a morar** (lendo aquele arquivo), nunca afrouxar a asserção.
+- segredos e chaves proibidas (a chave secreta do Supabase, `service_role`, campos proibidos);
+- o esquema SQL e as migrações;
+- o mapa de nomes legado e o formato de backup, incluindo a leitura do backup antigo;
+- `package.json`, scripts e CI;
+- o build do Pages e o `404.html`;
+- a porta única do `localStorage`;
+- os arquivos de `public/`.
 
-## Testes que afirmam ORDEM (indexOf / split) ou CONTAGEM
+Para provar que uma regra de negócio "não toca o navegador" (não usa `localStorage`, `window`, rede), não leia o
+texto: rode a função dentro de `armarNavegador()` (`tests/helpers/armadilha-navegador.mjs`) e confira
+`acessos` vazio.
 
-| Teste | O que afirma |
-|---|---|
-| achievement-family-exercises | `split` em `function ExerciseListHeading(` e `AchievementFamilyChoice(`; contagem de `exercise-optional-fields`; AST do arquivo |
-| achievement-notifications | ordem de `processTestAchievementCompletion`, `reconcileAchievementNotifications` e `initializeAchievementNotificationBaseline` |
-| backup-restoration | `recoverPendingRestoration` antes de `<RPGTerraApplication/>` |
-| exercise-notes | ordem de `TREINO DO DIA`, `{pendingHistoryEntry`, `function TrainerPanel`, `function completeWorkout`, `function loadHistoryForExercise`, `normalizeAdminExercises`, `subscribeLocation` |
-| free-workout-selection | ordem de `processTestAchievementCompletion` e `processRealAchievementCompletion` |
-| hall-stage-1-2 | ordem de `<div className="student-grid">` e `{!sortedActiveStudents.length` |
-| horizontal-load-history | contagem de `previousExecutionLoads(` |
-| library-manual-corrections | ordem de `workout-preview-blocks`, `editingAdminExercise &&`, `duplicateWorkout`, `closeWorkoutBuilder` |
-| master-calendar-consultation | ordem de `openMasterCalendarConsultation` e `chooseStudent` |
-| master-panel-visual | ordem e contagem das 8 abas (`allowedTrainerTab`, `className={adminTab ===`, `<b>{`) |
-| practitioner-management-clarity | AST de `page.tsx` (`createSourceFile`) |
-| prescription-confirmation | ordem de `pendingPrescriptionConfirmation`, `chooseStudent`, `confirmCyclePrescription`, `selectPrescriptionStudent` |
-| prescription-draft-guard | ordem de `markPrescriptionEdited`, `togglePractitioner`, `submitProfilePin`, `enterDigit` |
-| real-achievement-activation | ordem de `processRealAchievementCompletion` |
-| repeated-test-workout-completion | `completedWorkoutSessions.current.has(executionId)` |
-| source-load-removal | trecho entre `const exercises = [` e `];` |
-| test-achievement-persistence | ordem de `processTestAchievementCompletion` |
-| workout-creator-route | ordem de `openWorkoutBuilder` e `duplicateWorkout` |
-| workout-library-edit-preview | ordem de `saveWorkoutToStorage(window.localStorage` e `setWorkoutSaveNotice` |
+## O que ainda lê arquivos, e por quê (21 arquivos, todos C)
 
-## Testes que precisaram apontar para arquivo novo na Fase 2
+| Teste | Lê | Por quê |
+|---|---|---|
+| `sincronizacao-nuvem` | todo `src/` | só `app-storage.ts` e o cliente da nuvem gravam no `localStorage`; nenhuma chave secreta no código |
+| `nuvem-sem-api-d1` | `src/` | com a nuvem ligada, nada chama a API do D1 fora da porta única |
+| `login-nuvem`, `envio-inicial-nuvem` | `CloudGate.tsx`, `CloudPainel.tsx` | o portão e o painel da nuvem não citam a chave secreta |
+| `revisao-sincronizacao-nuvem` | `cliente-sincronizacao.ts` | **ordem mantida de propósito**: a fila de envio liga mesmo se a primeira hidratação falhar. O módulo não carrega no Node e testar pela tela exigiria mexer em `src/` |
+| `rotas` | `DataSecurityBackup.tsx` | o retorno depois de restaurar usa o endereço do site; o fluxo completo está em `navegador-dados-locais` (F4) |
+| `esquema-supabase`, `terminologia-supabase` | `supabase/migrations/*.sql`, `tests/fixtures/` | esquema, RLS e a migração 002 (rodados num Postgres em memória) |
+| `mapa-legado`, `migracao-navegador` | `docs/renomeacao/backup-antigo-demo.rpgterra` | leitura do backup do formato antigo |
+| `nomenclatura` | `docs/NOMENCLATURA.md` e as pastas | a página de nomes bate com o mapa legado |
+| `build-pages`, `titulo-pagina` | `scripts/build-pages.mjs`, `dist/` | build do Pages, `404.html`, título (exigem `npm run build` antes) |
+| `porta-local` | `vite.config.ts`, o manual de operação local | porta fixa 5173 |
+| `teste-real-nuvem` | `scripts/smoke-cloud.mjs` | o teste real da nuvem não grava senha nem usa chave secreta |
+| `alertas-acompanhamento` | `package.json`, `scripts/validate.mjs` | o checkpoint roda todos os testes |
+| `emblemas-conquistas`, `conquistas-cafe-cha`, `conquistas-especiais`, `avatares-equipe` | `public/` | as imagens oficiais existem e têm os hashes registrados |
 
-| Teste | Mudança |
-|---|---|
-| exercise-notes | a asserção usava marcadores invertidos (sempre vazia); agora fatia o corpo de `normalizeAdminExercises` |
-| prescription-confirmation | "Cancelar e X usam fechamento sem prescrever" passou a ler `src/funcionalidades/treinos/componentes/PrescricaoConfirmationModal.tsx` (mesmas asserções) |
-| prescription-agility | o trecho `adminTab === "workouts" && (` agora é `adminTab === "workouts" && <TrainerWorkoutsTab` (a aba virou componente) |
-| team-avatars, tracking-alerts | ajustes ligados à Etapa 1 (avatares padrão e `tests/*.test.mjs` no lugar de lista de arquivos) |
+## Testes de navegador
 
-## Testes de navegador instáveis
-
-`tests/workout-celebration-flow.test.mjs` e `tests/avatar-floating-preview.test.mjs` abrem o app num servidor de desenvolvimento e no Chrome headless. Antes de 13/12/2026 estouravam o tempo ou davam EBUSY na suíte completa (servidor frio; perfil do Chrome preso; Vite órfão quando o Chrome não conectava). Desde então usam `tests/helpers/browser.mjs`, que aquece o Vite, espera os processos fecharem e repete a limpeza; passaram na suíte completa e 3 vezes seguidas isolados. Também desde essa data `readAppSource()` troca CRLF por LF (cópia do Windows com `core.autocrlf`).
-
-Lista gerada por busca (`indexOf`, `split`, `match(/.../g)`, `matchAll`, `createSourceFile`); outros
-testes podem depender da ordem de forma indireta e só serão vistos ao rodar a suíte.
+- **Antigos:** `navegador-celebracao-treino`, `navegador-zoom-avatar` e `navegador-rotas`.
+- **Novos, da limpeza (um Vite por arquivo):** `navegador-dados-locais`, `navegador-conquistas-mestre`,
+  `navegador-conquistas-reais`, `navegador-conquistas-telas`, `navegador-acesso-alunos` e `navegador-treinos`.
+- **Como funcionam:** abrem o app no servidor de desenvolvimento e no Chrome sem janela (`tests/helpers/browser.mjs`).
+  O caminho do Chrome vem de `TERRA_CHROME_PATH`.
+- **Carga da máquina:** com a máquina sobrecarregada (vários Chrome e Vite ao mesmo tempo), o servidor local pode
+  devolver "Network connection lost" ou não subir. Os arquivos novos repetem a abertura da página nesse caso.
+- **Se um deles falhar:** rode-o sozinho antes de concluir que quebrou. O histórico da instabilidade está em
+  `docs/limpeza-testes/INSTABILIDADE.md`.

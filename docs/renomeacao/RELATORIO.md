@@ -410,3 +410,5 @@ foi do teste do SQL rodando enquanto eu editava o 001, e ela passa sozinha (17/1
 Linha de base (clone limpo da `main`, antes de tudo): 1630 testes, 1627 passam, 2 falhas (teste de navegador frio), 1 pulado.
 
 Motor que rodou: Opus 5.5 · [NÃO VERIFICADO] (pedido: Opus 5.5 · Alto; igual) — suficiente
+
+> **Nota (2026-12-14, lote limpeza-testes):** os arquivos de teste citados aqui foram renomeados para nomes em português. O texto acima ficou como estava na época; o de/para está em `docs/limpeza-testes/MAPA-NOMES-TESTES.md`.

@@ -51,7 +51,7 @@ Para conferir (só leitura, pelo conector): a consulta comentada no fim do arqui
 O que o 002 NÃO faz: não apaga linha nenhuma, não muda tabelas, colunas, RLS nem permissões, não mexe no histórico
 de treinos (`workout_history_entries`) nem nas imagens. As linhas antigas `rpg-terra-*` ficam guardadas.
 
-Testado só em Postgres em memória (`tests/supabase-terminologia.test.mjs`), partindo do esquema exatamente como foi
+Testado só em Postgres em memória (`tests/terminologia-supabase.test.mjs`), partindo do esquema exatamente como foi
 aplicado em 12/12/2026 (`tests/fixtures/supabase-001-aplicado-2026-12-12.sql`).
 
 O espelho de transição (gatilho `espelhar_chave_legado_trg`) pode ficar ligado: depois que nenhuma aba antiga estiver

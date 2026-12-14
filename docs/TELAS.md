@@ -35,7 +35,7 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 | `/administracao` | Reservado: hoje abre o Hall |
 | Qualquer outro caminho | Hall |
 
-**Links antigos** (`?papel=guild-master`, `?papel=counselor&perfil-admin=…`, `?area=treinador&aba=…`, `?area=criador-treino&treino=…&retorno-nivel=…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…&consulta-chave=…`) continuam funcionando: o app abre o mesmo destino e troca o endereço pelo novo sem recarregar (`canonicalizarEndereco`, `history.replaceState`). O nível no endereço usa `iniciante`/`intermediario`/`avancado`; o valor gravado nos dados não muda. Testes: `tests/rotas.test.mjs` (cada link antigo) e `tests/rotas-navegador.test.mjs` (F5 no Chrome).
+**Links antigos** (`?papel=guild-master`, `?papel=counselor&perfil-admin=…`, `?area=treinador&aba=…`, `?area=criador-treino&treino=…&retorno-nivel=…`, `?perfil=…`, `?praticante=…`, `?registro=…`, `?consulta-perfil=…&consulta-chave=…`) continuam funcionando: o app abre o mesmo destino e troca o endereço pelo novo sem recarregar (`canonicalizarEndereco`, `history.replaceState`). O nível no endereço usa `iniciante`/`intermediario`/`avancado`; o valor gravado nos dados não muda. Testes: `tests/rotas.test.mjs` (cada link antigo) e `tests/navegador-rotas.test.mjs` (F5 no Chrome).
 
 ## Estilo (Grimório)
 
