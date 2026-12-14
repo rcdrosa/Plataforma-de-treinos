@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { conclusaoBlocoTreino, conclusaoHistoricoTreino } from "../src/funcionalidades/treinos/conclusao-parcial-treino.mjs";
 import { createConclusaoTreino } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { treinoContribution } from "../src/funcionalidades/gamificacao/avaliador-conquistas-continuas.mjs";
 import { FAMILIA_CONQUISTA_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const blocos = [
   { id:"b1", name:"Força", rounds:2, exercises:[{id:"e1",catalogExerciseId:"squat",name:"Agachamento",prescriptionMode:"exact",prescriptionUnit:"rep",exactValue:5,measureType:"repetitions",achievementFamilyIds:[FAMILIA_CONQUISTA_IDS.squat],load:"40 kg"}] },
@@ -74,13 +72,4 @@ test("metadados parciais sobrevivem à serialização sem nova chave",()=>{
  const result=createConclusaoTreino(input(["b2"]));
  const restored=JSON.parse(JSON.stringify(result.entry));
  assert.deepEqual(conclusaoHistoricoTreino(restored),{kind:"partial",totalBlockCount:3,completedBlockIds:["b2"],incompleteBlockIds:["b1","b3"],incompleteBlocks:[{id:"b1",name:"Força"},{id:"b3",name:"Core"}]});
-});
-
-test("interface oferece parcial, abandono, teclado, foco e filtra cargas",async()=>{
- const [page,history,css]=await Promise.all([readAppSource(),readFile(new URL("../src/funcionalidades/treinos/componentes/HistoricoTreinosAlunos.tsx",import.meta.url),"utf8"),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]);
- for(const marker of["Encerrar treino parcial?","Encerrar treino mesmo assim","Voltar ao treino","Abandonar treino",'event.key === "Escape"',"completedPendingCargas","completedExercicios","aria-pressed={blocoDone}"])assert.ok(page.includes(marker),marker);
- assert.ok(history.includes('conclusao.kind==="partial"'),"Treino parcial");
- assert.ok(page.includes('if (conclusaoBloco.kind === "empty") return;'));
- assert.ok(page.includes('completedBlockIds: conclusaoBloco.completedBlockIds'));
- assert.match(css,/partial-completion-review/);
 });

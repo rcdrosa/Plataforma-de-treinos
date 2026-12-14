@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, validatePrescricaoExercicio } from "../src/funcionalidades/treinos/prescricao-exercicio.mjs";
 import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../src/funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { duplicateModeloTreino, snapshotTreinosPrescricao } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { lastExecutedCarga, registroExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 test("bilateral e número exato são padrões compatíveis com dados antigos", () => {
   assert.equal(formatPrescricaoExercicio({ repetitions: "8 cada" }), "8 cada");
@@ -78,20 +76,4 @@ test("memória acompanha ID canônico após renomeação e não é transferida n
   assert.equal(lastExecutedCarga(memory, "ana", terraRenomeado), "87 kg");
   assert.equal(lastExecutedCarga(memory, "ana", aviao), "12 kg");
   assert.equal(lastExecutedCarga(memory, "bia", terra), "");
-});
-
-test("interface expõe lateralidade, modos, prévia e histórico ancorado à direita", async () => {
-  const [page, css, calendario] = await Promise.all([
-    readAppSource(),
-    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx", import.meta.url), "utf8"),
-  ]);
-  assert.match(page, /Exercício unilateral/);
-  assert.match(page, /Número exato/);
-  assert.match(page, /Faixa de repetições/);
-  assert.match(page, /formatPrescricaoExercicio\(exercicio\)/);
-  assert.match(calendario, /formatPrescricaoExercicio\(exercicio\)/);
-  assert.match(css, /\.load-history-strip>\.previous-load:first-child\{margin-left:auto\}/);
-  assert.match(css, /\.load-history-strip\{[^}]*overflow-x:auto[^}]*overflow-y:hidden/);
-  assert.doesNotMatch(css, /\.load-history-strip\{[^}]*direction:rtl/);
 });

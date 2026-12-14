@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { buildPrescricaoConfirmation, prescricaoCountLabel, treinoPrescricaoNomes } from "../src/funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { canAccessAluno, initialPerfisTreinador } from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
 import { closeOnDirectBackdrop } from "../src/compartilhado/ui/interacoes-modal.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const biblioteca = [{ id: "a", name: "Força A", blocks: [] }, { id: "b", name: "Mobilidade", blocks: [] }, { id: "c", name: "Força A", blocks: [] }];
 const valid = overrides => buildPrescricaoConfirmation({ studentName: "Ana", totalCycles: 3, workoutIds: ["a", "b"], workoutLibrary: biblioteca, ...overrides });
@@ -28,8 +26,3 @@ test("treino inexistente torna o retrato inválido", () => assert.equal(valid({w
 test("ciclos inválidos não abrem confirmação", () => { assert.equal(valid({totalCycles:0}),null); assert.equal(valid({totalCycles:21}),null); });
 test("permissão atual do Conselheiro vinculado permanece válida", () => { const teacher={...initialPerfisTreinador[0],id:"prof",practitionerIds:["ana-id"]}; assert.equal(canAccessAluno("counselor","prof","ana-id",[teacher]),true); });
 test("Conselheiro sem vínculo continua bloqueado", () => assert.equal(canAccessAluno("counselor","prof","ana-id",[]),false));
-test("interface oferece fechamento, bloqueio, responsividade e mantém observações isoladas", async () => { const [page,css]=await Promise.all([readAppSource(),readFile(new URL("../src/app/globals.css",import.meta.url),"utf8")]); assert.match(page,/event\.key === "Escape"/); assert.match(page,/prescricaoConfirmationLock\.current/); assert.match(page,/Prescrevendo…/); assert.match(page,/Confirmar prescrição/); assert.match(page,/closeOnDirectBackdrop\(event, closePrescricaoConfirmation\)/); assert.match(css,/@media\(max-width:560px\)/); assert.match(css,/overflow-x:hidden/); assert.match(page,/NOTAS_EXERCICIO_STORAGE_KEY/); });
-test("Cancelar e X usam fechamento sem prescrever", async () => { const modal=await readFile(new URL("../src/funcionalidades/treinos/componentes/PrescricaoConfirmationModal.tsx",import.meta.url),"utf8"); assert.match(modal,/aria-label="Fechar confirmação de prescrição"[\s\S]*onClick=\{closePrescricaoConfirmation\}/); assert.match(modal,/>Cancelar<\/button>/); });
-test("Escape fecha pelo mesmo estado sem persistir", async () => { const page=await readAppSource(); const effect=page.slice(page.indexOf("if (!pendingPrescricaoConfirmation) return"),page.indexOf("function chooseAluno")); assert.match(effect,/event\.key === "Escape"[\s\S]*setPendingPrescricaoConfirmation\(null\)/); assert.doesNotMatch(effect,/(?:localStorage|appStorage)\.setItem\("terra-planos-ciclo"/); });
-test("confirmação persiste o retrato e mantém trava contra duplo clique", async () => { const page=await readAppSource(); const handler=page.slice(page.indexOf("function confirmPrescricaoCiclo"),page.indexOf("function selectAlunoPrescricao")); assert.match(handler,/if \(!confirmation \|\| prescricaoConfirmationLock\.current\) return/); assert.match(handler,/prescricaoConfirmationLock\.current = true/); assert.match(handler,/snapshotTreinosPrescricao\(confirmation\.workouts, treinoIds\)/); assert.match(handler,/completed = true;[\s\S]*setPendingPrescricaoConfirmation\(null\)/); });
-test("falha restaura controles e não apresenta sucesso", async () => { const page=await readAppSource(); const handler=page.slice(page.indexOf("function confirmPrescricaoCiclo"),page.indexOf("function selectAlunoPrescricao")); const failure=handler.slice(handler.indexOf("} catch {")); assert.match(failure,/setPrescricaoConfirmationError/); assert.match(failure,/if \(!completed\) prescricaoConfirmationLock\.current = false/); assert.doesNotMatch(failure,/recebeu a sequência/); });

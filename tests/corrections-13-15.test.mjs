@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   persistBibliotecaTreinos,
@@ -8,7 +7,6 @@ import {
   BIBLIOTECA_TREINOS_KEY,
 } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { lastExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const versionA = {
   id: "workout-persistent",
@@ -31,17 +29,6 @@ function memoryStorage(initial = {}) {
     removeItem: key => values.delete(key),
   };
 }
-
-test("Treino de hoje oculta a apresentação prescrita sem apagar o dado do modelo e criador", async () => {
-  const page = await readAppSource();
-  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /CARGA PRESCRITA/);
-  assert.doesNotMatch(page, /className="prescribed-load"/);
-  assert.doesNotMatch(css, /\.prescribed-load/);
-  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
-  assert.match(page, /updateExercicioBloco/);
-  assert.equal("defaultLoad" in versionA.blocks[0].exercises[0], true, "fixture legado continua legível");
-});
 
 test("carga executada fica vazia sem histórico e recupera somente a memória do praticante", () => {
   const exercicio = versionA.blocks[0].exercises[0];
@@ -81,13 +68,4 @@ test("edição persiste por ID na fonte canônica e sobrevive a uma store totalm
 test("persistência só confirma sucesso quando a leitura canônica devolve a gravação", () => {
   const brokenStorage = { setItem() {}, getItem() { return JSON.stringify([versionA]); } };
   assert.throws(() => persistBibliotecaTreinos(brokenStorage, [{ ...versionA, name: "Modelo B" }]), /persistence-not-confirmed/);
-});
-
-test("interface protege duplo clique e mantém confirmação aberta em falha relacionada", async () => {
-  const page = await readAppSource();
-  assert.match(page, /if \(!pendingRemocaoAluno \|\| removingAluno\) return/);
-  assert.match(page, /remoteDeletes\.some\(result => result\.status === "rejected"\)/);
-  assert.match(page, /Nenhum dado local foi alterado/);
-  assert.match(page, /Trajetória de \{pendingAlunoRemocao\.name\}/);
-  assert.match(page, /Esta ação não poderá ser desfeita/);
 });

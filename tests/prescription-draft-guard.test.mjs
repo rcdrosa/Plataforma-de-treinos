@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../src/funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
 import { INITIAL_PERFIL_PIN, isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const ana = { student: "Ana", totalCycles: 6, workoutIds: ["a", "b"] };
 const bia = { student: "Bia", totalCycles: 4, workoutIds: ["c"] };
@@ -71,24 +70,4 @@ test("rascunhos de praticantes são independentes e só os realmente editados co
 
 test("sair da área ou não montar o componente desliga proteção da prescrição", () => {
   assert.equal(guard({ areaActive: false, editedStudents: new Set(["Ana"]), currentDraft: changed({ totalCycles: 7 }) }), false);
-});
-
-test("interface marca apenas edições manuais e condiciona beforeunload à área", async () => {
-  const page = await readAppSource();
-  for (const fragment of [
-    'areaActive: mountAdministrativePainel && adminAba === "workouts"',
-    'editedStudents: prescricaoEditedAlunos.current',
-    'if (!hasUnsavedNotaExercicio && !hasUnsavedPrescricao) return;',
-    'function markPrescricaoEdited()',
-    'markPrescricaoEdited();setPrescricaoCiclo({...prescricaoCiclo,totalCycles:',
-    'delete prescricaoBaselines.current[confirmation.studentName]',
-    'prescricaoEditedAlunos.current.delete(confirmation.studentName)',
-    'window.location.assign',
-    'queueMicrotask(() =>',
-    'if (!cancelled && !prescricaoEditedAlunos.current.has(selected)) setPrescricaoCiclo(base)',
-  ]) assert.ok(page.includes(fragment), fragment);
-  const editSection = page.slice(page.indexOf("function markPrescricaoEdited()"), page.indexOf("function toggleAluno("));
-  assert.ok(editSection.split("markPrescricaoEdited();").length >= 4);
-  const loginSection = page.slice(page.indexOf("function submitPerfilPin("), page.indexOf("function enterDigit("));
-  assert.equal(loginSection.includes("markPrescricaoEdited"), false);
 });

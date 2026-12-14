@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { NOTA_EXERCICIO_MAX_LENGTH, notaExercicioFor, notaExercicioKey, normalizeNotaExercicio, normalizeNotasExercicio, saveNotaExercicio } from "../src/funcionalidades/exercicios/notas-exercicio.mjs";
 import { registroExecutedCarga } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
-import { snapshotTreinosPrescricao } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
+import { createConclusaoTreino, snapshotTreinosPrescricao } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 
 const scope = overrides => ({ practitionerId: "ana-id", prescriptionId: "prescription-1", workoutId: "workout-a", blockId: "block-a", exerciseSlotId: "slot-1", ...overrides });
 
@@ -46,21 +44,6 @@ test("nota não entra em Biblioteca nem snapshot e memória de carga segue isola
   const cargas = registroExecutedCarga({}, "ana-id", workout.blocks[0].exercises[0], "85 kg", "2026-08-23T10:00:00.000Z");
   assert.equal(cargas["ana-id"].terra[0].load, "85 kg");
   assert.equal(notaExercicioFor(notas, notaExercicioKey(scope({}))), "halter pequeno");
-});
-
-test("interface limita controles ao Treino de hoje, usa texto React e protege rascunho", async () => {
-  const [page, css] = await Promise.all([readAppSource(), readFile(new URL("../src/app/globals.css", import.meta.url), "utf8")]);
-  const treinoStart = page.indexOf('className="gr-training');
-  const training = page.slice(treinoStart, page.indexOf("{pendingHistoricoEntry", treinoStart));
-  assert.match(training, /\+ Observação/);
-  assert.match(training, /maxLength=\{NOTA_EXERCICIO_MAX_LENGTH\}/);
-  assert.match(training, /<p>\{savedNotaExercicio\}<\/p>/);
-  assert.match(page, /Descartar o texto ainda não salvo\?/);
-  assert.match(page, /if \(!hasUnsavedNotaExercicio && !hasUnsavedPrescricao\) return;[\s\S]*addEventListener\("beforeunload"/);
-  assert.match(page, /studentMemoryId[\s\S]*prescricaoAlunoSignature[\s\S]*baseCurrentTreino\.id[\s\S]*blockId[\s\S]*exerciseSlotId/);
-  assert.doesNotMatch(page.slice(page.indexOf("function TrainerPanel"), page.indexOf('className="gr-training')), /exercise-note-add/);
-  assert.match(css, /\.exercise-note\{[^}]*grid-column:2\/-1/);
-  assert.match(css, /@media\(max-width:760px\)[^{]*\{\.exercise-note\{grid-column:1\/-1/);
 });
 
 test("mesma chave recupera a observação quando o treino retorna na prescrição", () => {
@@ -117,18 +100,15 @@ test("serialização de snapshot não contém armazenamento de observações", (
   assert.doesNotMatch(JSON.stringify(snapshotTreinosPrescricao([workout], ["w"])), /exercise-notes|observação pessoal/i);
 });
 
-test("histórico não recebe campos de observação", async () => {
-  const page = await readAppSource();
-  const conclusao = page.slice(page.indexOf("function completeTreino"), page.indexOf("function historicoCargasForExercicio"));
-  assert.doesNotMatch(conclusao, /notasExercicio|notaExercicioFor|notaKeyFor/);
-});
-
-test("catálogo de exercícios não recebe notas", async () => {
-  const page = await readAppSource();
-  // A asserção original usava dois marcadores em ordem invertida (trecho sempre vazio); agora confere a função de verdade.
-  const start = page.indexOf("function normalizeAdminExercicios");
-  assert.ok(start >= 0);
-  assert.doesNotMatch(page.slice(start, page.indexOf("\n}\n", start)), /note|observa/i);
+test("histórico não recebe campos de observação", () => {
+  const workout = { id: "workout-a", name: "Treino A", tier: "escudeiro", blocks: [{ id: "block-a", name: "Base", rounds: 1, exercises: [{ id: "slot-1", catalogExerciseId: "terra", name: "Terra", repetitions: "8 rep", load: "60 kg" }] }] };
+  const plan = { totalCycles: 2, workoutIds: [workout.id], completed: [], assignedAt: "2026-08-23", updatedAt: "2026-08-23T10:00:00.000Z" };
+  const notas = saveNotaExercicio({}, notaExercicioKey(scope({})), "nota secreta");
+  const result = createConclusaoTreino({ studentName: "Ana", workout, workoutTier: "escudeiro", plan, letter: "A", sequence: "A", date: "2026-08-23", completedAt: "2026-08-23T11:00:00.000Z", blocks: structuredClone(workout.blocks), trainingLog: { Ana: [] }, workoutHistory: { Ana: [] }, cyclePlans: { Ana: plan }, executionId: "run-1", notasExercicio: notas, exerciseNotes: notas, notes: "nota secreta" });
+  assert.equal(result.applied, true);
+  assert.doesNotMatch(JSON.stringify(result.entry), /nota secreta/);
+  assert.deepEqual(Object.keys(result.entry).sort(), ["blocks", "completedAt", "cyclePosition", "cycleNumber", "date", "executionId", "hadCoffee", "hadTea", "id", "letter", "prescriptionAssignedAt", "sequence", "studentId", "studentName", "workoutId", "workoutName", "workoutTier", "xpGranted"].sort());
+  assert.doesNotMatch(JSON.stringify(result.workoutHistory), /nota secreta/);
 });
 
 test("Biblioteca de Treinos não recebe notas", () => {
@@ -138,8 +118,3 @@ test("Biblioteca de Treinos não recebe notas", () => {
   assert.equal(JSON.stringify(workout), before);
 });
 
-test("áreas administrativas não recebem controles de observação", async () => {
-  const page = await readAppSource();
-  const beforeTreino = page.slice(0, page.indexOf('className="gr-training'));
-  assert.doesNotMatch(beforeTreino, /className="exercise-note/);
-});

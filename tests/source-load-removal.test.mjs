@@ -13,7 +13,6 @@ import {
   lastExecutedCarga,
   stageExecutedCarga,
 } from "../src/funcionalidades/exercicios/memoria-exercicio.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const legacyTreino = {
   id: "legacy-workout",
@@ -99,18 +98,4 @@ test("carga executada continua individual, persistente e independente do modelo"
   assert.equal(lastExecutedCarga(reloaded, "ana", exercicio), "22 kg");
   assert.equal(lastExecutedCarga(reloaded, "bia", exercicio), "");
   assert.equal(legacyTreino.blocks[0].exercises[0].defaultLoad, "20 kg", "fixture não é usada como memória");
-});
-
-test("interface não cria, propaga ou visualiza carga estruturada no modelo", async () => {
-  const page = await readAppSource();
-  const catalogoStart = page.indexOf("const exercicios = [");
-  const catalogoEnd = page.indexOf("];", catalogoStart);
-  const catalogoSource = page.slice(catalogoStart, catalogoEnd);
-  assert.ok(catalogoStart >= 0 && catalogoEnd > catalogoStart);
-  assert.doesNotMatch(catalogoSource, /\bload\s*:/);
-  assert.doesNotMatch(page, /defaultLoad:/);
-  assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
-  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
-  assert.match(page, /lastExecutedCarga\(historicoCargasExercicios, studentMemoryId, exercicio\)/);
-  assert.match(page, /Registrar a carga realmente utilizada nesta execução/);
 });

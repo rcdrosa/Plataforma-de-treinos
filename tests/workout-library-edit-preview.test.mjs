@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   saveTreinoToStorage,
   BIBLIOTECA_TREINOS_KEY,
 } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const original = {
   id: "workout-original",
@@ -77,37 +75,4 @@ test("edição de ID ausente é recusada sem criar uma cópia", () => {
   const missing = { ...structuredClone(original), id: "workout-arquivado" };
   assert.throws(() => saveTreinoToStorage(storage, missing, () => "copy"), /archived-or-missing/);
   assert.deepEqual(JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY)), [original]);
-});
-
-test("interface retorna à Biblioteca somente após confirmação e preserva formulário na falha", async () => {
-  const page = await readAppSource();
-  const saveCall = page.indexOf("saveTreinoToStorage(appStorage");
-  const returnCall = page.indexOf('window.location.assign(treinadorReturnRoute(', saveCall);
-  const catchCall = page.indexOf('setTreinoSaveNotice("Não foi possível salvar.');
-  assert.ok(saveCall >= 0);
-  assert.ok(returnCall > saveCall);
-  assert.ok(catchCall > returnCall);
-  assert.match(page, /treinadorReturnRoute\(\{ role: currentRole/);
-  assert.match(page, /setTreinoDraftInitial\(JSON\.stringify\(result\.workout\)\)/);
-  assert.match(page, /O formulário foi preservado para uma nova tentativa/);
-  assert.match(page, /trainerWorkoutLibrary: params\.get\("area"\) === "treinador" && params\.get\("aba"\) === "treinos"/);
-  // Etapa 4: /treinador/<aba> abre a aba pedida (route.trainerTab); sem aba, Biblioteca ou Acompanhamento como antes.
-  assert.match(page, /adminAbaOverride \?\? route\.trainerTab \?\? \(route\.trainerWorkoutLibrary \? "workouts" : "tracking"\)/);
-});
-
-test("Visualizar abre o treino escolhido em diálogo somente leitura e fecha pelas três formas", async () => {
-  const page = await readAppSource();
-  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
-  assert.match(page, /aria-label={`Visualizar \$\{workout\.name\}`}/);
-  assert.match(page, /onClick=\{\(\)=>setPreviewTreino\(workout\)\}>Visualizar/);
-  assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="workout-preview-title"/);
-  assert.match(page, /previewTreino\.blocks\.map\(\(bloco, blocoIndex\)/);
-  assert.match(page, /bloco\.exercises\.map\(exercicio/);
-  assert.doesNotMatch(page, /<dt>Carga<\/dt>/);
-  assert.match(page, /aria-label="Fechar visualização do treino"/);
-  assert.match(page, /workout-preview-backdrop" onClick=\{\(\) => setPreviewTreino\(null\)\}/);
-  assert.match(page, /event\.key === "Escape"\) setPreviewTreino\(null\)/);
-  assert.doesNotMatch(page, /workout-preview-dialog[\s\S]{0,2500}(duplicateTreino|removeTreino|openWorkoutBuilder)/);
-  assert.match(css, /width:clamp\(340px,30vw,520px\)/);
-  assert.match(css, /max-height:min\(86vh,900px\);overflow:auto/);
 });

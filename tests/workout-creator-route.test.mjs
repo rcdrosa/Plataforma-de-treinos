@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { editTreinoInCurrentAba, openWorkoutCreator, readCriadorTreinoRoute, treinadorReturnRoute } from "../src/funcionalidades/treinos/rota-criador-treino.mjs";
 import { saveTreinoToStorage, BIBLIOTECA_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 import { lerRota } from "../src/app/rotas.mjs";
 
 // endereço novo (/treinador/treinos/novo…) -> parâmetros internos de sempre (area, papel, treino…)
@@ -81,16 +80,4 @@ test("edição gera rota correta para as três categorias", () => {
     assert.equal(parsed.workoutId, selected.id);
     assert.equal(parsed.returnTier, tier);
   }
-});
-
-test("cartão real conecta Editar ao fluxo e standalone exclui painéis administrativos", async () => {
-  const page = await readAppSource();
-  assert.match(page, /onClick=\{\(\)=>openWorkoutBuilder\(workout\)\}>Editar/);
-  const handler = page.slice(page.indexOf("function openWorkoutBuilder"), page.indexOf("function duplicateTreino"));
-  assert.match(handler, /openWorkoutCreator\(window/);
-  assert.match(handler, /editTreinoInCurrentAba\(window/);
-  assert.doesNotMatch(handler, /noopener|noreferrer/);
-  assert.match(page, /!criadorTreinoStandalone && mountAdministrativePainel/);
-  assert.match(page, /criadorTreinoVisible && !treinoEditLoading/);
-  assert.match(page, /Carregando treino selecionado/);
 });

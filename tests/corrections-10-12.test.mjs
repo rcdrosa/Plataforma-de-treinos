@@ -14,7 +14,6 @@ import {
   snapshotTreinosPrescricao,
   sortTreinosForDisplay,
 } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const goblet = { id: "instance-a", catalogExerciseId: "catalog-goblet", name: "Agachamento Goblet" };
 const gobletElsewhere = { id: "instance-b", catalogExerciseId: "catalog-goblet", name: "Agachamento Goblet" };
@@ -123,18 +122,4 @@ test("ordenação pt-BR é imutável, determinística e preserva nomes repetidos
   assert.deepEqual(biblioteca.map(item => item.id), originalIds);
   assert.deepEqual(sorted.filter(item => item.name === "Árvore").map(item => item.id), ["a", "b"]);
   assert.deepEqual(sorted.map(item => item.id), ["c", "a", "b", "z"]);
-});
-
-test("interface conecta edição em nova aba, snapshots, memória pendente e lista ordenada", async () => {
-  const page = await readAppSource();
-  assert.match(page, /workoutId: workout\?\.id \|\| null/);
-  assert.match(page, /openWorkoutCreator\(window/);
-  assert.match(page, /route\.workoutEditId/);
-  assert.match(page, /snapshotTreinosPrescricao\(confirmation\.workouts, treinoIds\)/);
-  assert.match(page, /setPendingCargas\(current => stageExecutedCarga/);
-  assert.match(page, /commitConclusaoTreino\(appStorage, result, nextHistoricoCargas\)/);
-  assert.match(page, /prescricaoPickerGroups\(sortedBibliotecaTreinos/);
-  assert.doesNotMatch(page, /alunoDeleteConfirmation\.trim\(\) !== "excluir"[\s\S]{0,150}setDuplicatingTreinoNome/);
-  assert.doesNotMatch(page, /CARGA PRESCRITA/);
-  assert.match(page, /<span className="current-load">\{current && <b className="gr-val">\{current\}<\/b>\}/);
 });

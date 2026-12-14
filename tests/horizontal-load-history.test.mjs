@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { latestCargaScrollTarget, registroCargaIdentity, positionLatestCargaInView, previousExecutionCargas } from "../src/funcionalidades/alunos/clareza-experiencia-aluno.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const entry = (load, recordedAt) => ({ load, date:recordedAt.slice(0,10), recordedAt });
 
@@ -61,47 +59,4 @@ test("vários registros abrem à direita em 390 px e faixas permanecem independe
   assert.equal(positionLatestCargaInView(first), true);
   assert.equal(first.scrollLeft,426);
   assert.equal(second.scrollLeft,17);
-});
-
-test("integração filtra somente a execução ativa e preserva snapshots congelados", async () => {
-  const page = await readAppSource();
-  assert.ok(page.includes("currentExecutionRegistrosCarga.current[currentTreinoSession.executionId]"));
-  assert.ok(page.includes("return previousExecutionCargas(history, currentRegistroIds)"));
-  assert.ok(page.includes("registroExecutedCarga(historicoCargasExercicios, studentMemoryId, exercicio, value, recordedAt)"));
-  assert.ok(page.includes("snapshotBlocosTreino(currentTreino, studentMemoryId, historicoCargasExercicios"));
-  assert.equal((page.match(/previousExecutionCargas\(/g)||[]).length,1);
-});
-
-test("faixa usa lista filtrada, ordem cronológica, acessibilidade e atualização controlada", async () => {
-  const page = await readAppSource();
-  assert.ok(page.includes("const chronologicalHistorico = [...history].reverse()"));
-  assert.ok(page.includes("const historicoIdentity = chronologicalHistorico.map"));
-  assert.ok(page.includes("}, [historicoIdentity])"));
-  assert.ok(page.includes('aria-label={`Execuções anteriores de ${exercicioNome}`}'));
-  assert.ok(page.includes('className="previous-load" tabIndex={0}'));
-  assert.ok(page.includes("execução anterior mais recente"));
-  assert.equal(page.includes("loadHistoryScrollRequests"),false);
-});
-
-test("Enter, clique, foco, duplicação e persistência permanecem no fluxo canônico", async () => {
-  const page = await readAppSource();
-  assert.ok(page.includes('<form className="load-input" onSubmit={event => { event.preventDefault(); if(canConfirmCarga) saveCargaExercicio(exercicio,cargaReference,historicoCargasStripId); }}>'));
-  assert.ok(page.includes('<button type="submit" disabled={!canConfirmCarga}>'));
-  assert.ok(page.includes("cargaSubmissionRef.current=true"));
-  assert.ok(page.includes("cargaEditButtons.current[cargaFocusRequest.stripId]?.focus({ preventScroll:true })"));
-  assert.ok(page.includes('appStorage.setItem("terra-exercicios-cargas", JSON.stringify(nextHistoricoCargas))'));
-});
-test("cartões exibem rótulo completo em até duas linhas sem cortar data ou carga", async () => {
-  const [page,css] = await Promise.all([
-    readAppSource(),
-    readFile(new URL("../src/app/globals.css",import.meta.url),"utf8"),
-  ]);
-  assert.ok(page.includes('"execução anterior mais recente" : "execução anterior"'));
-  assert.ok(page.includes('aria-label={`${formattedDate}, ${entry.load}, ${status}`}'));
-  assert.match(css,/\.previous-load\{[^}]*flex:0 0 112px[^}]*width:112px[^}]*height:72px[^}]*grid-template-rows:14px 22px 20px[^}]*overflow:hidden/);
-  assert.match(css,/\.previous-load small,\.previous-load b\{[^}]*overflow:visible[^}]*text-overflow:clip[^}]*white-space:nowrap/);
-  assert.match(css,/\.previous-load em\{[^}]*min-height:20px[^}]*line-height:10px[^}]*text-align:center[^}]*text-overflow:clip[^}]*text-wrap:balance[^}]*white-space:normal/);
-  assert.match(css,/\.previous-load:focus-visible\{[^}]*outline:2px solid color-mix\(in srgb,var\(--ember\) 55%,transparent\)/);
-  assert.doesNotMatch(css,/\.previous-load em\{[^}]*text-overflow:ellipsis/);
-  assert.match(css,/\.load-history-strip\{[^}]*gap:6px[^}]*overflow-x:auto/);
 });

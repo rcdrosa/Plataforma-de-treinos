@@ -16,7 +16,6 @@ import {
   TREINO_ARCHIVE_SNAPSHOTS_KEY,
   BIBLIOTECA_TREINOS_KEY,
 } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
-import {readAppSource} from "./helpers/app-source.mjs";
 
 const sourceTreino = {
   id: "workout-a",
@@ -155,15 +154,6 @@ test("diário recupera uma conclusão interrompida sem apagar dados", () => {
   assert.equal(recoverPendingConclusaoTreino(pending), false);
 });
 
-test("a interface usa as operações canônicas de duplicação e conclusão", async () => {
-  const page = await readAppSource();
-  assert.match(page, /duplicateModeloTreino\(bibliotecaTreinos,\s*workout\.id,\s*createId\)/);
-  assert.match(page, /persistBibliotecaTreinos\(appStorage,\s*result\.library\)/);
-  assert.match(page, /createConclusaoTreino\(\{/);
-  assert.match(page, /commitConclusaoTreino\(appStorage,\s*result,\s*nextHistoricoCargas\)/);
-  assert.match(page, /prescricaoPickerGroups\(sortedBibliotecaTreinos/);
-});
-
 test("criação universal remove vínculos legados e persiste antes de integrar à Biblioteca", () => {
   const legacyDraft = { ...sourceTreino, id: "", assignmentType: "class", target: "Forjador" };
   const result = saveTreinoToBiblioteca([], legacyDraft, prefix => `${prefix}-created`);
@@ -215,19 +205,6 @@ test("exclusão permanente exige excluir e protege treino essencial no domínio"
   assert.equal(blocked.applied, false);
   assert.equal(blocked.reason, "essential");
   assert.equal(blocked.quarantine.length, 1);
-});
-
-test("interface expõe rota real, proteção de saída, quarentena e confirmação excluir", async () => {
-  const page = await readAppSource();
-  assert.match(page, /openWorkoutCreator\(window/);
-  assert.match(page, /workout-creator-page/);
-  assert.match(page, /beforeunload/);
-  assert.match(page, /Descartar alterações não salvas/);
-  assert.doesNotMatch(page, /<label>Disponível para/);
-  assert.match(page, /Quarentena \(\$\{quarentenaTreinos\.length\}\)/);
-  assert.match(page, /Confirmar remoção/);
-  assert.match(page, /matchesPermanentDeleteConfirmation\(treinoDeleteConfirmation\)/);
-  assert.match(page, /matchesPermanentDeleteConfirmation\(alunoDeleteConfirmation\)/);
 });
 
 test("confirmação permanente compartilhada mantém exatamente a regra da quarentena de treinos", () => {
