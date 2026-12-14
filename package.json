@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run test:all",
     "test:all": "node --test --test-concurrency=1 --test-timeout=120000 tests/*.test.mjs",
+    "test:rapido": "node scripts/rodar-testes.mjs rapido",
+    "test:navegador": "node scripts/rodar-testes.mjs navegador",
     "test:seguranca": "node --test tests/exportacao-backup.test.mjs tests/verificacao-backup.test.mjs tests/restauracao-backup.test.mjs tests/versoes-backup.test.mjs tests/navegador-dados-locais.test.mjs",
     "test:versoes-backup": "node --test tests/versoes-backup.test.mjs",
     "test:acompanhamento-alunos": "node --test tests/acompanhamento-alunos.test.mjs",
