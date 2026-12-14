@@ -237,6 +237,11 @@ export function useAppController() {
   const [registroFrequencia, setRegistroFrequencia] = useState<RegistroFrequencia>({});
   const [historicoTreinos, setHistoricoTreinos] = useState<HistoricoTreinos>({});
   const [historicoStorage, setHistoricoStorage] = useState<"loading" | "synced" | "local">("loading");
+  // Conclusão de treino espera a hidratação silenciosa das conquistas antigas (que só roda depois de o histórico carregar);
+  // sem isso, com o histórico remoto lento, conquistas antigas entram como novas, com XP e aviso.
+  const hidratacaoConquistasPronta = useRef<{ promise: Promise<void>; resolve: () => void }>((() => { let resolve = () => {}; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; })());
+  const completeTreinoRef = useRef<() => Promise<void>>(async () => {});
+  const aguardandoHidratacaoConclusao = useRef(false);
   const [historicoTreinosLoaded, setHistoricoTreinosLoaded] = useState(false);
   const [pendingHistoricoDelete, setPendingHistoricoDelete] = useState<string | null>(null);
   const [historicoDeleteStep, setHistoricoDeleteStep] = useState<"initial" | "final">("initial");
@@ -327,6 +332,7 @@ export function useAppController() {
         if(rewarded.credited>0&&rewarded.profiles)setAdminAlunos(rewarded.profiles as AdminAluno[]);
       }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
+    hidratacaoConquistasPronta.current.resolve();
   }, [adminExercicios, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
   const student = activeAluno;
   const studentMemoryId = practitionerMemoryId(adminAlunos.find(item => item.name === student.name) || student);
@@ -1397,6 +1403,19 @@ export function useAppController() {
     if (conclusaoBloco.kind === "empty") return;
     const executionId = currentTreinoSession.executionId;
     if (completedTreinoSessions.current.has(executionId)) return;
+    if (historicoStorage === "loading") {
+      if (aguardandoHidratacaoConclusao.current) return;
+      aguardandoHidratacaoConclusao.current = true;
+      setConclusaoTreinoSubmitting(true);
+      try {
+        await Promise.race([hidratacaoConquistasPronta.current.promise, new Promise<void>(done => window.setTimeout(done, 15000))]);
+      } finally {
+        aguardandoHidratacaoConclusao.current = false;
+        setConclusaoTreinoSubmitting(false);
+      }
+      await completeTreinoRef.current(); // versão mais recente: enxerga o histórico e as conquistas já hidratados
+      return;
+    }
     completedTreinoSessions.current.add(executionId);
     setConclusaoTreinoSubmitting(true);
     setConclusaoNotice("");
@@ -1521,6 +1540,8 @@ export function useAppController() {
       setConclusaoNotice("Não foi possível salvar a conclusão. Nenhum progresso foi confirmado; tente novamente.");
     }
   }
+
+  completeTreinoRef.current = completeTreino;
 
   function abandonTreino() {
     setTreinoSession({signature:"",executionId:createId("workout-session"),doneBlocks:[],editingLoad:null,loadDraft:"",pendingLoads:{},exerciseEdit:null});
