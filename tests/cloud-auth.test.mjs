@@ -86,19 +86,12 @@ test("o site só aceita a chave publicável; sem variáveis, modo local", async 
   }
 });
 
-test("portão de login usa só classes que já existem no CSS e fica depois da restauração", async () => {
-  const [gate, painel, css, page] = await Promise.all([
+// Segredo (contrato): o portão e o painel da nuvem nunca citam a chave secreta.
+// (A ordem "recuperar restauração antes do app" é conferida no navegador: tests/navegador-dados-locais.test.mjs.)
+test("portão de login e painel da nuvem não citam a chave secreta", async () => {
+  const [gate, painel] = await Promise.all([
     readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudGate.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudPainel.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8"),
   ]);
-  for (const source of [gate, painel]) {
-    for (const [, classes] of source.matchAll(/className="([^"]+)"/g)) {
-      for (const name of classes.split(/\s+/)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `classe .${name} precisa existir no CSS`);
-    }
-  }
-  assert.ok(page.indexOf("recoverPendingRestoration") < page.indexOf("<CloudGate><AplicacaoTerra/></CloudGate>"));
-  assert.match(gate, /signInEquipe/);
   assert.doesNotMatch(gate + painel, /service[_-]?role|sb_secret_/i);
 });

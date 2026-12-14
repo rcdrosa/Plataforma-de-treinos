@@ -15,13 +15,6 @@ function checkHtml(html, where) {
   assert.ok(!/clean starting point/i.test(html), `${where}: nada da descrição antiga em inglês`);
 }
 
-test("layout.tsx define o título e a descrição do RPG TERRA", async () => {
-  const layout = await readFile(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
-  assert.ok(layout.includes('title: "RPG TERRA",'));
-  assert.ok(layout.includes('description: "Plataforma de treinos da TERRA — Escola da Força.",'));
-  assert.ok(!/Starter/i.test(layout));
-});
-
 test("o index.html gerado pelo build tem o título e a descrição certos", async () => {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-title`);

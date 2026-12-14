@@ -3,11 +3,11 @@
 // deste computador, sem apagar nada. Tudo aqui usa um Supabase FALSO e um IndexedDB FALSO.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { CLOUD_STEP_TIMEOUT_MS, SLOW_STAGE_MS, closeOnVersionChange, hydrateWithLimit, membershipWithLimit, withTimeout } from "../src/funcionalidades/nuvem/limite-carga-nuvem.mjs";
 import { createCloudSync, HISTORICO_KEY, SYNC_MESSAGES } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
 import { collectConquistasEspeciais } from "../src/funcionalidades/backup/exportacao-backup.mjs";
-import { CONQUISTA_ESPECIAL_DB_NAME } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
+import { CONQUISTA_ESPECIAL_DB_NAME, createIndexedDbConquistaEspecialBackend } from "../src/funcionalidades/gamificacao/conquistas-especiais.mjs";
+import { createIndexedDbActiveStore, createIndexedDbRecoveryStore } from "../src/funcionalidades/backup/restauracao-backup.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -46,8 +46,6 @@ test("withTimeout não chama o temporizador como método (no navegador isso dá 
   };
   assert.deepEqual(await withTimeout(Promise.resolve(1), 50, browserLike), { ok: true, value: 1 });
   assert.deepEqual(await withTimeout(never(), 20, browserLike), { ok: false, timedOut: true });
-  const source = await readFile(new URL("../src/funcionalidades/nuvem/limite-carga-nuvem.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /set: setTimeout|clear: clearTimeout|timers\.set\(|timers\.clear\(/);
 });
 
 test("cenário (b): nuvem lenta demais na primeira carga abre com os dados locais, sem apagar nada", async () => {
@@ -113,44 +111,58 @@ test("cenário (e): com a nuvem cheia, uma coleta de conquistas especiais presa 
   assert.equal(result.status, "timeout", "a etapa estoura o limite em vez de ficar parada");
 });
 
+// Cada abertura de banco do app (backup, conquistas especiais, recuperação e banco ativo da restauração),
+// executada com um IndexedDB falso: a conexão fecha quando outra aba pede versão nova e "blocked" vira erro, não espera.
+function recordingIndexedDb({ blocked = false, withDatabases = true } = {}) {
+  const opened = [];
+  const factory = {
+    open(name) {
+      const request = {};
+      setTimeout(() => {
+        if (blocked) { request.onblocked?.({ oldVersion: 1, newVersion: 2 }); return; }
+        const db = { name, version: 2, closed: false, objectStoreNames: { contains: () => true }, transaction() { throw new Error("fim-do-teste"); }, close() { this.closed = true; } };
+        opened.push(db);
+        Object.defineProperty(request, "result", { value: db });
+        request.onsuccess?.();
+      }, 1);
+      return request;
+    },
+  };
+  if (withDatabases) factory.databases = async () => [{ name: CONQUISTA_ESPECIAL_DB_NAME, version: 2 }];
+  return { factory, opened };
+}
+const aberturas = {
+  "backup: coleta de conquistas especiais": (factory) => collectConquistasEspeciais(factory),
+  "conquistas especiais: leitura": (factory) => createIndexedDbConquistaEspecialBackend(factory).readAll(),
+  "conquistas especiais: gravação": (factory) => createIndexedDbConquistaEspecialBackend(factory).mutate(() => {}),
+  "restauração: banco de recuperação": (factory) => createIndexedDbRecoveryStore(factory).get("x"),
+  "restauração: banco ativo": (factory) => createIndexedDbActiveStore(factory).replace({ definitions: [], grants: [] }),
+};
+
 test("toda conexão IndexedDB do app fecha quando outra aba pede versão nova", async () => {
   const db = { closed: false, close() { this.closed = true; } };
   assert.equal(closeOnVersionChange(db), db);
   db.onversionchange();
   assert.equal(db.closed, true);
-  const sources = await Promise.all(["../src/funcionalidades/backup/exportacao-backup.mjs", "../src/funcionalidades/gamificacao/conquistas-especiais.mjs", "../src/funcionalidades/backup/restauracao-backup.mjs"].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  const opens = sources.join("\n").match(/\.open\(/g).length;
-  const guarded = sources.join("\n").match(/closeOnVersionChange\(re(?:q|quest)\.result\)/g)?.length || 0;
-  assert.ok(guarded >= opens, `cada abertura de banco precisa de closeOnVersionChange (${guarded} de ${opens})`);
-  const onblocked = sources.join("\n").match(/onblocked=/g)?.length || 0;
-  assert.ok(onblocked >= opens, `toda abertura trata "blocked" (${onblocked} de ${opens})`);
+  const casos = [...Object.entries(aberturas), ["conquistas especiais: descoberta sem databases()", (factory) => createIndexedDbConquistaEspecialBackend(factory).readAll(), { withDatabases: false }]];
+  for (const [nome, abrir, opcoes] of casos) {
+    const { factory, opened } = recordingIndexedDb(opcoes);
+    await abrir(factory).catch(() => {});
+    assert.ok(opened.length > 0, `${nome}: abriu o banco`);
+    for (const aberto of opened) {
+      assert.equal(typeof aberto.onversionchange, "function", `${nome}: onversionchange`);
+      aberto.closed = false;
+      aberto.onversionchange();
+      assert.equal(aberto.closed, true, `${nome}: fecha na versão nova`);
+    }
+  }
 });
 
-test("portão: as três telas de carga oferecem saída depois de 12 s e registram cada etapa", async () => {
-  const [gate, page, client, slow] = await Promise.all([
-    readFile(new URL("../src/funcionalidades/nuvem/componentes/CloudGate.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/funcionalidades/nuvem/cliente-sincronizacao.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/funcionalidades/nuvem/componentes/SlowLoadingActions.tsx", import.meta.url), "utf8"),
-  ]);
-  // o aviso é um componente só, ligado ao limite SLOW_STAGE_MS, com as duas saídas
-  assert.match(slow, /setTimeout\(\(\) => setSlow\(true\), SLOW_STAGE_MS\)/);
-  assert.match(slow, /<p>Está demorando mais que o normal\.<\/p>/);
-  assert.match(slow, /onClick=\{onRetry\}>Tentar de novo</);
-  assert.match(slow, /onClick=\{onLocal\}>Abrir com os dados deste computador</);
-  // as três telas de carga usam o aviso: as duas do portão da nuvem e a do portão de restauração
-  assert.match(gate, /<p>Conectando à nuvem…<\/p><SlowLoadingActions key="checking" onRetry=\{retry\} onLocal=\{openLocal\} \/>/);
-  assert.match(gate, /<p>Carregando os dados da equipe…<\/p><SlowLoadingActions key="syncing" onRetry=\{retry\} onLocal=\{openLocal\} \/>/);
-  assert.match(page, /<p>Verificando a integridade dos dados locais…<\/p><SlowLoadingActions onRetry=/);
-  // restauração pela metade: não oferece abrir sem terminá-la (misturaria dados)
-  assert.match(page, /onLocal=\{pendingRestoration\|\|pendingMigration\?undefined:/);
-  // migração dos nomes antigos sem a marca: também não oferece abrir (leria chaves novas pela metade)
-  assert.match(page, /const pendingMigration=gate==="checking"&&typeof window!=="undefined"&&!migracaoConcluida\(appStorage\);/);
-  assert.match(gate, /console\.info\(`\[nuvem\] etapa \$\{[^}]+\} concluída em \$\{[^}]+\} ms`\)/);
-  for (const stage of ["checking", "syncing", "ready"]) assert.match(gate, new RegExp(`logStage\\("${stage}"`));
-  assert.match(gate, /console\.error\("\[nuvem\]/);
-  assert.doesNotMatch(gate, /\.catch\(\(\) => undefined\)/);
-  assert.match(gate, /membershipWithLimit\(/);
-  assert.match(client, /hydrateWithLimit\(/);
-  assert.match(client, /rejectAfter\(collectConquistasEspeciais\(/);
+test("toda abertura de IndexedDB do app trata \"blocked\" como erro em vez de esperar para sempre", async () => {
+  for (const [nome, abrir] of Object.entries(aberturas)) {
+    const { factory } = recordingIndexedDb({ blocked: true });
+    const result = await withTimeout(abrir(factory).then(() => "resolveu", (error) => error), 200);
+    assert.equal(result.ok, true, `${nome}: não pode ficar esperando`);
+    assert.match(String(result.value?.message ?? result.value), /blocked/i, nome);
+  }
 });

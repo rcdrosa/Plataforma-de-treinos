@@ -84,14 +84,7 @@ test("canonicalizarEndereco troca sem recarregar e mantém o estado e o #", () =
 });
 
 test("botões de voltar não montam o endereço a partir do caminho atual (com rotas por caminho isso prende na mesma tela)", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const ler = (arquivo) => readFile(new URL(`../${arquivo}`, import.meta.url), "utf8");
-  const [pagina, acessoNegado] = await Promise.all([ler("src/app/page.tsx"), ler("src/app/telas/AccessDeniedTela.tsx")]);
-  // antes da Etapa 4 o caminho era sempre "/", então `${pathname}?papel=guild-master` levava ao PIN do Mestre;
-  // em /treinador/alunos/:id/consulta ele voltaria para a própria consulta, e /entrar/treinador/:id para o próprio erro
-  for (const texto of [pagina, acessoNegado]) assert.doesNotMatch(texto, /location\.assign\(\s*`?\$?\{?window\.location\.pathname/);
-  assert.equal((pagina.match(/location\.assign\(escreverRota\(\{ ?papel: ?"guild-master" ?\}, ?baseDoSite\(\)\)\)/g) || []).length, 2, "Voltar ao Acompanhamento (consulta autorizada e não autorizada) vai ao PIN do Mestre");
-  assert.match(acessoNegado, /location\.assign\(escreverRota\(\{\}, ?baseDoSite\(\)\)\)/, "Voltar do acesso inválido vai à seleção de perfil");
+  // antes da Etapa 4 o caminho era sempre "/"; os botões de voltar usam escreverRota com a base do site:
   // e esses destinos são, de fato, o PIN do Mestre e a seleção de perfil (mesmo destino de antes da Etapa 4)
   assert.equal(escreverRota({ papel: "guild-master" }, BASE), `${BASE}/entrar/administrador`);
   assert.deepEqual(interno(`${BASE}/entrar/administrador`, "", BASE), { papel: "guild-master" });

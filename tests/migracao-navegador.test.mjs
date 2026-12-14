@@ -8,6 +8,7 @@ import { createMemoryActiveStore, createMemoryRecoveryStore, recoverPendingResto
 import { documentosComNomesNovos, planImport } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 import { MARCA_MIGRACAO, chaveNova } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
 import { migracaoConcluida, migrarNavegador } from "../src/compartilhado/armazenamento/migracao-navegador.mjs";
+import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 // Backup de demonstração gerado pelo app ANTIGO (Etapa 0), sem dado real.
 const BACKUP_ANTIGO = new URL("../docs/renomeacao/backup-antigo-demo.rpgterra", import.meta.url);
@@ -155,11 +156,15 @@ test("restauração antiga com registro adulterado: a migração falha, a marca 
   for (const [chave, valor] of Object.entries(antigos)) assert.equal(storage.getItem(chave), valor);
 });
 
-test("abertura do app: migração antes da recuperação de restauração e do portão da nuvem", async () => {
-  const page = await readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8");
-  const migracao = page.indexOf("void migrarNavegador({storage:appStorage"), recuperacao = page.indexOf("recoverPendingRestoration({storage:appStorage"), nuvem = page.indexOf("<CloudGate>");
-  assert.ok(migracao > 0 && migracao < recuperacao && recuperacao < nuvem);
-  assert.match(page, /\.catch\(\(\)=>mounted&&setGate\("blocked"\)\)/, "falha leva ao aviso de bloqueio que já existia");
-  const modulo = await readFile(new URL("../src/compartilhado/armazenamento/migracao-navegador.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(modulo, /window\.localStorage|removeItem/);
+// Pureza, executando: a migração só usa o storage e o IndexedDB recebidos (nada de localStorage global, window, fetch…).
+// (A ordem na abertura do app — migração antes de montar o app — é conferida no navegador: tests/navegador-dados-locais.test.mjs.)
+test("migração do navegador não toca o navegador global", async () => {
+  const antigos = documentosAntigos(await pacoteAntigo());
+  const storage = memory({ ...antigos });
+  const armadilha = armarNavegador();
+  let resultado;
+  try { resultado = await migrarNavegador({ storage, indexedDB: noDatabase }); } finally { armadilha.desarmar(); }
+  assert.deepEqual(armadilha.acessos, []);
+  assert.equal(resultado.status, "migrado");
+  for (const antiga of Object.keys(antigos)) assert.equal(storage.getItem(antiga), antigos[antiga]);
 });
