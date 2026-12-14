@@ -54,6 +54,7 @@ import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJ
 import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMigrationKey, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos, demoActivityMigrationKey, demoCicloMigrationKey, demoAlunoMigrationKey, demoSequenciaLengths, demoSequenciaMigrationKey, alunos } from "../../compartilhado/armazenamento/dados-iniciais";
 import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
+import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
@@ -486,7 +487,7 @@ export function useAppController() {
   const completedBlocos = conclusaoBloco.completedBlockIds.length;
   const progress = currentBlocos.length ? Math.round((completedBlocos / currentBlocos.length) * 100) : 0;
   const prescricaoBase = useCallback((name: string) => {
-    const plan = planosCiclo[name] ? normalizePlanoCiclo(planosCiclo[name]) : undefined;
+    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : undefined;
     return { student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenciaIds };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
@@ -527,9 +528,9 @@ export function useAppController() {
   const pendingAlunoRemocao = pendingRemocaoAluno ? adminAlunos[pendingRemocaoAluno.index] : null;
   const pendingRemocaoTrajectory = pendingAlunoRemocao ? (() => {
     const name = pendingAlunoRemocao.name;
-    const treinoDates = registroFrequencia[name] || [];
-    const historicoEntries = historicoTreinos[name] || [];
-    const plan = planosCiclo[name] ? normalizePlanoCiclo(planosCiclo[name]) : null;
+    const treinoDates = propriaDe<string[]>(registroFrequencia, name) || [];
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
+    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : null;
     const timelineDates = [...treinoDates, ...historicoEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: treinoDates.length,
@@ -1905,7 +1906,7 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
-    const historicoEntries = historicoTreinos[name] || [];
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
     const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`history-delete-${response.status}`);

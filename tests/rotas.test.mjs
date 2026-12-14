@@ -105,3 +105,35 @@ test("depois de restaurar um backup o app volta ao endereço do site, não à ra
   assert.equal(escreverRota({}, ""), "/");
   assert.equal(enderecoCanonico(`${BASE}/`, "", BASE), null);
 });
+
+// Nomes de propriedade do Object não são abas nem níveis: o endereço forjado cai na seleção de perfil
+// (ou ignora o pedaço) em vez de virar um valor estranho.
+const DO_PROTOTIPO = ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"];
+
+test("aba do treinador com nome de propriedade do Object não é aba: cai na seleção de perfil", () => {
+  for (const nome of DO_PROTOTIPO) {
+    assert.deepEqual(interno(`/treinador/${nome}`), {}, `/treinador/${nome}`);
+    assert.deepEqual(interno("/treinador/treinos/novo", `?retorno-nivel=${nome}`).area, "criador-treino");
+  }
+});
+
+test("aba do aluno com nome de propriedade do Object é ignorada (o aluno abre no perfil, sem aba estranha)", () => {
+  for (const nome of DO_PROTOTIPO) {
+    const lido = interno(`/aluno/practitioner-ana/${nome}`);
+    assert.equal(lido.perfil, "practitioner-ana");
+    assert.equal("aba-aluno" in lido, false, nome);
+  }
+});
+
+test("nível com nome de propriedade do Object não vira função ao ler nem ao escrever o endereço", () => {
+  for (const nome of DO_PROTOTIPO) {
+    const lido = interno("/treinador/treinos", `?nivel=${nome}`);
+    assert.equal(typeof lido.nivel, "string");
+    assert.equal(lido.nivel, nome);
+    const escrito = escreverRota({ area: "treinador", aba: "workouts", nivel: nome });
+    assert.equal(escrito.includes("function"), false, escrito);
+    assert.equal(escrito.includes("native code"), false, escrito);
+    const antigo = enderecoCanonico("/", `?area=treinador&aba=${nome}`);
+    assert.equal(antigo.includes("function"), false, antigo);
+  }
+});

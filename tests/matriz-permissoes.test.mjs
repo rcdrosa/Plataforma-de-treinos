@@ -19,7 +19,7 @@ const ABAS_POR_PAPEL = {
   practitioner: [],
 };
 const DESCONHECIDOS = ["", "x", "admin", "Guild-Master", "GUILD-MASTER", "counselor ", "practitioners", undefined, null];
-const DO_PROTOTIPO = ["constructor", "__proto__", "toString", "hasOwnProperty"];
+const DO_PROTOTIPO = ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "__defineGetter__"];
 
 test("cada papel tem exatamente as permissões combinadas, nem uma a mais", () => {
   assert.deepEqual(Object.keys(ROLE_PERMISSIONS).sort(), ["counselor", "guild-master", "practitioner"]);
@@ -69,10 +69,27 @@ test("aba pedida fora da permissão cai em Treinos (quem pode) ou em nada", () =
   assert.equal(safeAbaTreinador("counselor", undefined), "workouts");
 });
 
-test("papel com nome de propriedade do Object (?papel=constructor) é recusado sem quebrar", { todo: "can() lança TypeError (ROLE_PERMISSIONS[role]?.has não é função) para papel vindo da URL como constructor/toString: a página quebra em vez de negar. Falha fechada (não vaza dado), mas derruba a tela com um link forjado." }, () => {
+test("papel com nome de propriedade do Object (?papel=constructor) é recusado sem quebrar", () => {
   for (const papel of DO_PROTOTIPO) {
     for (const permissao of TODAS) assert.equal(can(papel, permissao), false, `${papel} × ${permissao}`);
+    for (const aba of ABAS) assert.equal(allowedAbaTreinador(papel, aba), false, `${papel} × aba ${aba}`);
     assert.equal(safeAbaTreinador(papel, "workouts"), null, papel);
+  }
+});
+
+test("aba e permissão com nome de propriedade do Object não abrem nada para nenhum papel", () => {
+  for (const papel of Object.keys(PERMISSOES)) {
+    for (const aba of DO_PROTOTIPO) {
+      assert.equal(allowedAbaTreinador(papel, aba), false, `${papel} × aba ${aba}`);
+      assert.equal(can(papel, aba), false, `${papel} × permissão ${aba}`);
+    }
+  }
+});
+
+test("valores que não são texto (null, número, array, objeto) são recusados sem quebrar", () => {
+  for (const papel of [null, undefined, 0, 1, [], ["guild-master"], {}, { toString: () => "guild-master" }, Symbol.iterator]) {
+    for (const permissao of TODAS) assert.equal(can(papel, permissao), false, `${String(papel)} × ${permissao}`);
+    assert.equal(safeAbaTreinador(papel, "workouts"), null);
   }
 });
 

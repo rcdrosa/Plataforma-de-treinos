@@ -20,6 +20,8 @@
 //   /administracao                           reservado (hoje cai na seleção de perfil)
 // Rota desconhecida -> seleção de perfil.
 
+import { propriaDe } from "../compartilhado/utilitarios/propriedade-propria.mjs";
+
 export const ABAS_TREINADOR = Object.freeze({
   acompanhamento: "tracking",
   treinos: "workouts",
@@ -44,8 +46,8 @@ const NIVEL_GRAVADO = Object.freeze(Object.fromEntries(Object.entries(NIVEL_NO_E
 
 const PERFIL_ADMINISTRADOR = "administrador";
 
-const nivelGravado = (valor) => (valor && NIVEL_GRAVADO[valor]) || valor;
-const nivelNoEndereco = (valor) => (valor && NIVEL_NO_ENDERECO[valor]) || valor;
+const nivelGravado = (valor) => propriaDe(NIVEL_GRAVADO, valor) || valor;
+const nivelNoEndereco = (valor) => propriaDe(NIVEL_NO_ENDERECO, valor) || valor;
 const segmento = (valor) => encodeURIComponent(valor);
 const lerSegmento = (valor) => { try { return decodeURIComponent(valor); } catch { return valor; } };
 
@@ -89,7 +91,7 @@ export function lerRota(pathname, search, base = "") {
   if (primeira === "aluno" && partes.length <= 3) {
     if (segunda) interno.set("perfil", segunda);
     else { const nome = usar("nome"); if (nome) interno.set("praticante", nome); }
-    if (terceira && ABAS_ALUNO[terceira]) interno.set("aba-aluno", ABAS_ALUNO[terceira]);
+    if (terceira && propriaDe(ABAS_ALUNO, terceira)) interno.set("aba-aluno", propriaDe(ABAS_ALUNO, terceira));
     const registro = usar("registro"); if (registro) interno.set("registro", registro);
   } else if (primeira === "entrar" && segunda === "administrador" && partes.length === 2) {
     interno.set("papel", "guild-master");
@@ -107,7 +109,7 @@ export function lerRota(pathname, search, base = "") {
     const chave = usar("chave"); if (chave) interno.set("consulta-chave", chave);
     const registro = usar("registro"); if (registro) interno.set("consulta-registro", registro);
     usar("perfil");
-  } else if (primeira === "treinador" && partes.length <= 2 && (!segunda || ABAS_TREINADOR[segunda])) {
+  } else if (primeira === "treinador" && partes.length <= 2 && (!segunda || propriaDe(ABAS_TREINADOR, segunda))) {
     interno.set("area", "treinador");
     aplicarPerfilAdministrativo(interno, usar("perfil"));
     if (segunda) interno.set("aba", segunda);
@@ -153,7 +155,7 @@ export function escreverRota(parametros, base = "") {
     consumidos = ["papel", "consulta-perfil", "consulta-chave", "consulta-registro"];
   } else if (area === "treinador") {
     const aba = interno.get("aba");
-    caminho = aba && ABAS_TREINADOR[aba] ? `/treinador/${aba}` : "/treinador";
+    caminho = aba && propriaDe(ABAS_TREINADOR, aba) ? `/treinador/${aba}` : "/treinador";
     const perfil = perfilAdministrativo(interno); if (perfil) consulta.set("perfil", perfil);
     const nivel = interno.get("nivel"); if (nivel) consulta.set("nivel", nivelNoEndereco(nivel));
     consumidos = ["area", "aba", "papel", "perfil-admin", "nivel"];
