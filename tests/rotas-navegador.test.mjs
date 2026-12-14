@@ -88,7 +88,21 @@ test("rotas novas abrem direto (F5) e links antigos viram o endereço novo", { t
     await esperar("location.pathname.endsWith('/treinador/treinos/novo')", 30000);
     await esperar("document.querySelector('.admin-tabs')===null && document.body.innerText.length>0", 30000);
     assert.equal(await endereco(), "/treinador/treinos/novo?perfil=administrador");
+    // botões de voltar: com rotas por caminho, montar o destino a partir do caminho atual prendia a pessoa na
+    // mesma tela (regressão achada na verificação da Etapa 4). Consulta sem a janela do Calendário → aviso →
+    // "Voltar ao Acompanhamento" leva ao PIN do Mestre.
+    const clicarVoltar = () => browser.evaluate("[...document.querySelectorAll('.access-denied button')].find(item=>item.textContent.trim().startsWith('Voltar')).click()");
+    await abrir(`/treinador/alunos/${aluno}/consulta?chave=sem-concessao`);
+    await esperar("document.querySelector('.access-denied button')!==null", 30000);
+    await clicarVoltar();
+    await esperar("location.pathname.endsWith('/entrar/administrador')", 30000);
     await browser.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: seed.identifier });
+    // perfil administrativo inexistente → aviso → "Voltar" leva à seleção de perfil
+    await abrir("/entrar/treinador/inexistente");
+    await esperar("document.querySelector('.access-denied button')!==null", 30000);
+    await clicarVoltar();
+    await esperar(tela.selecao, 30000);
+    assert.equal(await endereco(), "/", "Voltar do acesso inválido vai à seleção de perfil");
   } finally {
     await browser?.close();
     await stop();
