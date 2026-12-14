@@ -1,5 +1,5 @@
 // Ajudantes dos testes de navegador (servidor de desenvolvimento + Chrome headless pelo DevTools).
-// Usado por tests/workout-celebration-flow.test.mjs e tests/avatar-floating-preview.test.mjs.
+// Usado por tests/navegador-celebracao-treino.test.mjs e tests/navegador-zoom-avatar.test.mjs.
 //
 // Robustez para a suíte completa no Windows:
 //   - o Vite tem até 2 minutos para responder (na suíte cheia a primeira compilação demora);

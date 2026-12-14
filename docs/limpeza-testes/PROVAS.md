@@ -2232,3 +2232,5 @@ máquina livre: 3 rodadas seguidas sem mutação passaram (33 s, 33 s, 32 s; 5/5
 ✖ conquista da conclusão vira aviso pendente gravado, aparece no perfil e é reconhecida uma vez (62147.337ms)
 ```
 Mutação desfeita; `git diff --stat -- src` vazio.
+
+> **Nota (2026-12-14, lote limpeza-testes):** os arquivos de teste citados aqui foram renomeados para nomes em português. O texto acima ficou como estava na época; o de/para está em `docs/limpeza-testes/MAPA-NOMES-TESTES.md`.

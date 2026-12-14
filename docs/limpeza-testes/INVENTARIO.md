@@ -1949,3 +1949,4 @@ Além disso, o coordenador recolocou no navegador os botões de voltar (ver `PRO
 | (F6) | mutação 29 (guarda da palavra no handler) | equivalente pela interface | Com "Excluir", o botão está `disabled` (mutação 30, que derruba o F6), e `click()` em botão desabilitado não chama o handler. A guarda do handler é a 2ª barreira. |
 | (F1) | mutação 8 | refeita (8b) | A 1ª versão pôs o botão dentro do painel de avatar (só abre ao clicar no avatar). A 8b põe no cabeçalho do painel. |
 
+> **Nota (2026-12-14, lote limpeza-testes):** os arquivos de teste citados aqui foram renomeados para nomes em português. O texto acima ficou como estava na época; o de/para está em `docs/limpeza-testes/MAPA-NOMES-TESTES.md`.

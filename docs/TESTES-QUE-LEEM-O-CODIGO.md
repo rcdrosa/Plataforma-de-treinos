@@ -31,23 +31,23 @@ texto: rode a função dentro de `armarNavegador()` (`tests/helpers/armadilha-na
 
 | Teste | Lê | Por quê |
 |---|---|---|
-| `cloud-sync` | todo `src/` | só `app-storage.ts` e o cliente da nuvem gravam no `localStorage`; nenhuma chave secreta no código |
-| `cloud-no-d1-history-api` | `src/` | com a nuvem ligada, nada chama a API do D1 fora da porta única |
-| `cloud-auth`, `cloud-upload` | `CloudGate.tsx`, `CloudPainel.tsx` | o portão e o painel da nuvem não citam a chave secreta |
-| `cloud-sync-review` | `cliente-sincronizacao.ts` | **ordem mantida de propósito**: a fila de envio liga mesmo se a primeira hidratação falhar. O módulo não carrega no Node e testar pela tela exigiria mexer em `src/` |
+| `sincronizacao-nuvem` | todo `src/` | só `app-storage.ts` e o cliente da nuvem gravam no `localStorage`; nenhuma chave secreta no código |
+| `nuvem-sem-api-d1` | `src/` | com a nuvem ligada, nada chama a API do D1 fora da porta única |
+| `login-nuvem`, `envio-inicial-nuvem` | `CloudGate.tsx`, `CloudPainel.tsx` | o portão e o painel da nuvem não citam a chave secreta |
+| `revisao-sincronizacao-nuvem` | `cliente-sincronizacao.ts` | **ordem mantida de propósito**: a fila de envio liga mesmo se a primeira hidratação falhar. O módulo não carrega no Node e testar pela tela exigiria mexer em `src/` |
 | `rotas` | `DataSecurityBackup.tsx` | o retorno depois de restaurar usa o endereço do site; o fluxo completo está em `navegador-dados-locais` (F4) |
-| `supabase-schema`, `supabase-terminologia` | `supabase/migrations/*.sql`, `tests/fixtures/` | esquema, RLS e a migração 002 (rodados num Postgres em memória) |
+| `esquema-supabase`, `terminologia-supabase` | `supabase/migrations/*.sql`, `tests/fixtures/` | esquema, RLS e a migração 002 (rodados num Postgres em memória) |
 | `mapa-legado`, `migracao-navegador` | `docs/renomeacao/backup-antigo-demo.rpgterra` | leitura do backup do formato antigo |
 | `nomenclatura` | `docs/NOMENCLATURA.md` e as pastas | a página de nomes bate com o mapa legado |
-| `pages-build`, `page-title` | `scripts/build-pages.mjs`, `dist/` | build do Pages, `404.html`, título (exigem `npm run build` antes) |
+| `build-pages`, `titulo-pagina` | `scripts/build-pages.mjs`, `dist/` | build do Pages, `404.html`, título (exigem `npm run build` antes) |
 | `porta-local` | `vite.config.ts`, o manual de operação local | porta fixa 5173 |
-| `smoke-cloud` | `scripts/smoke-cloud.mjs` | o teste real da nuvem não grava senha nem usa chave secreta |
-| `tracking-alerts` | `package.json`, `scripts/validate.mjs` | o checkpoint roda todos os testes |
-| `achievement-emblems`, `coffee-tea-achievements`, `special-achievements`, `team-avatars` | `public/` | as imagens oficiais existem e têm os hashes registrados |
+| `teste-real-nuvem` | `scripts/smoke-cloud.mjs` | o teste real da nuvem não grava senha nem usa chave secreta |
+| `alertas-acompanhamento` | `package.json`, `scripts/validate.mjs` | o checkpoint roda todos os testes |
+| `emblemas-conquistas`, `conquistas-cafe-cha`, `conquistas-especiais`, `avatares-equipe` | `public/` | as imagens oficiais existem e têm os hashes registrados |
 
 ## Testes de navegador
 
-- **Antigos:** `workout-celebration-flow`, `avatar-floating-preview` e `rotas-navegador`.
+- **Antigos:** `navegador-celebracao-treino`, `navegador-zoom-avatar` e `navegador-rotas`.
 - **Novos, da limpeza (um Vite por arquivo):** `navegador-dados-locais`, `navegador-conquistas-mestre`,
   `navegador-conquistas-reais`, `navegador-conquistas-telas`, `navegador-acesso-alunos` e `navegador-treinos`.
 - **Como funcionam:** abrem o app no servidor de desenvolvimento e no Chrome sem janela (`tests/helpers/browser.mjs`).

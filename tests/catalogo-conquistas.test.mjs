@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "./xp-progression.cases.mjs";
-import "./xp-rewards.cases.mjs";
+import "./progressao-xp.cases.mjs";
+import "./recompensas-xp.cases.mjs";
 import { FAMILIA_CONQUISTA_IDS } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import {
   CATALOGO_CONQUISTAS_SCHEMA_VERSION, CATALOGO_CONQUISTAS_STORAGE_KEY,

@@ -4,7 +4,7 @@
 //   F3 "Está demorando…": com restauração ou migração pela metade, não oferece abrir com os dados deste computador;
 //   F4 restauração completa pela tela: volta ao endereço do site, com a mensagem e os dados restaurados;
 //   F5 D-06: o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura.
-// Substitui testes que liam o código (backup-restoration, migracao-navegador, data-security-clarity, grimorio-d06-registro…).
+// Substitui testes que liam o código (restauracao-backup (antes backup-restoration), migracao-navegador, data-security-clarity, grimorio-d06-registro…).
 // Contra o servidor local ou TERRA_E2E_URL (por exemplo o build do GitHub Pages servido localmente, com o subcaminho).
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
