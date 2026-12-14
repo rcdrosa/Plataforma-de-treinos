@@ -31,8 +31,22 @@ test("treino real e alterações posteriores permanecem intactos",()=>{const rea
 test("planos vinculam cada perfil ao treino correspondente sem progresso fictício",()=>{const plans=seedTestPlanosCiclo({},INITIAL_TEST_TREINOS);assert.deepEqual(plans["Teste Inicial"].workoutIds,[TEST_TREINO_IDS.initial]);assert.deepEqual(plans["Teste Avançado"].workoutIds,[TEST_TREINO_IDS.advanced]);assert.deepEqual(plans["Teste Inicial"].completed,[]);assert.equal("xp" in plans["Teste Inicial"],false);assert.equal("achievements" in plans["Teste Inicial"],false);assert.equal("kudos" in plans["Teste Inicial"],false)});
 test("hidratação de planos é idempotente e preserva execução posterior",()=>{const existing={totalCycles:2,workoutIds:[TEST_TREINO_IDS.initial],completed:[{workout:"A"}],assignedAt:"later"};const first=seedTestPlanosCiclo({"Teste Inicial":existing},INITIAL_TEST_TREINOS);const second=seedTestPlanosCiclo(first,INITIAL_TEST_TREINOS);assert.strictEqual(first["Teste Inicial"],existing);assert.strictEqual(second,first)});
 test("cenário não cria histórico, XP, kudos ou conquistas",()=>{const serialized=JSON.stringify({profiles:INITIAL_TEST_PERFIS,workouts:INITIAL_TEST_TREINOS,plans:seedTestPlanosCiclo({},INITIAL_TEST_TREINOS)});assert.doesNotMatch(serialized,/xpGranted|achievementId|kudos|workoutHistory|trainingLog/)});
-test("perfil de teste semeado recebe o XP de uma conquista especial",{todo:"seedTestPerfis grava Teste Inicial/Avançado sem role; reconcileXpRecompensas exige role==='practitioner' no terra-alunos e devolve profile-missing (no painel: 'o XP do perfil ainda não pôde ser reconciliado')"},()=>{
+test("perfil de teste semeado recebe o XP de uma conquista especial",()=>{
   const values=new Map([["terra-alunos",JSON.stringify(seedTestPerfis([]))]]),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)},profile={...INITIAL_TEST_PERFIS[0],role:"practitioner"};
   const result=reconcileXpRecompensasFromBaseline({storage,profile,baselineSources:{special:[]},sources:{special:[{achievementId:"special-achievement:evento",status:"active",practitionerId:profile.id}]}});
   assert.equal(result.reason,undefined);assert.equal(result.credited,3000);
+});
+
+test("perfis de teste semeados já nascem como praticantes",()=>{
+  for(const perfil of seedTestPerfis([]))assert.equal(perfil.role,"practitioner",perfil.name);
+  for(const perfil of INITIAL_TEST_PERFIS)assert.equal(perfil.role,"practitioner",perfil.name);
+});
+test("perfil de teste já salvo sem role ganha role sem perder campos, e o semeio continua idempotente",()=>{
+  const antigo={id:"practitioner-test-initial",name:"Teste Inicial",level:3,pin:"1234",isTestData:true,extra:"mantido"};
+  const [corrigido]=seedTestPerfis([antigo]);
+  assert.equal(corrigido.role,"practitioner");assert.equal(corrigido.pin,"1234");assert.equal(corrigido.level,3);assert.equal(corrigido.extra,"mantido");
+  const segundo=seedTestPerfis(seedTestPerfis([antigo]));
+  assert.deepEqual(seedTestPerfis(segundo),segundo);
+  const completo=[{id:"x",name:"Ana",role:"practitioner"}];
+  assert.strictEqual(seedTestPerfis(completo.concat(INITIAL_TEST_PERFIS.map(p=>structuredClone(p)))).length,3);
 });
