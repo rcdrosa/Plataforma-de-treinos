@@ -5,6 +5,7 @@ import { AdministradorReadOnlyConsulta } from "../funcionalidades/acompanhamento
 import { recoverPendingRestoration,sharedRestorationAbaCoordinator } from "../funcionalidades/backup/restauracao-backup.mjs";
 import { NotificacaoConquistaDialog } from "../funcionalidades/gamificacao/componentes/NotificacaoConquistaDialog";
 import { useAppController } from "./hooks/use-app-controller";
+import { AreaLogada } from "../funcionalidades/area-logada/componentes/AreaLogada";
 import { CloudGate } from "../funcionalidades/nuvem/componentes/CloudGate";
 import { SlowLoadingActions } from "../funcionalidades/nuvem/componentes/SlowLoadingActions";
 import { BACKUP_RESTORATION_JOURNAL_KEY } from "../funcionalidades/backup/contrato-backup.mjs";
@@ -158,5 +159,5 @@ export default function Home() {
   if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p><SlowLoadingActions onRetry={()=>window.location.reload()} onLocal={pendingRestoration||pendingMigration?undefined:()=>setGate("ready")} localNota={pendingRestoration?"Há uma restauração de backup pela metade. Feche as outras abas do RPG TERRA e tente de novo.":undefined}/></main>;
   if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
   if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
-  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><AplicacaoTerra/></CloudGate></>;
+  return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><AreaLogada><AplicacaoTerra/></AreaLogada></CloudGate></>;
 }

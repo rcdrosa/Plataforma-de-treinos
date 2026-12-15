@@ -24,6 +24,11 @@ test("Registrar erro: abre a caixa, grava o relato e mostra a confirmação", as
   const falso = await ligarSupabaseFalso(b, { docs: [], history: [] });
   await semearSessao(b);
   await b.navigate(appUrl);
+  await b.waitFor("document.querySelectorAll('.al-card').length===3||document.querySelector('.select-screen')!==null", 90000);
+  if (await b.evaluate("document.querySelectorAll('.al-card').length===3")) {
+    assert.equal(await b.evaluate("document.querySelectorAll('[data-relato-botao]').length"), 1, "o botão também aparece no menu");
+    await clicarTexto(".al-card button", "Abrir Treinos");
+  }
   await b.waitFor("document.querySelector('.select-screen')!==null", 90000);
   assert.equal(await b.evaluate("document.querySelectorAll('[data-relato-botao]').length"), 1, "um botão visível na escolha de perfil");
   await b.evaluate("console.error('erro de teste do console', {codigo: 42})");
@@ -50,6 +55,11 @@ test("Registrar erro: abre a caixa, grava o relato e mostra a confirmação", as
 test("Registrar erro: se a nuvem recusar, o texto continua na caixa e há aviso", async () => {
   const falso = await ligarSupabaseFalso(b, { docs: [], history: [], relatoStatus: 403 });
   await b.navigate(appUrl);
+  await b.waitFor("document.querySelectorAll('.al-card').length===3||document.querySelector('.select-screen')!==null", 90000);
+  if (await b.evaluate("document.querySelectorAll('.al-card').length===3")) {
+    assert.equal(await b.evaluate("document.querySelectorAll('[data-relato-botao]').length"), 1, "o botão também aparece no menu");
+    await clicarTexto(".al-card button", "Abrir Treinos");
+  }
   await b.waitFor("document.querySelector('.select-screen')!==null", 90000);
   await clicarTexto("[data-relato-botao]", "Registrar erro");
   await b.waitFor("document.querySelector('#relato-texto')!==null");
