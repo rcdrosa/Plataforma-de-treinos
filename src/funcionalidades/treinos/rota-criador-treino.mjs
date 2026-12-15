@@ -13,12 +13,6 @@ export function criadorTreinoRoute(params, baseUrl, base = baseDoSite()) {
   return new URL(escreverRota(search, base), baseUrl).toString();
 }
 
-export function openWorkoutCreator(browser, params) {
-  const url = criadorTreinoRoute(params, browser.location.href);
-  browser.open(url, "_blank");
-  return url;
-}
-
 export function editTreinoInCurrentAba(browser, params) {
   const url = criadorTreinoRoute(params, browser.location.href);
   browser.location.assign(url);

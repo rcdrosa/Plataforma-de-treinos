@@ -35,7 +35,7 @@ import { NOTIFICACOES_CONQUISTA_CHANGED_EVENT, absorbNotificacaoConquistaBaselin
 import type { NotificacaoConquistaView } from "../../funcionalidades/gamificacao/componentes/NotificacaoConquistaDialog";
 import { XP_RECOMPENSAS, xpProgressView } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { absorbXpRecompensaBaseline, automaticConquistaXpRecompensaId, initializeXpRecompensaBaseline, reconcileXpRecompensas, reconcileXpRecompensasFromBaseline, conquistaEspecialXpRecompensaId } from "../../funcionalidades/gamificacao/recompensas-xp.mjs";
-import { editTreinoInCurrentAba, openWorkoutCreator, readCriadorTreinoRoute, treinadorReturnRoute } from "../../funcionalidades/treinos/rota-criador-treino.mjs";
+import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } from "../../funcionalidades/treinos/rota-criador-treino.mjs";
 import { buildPrescricaoConfirmation } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { prescricaoPickerGroups } from "../../funcionalidades/treinos/seletor-prescricao.mjs";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../../funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
@@ -1033,11 +1033,11 @@ export function useAppController() {
     if (perfilRole(item) !== "practitioner") {
       const params = new URLSearchParams({ papel: perfilRole(item) });
       if (perfilRole(item) === "counselor") params.set("perfil-admin", item.id);
-      window.open(escreverRota(params, baseDoSite()), "_blank");
+      window.location.assign(escreverRota(params, baseDoSite()));
       return;
     }
     const params = new URLSearchParams({ perfil: item.id });
-    window.open(escreverRota(params, baseDoSite()), "_blank");
+    window.location.assign(escreverRota(params, baseDoSite()));
   }
 
   function openRegistroTreinoAcompanhado(row: {profile?:{id?:string};id?:string}) {
@@ -1145,8 +1145,8 @@ export function useAppController() {
       return;
     }
     if (isAbaAluno || treinadorStandalone) {
-      if (treinadorStandalone) clearAccessSession(window.sessionStorage);
-      window.close();
+      clearAccessSession(window.sessionStorage);
+      window.location.assign(escreverRota({}, baseDoSite()));
       return;
     }
     setPin("");
@@ -1292,7 +1292,8 @@ export function useAppController() {
   function closeTreinadorArea() {
     if (adminAba === "workouts" && !confirmPrescricaoExit()) return;
     if (treinadorStandalone) {
-      window.close();
+      clearAccessSession(window.sessionStorage);
+      window.location.assign(escreverRota({}, baseDoSite()));
       return;
     }
     resetExercicioListView();
@@ -2001,7 +2002,7 @@ export function useAppController() {
       returnTier: nivelTreinoFilter,
     };
     if (workout) editTreinoInCurrentAba(window, navigation);
-    else openWorkoutCreator(window, navigation);
+    else editTreinoInCurrentAba(window, navigation);
   }
 
   function duplicateTreino(workout: ModeloTreino) {
@@ -2034,12 +2035,7 @@ export function useAppController() {
     setShowGrimoire(false);
     setCriadorTreinoExitConfirmation(false);
     if (criadorTreinoStandalone) {
-      if (route.workoutEditId) {
-        window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }));
-        return;
-      }
-      window.close();
-      window.location.assign(escreverRota({ area: "treinador" }, baseDoSite()));
+      window.location.assign(treinadorReturnRoute({ role: currentRole, profileId: currentRole === "counselor" ? route.accessProfileId : null, returnTier: route.workoutReturnTier }));
       return;
     }
     if (treinadorStandalone) {

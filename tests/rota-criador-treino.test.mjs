@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { editTreinoInCurrentAba, openWorkoutCreator, readCriadorTreinoRoute, treinadorReturnRoute } from "../src/funcionalidades/treinos/rota-criador-treino.mjs";
+import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } from "../src/funcionalidades/treinos/rota-criador-treino.mjs";
 import { saveTreinoToStorage, BIBLIOTECA_TREINOS_KEY } from "../src/funcionalidades/treinos/operacoes-treino.mjs";
 import { lerRota } from "../src/app/rotas.mjs";
 
@@ -15,10 +15,11 @@ function browserAt(href) {
 
 const workout = (id, tier) => ({ id, name: `Teste ${tier}`, tier, blocks: [{ id: `block-${tier}`, name: "Teste de repetições", rounds: 3, exercises: [{ id: `slot-${tier}`, catalogExerciseId: "agachamento", name: "Agachamento livre", repetitions: "8 rep", laterality: "bilateral", prescriptionMode: "exact", prescriptionUnit: "rep", exactValue: 8 }] }] });
 
-test("novo treino abre nova aba", () => {
+test("novo treino navega na mesma aba, sem window.open", () => {
   const browser = browserAt("http://localhost:5173/?area=treinador&aba=treinos&papel=guild-master");
-  const url = openWorkoutCreator(browser, { role: "guild-master", workoutId: null, returnTier: "escudeiro" });
-  assert.deepEqual(browser.calls, [[url, "_blank"]]);
+  const url = editTreinoInCurrentAba(browser, { role: "guild-master", workoutId: null, returnTier: "escudeiro" });
+  assert.deepEqual(browser.calls, []);
+  assert.deepEqual(browser.assignments, [url]);
   const parsedUrl = new URL(url);
   assert.equal(parsedUrl.pathname, "/treinador/treinos/novo");
   assert.equal(parsedUrl.search, "?perfil=administrador&retorno-nivel=iniciante");

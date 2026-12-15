@@ -94,8 +94,9 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
     assert.equal(await b.evaluate("document.querySelector('.select-screen h1').textContent.trim()"), "Quem vai treinar hoje?", "título da escolha de perfil");
     assert.equal(await b.evaluate("document.querySelector('.loot-ranking')!==null||document.querySelector('.ranking-list')!==null||document.body.innerText.includes('Dias treinados')||document.body.innerText.includes('zera todo dia 1')"), false, "o ranking do mês não aparece na escolha de perfil");
     await clicar(b, ".student-card", "Ana");
-    await delay(300);
-    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open").map((x) => x[1]), [`/aluno/${p.ana}`], "abre pelo ID estável, não pelo nome");
+    await delay(800);
+    assert.equal(await b.evaluate("location.pathname"), `/aluno/${p.ana}`, "abre pelo ID estável, não pelo nome, na MESMA aba");
+    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open"), [], "nenhuma aba nova");
 
     await abrir(b, `/aluno/${p.ana}`, "document.querySelector('.pin-screen .keypad')!==null");
     assert.deepEqual(await b.evaluate("[...document.querySelectorAll('.pin-fields')].map(g=>g.getAttribute('aria-label')+':'+[...g.querySelectorAll('input')].map(i=>i.type).join(','))"),
@@ -226,7 +227,8 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     await clicar(b, ".assisted-master-banner button", "Sair do modo Mestre");
     await delay(300);
     assert.equal(await temSeletor(b, ".assisted-master-banner"), false, "sair limpa o modo");
-    assert.ok((await b.evaluate("window.__log()")).some((x) => x[0] === "close"));
+    await delay(500);
+    assert.equal(await b.evaluate("location.pathname"), "/", "sair volta à escolha de perfil na mesma aba");
 
     // O perfil é desativado no meio do modo Mestre (ex.: a mudança chega de outro computador): a autorização
     // deixa de valer e a tela volta ao PIN, sem mostrar o perfil.
