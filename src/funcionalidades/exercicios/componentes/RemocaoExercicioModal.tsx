@@ -16,9 +16,9 @@ export function RemocaoExercicioModal({ ctx }: { ctx: AppController }) {
             <button type="button" className="modal-close" aria-label="Fechar confirmação" onClick={() => setPendingRemocaoExercicio(null)}>×</button>
             <div className="library-confirm-icon" aria-hidden="true">!</div>
             <p className="eyebrow">Confirmação necessária</p>
-            <h2 id="library-exercise-remove-title">Enviar para a quarentena?</h2>
+            <h2 id="library-exercise-remove-title">Enviar para os ocultos?</h2>
             <p><strong>{pendingRemocaoExercicio.name}</strong> deixará de aparecer para novas montagens. ID, dados, cargas, treinos e históricos existentes serão preservados.</p>
-            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingRemocaoExercicio(null)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={confirmRemocaoExercicio}>Enviar para a quarentena</button></div>
+            <div className="library-exercise-actions"><button type="button" className="secondary" onClick={() => setPendingRemocaoExercicio(null)}>Cancelar</button><button type="button" className="remove-confirm-button" onClick={confirmRemocaoExercicio}>Enviar para os ocultos</button></div>
           </section>
         </div>
   );
