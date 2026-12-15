@@ -172,13 +172,13 @@ test("conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente
           if (await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice')!==null")) break;
           if (tentativa >= 2) throw new Error("o servidor local devolveu \"Network connection lost\" duas vezes");
         }
-        assert.equal(await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice').open"), false, "Família de conquista começa recolhida");
+        assert.equal(await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice').open"), false, "Grupo de exercício começa recolhido");
         await preencher(browser, "document.querySelector('form.admin-form input')", nome);
         await click(browser, "document.querySelector('form.admin-form details.achievement-family-choice summary')");
         await click(browser, `${familia}.find(item=>item.textContent.trim()==='Agachamento').querySelector('input')`);
         await click(browser, "document.querySelector('form.admin-form details.achievement-family-choice summary')");
         assert.equal(await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice').open"), false);
-        assert.equal(await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice summary').textContent"), "Família de conquista — 1 selecionada", "fechar não perde a seleção");
+        assert.equal(await browser.evaluate("document.querySelector('form.admin-form details.achievement-family-choice summary').textContent"), "Grupo de exercício — 1 selecionada", "fechar não perde a seleção");
         await click(browser, "document.querySelector('form.admin-form button[type=submit]')");
         await browser.waitFor(`Boolean(${exercicioSalvo})`);
         assert.deepEqual(await browser.evaluate(`${exercicioSalvo}.achievementFamilyIds`), [FAMILIA_CONQUISTA_IDS.squat]);

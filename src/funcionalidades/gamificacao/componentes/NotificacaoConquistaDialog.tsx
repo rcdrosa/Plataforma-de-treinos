@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect,useRef } from "react";
+import { descricaoConquistaExibicao } from "../../../compartilhado/utilitarios/rotulos-exibicao.mjs";
 import { formatNotificacaoConquistaCivilDate } from "../notificacoes-conquista.mjs";
 import { EmblemaConquista,type EmblemaConquistaModel } from "./EmblemaConquista";
 import { ConquistaEspecialBlobImage } from "./ConquistaEspecialBlobImage";
@@ -25,13 +26,13 @@ export function NotificacaoConquistaDialog({items,busy=false,conclusaoXp,onAckno
   return <div className="modal-backdrop achievement-notification-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy&&!conclusaoXp)onDefer();}}>
     <section ref={dialogRef} className="achievement-notification-dialog" role="dialog" aria-modal="true" aria-labelledby="achievement-notification-title" aria-describedby={conclusaoXp?"achievement-notification-summary":undefined}>
       {!conclusaoXp&&<button type="button" className="modal-close" aria-label="Fechar e deixar conquistas para depois" disabled={busy} onClick={onDefer}>&times;</button>}
-      <header><p className="eyebrow">Novos marcos registrados</p><h2 id="achievement-notification-title">{items.length===1?"Conquista desbloqueada":"Conquistas desbloqueadas"}</h2><strong>{items.length} {items.length===1?"conquista recebida":"conquistas recebidas"}</strong></header>
-      {conclusaoXp&&<div id="achievement-notification-summary" className="achievement-notification-summary"><span>Treino: +{conclusaoXp.workout.toLocaleString("pt-BR")} XP</span><span>Conquistas: +{conclusaoXp.achievements.toLocaleString("pt-BR")} XP</span><strong>Total: +{conclusaoXp.total.toLocaleString("pt-BR")} XP</strong></div>}
+      <header><p className="eyebrow">Novas metas registradas</p><h2 id="achievement-notification-title">{items.length===1?"Nova conquista!":"Novas conquistas!"}</h2><strong>{items.length} {items.length===1?"conquista recebida":"conquistas recebidas"}</strong></header>
+      {conclusaoXp&&<div id="achievement-notification-summary" className="achievement-notification-summary"><span>Treino: +{conclusaoXp.workout.toLocaleString("pt-BR")} pontos</span><span>Conquistas: +{conclusaoXp.achievements.toLocaleString("pt-BR")} pontos</span><strong>Total: +{conclusaoXp.total.toLocaleString("pt-BR")} pontos</strong></div>}
       <ol className="achievement-notification-list" tabIndex={0} aria-label="Todas as conquistas recebidas">{items.map(item=><li className="achievement-notification-item" key={item.eventId}>
         <div className="achievement-notification-emblem">{item.source==="special"&&item.imageBlob?<ConquistaEspecialBlobImage blob={item.imageBlob} alt={`Emblema de ${item.name}`} sizes="(max-width: 520px) 34vw, 140px"/>:item.emblem?<EmblemaConquista emblema={item.emblem} size="detail" priority/>:<span aria-label="Imagem temporariamente indispon&iacute;vel">&#9671;</span>}</div>
-        <div className="achievement-notification-copy"><small>{item.detail}</small><h3>{item.name}</h3><p>{item.description}</p>{item.xpBonus?<strong>+{item.xpBonus.toLocaleString("pt-BR")} XP</strong>:null}<time dateTime={item.acquisitionCivilDate}>{formatNotificacaoConquistaCivilDate(item.acquisitionCivilDate)}</time><em>{item.originLabel}</em></div>
+        <div className="achievement-notification-copy"><small>{item.detail}</small><h3>{item.name}</h3><p>{descricaoConquistaExibicao(item.description)}</p>{item.xpBonus?<strong>+{item.xpBonus.toLocaleString("pt-BR")} pontos</strong>:null}<time dateTime={item.acquisitionCivilDate}>{formatNotificacaoConquistaCivilDate(item.acquisitionCivilDate)}</time><em>{item.originLabel}</em></div>
       </li>)}</ol>
-      <footer>{!conclusaoXp&&<button type="button" className="secondary" disabled={busy} onClick={onOpenGaleria}>Ver na Galeria</button>}<button type="button" className="primary" disabled={busy} onClick={onAcknowledge}>{busy?"Confirmando\u2026":conclusaoXp?"Confirmar conquistas e fechar treino":"Confirmar conquistas"}</button></footer>
+      <footer>{!conclusaoXp&&<button type="button" className="secondary" disabled={busy} onClick={onOpenGaleria}>Ver na Galeria</button>}<button type="button" className="primary" disabled={busy} onClick={onAcknowledge}>{busy?"Confirmando\u2026":conclusaoXp?"Confirmar e fechar treino":"Confirmar"}</button></footer>
     </section>
   </div>;
 }

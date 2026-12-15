@@ -29,17 +29,17 @@ export function PainelPersonagemAluno({ ctx }: { ctx: AppController }) {
       .slice(0, 3)
     : [];
   const evolution = alunoAvatarStage < CURRENT_TEMPORADA.avatarStageCount
-    ? `Próxima evolução do avatar no nível ${alunoAvatarStage * CURRENT_TEMPORADA.levelsPerAvatarStage + 1}`
-    : "Avatar na evolução máxima";
+    ? `Seu avatar muda no nível ${alunoAvatarStage * CURRENT_TEMPORADA.levelsPerAvatarStage + 1}`
+    : "Avatar no estágio final";
   return (
-    <aside className="character-panel gr-ficha" aria-label={`Personagem de ${student.name}`}>
+    <aside className="character-panel gr-ficha" aria-label={`Perfil de ${student.name}`}>
             <div className="gr-ficha-medal"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} genero={student.avatarGender} level={student.level} size="hero" context="profile" /></div>
             <div className="gr-ficha-id">
               <h2>{student.name}</h2>
               <p className="class-name">{student.className} · Nível {student.level}</p>
             </div>
             <div className="gr-ficha-xp">
-              <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} XP · ${xpView.maxLevelLabel}`:<><strong>{xpView.xp.toLocaleString("pt-BR")}</strong> / {nivelXpTarget?.toLocaleString("pt-BR")} XP</>}</b></div>
+              <div className="xp-label"><span>Experiência</span><b>{xpView.isMaxLevel?`${totalXp.toLocaleString("pt-BR")} pontos · ${xpView.maxLevelLabel}`:<><strong>{xpView.xp.toLocaleString("pt-BR")}</strong> / {nivelXpTarget?.toLocaleString("pt-BR")} pontos</>}</b></div>
               {!xpView.isMaxLevel&&<div className="gr-bar xp-bar" role="progressbar" aria-label="Experiência no nível atual" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpProgress)}><i style={{width:`${xpProgress}%`}} /></div>}
               <p className="avatar-evolution">{evolution} · avatar {alunoAvatarStage} de {CURRENT_TEMPORADA.avatarStageCount}</p>
             </div>

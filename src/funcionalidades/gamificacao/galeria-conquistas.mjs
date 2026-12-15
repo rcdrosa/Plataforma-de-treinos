@@ -152,7 +152,7 @@ function semanalCard(definition, progress, inventario) {
     currentLabel:`Sequência atual: ${amountLabel(definition,progress?.currentStreak||0)}`,
     detailLabel:`Melhor sequência: ${amountLabel(definition,progress?.bestStreak||0)}`,
     breakLabel:progress?.lastBreakWeekId ? `Última quebra: semana de ${formatGaleriaCivilDate(progress.lastBreakWeekId)}` : "Nenhuma quebra registrada",
-    restartLabel:"Depois de uma quebra, a sequência reinicia automaticamente; marcos conquistados permanecem.",
+    restartLabel:"Depois de uma quebra, a sequência reinicia automaticamente; metas alcançadas permanecem.",
   };
 }
 

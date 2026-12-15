@@ -34,7 +34,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
       const previous = activeTreinadoresForAluno(treinadores, practitionerId).filter((item: PerfilTreinador) => item.id !== treinadorDraft.id);
       if (previous.length) {
         const student = adminAlunos.find(item => item.id === practitionerId);
-        const destination = treinadorDraft.name.trim() || "este novo professor";
+        const destination = treinadorDraft.name.trim() || "este novo treinador";
         if (!window.confirm("Transferir " + (student?.name || "praticante") + " de " + previous.map((item: PerfilTreinador) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
       }
     }
@@ -50,7 +50,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
     event.preventDefault();
     if (currentRole !== "guild-master" || !treinadorAuthorized) return;
     const unresolved = treinadorDraft.practitionerIds.filter(id => activeTreinadoresForAluno(treinadores, id).some((owner: PerfilTreinador) => owner.id !== treinadorDraft.id));
-    if (unresolved.length && !window.confirm("Confirmar transferencia exclusiva de " + unresolved.map(id => adminAlunos.find(item => item.id === id)?.name || id).join(", ") + " para " + (treinadorDraft.name.trim() || "este professor") + "?")) return;
+    if (unresolved.length && !window.confirm("Confirmar transferencia exclusiva de " + unresolved.map(id => adminAlunos.find(item => item.id === id)?.name || id).join(", ") + " para " + (treinadorDraft.name.trim() || "este treinador") + "?")) return;
     if (treinadorDraft.id) {
       setTreinadores(updatePerfilTreinador(treinadores, treinadorDraft.id, treinadorDraft, currentRole));
     } else {

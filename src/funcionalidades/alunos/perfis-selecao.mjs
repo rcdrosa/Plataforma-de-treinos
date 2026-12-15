@@ -1,9 +1,9 @@
 export const guildMasterProfile = {
     id: "guild-master",
-    name: "Mestre da Guilda",
+    name: "Mestre",
     role: "guild-master",
-    roleLabel: "Mestre da Guilda",
-    className: "Comandante da Forja",
+    roleLabel: "Mestre da Terra",
+    className: "Mestre da Terra",
     level: 1,
     initials: "MG",
     color: "ember",

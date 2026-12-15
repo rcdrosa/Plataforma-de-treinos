@@ -595,7 +595,7 @@ export function useAppController() {
     queueMicrotask(() => {
       setAbaPerfil("history");
       setHighlightedHistoricoId(entry?.id || null);
-      setHistoricoNotice(entry ? "Registro congelado aberto a partir do Calendário do Mestre." : "O registro congelado solicitado não está disponível.");
+      setHistoricoNotice(entry ? "Registro aberto a partir do Calendário de treinos concluídos." : "O registro solicitado não está disponível.");
     });
   }, [route.workoutRecordId, tela, historicoTreinosAlunos]);
 
@@ -1273,13 +1273,13 @@ export function useAppController() {
   function confirmRemocaoExercicio() {
     if (!pendingRemocaoExercicio) return;
     const result=exercicioQuarentena(adminExercicios,quarentenaExercicios,pendingRemocaoExercicio.id,new Date().toISOString());
-    if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício enviado para a quarentena; referências existentes foram preservadas.");}
+    if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício enviado para os ocultos; referências existentes foram preservadas.");}
     setPendingRemocaoExercicio(null);
   }
 
   function duplicateAdminExercicio(exercicio:AdminExercicio){const copy=duplicateExercicioCatalogo(adminExercicios,exercicio,()=>createId("catalog-exercise"));setAdminExercicios([...adminExercicios,copy]);setBibliotecaExerciciosNotice(`${copy.name} foi criado.`);}
   function restoreAdminExercicio(id:string){const result=restoreExercicio(adminExercicios,quarentenaExercicios,id);if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício restaurado com o mesmo ID.");}else setBibliotecaExerciciosNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
-  function exercicioReferences(id:string){return exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos em quarentena":quarentenaTreinos,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Snapshots e histórico":historicoTreinos});}
+  function exercicioReferences(id:string){return exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos ocultos":quarentenaTreinos,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Registros e histórico":historicoTreinos});}
   function deleteExercicioQuarentenado(){if(!pendingExercicioPermanentDelete)return;const refs=exercicioReferences(pendingExercicioPermanentDelete);const result=permanentlyDeleteExercicio(quarentenaExercicios,pendingExercicioPermanentDelete,exercicioDeleteConfirmation,refs);if(result.applied){setQuarentenaExercicios(result.quarantine);setBibliotecaExerciciosNotice("Exercício excluído definitivamente.");setPendingExercicioPermanentDelete(null);setExercicioDeleteConfirmation("");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}.`:"Digite excluir para confirmar.");}
   function toggleExercicioFilter(type:keyof typeof exercicioFilters,id:string){setExercicioFilters(current=>({...current,[type]:current[type].includes(id)?current[type].filter(item=>item!==id):[...current[type],id]}));}
   function manageExercicioFilter(type:ExercicioFilterType,action:"add"|"rename"|"archive"|"restore"|"delete",option?:ExercicioFilterOption){if(action==="delete"&&!window.confirm(`Excluir definitivamente a opção ${option?.label}?`))return;const label=action==="add"||action==="rename"?window.prompt(action==="add"?"Nome da nova opção":"Novo nome",option?.label||""):undefined;if((action==="add"||action==="rename")&&!label)return;const payload={id:option?.id||createId(`exercise-${type}`),label};const result=mutateFilterOption(exercicioFilterOptions,type,action,payload,adminExercicios,quarentenaExercicios);if(result.applied){setExercicioFilterOptions(result.options as ExercicioFilterOptions);setBibliotecaExerciciosNotice("Opções de filtro atualizadas.");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: ${result.usage} exercício(s) utilizam esta opção.`:result.reason==="duplicate"?"Já existe uma opção com nome equivalente.":"Não foi possível alterar a opção.");}
@@ -1328,13 +1328,13 @@ export function useAppController() {
     if(!read.compatible)return{ok:false,message:"O catálogo armazenado é incompatível e foi preservado sem alterações."};
     const change=prepareCatalogoConquistasChange({role:currentRole,catalog:read.catalog,...request});
     if(!change.applied){
-      const messages:Record<string,string>={"name-invalid":"Informe um nome válido.","description-invalid":"Informe uma descrição válida.","display-order-conflict":"Esta ordem já pertence a outra conquista.","milestones-invalid":"Os marcos devem ser positivos, únicos e estar em ordem crescente.","definition-invalid":"Revise os valores: os marcos devem ser positivos, únicos e crescentes.","catalog-invalid":"A alteração deixaria o catálogo inválido.","awaiting-protected":"Café e Chá permanecem bloqueados até existir uma fonte oficial.",unchanged:"Nenhuma alteração para salvar."};
+      const messages:Record<string,string>={"name-invalid":"Informe um nome válido.","description-invalid":"Informe uma descrição válida.","display-order-conflict":"Esta ordem já pertence a outra conquista.","milestones-invalid":"As metas devem ser positivas, únicas e estar em ordem crescente.","definition-invalid":"Revise os valores: as metas devem ser positivas, únicas e crescentes.","catalog-invalid":"A alteração deixaria o catálogo inválido.","awaiting-protected":"Café e Chá permanecem bloqueados até existir uma fonte oficial.",unchanged:"Nenhuma alteração para salvar."};
       return{ok:false,message:messages[change.reason||""]||"Não foi possível aplicar esta alteração."};
     }
     const persisted=persistCatalogoConquistasChange(appStorage,read,change);
     if(!persisted.written)return{ok:false,message:persisted.reason==="unchanged"?"Nenhuma alteração para salvar.":"O catálogo não pôde ser salvo e permaneceu intacto."};
     setCatalogoConquistasAdministrador(persisted.catalog);
-    const message=request.action==="archive"?"Conquista arquivada com o mesmo ID.":request.action==="restore"?"Conquista restaurada com o mesmo ID.":request.action==="milestones"?"Marcos atualizados no catálogo oficial.":"Conquista atualizada no catálogo oficial.";
+    const message=request.action==="archive"?"Conquista arquivada com o mesmo ID.":request.action==="restore"?"Conquista restaurada com o mesmo ID.":request.action==="milestones"?"Metas atualizadas no catálogo oficial.":"Conquista atualizada no catálogo oficial.";
     return{ok:true,message};
   }
 
@@ -1568,7 +1568,7 @@ export function useAppController() {
       setHistoricoDeleteStep("initial");
       setHistoricoDeleteConfirmation("");
       if (highlightedHistoricoId === entry.id) setHighlightedHistoricoId(null);
-      setHistoricoNotice("Registro excluído. A prescrição atual e o XP não foram alterados.");
+      setHistoricoNotice("Registro excluído. A prescrição atual e os pontos não foram alterados.");
       setHistoricoStorage("synced");
       window.requestAnimationFrame(() => document.getElementById("workout-history-title")?.focus());
     } catch {
@@ -2094,7 +2094,7 @@ export function useAppController() {
       setTreinoDraft(result.workout as ModeloTreino);
       setTreinoDraftInitial(JSON.stringify(result.workout));
       setTreinoSaveNotice(editingExistingTreino
-        ? `${result.workout.name} foi atualizado. Prescrições existentes mantêm o snapshot anterior.`
+        ? `${result.workout.name} foi atualizado. Prescrições existentes mantêm o registro anterior.`
         : `${result.workout.name} foi adicionado à Biblioteca e está disponível para prescrição.`);
       notifyTreinoSync({ type: "library", sentAt: Date.now() });
       if (criadorTreinoStandalone) {
@@ -2143,11 +2143,11 @@ export function useAppController() {
       setQuarentenaTreinos(result.quarantine as TreinoQuarentenado[]);
       if ("snapshots" in result) setTreinoArchiveSnapshots(result.snapshots as Record<string, ModeloTreino>);
       setPrescricaoCiclo({ ...prescricaoCiclo, workoutIds: prescricaoCiclo.workoutIds.filter(id => id !== pendingRemocaoTreino.workoutId) });
-      setBibliotecaTreinosNotice("Treino enviado para a quarentena. Prescrições existentes foram preservadas.");
+      setBibliotecaTreinosNotice("Treino enviado para os ocultos. Prescrições existentes foram preservadas.");
       setPendingRemocaoTreino(null);
       notifyTreinoSync({ type: "library", sentAt: Date.now() });
     } catch {
-      setBibliotecaTreinosNotice("Não foi possível enviar o treino para a quarentena. A Biblioteca foi preservada.");
+      setBibliotecaTreinosNotice("Não foi possível enviar o treino para os ocultos. A Biblioteca foi preservada.");
     }
   }
 
@@ -2156,7 +2156,7 @@ export function useAppController() {
     try {
       const result = restoreTreino(appStorage, bibliotecaTreinos, quarentenaTreinos, id);
       if (!result.applied) {
-        setBibliotecaTreinosNotice("reason" in result && result.reason === "id-conflict" ? "Já existe um treino ativo com este ID. O item continua na quarentena." : "O treino arquivado não foi encontrado.");
+        setBibliotecaTreinosNotice("reason" in result && result.reason === "id-conflict" ? "Já existe um treino ativo com este ID. O item continua entre os ocultos." : "O treino arquivado não foi encontrado.");
         return;
       }
       setBibliotecaTreinos(result.library as ModeloTreino[]);
@@ -2165,7 +2165,7 @@ export function useAppController() {
       setBibliotecaTreinosNotice("Treino restaurado com o mesmo ID e novamente disponível para prescrição.");
       notifyTreinoSync({ type: "library", sentAt: Date.now() });
     } catch {
-      setBibliotecaTreinosNotice("Não foi possível restaurar. O item permanece na quarentena.");
+      setBibliotecaTreinosNotice("Não foi possível restaurar. O item permanece entre os ocultos.");
     }
   }
 
@@ -2185,7 +2185,7 @@ export function useAppController() {
       setBibliotecaTreinosNotice("Treino excluído permanentemente. Prescrições e históricos permaneceram intactos.");
       notifyTreinoSync({ type: "library", sentAt: Date.now() });
     } catch {
-      setBibliotecaTreinosNotice("Não foi possível excluir. O treino continua na quarentena.");
+      setBibliotecaTreinosNotice("Não foi possível excluir. O treino continua entre os ocultos.");
     }
   }
   return {

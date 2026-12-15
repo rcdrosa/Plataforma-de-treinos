@@ -81,7 +81,7 @@ test("etiquetas respeitam opção arquivada e ignoram ID sem nome oficial",()=>{
 });
 
 test("resumo de Família de conquista cobre zero, uma e várias seleções",()=>{
-  assert.equal(familiaConquistaSelectionSummary([]),"Família de conquista");
-  assert.equal(familiaConquistaSelectionSummary([FAMILIA_CONQUISTA_IDS.squat]),"Família de conquista — 1 selecionada");
-  assert.equal(familiaConquistaSelectionSummary([FAMILIA_CONQUISTA_IDS.squat,FAMILIA_CONQUISTA_IDS.abdominals]),"Família de conquista — 2 selecionadas");
+  assert.equal(familiaConquistaSelectionSummary([]),"Grupo de exercício");
+  assert.equal(familiaConquistaSelectionSummary([FAMILIA_CONQUISTA_IDS.squat]),"Grupo de exercício — 1 selecionada");
+  assert.equal(familiaConquistaSelectionSummary([FAMILIA_CONQUISTA_IDS.squat,FAMILIA_CONQUISTA_IDS.abdominals]),"Grupo de exercício — 2 selecionadas");
 });

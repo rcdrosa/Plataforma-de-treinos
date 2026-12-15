@@ -1,5 +1,5 @@
 export const CURRENT_TEMPORADA=Object.freeze({
-  id:"season-1",name:"Temporada 1 — Era dos Reinos",theme:"Fantasia clássica medieval",minLevel:1,maxLevel:35,
+  id:"season-1",name:"Temporada 1",theme:"Fantasia clássica medieval",minLevel:1,maxLevel:35,
   avatarStageCount:5,levelsPerAvatarStage:7,
   maxLevelLabel:"Nível máximo da Temporada 1",
 });

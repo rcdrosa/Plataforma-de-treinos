@@ -8,5 +8,5 @@ export function exercicioListBadges(exercicio, familiaOptions=[]) {
 
 export function familiaConquistaSelectionSummary(ids=[]) {
   const count=new Set(Array.isArray(ids)?ids:[]).size;
-  return count===0?"Família de conquista":`Família de conquista — ${count} ${count===1?"selecionada":"selecionadas"}`;
+  return count===0?"Grupo de exercício":`Grupo de exercício — ${count} ${count===1?"selecionada":"selecionadas"}`;
 }

@@ -18,9 +18,9 @@ test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () =
     { name: "Bia", level: 8, active: true },
   ];
   assert.deepEqual(sortPerfisSelecao([...alunos, ...administrativePerfis, ...initialPerfisTreinador]).map(item => item.name), [
-    "Mestre da Guilda", "Conselheira", "Ana", "Bia", "Zeca",
+    "Mestre", "Treinadora", "Ana", "Bia", "Zeca",
   ]);
-  assert.deepEqual(filterPerfisSelecao(initialPerfisTreinador, "conselheira").map(item => item.name), ["Conselheira"]);
+  assert.deepEqual(filterPerfisSelecao(initialPerfisTreinador, "treinadora").map(item => item.name), ["Treinadora"]);
 });
 
 test("Mestre mantém administração integral e Conselheiro recebe somente competências comprovadas", () => {
@@ -41,7 +41,7 @@ test("frequência mensal deduplica dias, respeita ano/mês e exclui papéis admi
   assert.equal(treinoMensalDays(["2025-08-01"], new Date(2026, 7, 19)), 0);
   const perfis = [...administrativePerfis, ...initialPerfisTreinador, { name: "Davi", role: "practitioner", active: true, quarantined: false }];
   const done = date => ({ id: `h-${date}`, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A" });
-  const ranking = mensalAlunoRanking(perfis, { "Mestre da Guilda": [done("2026-08-01")], Davi: [done("2026-08-02")] }, new Date(2026, 7, 19));
+  const ranking = mensalAlunoRanking(perfis, { "Mestre": [done("2026-08-01")], Davi: [done("2026-08-02")] }, new Date(2026, 7, 19));
   assert.deepEqual(ranking.map(item => [item.name, item.points]), [["Davi", 1]]);
 });
 
@@ -227,7 +227,7 @@ test("ordena vários professores alfabeticamente antes dos praticantes e busca a
     createPerfilTreinador({ name: "André", presentation: "Conselheiro" }, () => "a", "guild-master"),
   ];
   const sorted = sortPerfisSelecao([...treinadores, { name: "Davi", role: "practitioner", level: 50 }, ...administrativePerfis]);
-  assert.deepEqual(sorted.map(item => item.name), ["Mestre da Guilda", "André", "Zuleica", "Davi"]);
-  assert.equal(filterPerfisSelecao(treinadores, "conselheiro").length, 1);
-  assert.equal(filterPerfisSelecao(treinadores, "conselheira").length, 1);
+  assert.deepEqual(sorted.map(item => item.name), ["Mestre", "André", "Zuleica", "Davi"]);
+  assert.equal(filterPerfisSelecao(treinadores, "treinadora").length, 1);
+  assert.equal(filterPerfisSelecao(treinadores, "treinador").length, 2, "\"treinador\" aparece nas duas apresentações");
 });

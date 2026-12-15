@@ -79,7 +79,7 @@ export const niveisTreino = NIVEIS_TREINO as { value: NivelTreino; label: string
 export const rawDefaultBibliotecaTreinos: ModeloTreino[] = [
   {
     id: "workout-forja",
-    name: "Fundamentos da Forja",
+    name: "Fundamentos de Força",
     tier: "escudeiro",
     blocks: [
       { id: "forja-principal", name: "Força principal", rounds: 4, exercises: [
@@ -97,7 +97,7 @@ export const rawDefaultBibliotecaTreinos: ModeloTreino[] = [
   },
   {
     id: "workout-corredor",
-    name: "Base do Corredor",
+    name: "Base de Corrida",
     tier: "escudeiro",
     assignmentType: "class",
     target: "Corredor",

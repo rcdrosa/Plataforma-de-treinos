@@ -58,7 +58,7 @@ export function AbaTreinoAluno({ ctx }: { ctx: AppController }) {
                 {currentTreinoArchived && <span className="archived-model gr-chip">Modelo arquivado · prescrição existente preservada</span>}
                 <div className="gr-train-progress"><span className="gr-bar linear-progress" role="progressbar" aria-label="Progresso dos blocos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completedBlocos}><i style={{width:`${progress}%`}} /></span><strong>{completedBlocos} de {total} {total === 1 ? "bloco concluído" : "blocos concluídos"}</strong></div>
               </div>
-              <button className="primary gr-btn-lg gr-finish" disabled={total === 0} onClick={() => { setHadCafe(false); setHadCha(false); setShowConclusaoTreinoConfirmation(true); }}>{conclusaoBloco.kind === "empty" ? "Encerrar ou abandonar" : <>Finalizar treino · +{XP_RECOMPENSAS.workout.toLocaleString("pt-BR")} XP</>}</button>
+              <button className="primary gr-btn-lg gr-finish" disabled={total === 0} onClick={() => { setHadCafe(false); setHadCha(false); setShowConclusaoTreinoConfirmation(true); }}>{conclusaoBloco.kind === "empty" ? "Encerrar ou abandonar" : <>Finalizar treino · +{XP_RECOMPENSAS.workout.toLocaleString("pt-BR")} pontos</>}</button>
             </header>
             {conclusaoNotice && <p className="history-notice" role="alert">{conclusaoNotice}</p>}
             <div className="workout-block-list gr-stack">
