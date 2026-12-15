@@ -55,7 +55,7 @@ const GENERO_BY_ID = new Map(AVATAR_GENEROS.map(item => [item.id, item]));
 
 export const AVATAR_TEMPORADA = Object.freeze({
   ...CURRENT_TEMPORADA,
-  name: "Temporada 1 — Era dos Reinos",
+  name: "Temporada 1",
   theme: "Fantasia clássica medieval",
   classes: AVATAR_CLASSES,
   totalAvatars: 135,
