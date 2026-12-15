@@ -79,12 +79,12 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await delay(1000);
       assert.deepEqual(await browser.evaluate("Object.keys(localStorage).sort()"), [MARCA_MIGRACAO, BACKUP_RESTORATION_JOURNAL_KEY].sort(), "com a restauração pela metade nada é gravado (o app não chegou a montar)");
 
-      const legado = aluno("practitioner-legado-e2e", "Aluno Legado E2E");
+      const legado = aluno("practitioner-legado-e2e", "Legado E2E");
       const antigas = { [chaveAntiga("terra-alunos")]: JSON.stringify([legado]) };
       for (const chave of MARCADORES_DEMO) antigas[chaveAntiga(chave)] = "1";
       await abrirCom("/", semente({ local: antigas }));
       await esperar("document.querySelector('.select-screen')!==null", 60000);
-      await esperar(temTexto("Aluno Legado E2E"));
+      await esperar(temTexto("Legado"));
       assert.ok(JSON.parse(await local("terra-alunos")).some((item) => item.id === legado.id), "a cópia migrada está em terra-alunos");
       assert.notEqual(await local(MARCA_MIGRACAO), null, "marca da migração gravada");
       assert.equal(await local(chaveAntiga("terra-alunos")), antigas[chaveAntiga("terra-alunos")], "a chave antiga continua intacta");
@@ -136,7 +136,7 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
     });
 
     await t.test("F4: restauração completa pela tela volta ao endereço do site com os dados restaurados", { skip: SO && !SO.split(",").includes("F4") && "TERRA_E2E_FLUXO" }, async () => {
-      const restaurado = aluno("practitioner-restaurado-e2e", "Aluno Restaurado E2E");
+      const restaurado = aluno("practitioner-restaurado-e2e", "Restaurado E2E");
       const dados = new Map([["terra-alunos", JSON.stringify([restaurado])], ...MARCADORES_DEMO.map((chave) => [chave, "1"])]);
       const memoria = { get length() { return dados.size; }, key: (i) => [...dados.keys()][i] ?? null, getItem: (k) => dados.get(k) ?? null, setItem() { throw new Error("só leitura"); }, removeItem() { throw new Error("só leitura"); } };
       const senha = "senha-restauracao-e2e-42";
@@ -162,7 +162,7 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await esperar(temTexto("Restauração concluída e verificada."), 90000);
       assert.equal(await browser.evaluate("location.pathname"), `${prefixo}/`, "volta à raiz do site (no Pages, /Plataforma-de-treinos/)");
       await esperar("document.querySelector('.select-screen')!==null");
-      await esperar(temTexto("Aluno Restaurado E2E"));
+      await esperar(temTexto("Restaurado"));
       assert.equal(await local(BACKUP_RESTORATION_JOURNAL_KEY), null, "journal encerrado");
       assert.equal(await browser.evaluate(`sessionStorage.getItem(${JSON.stringify(SESSAO)})`), null, "a sessão foi encerrada");
     });
