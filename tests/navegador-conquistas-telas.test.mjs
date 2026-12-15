@@ -138,7 +138,7 @@ test("avatar do Mestre só grava ao confirmar e mudança de outra aba aparece na
     assert.deepEqual(JSON.parse(await lerChave(browser, CHAVE_AVATAR_MESTRE)), { version: 1, avatarId: "master-rr" });
 
     // outra aba renomeia a Conselheira: o evento "storage" faz esta aba reler os treinadores
-    await esperar(browser, "document.body.innerText.includes('Conselheira')", 30000);
+    await esperar(browser, "document.body.innerText.includes('Treinadora')", 30000);
     const renomeados = JSON.stringify(initialPerfisTreinador.map((item) => item.role === "counselor" ? { ...item, name: "Conselheira Renomeada Fora" } : item));
     await browser.evaluate(`(()=>{localStorage.setItem(${JSON.stringify(CHAVE_TREINADORES)},${JSON.stringify(renomeados)});window.dispatchEvent(new StorageEvent('storage',{key:${JSON.stringify(CHAVE_TREINADORES)}}));return true})()`);
     await esperar(browser, "document.body.innerText.includes('Conselheira Renomeada Fora')", 5000);

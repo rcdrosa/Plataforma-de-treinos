@@ -90,6 +90,9 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
     await abrir(b, "/", "document.querySelector('.select-screen .student-card')!==null", 120000);
     const cartao = await b.evaluate(`(()=>{const c=[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes('Ana'));return c&&{tag:c.tagName,aninhados:c.querySelectorAll('button').length}})()`);
     assert.deepEqual(cartao, { tag: "BUTTON", aninhados: 0 }, "cartão do Hall é um botão inteiro, sem botão dentro");
+    // Escolha de perfil: novo título e sem o ranking "Dias treinados em [mês]" (a lista de perfis continua).
+    assert.equal(await b.evaluate("document.querySelector('.select-screen h1').textContent.trim()"), "Quem vai treinar hoje?", "título da escolha de perfil");
+    assert.equal(await b.evaluate("document.querySelector('.loot-ranking')!==null||document.querySelector('.ranking-list')!==null||document.body.innerText.includes('Dias treinados')||document.body.innerText.includes('zera todo dia 1')"), false, "o ranking do mês não aparece na escolha de perfil");
     await clicar(b, ".student-card", "Ana");
     await delay(300);
     assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open").map((x) => x[1]), [`/aluno/${p.ana}`], "abre pelo ID estável, não pelo nome");
@@ -275,7 +278,7 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
   const b = await novoNavegador(p, { session: { role: "guild-master", profileId: "guild-master" } });
   try {
     await abrir(b, "/treinador?perfil=administrador", "document.querySelector('.admin-tabs')!==null && document.body.innerText.includes('Precisam de atenção')", 120000);
-    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos", "Exercícios", "Conquistas", "Avatares", "Praticantes", "Professores", "Segurança dos dados"]);
+    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos", "Exercícios", "Conquistas", "Avatares", "Praticantes", "Treinadores", "Segurança dos dados"]);
 
     // Acompanhamento: buscar, abrir e exportar não gravam nada nem usam rede.
     await delay(1500);
@@ -330,14 +333,14 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
     assert.equal((await ls(b, "terra-alunos")).filter((x) => x.name === `Caio ${RUN}`).length, 1);
 
     // Professores: vincular quem já é de outro pede confirmação e transfere, sem duplicar.
-    await abrir(b, "/treinador/treinadores?perfil=administrador", "[...document.querySelectorAll('button')].some(x=>x.textContent.includes('Novo professor'))");
-    await clicar(b, "button", "Novo professor");
+    await abrir(b, "/treinador/treinadores?perfil=administrador", "[...document.querySelectorAll('button')].some(x=>x.textContent.includes('Novo treinador'))");
+    await clicar(b, "button", "Novo treinador");
     await delay(300);
     await b.evaluate(`window.__type(document.querySelector('.trainer-page form input'),${js(`Prof ${RUN}`)})`);
     await clicar(b, ".trainer-page button[aria-pressed]", p.anaNome);
     await delay(200);
     await b.evaluate("window.__zerar()");
-    await clicar(b, ".trainer-page form button[type=submit]", "Cadastrar professor");
+    await clicar(b, ".trainer-page form button[type=submit]", "Cadastrar treinador");
     await delay(600);
     assert.ok((await b.evaluate("window.__log()")).some((x) => x[0] === "confirm" && /transferencia exclusiva/i.test(x[1])), "pede confirmação da transferência");
     const professores = await ls(b, "terra-treinadores-v1");
@@ -388,12 +391,12 @@ test("F5 — consulta do calendário: abre na aba filha só com a permissão do 
     assert.ok(consulta.searchParams.get("chave"));
     assert.doesNotMatch(aberta[0], /pin/i, "a URL não leva PIN");
 
-    await abrir(b, consulta.pathname + consulta.search, "document.body.innerText.includes('Abra novamente pelo Calendário do Mestre')");
+    await abrir(b, consulta.pathname + consulta.search, "document.body.innerText.includes('Abra novamente pelo Calendário de treinos concluídos')");
     for (const seletor of [".admin-tabs", ".profile-tabs", ".master-readonly-consultation"]) assert.equal(await temSeletor(b, seletor), false, seletor);
     await b.evaluate(`window.postMessage({type:'terra:consulta-administrador-permissao',nonce:${js(consulta.searchParams.get("chave"))},profileId:${js(p.ana)},recordId:null},location.origin)`);
     await delay(800);
     assert.equal(await temSeletor(b, ".master-readonly-consultation"), false, "mensagem da própria aba (sem opener) não concede");
-    assert.ok(await b.evaluate("document.body.innerText.includes('Abra novamente pelo Calendário do Mestre')"));
+    assert.ok(await b.evaluate("document.body.innerText.includes('Abra novamente pelo Calendário de treinos concluídos')"));
   } finally { await b.close(); }
 
   // 2) Caminho positivo: a aba filha de verdade recebe a permissão do opener e só mostra, sem ações.

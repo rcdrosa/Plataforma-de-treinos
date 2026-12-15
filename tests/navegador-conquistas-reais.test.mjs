@@ -232,7 +232,7 @@ test("Mestre: quem concede conquistas", { timeout: 240000 }, async (t) => {
       const before = { profiles: await json(browser, "terra-alunos") };
       const xpOf = (list, id) => list.find((item) => item.id === id)?.xpTotal || 0;
       assert.ok(before.profiles.some((item) => item.id === TEST_INITIAL.id) && before.profiles.some((item) => item.id === TEST_ADVANCED.id), "perfis de teste semeados");
-      await clickText(browser, "button", "Nova conquista especial");
+      await clickText(browser, "button", "Novo reconhecimento especial");
       await browser.waitFor("document.querySelector('.special-achievement-form')!==null");
       await setValue(browser, ".special-achievement-form input[maxlength='80']", name);
       await setValue(browser, ".special-achievement-form input[maxlength='40']", "2026");
@@ -250,7 +250,7 @@ test("Mestre: quem concede conquistas", { timeout: 240000 }, async (t) => {
       await clickText(browser, ".special-grant-modal button", "Revisar concessão");
       await browser.waitFor("document.querySelector('[role=alertdialog]')!==null");
       await clickText(browser, "[role=alertdialog] button", "Confirmar");
-      await waitNotice(browser, "Conquista concedida.");
+      await waitNotice(browser, "Reconhecimento concedido.");
       await delay(500);
       const profiles = await json(browser, "terra-alunos");
       assert.equal(xpOf(profiles, target.id), xpOf(before.profiles, target.id) + 3000, "alvo ganha o XP da conquista especial");
