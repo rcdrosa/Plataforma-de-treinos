@@ -58,7 +58,7 @@ export function AlunoEarnedEmblemas({model,onOpenGaleria}:{model:ConquistaShowca
             <strong id={`${painelId}-title`}>{selected.title}</strong>
             {selected.category==="special"&&<p>Edição {selected.edition}</p>}
             <p>Conquistado em <time dateTime={selected.earnedAt}>{selected.earnedAtLabel}</time></p>
-            {selected.category==="special"?<p>Conquista especial concedida pelo Mestre</p>:selected.completedEdition?<p>Edição concluída</p>:selected.category==="progressive"?<>
+            {selected.category==="special"?<p>Reconhecimento especial, concedido pela academia</p>:selected.completedEdition?<p>Edição concluída</p>:selected.category==="progressive"?<>
               <p>Progresso atual: {selected.currentLabel}</p>
               {selected.maximum?<p>Nível máximo conquistado.</p>:<>
                 <p>Próximo nível: {selected.nextLabel}</p>

@@ -139,7 +139,7 @@ function automaticPresentation(event,inventario,catalogo){
 }
 function especialPresentation(event,profile,definitions,concessoes){
   const definition=(definitions||[]).find(item=>item.id===event.sourceId&&validateRegistroConquistaEspecial(item).length===0),concessao=(concessoes||[]).find(item=>item.achievementId===event.sourceId&&item.practitionerId===profile.id&&item.regrantCount===event.sourceRevision&&item.status==="active");if(!definition||!concessao)return null;
-  return{...event,name:definition.name,description:definition.description,detail:`Edição ${definition.edition}`,originLabel:"Conquista especial concedida pelo Mestre.",imageBlob:definition.imageBlob};
+  return{...event,name:definition.name,description:definition.description,detail:`Edição ${definition.edition}`,originLabel:"Reconhecimento especial, concedido pela academia.",imageBlob:definition.imageBlob};
 }
 /** @param {any} input */
 export function buildNotificacaoConquistaQueue(input={}){

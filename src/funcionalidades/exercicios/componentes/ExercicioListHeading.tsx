@@ -8,7 +8,7 @@ export function ExercicioListHeading({exercicio,familias,showLateralidade=false}
   return <strong className="exercise-list-heading">
     <span className="exercise-list-name">{exercicio.name}</span>
     {badges.showTest&&<em className="test-data-badge">TESTE</em>}
-    {badges.families.map(familia=><em key={familia.id} className="achievement-family-badge" aria-label={"Família de conquista: "+familia.label}>{familia.label}</em>)}
+    {badges.families.map(familia=><em key={familia.id} className="achievement-family-badge" aria-label={"Grupo de exercício: "+familia.label}>{familia.label}</em>)}
     {showLateralidade&&lateralidadeExercicio(exercicio)==="unilateral"&&<em className="unilateral-badge">Unilateral</em>}
   </strong>;
 }

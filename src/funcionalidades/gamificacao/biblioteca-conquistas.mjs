@@ -45,7 +45,7 @@ export function bibliotecaConquistasType(definition) {
   return "continuous";
 }
 export function familiaBibliotecaConquista(definition) {
-  if (definition?.familyId) return { id:definition.familyId,label:FAMILIA_LABELS[definition.familyId] || "Família catalogada" };
+  if (definition?.familyId) return { id:definition.familyId,label:FAMILIA_LABELS[definition.familyId] || "Grupo catalogado" };
   const especial = {
     [CONQUISTA_DEFINITION_IDS.completedWorkouts]:"Treinos concluídos",
     [CONQUISTA_DEFINITION_IDS.activeMonths]:"Meses ativos",
@@ -56,7 +56,7 @@ export function familiaBibliotecaConquista(definition) {
   };
   return definition?.ruleKey === "southern_season_active_months"
     ? { id:"seasons",label:"Estações" }
-    : { id:definition?.id || "unknown",label:especial[definition?.id] || definition?.name || "Sem família" };
+    : { id:definition?.id || "unknown",label:especial[definition?.id] || definition?.name || "Sem grupo" };
 }
 
 const typeLabel = value => ({continuous:"Contínua",consecutive_weeks:"Semanas consecutivas",seasonal:"Sazonal",four_seasons:"Quatro Estações"}[value] || value);
