@@ -15,6 +15,7 @@ import { syncStatusMessage } from "../sincronizacao-nuvem.mjs";
 import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../cliente-sincronizacao";
 import { getSupabase } from "../cliente-supabase";
 import { SlowLoadingActions } from "./SlowLoadingActions";
+import { RelatarErro } from "../../relatos/componentes/RelatarErro";
 
 type Stage = "checking" | "login" | "syncing" | "ready";
 
@@ -88,7 +89,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   };
   const retry = () => window.location.reload();
 
-  if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}</>;
+  if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}<RelatarErro /></>;
   if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p><SlowLoadingActions key="checking" onRetry={retry} onLocal={openLocal} /></main>;
   if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p><SlowLoadingActions key="syncing" onRetry={retry} onLocal={openLocal} /></main>;
   return (
