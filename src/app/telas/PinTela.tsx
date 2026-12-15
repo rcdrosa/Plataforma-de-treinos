@@ -42,7 +42,7 @@ export function PinTela({ ctx }: { ctx: AppController }) {
             )}
           </div>
           <button type="button" className="gr-link gr-pin-back" onClick={leavePinTela}>Voltar aos perfis</button>
-          {assistidoTargetPerfil&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={administradorPin} onChange={changeAdministradorPin} onSubmit={enterAssistidoMode} error={administradorPinMessage} disabled={administradorPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre da Guilda.</small>{administradorPinMessage&&<em id="assisted-master-message" role="alert">{administradorPinMessage}</em>}</section>}
+          {assistidoTargetPerfil&&currentRole!=="guild-master"&&<section className="assisted-master-entry" aria-labelledby="assisted-master-title"><p id="assisted-master-title">Acesso do Mestre</p><PinFields value={administradorPin} onChange={changeAdministradorPin} onSubmit={enterAssistidoMode} error={administradorPinMessage} disabled={administradorPinSubmitting} variant="compact" label="PIN do Mestre" errorId="assisted-master-message"/><small id="assisted-master-help">Entrada reservada ao Mestre.</small>{administradorPinMessage&&<em id="assisted-master-message" role="alert">{administradorPinMessage}</em>}</section>}
         </section>
   );
 }

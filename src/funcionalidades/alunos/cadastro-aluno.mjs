@@ -117,7 +117,7 @@ export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: 
   else if (!avatarCombinationIsValid(avatarClass.id, draft?.avatarGender)) errors.avatarGender = avatarClass.id === "cunha" ? "Cunhã está disponível somente com o gênero feminino." : "Esta combinação de classe e gênero não possui avatar oficial.";
   if (!/^\d{4}$/.test(String(draft?.pin || ""))) errors.pin = "O PIN deve ter exatamente quatro dígitos.";
   const treinadorId = String(draft?.counselorId || "");
-  if (treinadorId && !validTreinadores(treinadores).some(item => item.id === treinadorId)) errors.counselorId = "Escolha um Conselheiro ativo.";
+  if (treinadorId && !validTreinadores(treinadores).some(item => item.id === treinadorId)) errors.counselorId = "Escolha um Treinador ativo.";
   if (name && nascimentoDate && perfis.some(profile => profile.id !== editingId && normalizeAlunoSearch(profile.name) === normalizeAlunoSearch(name) && profile.birthDate === nascimentoDate)) errors.name = "Já existe um perfil com este nome completo e nascimento.";
   return { valid: Object.keys(errors).length === 0, errors, normalized: { name, birthDate: nascimentoDate, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarGender: draft?.avatarGender, pin: String(draft?.pin || ""), counselorId: treinadorId } };
 }
