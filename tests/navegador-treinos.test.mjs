@@ -183,7 +183,7 @@ async function f2EscolhaECarga() {
   try {
     await entrarAluno(b, perfil.id);
     await b.clicar("[...document.querySelectorAll('.cycle-future')].find(x=>x.textContent.trim()==='B')");
-    assert.equal((await b.lido("terra-planos-ciclo"))[perfil.name].nextWorkoutSelection?.workoutId, "workout-b", "escolha gravada no plano");
+    assert.equal((await b.lido("terra-planos-ciclo"))[perfil.id].nextWorkoutSelection?.workoutId, "workout-b", "escolha gravada no plano");
     assert.equal(await b.ev("document.querySelectorAll('[role=dialog]').length"), 0, "escolher não pede confirmação");
     await b.esperar("document.querySelector('.block-complete-button')!==null");
     assert.match(await b.ev("document.querySelector('.workout-block-card h2').textContent"), /Força b/, "escolher leva ao Treino de hoje com o treino B");
@@ -216,7 +216,7 @@ async function f3ConclusaoParcial() {
     assert.match(await b.ev("document.querySelector('.workout-completion-confirmation').textContent"), /Encerrar treino parcial\?/);
     await b.clicar(b.botao("Encerrar treino mesmo assim"));
     await b.esperar("document.querySelector('.complete-screen')!==null", 30000);
-    const registros = (await b.lido("terra-historico-treinos"))[perfil.name];
+    const registros = (await b.lido("terra-historico-treinos"))[perfil.id];
     assert.equal(registros.length, 1);
     const [registro] = registros;
     assert.equal(registro.completionStatus, "partial");
@@ -225,7 +225,7 @@ async function f3ConclusaoParcial() {
     assert.deepEqual(registro.blocks.map(bloco => bloco.id), ["b2-a"]);
     assert.equal(registro.blocks[0].exercises[0].load, "30 kg", "a carga do bloco concluído vai para o registro");
     assert.doesNotMatch(JSON.stringify(registro), /40 kg/, "carga de bloco não concluído não entra no registro");
-    assert.equal((await b.lido("terra-registro-frequencia"))[perfil.name].length, 1);
+    assert.equal((await b.lido("terra-registro-frequencia"))[perfil.id].length, 1);
   } finally { await b.fechar(); }
 }
 
@@ -247,7 +247,7 @@ async function f4Prescricao() {
     await b.esperar("document.querySelector('.sequence-prescription')!==null");
     assert.equal(await b.saidaProtegida(), false, "entrar pelo PIN não protege a saída");
     await b.clicar(b.botao(`${bia.name} aguarda nova prescrição`));
-    assert.equal(await b.ev("document.querySelector('.prescription-fields select').value"), bia.name);
+    assert.equal(await b.ev("document.querySelector('.prescription-fields select').value"), bia.id);
     assert.equal(await b.saidaProtegida(), false, "escolher pelo alerta não suja o rascunho");
     // Só mudar os ciclos já é edição manual.
     await b.preencher(".prescription-fields input[type=number]", 3);
@@ -261,8 +261,8 @@ async function f4Prescricao() {
     await b.clicar("[...document.querySelectorAll('.workout-picker-grid button[aria-pressed=false]')].find(x=>x.textContent.includes('Treino B'))");
     assert.equal(await b.saidaProtegida(), true, "mudar treinos e ciclos protege a saída");
     // Trocar de aluno e voltar mantém o rascunho.
-    await b.preencher(".prescription-fields select", caio.name);
-    await b.preencher(".prescription-fields select", bia.name);
+    await b.preencher(".prescription-fields select", caio.id);
+    await b.preencher(".prescription-fields select", bia.id);
     assert.deepEqual(await b.ev("[...document.querySelectorAll('.sequence-order em')].map(x=>x.textContent)"), ["Treino A", "Treino B"]);
     assert.equal(await b.ev("document.querySelector('.prescription-fields input[type=number]').value"), "3");
     const antes = await b.bruto("terra-planos-ciclo");
@@ -286,7 +286,7 @@ async function f4Prescricao() {
     await b.clicar("document.querySelector('.prescription-confirmation-actions button.primary')", 2);
     await b.esperar(modalFechado);
     assert.equal(await prescricoesAvisadas() - antesDoSucesso, 1, "duplo clique prescreve uma vez só");
-    const salvo = (await b.lido("terra-planos-ciclo"))[bia.name];
+    const salvo = (await b.lido("terra-planos-ciclo"))[bia.id];
     assert.deepEqual(salvo.workoutIds, ["workout-a", "workout-b"]);
     assert.equal(salvo.totalCycles, 3);
     assert.deepEqual(salvo.completed, []);
@@ -299,7 +299,7 @@ async function f4Prescricao() {
     await b.esperar("document.querySelector('.gr-subtabs')!==null", 60000);
     await b.clicar(b.botao("Prescrever", "document.querySelector('.gr-subtabs')"));
     await b.esperar("document.querySelector('.sequence-prescription')!==null");
-    assert.deepEqual(await b.ev("[...document.querySelectorAll('.prescription-fields select option')].map(x=>x.value)"), [ana.name], "Conselheiro só vê quem é dele");
+    assert.deepEqual(await b.ev("[...document.querySelectorAll('.prescription-fields select option')].map(x=>x.value)"), [ana.id], "Conselheiro só vê quem é dele (o valor da opção é o id; o texto, o nome)");
     await b.clicar(b.botao("Limpar sequência"));
     await b.clicar("[...document.querySelectorAll('.workout-picker-grid button[aria-pressed=false]')].find(x=>x.textContent.includes('Treino C'))");
     const planoDoConselheiro = await b.bruto("terra-planos-ciclo");
@@ -387,7 +387,7 @@ async function f6RemocaoAluno() {
     assert.equal(restantes.includes(ana.id), false);
     assert.ok(restantes.includes(bia.id) && restantes.includes(caio.id), "só a aluna escolhida sai");
     assert.equal(restantes.length, JSON.parse(alunosAntes).length - 1);
-    assert.equal((await b.lido("terra-historico-treinos"))[ana.name], undefined);
+    assert.equal((await b.lido("terra-historico-treinos"))[ana.id], undefined);
     assert.equal(await b.ev("window.__deletes"), 1, "duplo clique apaga o histórico remoto uma vez");
   } finally { await b.fechar(); }
 }

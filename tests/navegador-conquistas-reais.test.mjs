@@ -104,9 +104,9 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
         await confirmCompletion(browser);
         await waitNotice(browser, "Este ciclo já foi concluído.");
       }
-      assert.equal(await historyCount(browser, profile.name), 1, "nenhum treino além do ciclo");
-      assert.equal((await json(browser, "terra-registro-frequencia"))[profile.name].length, 1);
-      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.name].completed.length, 1);
+      assert.equal(await historyCount(browser, profile.id), 1, "nenhum treino além do ciclo");
+      assert.equal((await json(browser, "terra-registro-frequencia"))[profile.id].length, 1);
+      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.id].completed.length, 1);
       assert.equal(await xpTotal(browser, profile.id), 0);
     } finally { await browser.close(); }
   });
@@ -142,11 +142,11 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
     try {
       await openCompletion(browser);
       const other = historyEntry(profile, 4);
-      assert.equal(await browser.evaluate(`(()=>{try{const name=${JSON.stringify(profile.name)},entry=${JSON.stringify(other)};const plans=JSON.parse(localStorage.getItem('terra-planos-ciclo'));plans[name].completed.push({workout:'A',workoutId:entry.workoutId,workoutName:entry.workoutName,date:entry.date,historyEntryId:entry.id});localStorage.setItem('terra-planos-ciclo',JSON.stringify(plans));const history=JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}');history[name]=[...(history[name]||[]),entry];localStorage.setItem('terra-historico-treinos',JSON.stringify(history));const log=JSON.parse(localStorage.getItem('terra-registro-frequencia')||'{}');log[name]=[...(log[name]||[]),entry.date];localStorage.setItem('terra-registro-frequencia',JSON.stringify(log));return 'ok';}catch(error){return String(error);}})()`), "ok");
+      assert.equal(await browser.evaluate(`(()=>{try{const name=${JSON.stringify(profile.id)},entry=${JSON.stringify(other)};const plans=JSON.parse(localStorage.getItem('terra-planos-ciclo'));plans[name].completed.push({workout:'A',workoutId:entry.workoutId,workoutName:entry.workoutName,date:entry.date,historyEntryId:entry.id});localStorage.setItem('terra-planos-ciclo',JSON.stringify(plans));const history=JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}');history[name]=[...(history[name]||[]),entry];localStorage.setItem('terra-historico-treinos',JSON.stringify(history));const log=JSON.parse(localStorage.getItem('terra-registro-frequencia')||'{}');log[name]=[...(log[name]||[]),entry.date];localStorage.setItem('terra-registro-frequencia',JSON.stringify(log));return 'ok';}catch(error){return String(error);}})()`), "ok");
       await confirmCompletion(browser);
       await waitNotice(browser, "A prescrição avançou em outra aba");
-      assert.deepEqual((await json(browser, "terra-historico-treinos"))[profile.name].map((item) => item.id), [other.id], "só o treino da outra aba");
-      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.name].completed.length, 1);
+      assert.deepEqual((await json(browser, "terra-historico-treinos"))[profile.id].map((item) => item.id), [other.id], "só o treino da outra aba");
+      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.id].completed.length, 1);
     } finally { await browser.close(); }
   });
 
@@ -158,9 +158,9 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
       await browser.evaluate("(()=>{const button=document.querySelector('.workout-completion-confirmation button.primary');button.click();button.click();})()");
       await browser.waitFor("document.querySelector('.complete-screen')!==null", 30000);
       await delay(800);
-      assert.equal(await historyCount(browser, profile.name), 1);
-      assert.equal((await json(browser, "terra-registro-frequencia"))[profile.name].length, 1);
-      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.name].completed.length, 1);
+      assert.equal(await historyCount(browser, profile.id), 1);
+      assert.equal((await json(browser, "terra-registro-frequencia"))[profile.id].length, 1);
+      assert.equal((await json(browser, "terra-planos-ciclo"))[profile.id].completed.length, 1);
       assert.equal(await xpTotal(browser, profile.id), 900, "XP de um único treino");
     } finally { await browser.close(); }
   });
@@ -173,7 +173,7 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
       await browser.waitFor(`(JSON.parse(localStorage.getItem('terra-conquistas-inventario-v1')||'null')?.inventories||[]).some(item=>item.practitionerId===${JSON.stringify(profile.id)})`, 30000);
       const inventory = (await json(browser, "terra-conquistas-inventario-v1")).inventories.find((item) => item.practitionerId === profile.id);
       assert.ok(inventory.items.some((item) => item.definitionId === CONQUISTA_DEFINITION_IDS.completedWorkouts), JSON.stringify(inventory.items.map((item) => item.definitionId)));
-      assert.equal(await historyCount(browser, profile.name), 10, "hidratação não mexe no histórico");
+      assert.equal(await historyCount(browser, profile.id), 10, "hidratação não mexe no histórico");
     } finally { await browser.close(); }
   });
 
@@ -186,19 +186,19 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
       assert.ok(await browser.evaluate("[...document.querySelectorAll('.test-profile-badge')].every(item=>item.textContent.includes('Perfil de teste'))"), "selo do perfil de teste no Hall");
       assert.deepEqual((await json(browser, "terra-alunos")).filter((item) => item.isTestData).map((item) => item.id), [TEST_INITIAL.id, TEST_ADVANCED.id], "o app semeia os dois perfis de teste");
       // ciclo do Teste Inicial já completo (totalCycles 1, 1 concluído): só o perfil de teste pode passar dele
-      const plans = await json(browser, "terra-planos-ciclo"), testPlan = plans[TEST_INITIAL.name];
+      const plans = await json(browser, "terra-planos-ciclo"), testPlan = plans[TEST_INITIAL.id];
       assert.ok(testPlan, "plano do perfil de teste semeado pelo app");
       const workoutId = testPlan.workoutIds[0], entry = { ...historyEntry(TEST_INITIAL, 0, { id: workoutId, name: "Teste — Evolução Inicial" }) };
       testPlan.totalCycles = 1; testPlan.completed = [{ workout: "A", workoutId, workoutName: entry.workoutName, date: entry.date, historyEntryId: entry.id }];
-      await browser.evaluate(`(()=>{localStorage.setItem('terra-planos-ciclo',${JSON.stringify(JSON.stringify(plans))});const history=JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}');history[${JSON.stringify(TEST_INITIAL.name)}]=[${JSON.stringify(entry)}];localStorage.setItem('terra-historico-treinos',JSON.stringify(history));const log=JSON.parse(localStorage.getItem('terra-registro-frequencia')||'{}');log[${JSON.stringify(TEST_INITIAL.name)}]=[${JSON.stringify(entry.date)}];localStorage.setItem('terra-registro-frequencia',JSON.stringify(log));})()`);
+      await browser.evaluate(`(()=>{localStorage.setItem('terra-planos-ciclo',${JSON.stringify(JSON.stringify(plans))});const history=JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}');history[${JSON.stringify(TEST_INITIAL.id)}]=[${JSON.stringify(entry)}];localStorage.setItem('terra-historico-treinos',JSON.stringify(history));const log=JSON.parse(localStorage.getItem('terra-registro-frequencia')||'{}');log[${JSON.stringify(TEST_INITIAL.id)}]=[${JSON.stringify(entry.date)}];localStorage.setItem('terra-registro-frequencia',JSON.stringify(log));})()`);
       await browser.go(`/aluno/${TEST_INITIAL.id}`);
       await openCompletion(browser);
       await confirmCompletion(browser);
       await browser.waitFor("document.querySelector('.complete-screen')!==null", 30000);
       await delay(500);
       // o histórico do Teste Inicial também recebe o que o servidor local guardou de rodadas anteriores (ID fixo); o plano é só deste navegador
-      assert.equal((await json(browser, "terra-planos-ciclo"))[TEST_INITIAL.name].completed.length, 2, "perfil de teste passa do total do ciclo");
-      assert.ok((await json(browser, "terra-historico-treinos"))[TEST_INITIAL.name].some((item) => item.date !== entry.date && item.workoutId === workoutId), "treino novo gravado no histórico");
+      assert.equal((await json(browser, "terra-planos-ciclo"))[TEST_INITIAL.id].completed.length, 2, "perfil de teste passa do total do ciclo");
+      assert.ok((await json(browser, "terra-historico-treinos"))[TEST_INITIAL.id].some((item) => item.date !== entry.date && item.workoutId === workoutId), "treino novo gravado no histórico");
       const activations = await json(browser, "terra-conquistas-ativacoes-teste-v1");
       assert.deepEqual(activations?.activations.map((item) => item.practitionerId), [TEST_INITIAL.id]);
       assert.equal(await raw(browser, "terra-conquistas-ativacoes-v1"), null, "perfil de teste não usa a ativação real");
@@ -259,7 +259,7 @@ test("Mestre: quem concede conquistas", { timeout: 240000 }, async (t) => {
       for (const profile of profiles) if (profile.id !== target.id) assert.deepEqual(profile.activeSpecialXpRewardIds || [], [], `${profile.id} recebeu recompensa especial`);
       assert.equal(profiles.find((item) => item.id === target.id).activeSpecialXpRewardIds.length, 1);
       // o histórico global também recebe o que o servidor local guardou de outros testes; os perfis deste teste continuam sem treino
-      for (const profile of [target, other]) assert.equal(await historyCount(browser, profile.name), 0, "concessão não cria treino");
+      for (const profile of [target, other]) assert.equal(await historyCount(browser, profile.id), 0, "concessão não cria treino");
       const pending = await pendingFor(browser, target.id);
       assert.equal(pending.filter((item) => item.source === "special").length, 1, JSON.stringify(pending));
       for (const id of [other.id, TEST_INITIAL.id, TEST_ADVANCED.id]) assert.deepEqual((await pendingFor(browser, id)).filter((item) => item.source === "special"), [], `notificação especial vazou para ${id}`);

@@ -178,7 +178,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     // Exclusão de registro: duas etapas e a palavra "excluir".
     await b.evaluate("document.querySelector('.profile-tabs button[data-tab=history]').click()");
     await b.waitFor("document.querySelector('.history-delete-button')!==null"); // só o cartão aberto mostra o rodapé
-    const historico = async () => ((await ls(b, "terra-historico-treinos"))?.[p.anaNome] || []).map((item) => item.id).sort();
+    const historico = async () => ((await ls(b, "terra-historico-treinos"))?.[p.ana] || []).map((item) => item.id).sort();
     assert.deepEqual(await historico(), [`h1-${p.ana}`, `h2-${p.ana}`]);
     await b.evaluate("document.querySelectorAll('.history-delete-button')[0].click()"); // o mais recente: h2
     await clicar(b, "button", "Continuar", { exato: true });
@@ -218,7 +218,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     await b.waitFor("document.querySelector('.workout-completion-confirmation')!==null");
     await b.evaluate("document.querySelector('.workout-completion-confirmation button.primary').click()");
     await b.waitFor("document.querySelector('.complete-screen')!==null", 30000);
-    const registros = (await ls(b, "terra-historico-treinos"))[p.anaNome];
+    const registros = (await ls(b, "terra-historico-treinos"))[p.ana];
     assert.equal(registros.length, 2);
     for (const registro of registros) for (const chave of ["performedBy", "completedBy", "authorId", "masterId"]) assert.equal(Object.hasOwn(registro, chave), false, chave);
     assert.doesNotMatch(await b.evaluate("document.body.innerText"), /Realizado pelo Mestre/);

@@ -67,7 +67,7 @@ async function runScenario(scenario){
     await browser.waitFor("document.querySelector('.complete-screen')!==null",90000);
     const summary=await browser.evaluate("document.querySelector('.complete-screen .reward')?.textContent");
     const dialogBefore=await browser.evaluate("document.querySelector('.achievement-notification-dialog')?.textContent||null");
-    const historicoCount=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`);
+    const historicoCount=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilId)}].length`);
     const xpBefore=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`);
     assert.match(summary,new RegExp(scenario.total.toLocaleString("pt-BR")));
     assert.equal(dialogBefore,null,"resumo de XP deve aparecer antes da celebração");
@@ -100,7 +100,7 @@ async function runScenario(scenario){
     await browser.navigate(new URL("?perfil="+encodeURIComponent(perfilId),appUrl).href);
     await authenticate(browser);
     assert.equal(await browser.evaluate("document.querySelector('.achievement-notification-dialog')===null"),true,"conquista reconhecida não deve reaparecer");
-    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`),historicoCount);
+    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilId)}].length`),historicoCount);
   }finally{await browser.close();}
 }
 

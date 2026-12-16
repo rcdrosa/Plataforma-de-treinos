@@ -77,7 +77,7 @@ async function abrirFinalizacao(browser, { perfilId, perfilNome, extra = "" }) {
 }
 
 const bebidas = "[...document.querySelectorAll('.workout-beverage-option input')].map(item=>item.checked)";
-const historico = (perfilNome) => `JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}]`;
+const historico = (perfilId) => `JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilId)}]`;
 
 test("conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente e família do exercício", { timeout: 400000 }, async (t) => {
   const stop = await startApp();
@@ -97,7 +97,7 @@ test("conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente
         assert.deepEqual(await browser.evaluate(bebidas), [false, false], "ao reabrir, Café e Chá voltam desmarcados");
         await click(browser, "document.querySelector('.workout-completion-confirmation button.primary')");
         await browser.waitFor("document.querySelector('.complete-screen')!==null", 30000);
-        const entradas = await browser.evaluate(historico(perfilNome));
+        const entradas = await browser.evaluate(historico(perfilId));
         assert.equal(entradas.length, 1);
         assert.equal(entradas[0].hadCoffee, false);
         assert.equal(entradas[0].hadTea, false);
@@ -117,7 +117,7 @@ test("conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente
         await click(browser, "[...document.querySelectorAll('.workout-beverage-option input')][0]");
         await click(browser, "document.querySelector('.workout-completion-confirmation button.primary')");
         await browser.waitFor("document.querySelector('.complete-screen')!==null", 30000);
-        assert.equal((await browser.evaluate(historico(perfilNome)))[0].hadCoffee, true);
+        assert.equal((await browser.evaluate(historico(perfilId)))[0].hadCoffee, true);
         await click(browser, "document.querySelector('.complete-screen button.primary')");
         await browser.waitFor("document.querySelector('.achievement-notification-dialog')!==null");
         const nomes = await browser.evaluate("[...document.querySelectorAll('.achievement-notification-dialog h3')].map(item=>item.textContent)");

@@ -198,7 +198,7 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await esperar("document.querySelector('.history-delete-modal')!==null");
       await clicar("[...document.querySelectorAll('.history-delete-modal button')].find(item=>item.textContent.trim()==='Cancelar')");
       await esperar("document.querySelector('.history-delete-modal')===null");
-      assert.equal(JSON.parse(await local("terra-historico-treinos"))[perfil.name].length, 1, "cancelar não apaga o registro");
+      assert.equal(JSON.parse(await local("terra-historico-treinos"))[perfil.id].length, 1, "cancelar não apaga o registro");
 
       // consulta do Mestre (aberta pelo Calendário numa aba nova): aqui a "aba que abriu" é a própria janela,
       // que responde à mensagem de pronta com a permissão, como o Calendário faria (com o registro aberto)
