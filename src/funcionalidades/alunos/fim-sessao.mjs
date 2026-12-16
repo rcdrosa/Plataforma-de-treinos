@@ -30,6 +30,16 @@ export function enderecoSemAviso(pathname, search, hash = "") {
 }
 
 /**
+ * D3: abandonar o treino volta à escolha de perfil e o endereço deixa de apontar para o treino
+ * (antes ficava /aluno/<id>/treino-de-hoje). Troca o endereço sem recarregar e sem criar entrada no histórico;
+ * não dispara "popstate" (o roteador reagiria a uma navegação que não houve).
+ */
+export function limparEnderecoDoTreino({ janela, sessionStorage, base = "" }) {
+  gravarModulo(sessionStorage, "treinos");
+  janela.history.replaceState(janela.history.state, "", `${prefixo(base)}/`);
+}
+
+/**
  * Encerra a sessão depois do treino: termina a sessão de acesso desta aba, fica no módulo Treinos
  * (a escolha de perfil, não o menu dos módulos) e navega com o aviso.
  */

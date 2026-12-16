@@ -65,7 +65,7 @@ import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 import { gravarModulo } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
-import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada } from "../../funcionalidades/alunos/fim-sessao.mjs";
+import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
 // C8: o aviso "Sessão encerrada" vem no endereço (?aviso=sessao-encerrada) e é lido UMA vez por carga da página;
@@ -1665,6 +1665,8 @@ export function useAppController() {
     setHadCha(false);
     setShowConclusaoTreinoConfirmation(false);
     setConclusaoNotice("");
+    // D3: o endereço do treino (/aluno/<id>/treino-de-hoje) não fica para trás
+    if (isAbaAluno) limparEnderecoDoTreino({ janela: window, sessionStorage: window.sessionStorage, base: baseDoSite() });
     setTela("select");
   }
 

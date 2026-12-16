@@ -11,6 +11,7 @@ import {
   enderecoAposTreino,
   enderecoSemAviso,
   lerAvisoSessaoEncerrada,
+  limparEnderecoDoTreino,
 } from "../src/funcionalidades/alunos/fim-sessao.mjs";
 
 const BASE = "/Plataforma-de-treinos";
@@ -49,6 +50,23 @@ test("depois de mostrar o aviso o endereço volta limpo (F5 não repete o aviso)
   assert.equal(enderecoSemAviso("/", "?aviso=sessao-encerrada", ""), "/");
   assert.equal(enderecoSemAviso(`${BASE}/`, "?aviso=sessao-encerrada&x=1", "#topo"), `${BASE}/?x=1#topo`);
   assert.equal(enderecoSemAviso("/", "", ""), null, "sem aviso: nada a trocar");
+});
+
+test("D3: abandonar o treino troca o endereço do treino pela escolha de perfil, sem recarregar nem criar histórico", () => {
+  const sessao = sessaoFalsa();
+  const trocas = [];
+  const estado = { qualquer: 1 };
+  const janela = {
+    history: { state: estado, replaceState: (...args) => trocas.push(args), pushState: () => assert.fail("não cria entrada no histórico") },
+    location: { pathname: `${BASE}/aluno/practitioner-ana/treino-de-hoje`, search: "", hash: "", assign: () => assert.fail("não recarrega a página") },
+  };
+  const armadilha = armarNavegador();
+  try {
+    limparEnderecoDoTreino({ janela, sessionStorage: sessao, base: BASE });
+  } finally { armadilha.desarmar(); }
+  assert.deepEqual(armadilha.acessos, []);
+  assert.deepEqual(trocas, [[estado, "", `${BASE}/`]]);
+  assert.equal(sessao.getItem("terra-modulo-ativo-v1"), "treinos", "o F5 continua na escolha de perfil, não no menu dos módulos");
 });
 
 test("encerrar após o treino: limpa a sessão de acesso, fica em Treinos e navega com o aviso, sem tocar o navegador global", () => {
