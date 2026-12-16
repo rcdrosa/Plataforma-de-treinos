@@ -229,10 +229,11 @@ test("Hall e painéis leem o histórico pelo id", () => {
 });
 
 test("cadastro: nome repetido é permitido e só gera um aviso", () => {
-  const draft = { name: "Ana Souza", birthDate: "2000-01-01", className: "Aprendiz", avatarGender: "female", pin: "0000", counselorId: "" };
-  const perfis = [{ ...anaA, birthDate: "2000-01-01" }];
+  // A1/A2: o rascunho não tem mais data de nascimento; o avatar é Avatar 1/2 (avatarVariant).
+  const draft = { name: "Ana Souza", className: "Aprendiz", avatarVariant: "a", pin: "0000", counselorId: "" };
+  const perfis = [{ ...anaA }];
   const validation = validateCadastroAluno({ draft, profiles: perfis, today: "2026-12-17" });
-  assert.equal(validation.valid, true, "mesmo nome e mesma data não bloqueiam mais");
+  assert.equal(validation.valid, true, "mesmo nome não bloqueia mais");
   assert.equal(alunoComMesmoNome(perfis, " ana  souza "), true);
   assert.equal(alunoComMesmoNome(perfis, "Ana Souza", anaA.id), false, "editando o próprio aluno não avisa");
   assert.equal(alunoComMesmoNome(perfis, "Bia"), false);
