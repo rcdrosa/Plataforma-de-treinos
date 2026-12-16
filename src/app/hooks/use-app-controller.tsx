@@ -49,7 +49,7 @@ type OpcoesConclusaoTreino = { salvarCargasNaoConcluidas?: boolean };
 import { executionCargaSubmissionAllowed, previousExecutionCargas } from "../../funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import { canChooseOwnTreino, prepareFreeTreinoSelection, projectCicloChronology, letraTreinoForId, prescricaoTreinoSignature } from "../../funcionalidades/treinos/selecao-treino-livre.mjs";
 import { closeDialogAndRestoreFocus } from "../../compartilhado/ui/interacoes-modal.mjs";
-import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, hydrateAndSeedCatalogoExercicios, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, hydrateAndSeedCatalogoExercicios, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
@@ -227,6 +227,9 @@ export function useAppController() {
   const [remocaoAlunoError, setRemocaoAlunoError] = useState("");
   const [adminExercicios, setAdminExercicios] = useStoredJsonState<AdminExercicio[]>(CATALOGO_EXERCICIOS_KEY, defaultAdminExercicios, normalizeAdminExercicios);
   const [quarentenaExercicios, setQuarentenaExercicios] = useStoredJsonState<ExercicioQuarentenado[]>(QUARENTENA_EXERCICIOS_KEY, [], value => Array.isArray(value) ? value as ExercicioQuarentenado[] : []);
+  // C15: para LER registros antigos (conquistas) vale o catálogo com os aposentados; para montar treino, só os ativos.
+  const catalogoExerciciosLeitura = useMemo(() => catalogoComAposentados(adminExercicios, quarentenaExercicios) as AdminExercicio[], [adminExercicios, quarentenaExercicios]);
+  const exercicioAcaoEmAndamento = useRef(false); // C15: trava síncrona de Aposentar/Restaurar/Excluir de vez (duplo clique chega antes de redesenhar)
   const [exercicioFilterOptions, setExercicioFilterOptions] = useStoredJsonState<ExercicioFilterOptions>(EXERCICIO_FILTER_OPTIONS_KEY, initialExercicioFilterOptions() as ExercicioFilterOptions, value => normalizeExercicioFilterOptions(value) as ExercicioFilterOptions);
   const [exercicioSortMode, setExercicioSortMode] = useState<"alphabetical" | "category">("alphabetical");
   const [exercicioSearch, setExercicioSearch] = useState("");
@@ -351,14 +354,14 @@ export function useAppController() {
         profiles: adminAlunos,
         history: historicoTreinos,
         catalog: (()=>{const read=readCatalogoConquistasForBiblioteca(appStorage);return read.compatible?read.catalog:INITIAL_CATALOGO_CONQUISTAS;})(),
-        exerciseCatalog: adminExercicios,
+        exerciseCatalog: catalogoExerciciosLeitura,
       });
       hydrateRealConquistaPersistence({
         storage: appStorage,
         profiles: adminAlunos,
         history: historicoTreinos,
         catalog: (()=>{const read=readCatalogoConquistasForBiblioteca(appStorage);return read.compatible?read.catalog:INITIAL_CATALOGO_CONQUISTAS;})(),
-        exerciseCatalog: adminExercicios,
+        exerciseCatalog: catalogoExerciciosLeitura,
       });
       for(const profile of adminAlunos){
         if(!isEligiblePerfilConquista(profile))continue;
@@ -371,7 +374,7 @@ export function useAppController() {
       }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
     hidratacaoConquistasPronta.current.resolve();
-  }, [adminExercicios, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
+  }, [catalogoExerciciosLeitura, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
   const student = activeAluno;
   // C3: fim do bloqueio de PIN gravado (0 = livre); a tela de PIN compara com o relógio e mostra a contagem.
   const bloqueioPinAte = clientReady ? lerBloqueioPin(appStorage, chavePerfilPin(student)) : 0;
@@ -490,10 +493,10 @@ export function useAppController() {
     profile:perfilGaleriaConquista,
     storage:typeof window === "undefined" ? undefined : appStorage,
     history:historicoTreinos,
-    exerciseCatalog:adminExercicios,
+    exerciseCatalog:catalogoExerciciosLeitura,
     getEvaluationDate:localIsoDate,
     specialAchievements: conquistasEspeciais,
-  }) as GaleriaConquistasModel, [perfilGaleriaConquista, adminExercicios, conquistasEspeciais, historicoTreinos]);
+  }) as GaleriaConquistasModel, [perfilGaleriaConquista, catalogoExerciciosLeitura, conquistasEspeciais, historicoTreinos]);
   const galeriaConquistasVisible = galeriaConquistasModel.visible;
   const conquistaShowcaseModel = useMemo(() => buildConquistaAlunoShowcase(galeriaConquistasModel) as ConquistaShowcaseModel, [galeriaConquistasModel]);
   const pendingHistoricoEntry = pendingHistoricoDelete ? historicoTreinosAlunos.find(entry => entry.id === pendingHistoricoDelete) || null : null;
@@ -1437,17 +1440,25 @@ export function useAppController() {
     setEditingAdminExercicio(null); setBibliotecaExerciciosNotice("Exercício atualizado.");
   }
 
+  // C15: "Aposentar" (antes "enviar para os ocultos"): mesmo documento terra-exercicios-quarentena-v1, reversível.
   function confirmRemocaoExercicio() {
-    if (!pendingRemocaoExercicio) return;
-    const result=exercicioQuarentena(adminExercicios,quarentenaExercicios,pendingRemocaoExercicio.id,new Date().toISOString());
-    if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício enviado para os ocultos; referências existentes foram preservadas.");}
-    setPendingRemocaoExercicio(null);
+    if (!pendingRemocaoExercicio || exercicioAcaoEmAndamento.current) return;
+    exercicioAcaoEmAndamento.current = true;
+    try {
+      const result=exercicioQuarentena(adminExercicios,quarentenaExercicios,pendingRemocaoExercicio.id,new Date().toISOString());
+      if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício aposentado. Ele não aparece mais para montar treinos novos; treinos antigos, planos e histórico continuam com o nome dele.");}
+      setPendingRemocaoExercicio(null);
+    } finally {
+      exercicioAcaoEmAndamento.current = false;
+    }
   }
 
   function duplicateAdminExercicio(exercicio:AdminExercicio){const copy=duplicateExercicioCatalogo(adminExercicios,exercicio,()=>createId("catalog-exercise"));setAdminExercicios([...adminExercicios,copy]);setBibliotecaExerciciosNotice(`${copy.name} foi criado.`);}
-  function restoreAdminExercicio(id:string){const result=restoreExercicio(adminExercicios,quarentenaExercicios,id);if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício restaurado com o mesmo ID.");}else setBibliotecaExerciciosNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
-  function exercicioReferences(id:string){return exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos ocultos":quarentenaTreinos,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Registros e histórico":historicoTreinos});}
-  function deleteExercicioQuarentenado(){if(!pendingExercicioPermanentDelete)return;const refs=exercicioReferences(pendingExercicioPermanentDelete);const result=permanentlyDeleteExercicio(quarentenaExercicios,pendingExercicioPermanentDelete,exercicioDeleteConfirmation,refs);if(result.applied){setQuarentenaExercicios(result.quarantine);setBibliotecaExerciciosNotice("Exercício excluído definitivamente.");setPendingExercicioPermanentDelete(null);setExercicioDeleteConfirmation("");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}.`:"Digite excluir para confirmar.");}
+  function restoreAdminExercicio(id:string){if(exercicioAcaoEmAndamento.current)return;exercicioAcaoEmAndamento.current=true;try{restaurarExercicioAposentado(id);}finally{exercicioAcaoEmAndamento.current=false;}}
+  function restaurarExercicioAposentado(id:string){const result=restoreExercicio(adminExercicios,quarentenaExercicios,id);if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício restaurado com o mesmo ID.");}else setBibliotecaExerciciosNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
+  // C15: referências = o que a tela tem carregado + o que está GUARDADO (pendentes por nome, treinos arquivados).
+  function exercicioReferences(id:string){const naTela=exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos ocultos":quarentenaTreinos,"Treinos arquivados":treinoArchiveSnapshots,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Registros e histórico":historicoTreinos});const guardadas=typeof window==="undefined"?[]:referenciasExercicioGuardadas(appStorage,id);return [...new Set([...guardadas,...naTela])];}
+  function deleteExercicioQuarentenado(){if(!pendingExercicioPermanentDelete||exercicioAcaoEmAndamento.current)return;exercicioAcaoEmAndamento.current=true;try{const refs=exercicioReferences(pendingExercicioPermanentDelete);const result=permanentlyDeleteExercicio(quarentenaExercicios,pendingExercicioPermanentDelete,exercicioDeleteConfirmation,refs);if(result.applied){setQuarentenaExercicios(result.quarantine);setBibliotecaExerciciosNotice("Exercício excluído de vez.");setPendingExercicioPermanentDelete(null);setExercicioDeleteConfirmation("");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}. Ele continua entre os aposentados.`:"Digite excluir para confirmar.");}finally{exercicioAcaoEmAndamento.current=false;}}
   function toggleExercicioFilter(type:keyof typeof exercicioFilters,id:string){setExercicioFilters(current=>({...current,[type]:current[type].includes(id)?current[type].filter(item=>item!==id):[...current[type],id]}));}
   function manageExercicioFilter(type:ExercicioFilterType,action:"add"|"rename"|"archive"|"restore"|"delete",option?:ExercicioFilterOption){if(action==="delete"&&!window.confirm(`Excluir definitivamente a opção ${option?.label}?`))return;const label=action==="add"||action==="rename"?window.prompt(action==="add"?"Nome da nova opção":"Novo nome",option?.label||""):undefined;if((action==="add"||action==="rename")&&!label)return;const payload={id:option?.id||createId(`exercise-${type}`),label};const result=mutateFilterOption(exercicioFilterOptions,type,action,payload,adminExercicios,quarentenaExercicios);if(result.applied){setExercicioFilterOptions(result.options as ExercicioFilterOptions);setBibliotecaExerciciosNotice("Opções de filtro atualizadas.");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: ${result.usage} exercício(s) utilizam esta opção.`:result.reason==="duplicate"?"Já existe uma opção com nome equivalente.":"Não foi possível alterar a opção.");}
 
@@ -1614,7 +1625,7 @@ export function useAppController() {
         sequence: sequenciaLabel(currentPlan.workoutIds.length),
         date: today,
         completedAt,
-        blocks: snapshotBlocosTreino(currentTreino, studentMemoryId, historicoCargasExercicios, propriaDe<RegistroTreino[]>(storedHistorico, studentKey) || [], pendingCargas,adminExercicios),
+        blocks: snapshotBlocosTreino(currentTreino, studentMemoryId, historicoCargasExercicios, propriaDe<RegistroTreino[]>(storedHistorico, studentKey) || [], pendingCargas,catalogoExerciciosLeitura),
         trainingLog: storedLog,
         workoutHistory: storedHistorico,
         cyclePlans: storedPlans,
@@ -1662,7 +1673,7 @@ export function useAppController() {
             completionResult: result,
             history: result.workoutHistory,
             catalog: catalogo,
-            exerciseCatalog: adminExercicios,
+            exerciseCatalog: catalogoExerciciosLeitura,
           }):isEligibleRealPerfilConquista(perfilConquista)?processRealConclusaoConquista({
             storage: appStorage,
             profile: perfilConquista,
@@ -1675,7 +1686,7 @@ export function useAppController() {
             completionResult: result,
             history: result.workoutHistory,
             catalog: catalogo,
-            exerciseCatalog: adminExercicios,
+            exerciseCatalog: catalogoExerciciosLeitura,
           }):null;
           const after=readAutomaticInventarioConquistas(appStorage,perfilConquista);
           const celebracaoItems=buildCelebracaoConquistaTreino({profile:perfilConquista,beforeInventory:before.inventory,completionInventory:conquistasConclusao?.inventory,catalog: catalogo}) as NotificacaoConquistaView[];
