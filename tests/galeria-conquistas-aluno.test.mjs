@@ -17,7 +17,7 @@ const entry = (id, date, practitioner = profile("initial"), extra = {}) => ({
   completedAt:`${date}T12:00:00-03:00`, workoutId:"workout-test", workoutName:"Treino controlado",
   letter:"A", sequence:"A", cycleNumber:1, prescriptionAssignedAt:date, xpGranted:200, blocks:[], ...extra,
 });
-const history = (practitioner, entries) => ({ [practitioner.name]:entries });
+const history = (practitioner, entries) => ({ [practitioner.id]:entries }); // histórico por id do aluno (Parte B)
 const ativacaoDocument = practitionerId => ({ schemaVersion:1,activations:[{ practitionerId,activatedAt:"2026-01-01",sourceHistoryEntryId:"activation-entry" }] });
 const emptyInventarioDocument = practitionerId => ({ schemaVersion:1,inventories:[{ schemaVersion:1,practitionerId,items:[],firstEarnedAt:null }] });
 const earnedItem = (definitionId, targetId, earnedAt="2026-01-10") => ({

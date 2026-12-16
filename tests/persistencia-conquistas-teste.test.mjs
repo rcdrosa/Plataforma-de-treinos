@@ -49,7 +49,7 @@ const entry = (id, date, practitioner = profile("initial")) => ({
   xpGranted: 200,
   blocks: [],
 });
-const history = (practitioner, entries) => ({ [practitioner.name]: entries });
+const history = (practitioner, entries) => ({ [practitioner.id]: entries }); // histórico por id do aluno (Parte B)
 const conclusao = item => ({ applied:true,entry:item });
 const catalogoWithMarcosTreino = (values = [1, 2]) => {
   const catalogo = structuredClone(INITIAL_CATALOGO_CONQUISTAS);

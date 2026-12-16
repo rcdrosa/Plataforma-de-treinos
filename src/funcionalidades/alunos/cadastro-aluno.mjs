@@ -118,7 +118,8 @@ export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: 
   if (!/^\d{4}$/.test(String(draft?.pin || ""))) errors.pin = "O PIN deve ter exatamente quatro dígitos.";
   const treinadorId = String(draft?.counselorId || "");
   if (treinadorId && !validTreinadores(treinadores).some(item => item.id === treinadorId)) errors.counselorId = "Escolha um Treinador ativo.";
-  if (name && nascimentoDate && perfis.some(profile => profile.id !== editingId && normalizeAlunoSearch(profile.name) === normalizeAlunoSearch(name) && profile.birthDate === nascimentoDate)) errors.name = "Já existe um perfil com este nome completo e nascimento.";
+  // Nomes repetidos são permitidos (Parte B: os dados de cada aluno ficam pelo id). A tela só mostra um aviso
+  // leve, calculado por alunoComMesmoNome (chave-aluno.mjs); aqui nada bloqueia por nome.
   return { valid: Object.keys(errors).length === 0, errors, normalized: { name, birthDate: nascimentoDate, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarGender: draft?.avatarGender, pin: String(draft?.pin || ""), counselorId: treinadorId } };
 }
 

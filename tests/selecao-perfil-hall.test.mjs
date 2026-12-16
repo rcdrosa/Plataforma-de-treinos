@@ -39,9 +39,10 @@ test("Mestre mantém administração integral e Conselheiro recebe somente compe
 test("frequência mensal deduplica dias, respeita ano/mês e exclui papéis administrativos", () => {
   assert.equal(treinoMensalDays(["2026-08-01", "2026-08-01", "2026-08-02", "2026-07-31"], new Date(2026, 7, 19)), 2);
   assert.equal(treinoMensalDays(["2025-08-01"], new Date(2026, 7, 19)), 0);
-  const perfis = [...administrativePerfis, ...initialPerfisTreinador, { name: "Davi", role: "practitioner", active: true, quarantined: false }];
+  const perfis = [...administrativePerfis, ...initialPerfisTreinador, { id: "practitioner-davi", name: "Davi", role: "practitioner", active: true, quarantined: false }];
   const done = date => ({ id: `h-${date}`, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A" });
-  const ranking = mensalAlunoRanking(perfis, { "Mestre": [done("2026-08-01")], Davi: [done("2026-08-02")] }, new Date(2026, 7, 19));
+  // histórico guardado pelo id do aluno (Parte B do lote regras-ricardo-lgpd)
+  const ranking = mensalAlunoRanking(perfis, { "Mestre": [done("2026-08-01")], "practitioner-davi": [done("2026-08-02")] }, new Date(2026, 7, 19));
   assert.deepEqual(ranking.map(item => [item.name, item.points]), [["Davi", 1]]);
 });
 
@@ -186,24 +187,25 @@ test("escopo administrativo único entrega todos ao Mestre e somente vínculos a
 });
 
 test("alerta Ciclos concluídos usa o escopo autorizado e não revela Davi sem vínculo", () => {
+  // planos guardados pelo id do aluno (Parte B do lote regras-ricardo-lgpd)
   const plans = {
-    Ana: { totalCycles: 1, workoutIds: ["a"], completed: [{ workoutId: "a" }] },
-    Davi: { totalCycles: 1, workoutIds: ["b"], completed: [{ workoutId: "b" }] },
+    ana: { totalCycles: 1, workoutIds: ["a"], completed: [{ workoutId: "a" }] },
+    davi: { totalCycles: 1, workoutIds: ["b"], completed: [{ workoutId: "b" }] },
   };
   const normalize = plan => plan;
   const ana = [{ id: "ana", name: "Ana", active: true, quarantined: false }];
   const davi = [{ id: "davi", name: "Davi", active: true, quarantined: false }];
   assert.deepEqual(completedCiclosForAlunos(plans, [], normalize), []);
-  assert.deepEqual(completedCiclosForAlunos(plans, ana, normalize).map(([name]) => name), ["Ana"]);
-  assert.deepEqual(completedCiclosForAlunos(plans, davi, normalize).map(([name]) => name), ["Davi"]);
-  assert.deepEqual(completedCiclosForAlunos(plans, [...ana, ...davi], normalize).map(([name]) => name), ["Ana", "Davi"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, ana, normalize).map(([id]) => id), ["ana"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, davi, normalize).map(([id]) => id), ["davi"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, [...ana, ...davi], normalize).map(([id]) => id), ["ana", "davi"]);
 });
 
 test("remoção de vínculo elimina ciclos, contadores derivados e indicadores de prescrição", () => {
   const alunos = [{ id: "davi", name: "Davi", active: true, quarantined: false }];
   const linked = createPerfilTreinador({ name: "Professor", practitionerIds: ["davi"] }, () => "teacher", "guild-master");
   const unlinked = updatePerfilTreinador([linked], linked.id, { practitionerIds: [] }, "guild-master");
-  const plans = { Davi: { totalCycles: 1, workoutIds: ["modelo-a"], completed: [{ workoutId: "modelo-a" }] } };
+  const plans = { davi: { totalCycles: 1, workoutIds: ["modelo-a"], completed: [{ workoutId: "modelo-a" }] } };
   const normalize = plan => plan;
   const before = authorizedAlunosForSession(alunos, "counselor", linked.id, [linked]);
   const after = authorizedAlunosForSession(alunos, "counselor", linked.id, unlinked);

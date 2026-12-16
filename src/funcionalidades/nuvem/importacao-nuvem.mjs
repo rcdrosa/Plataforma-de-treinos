@@ -4,6 +4,7 @@
 // recebe o payload já validado do backup e um "writer" (REST com o login da equipe, ou supabase-js).
 
 import { chaveNova, migrarLegado } from "../../compartilhado/armazenamento/mapa-legado.mjs";
+import { PENDENTES_POR_NOME, indiceAlunos, resolverAlunoIdRegistro } from "../alunos/chave-aluno.mjs";
 
 export const HISTORICO_KEY = "terra-historico-treinos";
 const BATCH = 200;
@@ -79,13 +80,14 @@ export function planImport(payload) {
   const documents = documentosComNomesNovos(original, warnings);
   const docs = [];            // { key, value, raw }
   let history = [];           // linhas de workout_history_entries
-  const nameToId = new Map();
-
+  // id do aluno de cada registro: resolvido sem adivinhar (nome repetido -> sem id), igual ao motor da nuvem
+  let alunos = [];
   const alunosDoc = documents.find((d) => d.key === "terra-alunos");
   if (alunosDoc) {
     const parsed = toJsonbValue(alunosDoc.value).value;
-    if (Array.isArray(parsed)) for (const p of parsed) if (p?.name && p?.id) nameToId.set(String(p.name), String(p.id));
+    if (Array.isArray(parsed)) alunos = parsed;
   }
+  const indice = indiceAlunos(alunos);
 
   for (const doc of documents) {
     if (typeof doc?.key !== "string" || typeof doc?.value !== "string") { warnings.push(`documento ignorado (formato inesperado): ${String(doc?.key)}`); continue; }
@@ -93,7 +95,9 @@ export function planImport(payload) {
     if (doc.key === HISTORICO_KEY) {
       if (!isObject(parsed.value)) { warnings.push("histórico de treinos não é um objeto; não importado"); continue; }
       const seen = new Set();
-      for (const [name, entries] of Object.entries(parsed.value)) {
+      const pendentes = Object.hasOwn(parsed.value, PENDENTES_POR_NOME) && isObject(parsed.value[PENDENTES_POR_NOME]) ? Object.entries(parsed.value[PENDENTES_POR_NOME]) : [];
+      const grupos = [...Object.entries(parsed.value).filter(([name]) => name !== PENDENTES_POR_NOME), ...pendentes];
+      for (const [name, entries] of grupos) {
         if (!Array.isArray(entries)) continue;
         for (const entry of entries) {
           const date = civilDate(entry || {});
@@ -103,7 +107,7 @@ export function planImport(payload) {
           const studentName = String(entry.studentName || name);
           history.push({
             id: String(entry.id),
-            practitioner_id: entry.studentId ? String(entry.studentId) : (nameToId.get(studentName) ?? null),
+            practitioner_id: resolverAlunoIdRegistro(name, entry, indice),
             practitioner_name: studentName,
             workout_id: String(entry.workoutId ?? ""),
             workout_name: String(entry.workoutName ?? ""),

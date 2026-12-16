@@ -13,10 +13,11 @@ const bia = { id: "p-bia", name: "Bia", role: "practitioner", active: true, quar
 
 // como nos dados de demonstração: o registro antigo (trainingLog) dizia 7 dias em dezembro,
 // mas o histórico que o Perfil mostra tinha 2 treinos, ambos em julho
-const registroFrequencia = { Ana: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"] };
+// (Parte B) os documentos são guardados pelo id do aluno
+const registroFrequencia = { "p-ana": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"] };
 const historicoTreinos = {
-  Ana: [done("h1", "2026-07-26"), done("h2", "2026-07-26")],
-  Bia: [
+  "p-ana": [done("h1", "2026-07-26"), done("h2", "2026-07-26")],
+  "p-bia": [
     done("h3", "2026-12-01"), done("h4", "2026-12-01"), done("h5", "2026-12-03"),
     done("h6", "2026-12-04", { completed: false }), // não concluído: o Perfil não conta
     done("h7", "2026-11-30"),
@@ -27,8 +28,8 @@ const perfilDaysInMonth = (registros, date) => monthView(date.getFullYear(), dat
 test("ranking do Hall conta os mesmos dias que o calendário do Perfil, a partir do histórico de treinos", () => {
   const ranking = mensalAlunoRanking([ana, bia], historicoTreinos, december);
   const points = Object.fromEntries(ranking.map((item) => [item.name, item.points]));
-  assert.equal(points.Ana, perfilDaysInMonth(historicoTreinos.Ana, december));
-  assert.equal(points.Bia, perfilDaysInMonth(historicoTreinos.Bia, december));
+  assert.equal(points.Ana, perfilDaysInMonth(historicoTreinos["p-ana"], december));
+  assert.equal(points.Bia, perfilDaysInMonth(historicoTreinos["p-bia"], december));
   assert.deepEqual(points, { Ana: 0, Bia: 2 });
   assert.deepEqual(ranking.map((item) => item.name), ["Bia", "Ana"]);
 });
@@ -39,7 +40,7 @@ test("o registro antigo (trainingLog) não influencia mais o ranking", () => {
 });
 
 test("histórico ausente ou ilegível dá zero, sem erro e sem alterar o objeto recebido", () => {
-  const frozen = Object.freeze({ Ana: Object.freeze([Object.freeze(done("h1", "2026-12-02"))]), Bia: "texto solto" });
+  const frozen = Object.freeze({ "p-ana": Object.freeze([Object.freeze(done("h1", "2026-12-02"))]), "p-bia": "texto solto" });
   const ranking = mensalAlunoRanking([ana, bia, { ...ana, id: "p-caio", name: "Caio" }], frozen, december);
   assert.deepEqual(ranking.map((item) => [item.name, item.points]), [["Ana", 1], ["Bia", 0], ["Caio", 0]]);
 });

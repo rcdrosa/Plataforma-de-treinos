@@ -16,7 +16,7 @@ const otherPerfil={id:"practitioner-other",name:"Outro Perfil",isTestData:false}
 const access={role:"practitioner",authenticated:true,sessionPractitionerId:profile.id,targetPractitionerId:profile.id};
 const treinos=Object.fromEntries(["a","b","c"].map((letra,index)=>[`workout-${letra}`,{id:`workout-${letra}`,name:`Treino ${letra.toUpperCase()}`,tier:"escudeiro",blocks:[{id:`block-${letra}`,name:"Bloco",rounds:1,exercises:[{id:`exercise-${letra}`,name:"Exercício",repetitions:"10",load:`${20+index} kg`}]}]}]));
 const freshPlan=(extra={})=>({totalCycles:3,workoutIds:["workout-a","workout-b","workout-c"],completed:[],assignedAt:"2026-08-31",updatedAt:"prescription-abc",...extra});
-const emptyState=plan=>({trainingLog:{[profile.name]:[]},workoutHistory:{[profile.name]:[]},cyclePlans:{[profile.name]:plan}});
+const emptyState=plan=>({trainingLog:{[profile.id]:[]},workoutHistory:{[profile.id]:[]},cyclePlans:{[profile.id]:plan}});
 
 function finish(plan,treinoId,state=emptyState(plan),executionId=`session-${plan.completed.length+1}`,completedAt=`2026-09-${String(plan.completed.length+1).padStart(2,"0")}T12:00:00-03:00`){
   return createConclusaoTreino({studentName:profile.name,practitionerId:profile.id,workout:structuredClone(treinos[treinoId]),workoutTier:"escudeiro",plan,letter:"D",sequence:"ABC",date:completedAt.slice(0,10),completedAt,blocks:structuredClone(treinos[treinoId].blocks),...state,executionId,prescriptionSignature:prescricaoTreinoSignature(profile.id,plan),expectedCompletedCount:plan.completed.length});
@@ -31,14 +31,14 @@ test("projeção inicial recomenda A, B, C sem alterar a prescrição",()=>{
 });
 
 test("conclusão normal A, B, C segue a ordem estável dos workoutIds",()=>{
-  let plan=freshPlan(),state=emptyState(plan);for(const id of ["workout-a","workout-b","workout-c"]){const result=finish(plan,id,state);assert.equal(result.applied,true);plan=result.cyclePlans[profile.name];state={trainingLog:result.trainingLog,workoutHistory:result.workoutHistory,cyclePlans:result.cyclePlans};}
+  let plan=freshPlan(),state=emptyState(plan);for(const id of ["workout-a","workout-b","workout-c"]){const result=finish(plan,id,state);assert.equal(result.applied,true);plan=result.cyclePlans[profile.id];state={trainingLog:result.trainingLog,workoutHistory:result.workoutHistory,cyclePlans:result.cyclePlans};}
   assert.deepEqual(plan.completed.map(item=>item.workout),["A","B","C"]);assert.equal(selectedOrRecommendedTreinoId(profile,plan),"workout-a");
 });
 
 test("A escolhido depois de A corre para a segunda posição e futuros viram B, C, A, B",()=>{
-  const first=finish(freshPlan(),"workout-a"),selected=choose(first.cyclePlans[profile.name],"workout-a");assert.equal(selected.applied,true);
-  const second=finish(selected.plan,"workout-a",{trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:{[profile.name]:selected.plan}},"session-2","2026-09-03T12:00:00-03:00");
-  const projection=projectCicloChronology({profile,plan:second.cyclePlans[profile.name],history:second.workoutHistory[profile.name]});
+  const first=finish(freshPlan(),"workout-a"),selected=choose(first.cyclePlans[profile.id],"workout-a");assert.equal(selected.applied,true);
+  const second=finish(selected.plan,"workout-a",{trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:{[profile.id]:selected.plan}},"session-2","2026-09-03T12:00:00-03:00");
+  const projection=projectCicloChronology({profile,plan:second.cyclePlans[profile.id],history:second.workoutHistory[profile.id]});
   assert.deepEqual(letras(projection).slice(0,6),["A","A","B","C","A","B"]);assert.deepEqual(projection.items.slice(0,2).map(item=>item.kind),["completed","completed"]);assert.equal(projection.items.findIndex(item=>item.kind==="future"),2);
 });
 
@@ -47,7 +47,7 @@ test("B ou C podem ser escolhidos fora da ordem e substituem a escolha sem confi
 });
 
 test("qualquer combinação é aceita até o total, inclusive somente A, sem cota por workoutId",()=>{
-  let plan=freshPlan(),state=emptyState(plan);for(let index=0;index<9;index++){if(selectedOrRecommendedTreinoId(profile,plan)!=="workout-a")plan=choose(plan,"workout-a").plan;const result=finish(plan,"workout-a",state,`only-a-${index}`);assert.equal(result.applied,true);plan=result.cyclePlans[profile.name];state={trainingLog:result.trainingLog,workoutHistory:result.workoutHistory,cyclePlans:result.cyclePlans};}
+  let plan=freshPlan(),state=emptyState(plan);for(let index=0;index<9;index++){if(selectedOrRecommendedTreinoId(profile,plan)!=="workout-a")plan=choose(plan,"workout-a").plan;const result=finish(plan,"workout-a",state,`only-a-${index}`);assert.equal(result.applied,true);plan=result.cyclePlans[profile.id];state={trainingLog:result.trainingLog,workoutHistory:result.workoutHistory,cyclePlans:result.cyclePlans};}
   const blocked=finish(plan,"workout-a",state,"only-a-overflow");assert.equal(plan.completed.length,9);assert.equal(blocked.applied,false);assert.equal(blocked.reason,"cycle-complete");
 });
 
@@ -56,17 +56,17 @@ test("escolha persiste na serialização, troca de aba e abandono não criam pro
 });
 
 test("seleção é limpa no resultado somente após conclusão válida",()=>{
-  const selected=choose(freshPlan(),"workout-b"),result=finish(selected.plan,"workout-b");assert.equal(result.applied,true);assert.equal(result.cyclePlans[profile.name].nextWorkoutSelection,undefined);assert.equal(readFreeTreinoSelection(profile,selected.plan).state,"active");
+  const selected=choose(freshPlan(),"workout-b"),result=finish(selected.plan,"workout-b");assert.equal(result.applied,true);assert.equal(result.cyclePlans[profile.id].nextWorkoutSelection,undefined);assert.equal(readFreeTreinoSelection(profile,selected.plan).state,"active");
 });
 
 test("falha do commit restaura dados e preserva a seleção anterior",()=>{
-  const selected=choose(freshPlan(),"workout-b"),initial={"terra-registro-frequencia":JSON.stringify({[profile.name]:[]}),"terra-historico-treinos":JSON.stringify({[profile.name]:[]}),"terra-planos-ciclo":JSON.stringify({[profile.name]:selected.plan})},values=new Map(Object.entries(initial));
-  const storage={getItem:key=>values.get(key)??null,setItem(key,value){if(key==="terra-historico-treinos")throw new Error("failure");values.set(key,value)},removeItem:key=>values.delete(key)};const result=finish(selected.plan,"workout-b");assert.throws(()=>commitConclusaoTreino(storage,result));assert.deepEqual(JSON.parse(storage.getItem("terra-registro-frequencia")),{[profile.name]:[]});assert.equal(JSON.parse(storage.getItem("terra-planos-ciclo"))[profile.name].nextWorkoutSelection.workoutId,"workout-b");assert.equal(storage.getItem("terra-pendente-conclusao-treino-v1"),null);
+  const selected=choose(freshPlan(),"workout-b"),initial={"terra-registro-frequencia":JSON.stringify({[profile.id]:[]}),"terra-historico-treinos":JSON.stringify({[profile.id]:[]}),"terra-planos-ciclo":JSON.stringify({[profile.id]:selected.plan})},values=new Map(Object.entries(initial));
+  const storage={getItem:key=>values.get(key)??null,setItem(key,value){if(key==="terra-historico-treinos")throw new Error("failure");values.set(key,value)},removeItem:key=>values.delete(key)};const result=finish(selected.plan,"workout-b");assert.throws(()=>commitConclusaoTreino(storage,result));assert.deepEqual(JSON.parse(storage.getItem("terra-registro-frequencia")),{[profile.id]:[]});assert.equal(JSON.parse(storage.getItem("terra-planos-ciclo"))[profile.id].nextWorkoutSelection.workoutId,"workout-b");assert.equal(storage.getItem("terra-pendente-conclusao-treino-v1"),null);
 });
 
 test("sessões repetidas usam IDs, históricos, cargas e XP independentes; reentrada é idempotente",()=>{
-  const first=finish(freshPlan(),"workout-a",undefined,"unique-1"),selected=choose(first.cyclePlans[profile.name],"workout-a"),state={trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:{[profile.name]:selected.plan}},second=finish(selected.plan,"workout-a",state,"unique-2","2026-09-03T12:00:00-03:00"),duplicate=finish(freshPlan(),"workout-a",{trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:first.cyclePlans},"unique-1");
-  const entries=second.workoutHistory[profile.name];assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.equal(entries.reduce((sum,item)=>sum+item.xpGranted,0),1800);assert.notEqual(entries[0].blocks[0].exercises[0].load,undefined);assert.equal(duplicate.applied,false);
+  const first=finish(freshPlan(),"workout-a",undefined,"unique-1"),selected=choose(first.cyclePlans[profile.id],"workout-a"),state={trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:{[profile.id]:selected.plan}},second=finish(selected.plan,"workout-a",state,"unique-2","2026-09-03T12:00:00-03:00"),duplicate=finish(freshPlan(),"workout-a",{trainingLog:first.trainingLog,workoutHistory:first.workoutHistory,cyclePlans:first.cyclePlans},"unique-1");
+  const entries=second.workoutHistory[profile.id];assert.equal(entries.length,2);assert.notEqual(entries[0].id,entries[1].id);assert.equal(entries.reduce((sum,item)=>sum+item.xpGranted,0),1800);assert.notEqual(entries[0].blocks[0].exercises[0].load,undefined);assert.equal(duplicate.applied,false);
 });
 
 test("cartões concluídos mantêm cada historyEntryId e ordenam por conclusão real com desempate estável",()=>{

@@ -6,6 +6,8 @@ import {
   letraTreinoForId,
   prescricaoTreinoSignature,
 } from "./selecao-treino-livre.mjs";
+import { textoDocumentoPorAluno } from "../alunos/chave-aluno.mjs";
+import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 
 export const BIBLIOTECA_TREINOS_KEY = "terra-biblioteca-treinos";
 export const QUARENTENA_TREINOS_KEY = "terra-treinos-quarentena-v1";
@@ -252,8 +254,11 @@ export function createConclusaoTreino({
   hadTea: hadCha = false,
   completedBlockIds: completedBlocoIds,
 }) {
-  const id = conclusaoExecutionId(studentName, plan, workout.id, executionId);
-  const existingEntries = historicoTreinos[studentName] || [];
+  // Os mapas são guardados pelo ID do aluno (Parte B); o nome vai no registro só como rótulo.
+  // Sem id (perfil antigo sem cadastro) cai no nome, e a migração da carga resolve depois.
+  const chaveAluno = practitionerId || studentName;
+  const id = conclusaoExecutionId(chaveAluno, plan, workout.id, executionId);
+  const existingEntries = propriaDe(historicoTreinos, chaveAluno) || [];
   if (existingEntries.some(entry => entry.id === id)) {
     return { applied: false, id, trainingLog: registroFrequencia, workoutHistory: historicoTreinos, cyclePlans: planosCiclo };
   }
@@ -317,10 +322,15 @@ export function createConclusaoTreino({
     applied: true,
     id,
     entry,
-    trainingLog: { ...registroFrequencia, [studentName]: [...(registroFrequencia[studentName] || []), date] },
-    workoutHistory: { ...historicoTreinos, [studentName]: [...existingEntries, entry] },
-    cyclePlans: { ...planosCiclo, [studentName]: nextPlan },
+    trainingLog: { ...registroFrequencia, [chaveAluno]: [...(propriaDe(registroFrequencia, chaveAluno) || []), date] },
+    workoutHistory: { ...historicoTreinos, [chaveAluno]: [...existingEntries, entry] },
+    cyclePlans: { ...planosCiclo, [chaveAluno]: nextPlan },
   };
+}
+
+/** Texto de um mapa por aluno preservando o que estiver em pendentesPorNome (Parte B). */
+function textoMapaAluno(storage, chave, mapa) {
+  return typeof storage.getItem === "function" ? textoDocumentoPorAluno(storage, chave, mapa) : JSON.stringify(mapa);
 }
 
 export function commitConclusaoTreino(storage, result, cargasExercicio) {
@@ -337,10 +347,10 @@ export function commitConclusaoTreino(storage, result, cargasExercicio) {
     : null;
   try {
     storage.setItem(PENDING_CONCLUSAO_KEY, JSON.stringify(journal));
-    storage.setItem(REGISTRO_FREQUENCIA_KEY, JSON.stringify(journal.trainingLog));
-    storage.setItem(HISTORICO_TREINOS_KEY, JSON.stringify(journal.workoutHistory));
-    storage.setItem(PLANOS_CICLO_KEY, JSON.stringify(journal.cyclePlans));
-    if (journal.exerciseLoads) storage.setItem(CARGAS_EXERCICIO_KEY, JSON.stringify(journal.exerciseLoads));
+    storage.setItem(REGISTRO_FREQUENCIA_KEY, textoMapaAluno(storage, REGISTRO_FREQUENCIA_KEY, journal.trainingLog));
+    storage.setItem(HISTORICO_TREINOS_KEY, textoMapaAluno(storage, HISTORICO_TREINOS_KEY, journal.workoutHistory));
+    storage.setItem(PLANOS_CICLO_KEY, textoMapaAluno(storage, PLANOS_CICLO_KEY, journal.cyclePlans));
+    if (journal.exerciseLoads) storage.setItem(CARGAS_EXERCICIO_KEY, textoMapaAluno(storage, CARGAS_EXERCICIO_KEY, journal.exerciseLoads));
     storage.removeItem(PENDING_CONCLUSAO_KEY);
   } catch (error) {
     if (previous) {
@@ -358,10 +368,10 @@ export function recoverPendingConclusaoTreino(storage) {
   const raw = storage.getItem(PENDING_CONCLUSAO_KEY);
   if (!raw) return false;
   const journal = JSON.parse(raw);
-  storage.setItem(REGISTRO_FREQUENCIA_KEY, JSON.stringify(journal.trainingLog));
-  storage.setItem(HISTORICO_TREINOS_KEY, JSON.stringify(journal.workoutHistory));
-  storage.setItem(PLANOS_CICLO_KEY, JSON.stringify(journal.cyclePlans));
-  if (journal.exerciseLoads) storage.setItem(CARGAS_EXERCICIO_KEY, JSON.stringify(journal.exerciseLoads));
+  storage.setItem(REGISTRO_FREQUENCIA_KEY, textoMapaAluno(storage, REGISTRO_FREQUENCIA_KEY, journal.trainingLog));
+  storage.setItem(HISTORICO_TREINOS_KEY, textoMapaAluno(storage, HISTORICO_TREINOS_KEY, journal.workoutHistory));
+  storage.setItem(PLANOS_CICLO_KEY, textoMapaAluno(storage, PLANOS_CICLO_KEY, journal.cyclePlans));
+  if (journal.exerciseLoads) storage.setItem(CARGAS_EXERCICIO_KEY, textoMapaAluno(storage, CARGAS_EXERCICIO_KEY, journal.exerciseLoads));
   storage.removeItem(PENDING_CONCLUSAO_KEY);
   return true;
 }

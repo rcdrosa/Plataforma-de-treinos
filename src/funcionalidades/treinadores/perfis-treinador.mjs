@@ -106,18 +106,19 @@ export function authorizedAlunosForSession(alunos, role, perfilId, treinadores) 
   return active.filter(item => authorizedIds.has(item.id));
 }
 
+// planosCiclo é { [id do aluno]: plano } (Parte B): o filtro compara ids, não nomes.
 export function completedCiclosForAlunos(planosCiclo, alunos, normalizePlan) {
-  const authorizedNames = new Set(alunos.map(item => item.name));
-  return Object.entries(planosCiclo).filter(([name, rawPlan]) => {
-    if (!authorizedNames.has(name)) return false;
+  const authorizedIds = new Set(alunos.map(item => item.id).filter(Boolean));
+  return Object.entries(planosCiclo).filter(([id, rawPlan]) => {
+    if (!authorizedIds.has(id)) return false;
     const plan = normalizePlan(rawPlan);
     return plan.workoutIds.length > 0 && plan.completed.length >= plan.totalCycles * plan.workoutIds.length;
   });
 }
 
 export function treinoIsPrescritoForAlunos(treinoId, planosCiclo, alunos, normalizePlan) {
-  const authorizedNames = new Set(alunos.map(item => item.name));
-  return Object.entries(planosCiclo).some(([name, plan]) => authorizedNames.has(name) && normalizePlan(plan).workoutIds.includes(treinoId));
+  const authorizedIds = new Set(alunos.map(item => item.id).filter(Boolean));
+  return Object.entries(planosCiclo).some(([id, plan]) => authorizedIds.has(id) && normalizePlan(plan).workoutIds.includes(treinoId));
 }
 
 export function alunoLinkLabel(count, preserved = false) {

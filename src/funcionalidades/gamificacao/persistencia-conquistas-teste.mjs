@@ -91,7 +91,8 @@ export function isAuthorizedTestPerfilConquista(profile) {
 }
 
 function historicoForAuthorizedPerfil(profile, history) {
-  const source = history && typeof history === "object" && Array.isArray(history[profile.name]) ? history[profile.name] : [];
+  // histórico guardado pelo id do aluno (Parte B)
+  const source = history && typeof history === "object" && Object.hasOwn(history, profile.id) && Array.isArray(history[profile.id]) ? history[profile.id] : [];
   return source.map(item => ({ ...clone(item), studentId:profile.id,studentName:profile.name }));
 }
 
