@@ -53,6 +53,7 @@ import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERC
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
+import { MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
@@ -143,6 +144,9 @@ export function useAppController() {
   const treinadorStandalone = route.trainerStandalone;
   const currentRole = route.accessRole || "practitioner";
   const criadorTreinoStandalone = route.workoutCreator;
+  // C14: quem está no painel; cada professor edita só os treinos que criou, o professor administrador edita todos.
+  const autorTreino = useMemo(() => autorDaSessao(currentRole, route.accessProfileId), [currentRole, route.accessProfileId]);
+  const treinoEditavel = useCallback((workout: ModeloTreino) => podeEditarTreino(autorTreino, workout), [autorTreino]);
   const [showGrimoire, setShowGrimoire] = useState(false);
   const [adminAbaOverride, setAdminAba] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
   const requestedAdminAba = adminAbaOverride ?? route.trainerTab ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
@@ -1014,7 +1018,12 @@ export function useAppController() {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      if (activeTreino) {
+      if (activeTreino && !podeEditarTreino(autorTreino, activeTreino)) {
+        const blockedDraft = { ...blankTreino(), id: editId };
+        setTreinoDraft(blockedDraft);
+        setTreinoDraftInitial(JSON.stringify(blockedDraft));
+        setTreinoSaveNotice(MENSAGEM_TREINO_DE_OUTRO_PROFESSOR);
+      } else if (activeTreino) {
         const draft = JSON.parse(JSON.stringify(activeTreino)) as ModeloTreino;
         setTreinoDraft(draft);
         setTreinoDraftInitial(JSON.stringify(draft));
@@ -1032,7 +1041,7 @@ export function useAppController() {
       setLoadedTreinoEditId(editId);
     });
     return () => { cancelled = true; };
-  }, [loadedTreinoEditId, route.workoutEditId, criadorTreinoStandalone, bibliotecaTreinos, quarentenaTreinos]);
+  }, [loadedTreinoEditId, route.workoutEditId, criadorTreinoStandalone, bibliotecaTreinos, quarentenaTreinos, autorTreino]);
 
   useEffect(() => {
     if (!criadorTreinoStandalone || !treinoDraftDirty) return;
@@ -2163,6 +2172,10 @@ export function useAppController() {
       setBibliotecaTreinosNotice("Restaure o treino antes de editá-lo.");
       return;
     }
+    if (workout && !podeEditarTreino(autorTreino, workout)) {
+      setBibliotecaTreinosNotice(MENSAGEM_TREINO_DE_OUTRO_PROFESSOR);
+      return;
+    }
     setTreinoSaveAttempted(false);
     const navigation = {
       role: currentRole,
@@ -2176,7 +2189,7 @@ export function useAppController() {
 
   function duplicateTreino(workout: ModeloTreino) {
     setBibliotecaTreinosNotice("");
-    const result = duplicateModeloTreino(bibliotecaTreinos, workout.id, createId);
+    const result = duplicateModeloTreino(bibliotecaTreinos, workout.id, createId, autorTreino);
     if (!result) {
       setBibliotecaTreinosNotice("O treino original não foi encontrado. A Biblioteca não foi alterada.");
       return;
@@ -2254,7 +2267,7 @@ export function useAppController() {
     setSavingTreino(true);
     try {
       const editingExistingTreino = Boolean(treinoDraft.id);
-      const result = saveTreinoToStorage(appStorage, treinoDraft, createId, bibliotecaTreinos);
+      const result = saveTreinoToStorage(appStorage, treinoDraft, createId, bibliotecaTreinos, autorTreino);
       setBibliotecaTreinos(result.library as ModeloTreino[]);
       setTreinoDraft(result.workout as ModeloTreino);
       setTreinoDraftInitial(JSON.stringify(result.workout));
@@ -2274,8 +2287,10 @@ export function useAppController() {
           setShowAdmin(true);
         }
       }
-    } catch {
-      setTreinoSaveNotice("Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
+    } catch (error) {
+      setTreinoSaveNotice(error instanceof Error && error.message === "workout-edit-forbidden"
+        ? MENSAGEM_TREINO_DE_OUTRO_PROFESSOR
+        : "Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
     } finally {
       setSavingTreino(false);
     }
@@ -2689,6 +2704,7 @@ export function useAppController() {
     treinoEditLoading,
     historicoTreinos,
     treinoInUse,
+    treinoEditavel,
     bibliotecaTreinos,
     bibliotecaTreinosNotice,
     quarentenaTreinos,

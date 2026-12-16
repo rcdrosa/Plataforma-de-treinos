@@ -8,6 +8,7 @@ import {
 } from "./selecao-treino-livre.mjs";
 import { textoDocumentoPorAluno } from "../alunos/chave-aluno.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
+import { criadorParaNovoTreino, podeEditarTreino } from "./autoria-treino.mjs";
 
 export const BIBLIOTECA_TREINOS_KEY = "terra-biblioteca-treinos";
 export const QUARENTENA_TREINOS_KEY = "terra-treinos-quarentena-v1";
@@ -45,11 +46,20 @@ export function removeTreinoSourceCargas(workout) {
   return normalized;
 }
 
-export function duplicateModeloTreino(biblioteca, sourceId, makeId) {
+/** C14: a cópia é um treino novo, de quem copiou (sem autor conhecido, conta como do professor administrador). */
+function marcarCriadorNovo(treino, autor) {
+  const criador = criadorParaNovoTreino(autor);
+  if (criador) treino.createdById = criador;
+  else delete treino.createdById;
+  return treino;
+}
+
+/** @param {{ role?: string, id?: string }} [autor] */
+export function duplicateModeloTreino(biblioteca, sourceId, makeId, autor = undefined) {
   const storedSource = biblioteca.find(workout => workout.id === sourceId);
   if (!storedSource) return null;
   const source = removeTreinoSourceCargas(storedSource);
-  const copy = {
+  const copy = marcarCriadorNovo({
     ...clone(source),
     id: makeId("workout"),
     name: `${source.name} — Cópia`,
@@ -58,7 +68,7 @@ export function duplicateModeloTreino(biblioteca, sourceId, makeId) {
       id: makeId("block"),
       exercises: bloco.exercises.map(exercicio => ({ ...clone(exercicio), id: makeId("exercise") })),
     })),
-  };
+  }, autor);
   return { copy, library: [...biblioteca.map(removeTreinoSourceCargas), copy] };
 }
 
@@ -99,10 +109,23 @@ export function normalizeUniversalTreino(workout, makeId, preserveLegacy = false
   };
 }
 
-export function saveTreinoToBiblioteca(biblioteca, draft, makeId) {
+/**
+ * C14: com `autor`, só grava quem pode editar o treino guardado (o criador ou o professor administrador) e o treino
+ * novo guarda quem o criou. Editar nunca troca o criador: vale o que está guardado (treino antigo sem o campo fica sem).
+ * @param {{ role?: string, id?: string }} [autor]
+ */
+export function saveTreinoToBiblioteca(biblioteca, draft, makeId, autor = undefined) {
   const normalizedBiblioteca = biblioteca.map(removeTreinoSourceCargas);
   const existingIndex = normalizedBiblioteca.findIndex(item => item.id === draft.id);
+  const existing = existingIndex >= 0 ? normalizedBiblioteca[existingIndex] : null;
+  if (existing && autor && !podeEditarTreino(autor, existing)) throw new Error("workout-edit-forbidden");
   const workout = normalizeUniversalTreino(draft, makeId, existingIndex >= 0);
+  if (existing) {
+    if (Object.hasOwn(existing, "createdById")) workout.createdById = existing.createdById;
+    else delete workout.createdById;
+  } else if (autor) {
+    marcarCriadorNovo(workout, autor);
+  }
   return {
     workout,
     library: existingIndex >= 0
@@ -111,7 +134,8 @@ export function saveTreinoToBiblioteca(biblioteca, draft, makeId) {
   };
 }
 
-export function saveTreinoToStorage(storage, draft, makeId, fallbackBiblioteca = []) {
+/** @param {{ role?: string, id?: string }} [autor] */
+export function saveTreinoToStorage(storage, draft, makeId, fallbackBiblioteca = [], autor = undefined) {
   const raw = storage.getItem(BIBLIOTECA_TREINOS_KEY);
   let biblioteca = fallbackBiblioteca;
   if (raw) {
@@ -122,7 +146,7 @@ export function saveTreinoToStorage(storage, draft, makeId, fallbackBiblioteca =
   if (draft.id && !biblioteca.some(item => item.id === draft.id)) {
     throw new Error("archived-or-missing-workout");
   }
-  const result = saveTreinoToBiblioteca(biblioteca, draft, makeId);
+  const result = saveTreinoToBiblioteca(biblioteca, draft, makeId, autor);
   persistBibliotecaTreinos(storage, result.library);
   const persisted = JSON.parse(storage.getItem(BIBLIOTECA_TREINOS_KEY) || "null");
   const persistedTreino = Array.isArray(persisted)

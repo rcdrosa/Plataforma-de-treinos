@@ -38,6 +38,8 @@ export type ModeloTreino = {
   assignmentType?: "class" | "practitioner";
   target?: string;
   isTestData?: boolean;
+  /** C14: quem criou (id do professor ou "guild-master"). Ausente = do professor administrador. */
+  createdById?: string;
   blocks: BlocoTreino[];
 };
 export type TreinoQuarentenado = { workout: ModeloTreino; archivedAt: string; essential: boolean };
