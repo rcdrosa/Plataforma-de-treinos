@@ -58,6 +58,7 @@ import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.m
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
+import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
@@ -562,6 +563,9 @@ export function useAppController() {
   })() : null;
 
   useEffect(() => {
+    // A4 (LGPD): limpa nascimento, gênero e forma de apresentação guardados (local, nuvem ou backup antigo)
+    // pelo appStorage, para a versão limpa chegar também à nuvem.
+    if (migrarDadosPessoaisGuardados(appStorage).includes(TREINADORES_STORAGE_KEY)) emitStoredState(TREINADORES_STORAGE_KEY);
     let nextPerfis = readStoredJson(
       appStorage.getItem("terra-alunos"),
       defaultPerfisAluno,
