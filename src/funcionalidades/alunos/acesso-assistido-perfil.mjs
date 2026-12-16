@@ -1,7 +1,5 @@
-export const ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY="terra:tentativas-acesso-assistido-v1";
-export const ADMINISTRADOR_ASSISTIDO_MAX_ATTEMPTS=5;
-export const ADMINISTRADOR_ASSISTIDO_LOCK_MS=30000;
-
+// As tentativas do PIN do professor administrador (acesso assistido incluído) são contadas em
+// src/funcionalidades/alunos/conferencia-pin.mjs (tentarPin). As funções antigas daqui foram apagadas no segundo lote (F8).
 export function numericPin(value){return String(value??"").replace(/\D/g,"").slice(0,4);}
 export function pinDigitAt(value,index,raw){const current=numericPin(value),digit=String(raw??"").replace(/\D/g,"").slice(-1);if(!digit)return current;const target=Math.min(Math.max(0,index),current.length),characters=current.split("");characters[target]=digit;return characters.join("").slice(0,4);}
 export function pinBackspaceAt(value,index){const current=numericPin(value),remove=current[index]?index:Math.min(index-1,current.length-1);if(remove<0)return{value:current,focus:0};return{value:current.slice(0,remove)+current.slice(remove+1),focus:remove};}
@@ -9,6 +7,3 @@ export function pastedPin(value){const candidate=String(value??"");return /^\d{4
 const ASSISTIDO_TARGET_ROLES=new Set(["practitioner","counselor"]);
 export function assistidoAccessContext({authorizer,target,validated}={}){if(!validated||authorizer?.role!=="guild-master"||authorizer?.active===false||authorizer?.quarantined||!target?.id||!ASSISTIDO_TARGET_ROLES.has(target?.role)||target?.active===false||target?.quarantined)return null;return{authorizerId:authorizer.id,targetId:target.id,targetRole:target.role,mode:"assisted-full"};}
 export function isAssistidoAccessActive(context,{authorizer,target}={}){return Boolean(context&&context.mode==="assisted-full"&&context.authorizerId===authorizer?.id&&authorizer?.role==="guild-master"&&authorizer?.active!==false&&!authorizer?.quarantined&&context.targetId===target?.id&&context.targetRole===target?.role&&ASSISTIDO_TARGET_ROLES.has(target?.role)&&target?.active!==false&&!target?.quarantined);}
-export function readAssistidoAttemptState(storage,now=Date.now()){try{const value=JSON.parse(storage?.getItem?.(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY)||"null");if(!value||!Number.isInteger(value.failures)||!Number.isFinite(value.blockedUntil))return{failures:0,blockedUntil:0,blocked:false};if(value.blockedUntil>now)return{failures:value.failures,blockedUntil:value.blockedUntil,blocked:true};if(value.blockedUntil){storage?.removeItem?.(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY);return{failures:0,blockedUntil:0,blocked:false};}return{failures:value.failures,blockedUntil:0,blocked:false};}catch{return{failures:0,blockedUntil:0,blocked:false};}}
-export function assistidoRegistroFailure(storage,now=Date.now()){const current=readAssistidoAttemptState(storage,now);if(current.blocked)return current;const failures=current.failures+1,blockedUntil=failures>=ADMINISTRADOR_ASSISTIDO_MAX_ATTEMPTS?now+ADMINISTRADOR_ASSISTIDO_LOCK_MS:0,next={failures:blockedUntil?ADMINISTRADOR_ASSISTIDO_MAX_ATTEMPTS:failures,blockedUntil};storage?.setItem?.(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY,JSON.stringify(next));return{...next,blocked:Boolean(blockedUntil)};}
-export function clearAssistidoAttempts(storage){storage?.removeItem?.(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY);}
