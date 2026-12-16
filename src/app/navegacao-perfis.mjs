@@ -24,6 +24,18 @@ export function enderecoDoPerfil(perfil, base = "") {
   return null;
 }
 
+// D4 (Ricardo): a consulta do Calendário de treinos concluídos PRECISA de window.open (a aba do portal entrega a
+// autorização à aba nova por postMessage). Ela só é chamada dentro do próprio clique; se o navegador bloquear
+// mesmo assim, a tela avisa em vez de não fazer nada.
+export const AVISO_POPUP_BLOQUEADO = "Permita janelas pop-up para abrir a consulta";
+
+/** Abre a consulta numa aba nova com a função `abrir` (window.open). Bloqueada: { filha: null, aviso }. */
+export function abrirAbaDaConsulta(abrir, url) {
+  let filha = null;
+  try { filha = abrir(url, "_blank") || null; } catch { filha = null; }
+  return filha ? { filha, aviso: "" } : { filha: null, aviso: AVISO_POPUP_BLOQUEADO };
+}
+
 /** Destino do "Voltar ao Acompanhamento" (C1) ou null quando o botão não deve aparecer. */
 export function enderecoVoltarAoAcompanhamento({ sessao, abaDoAluno } = {}, base = "") {
   if (!abaDoAluno || sessao?.role !== "guild-master" || sessao?.profileId !== "guild-master") return null;

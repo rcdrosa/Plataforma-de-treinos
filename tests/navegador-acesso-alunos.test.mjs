@@ -404,6 +404,8 @@ test("F5 — consulta do calendário: abre na aba filha só com a permissão do 
     assert.equal(consulta.pathname, `/treinador/alunos/${p.ana}/consulta`, "abre a CONSULTA, não a rota de PIN do aluno");
     assert.ok(consulta.searchParams.get("chave"));
     assert.doesNotMatch(aberta[0], /pin/i, "a URL não leva PIN");
+    // D4: o espião devolve null, como um navegador que bloqueia pop-up: a tela avisa
+    await b.waitFor("document.querySelector('.aviso-consulta-bloqueada')?.textContent.includes('Permita janelas pop-up para abrir a consulta')", 10000);
 
     await abrir(b, consulta.pathname + consulta.search, "document.body.innerText.includes('Abra novamente pelo Calendário de treinos concluídos')");
     for (const seletor of [".admin-tabs", ".profile-tabs", ".master-readonly-consultation"]) assert.equal(await temSeletor(b, seletor), false, seletor);

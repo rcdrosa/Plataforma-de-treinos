@@ -63,7 +63,7 @@ import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados
 import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
-import { enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
+import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 import { gravarModulo } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
 import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
@@ -173,6 +173,8 @@ export function useAppController() {
   // C8: "Sessão encerrada" na escolha de perfil depois do treino
   const avisoSessaoDaCarga = useSyncExternalStore(semAssinatura, lerAvisoSessaoDaCarga, () => false);
   const [avisoSessaoLocal, setAvisoSessaoLocal] = useState(false);
+  // D4: "Permita janelas pop-up para abrir a consulta" quando o navegador bloqueia a aba da consulta
+  const [avisoConsultaBloqueada, setAvisoConsultaBloqueada] = useState("");
   const avisoSessaoEncerrada = clientReady && tela === "select" && (avisoSessaoDaCarga || avisoSessaoLocal);
   useEffect(() => {
     if (!avisoSessaoDaCarga) return;
@@ -1081,7 +1083,10 @@ export function useAppController() {
   function openConsultaCalendarioAdministrador(perfilId:string,registroId:string|null=null){
     const nonce=window.crypto.randomUUID(),params=new URLSearchParams({papel:"guild-master","consulta-perfil":perfilId,"consulta-chave":nonce});
     if(registroId)params.set("consulta-registro",registroId);
-    const child=window.open(escreverRota(params,baseDoSite()),"_blank");if(!child)return;
+    // D4: bloqueada pelo navegador, a tela avisa (antes não acontecia nada)
+    const aberta=abrirAbaDaConsulta((url,alvo)=>window.open(url,alvo),escreverRota(params,baseDoSite()));
+    setAvisoConsultaBloqueada(aberta.aviso);
+    const child=aberta.filha;if(!child)return;
     let concedido=false;const receive=(event:MessageEvent)=>{if(concedido||event.origin!==window.location.origin||event.source!==child||event.data?.type!==CONSULTA_ADMINISTRADOR_READY||event.data?.nonce!==nonce)return;concedido=true;child.postMessage({type:CONCESSAO_CONSULTA_ADMINISTRADOR,nonce,profileId: perfilId,recordId: registroId},window.location.origin);window.removeEventListener("message",receive);};
     window.addEventListener("message",receive);window.setTimeout(()=>window.removeEventListener("message",receive),5000);
   }
@@ -2346,6 +2351,8 @@ export function useAppController() {
     alunoNaoEncontrado,
     voltarParaEscolhaDePerfil,
     avisoSessaoEncerrada,
+    avisoConsultaBloqueada,
+    setAvisoConsultaBloqueada,
     bloqueioPinAte,
     bloqueioAssistidoAte,
     trocaPinAdministradorAberta,

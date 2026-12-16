@@ -2,7 +2,7 @@
 // "Voltar ao Acompanhamento" só existe quando o professor administrador abriu o aluno direto na MESMA aba.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ABA_NOVA, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../src/app/navegacao-perfis.mjs";
+import { ABA_NOVA, AVISO_POPUP_BLOQUEADO, abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../src/app/navegacao-perfis.mjs";
 
 test("E1: endereço do perfil para aluno, professor e professor administrador (com a base do Pages)", () => {
   assert.equal(enderecoDoPerfil({ id: "practitioner-ana", role: "practitioner" }), "/aluno/practitioner-ana");
@@ -25,6 +25,19 @@ test("E1: perfil sem id ou com papel desconhecido não ganha link (nada de aluno
 test("E1: o link abre aba nova sem dar acesso à aba do portal (noopener)", () => {
   assert.deepEqual({ ...ABA_NOVA }, { target: "_blank", rel: "noopener" });
   assert.equal(Object.isFrozen(ABA_NOVA), true);
+});
+
+test("D4: consulta aberta numa aba nova; se o navegador bloquear, avisa para permitir pop-up", () => {
+  const chamadas = [];
+  const filha = { postMessage() {} };
+  const aberta = abrirAbaDaConsulta((url, alvo) => { chamadas.push([url, alvo]); return filha; }, "/treinador/alunos/ana/consulta?chave=n1");
+  assert.deepEqual(chamadas, [["/treinador/alunos/ana/consulta?chave=n1", "_blank"]]);
+  assert.deepEqual(aberta, { filha, aviso: "" });
+  const bloqueada = abrirAbaDaConsulta(() => null, "/x");
+  assert.deepEqual(bloqueada, { filha: null, aviso: "Permita janelas pop-up para abrir a consulta" });
+  assert.equal(AVISO_POPUP_BLOQUEADO, "Permita janelas pop-up para abrir a consulta");
+  const comErro = abrirAbaDaConsulta(() => { throw new Error("bloqueado"); }, "/x");
+  assert.deepEqual(comErro, { filha: null, aviso: AVISO_POPUP_BLOQUEADO }, "erro ao abrir também vira o aviso");
 });
 
 test("C1 depois do E1: 'Voltar ao Acompanhamento' só com a sessão do administrador NESTA aba e na tela do aluno", () => {

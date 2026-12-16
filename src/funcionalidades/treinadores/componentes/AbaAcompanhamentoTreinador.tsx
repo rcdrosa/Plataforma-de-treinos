@@ -18,8 +18,13 @@ export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
     treinadores,
     acompanhamentoDashboards,
     treinadorAuthorized,
+    avisoConsultaBloqueada,
+    setAvisoConsultaBloqueada,
   } = ctx;
   return (
+    <>
+    {/* D4: o navegador bloqueou a aba da consulta */}
+    {avisoConsultaBloqueada && <p className="history-notice aviso-consulta-bloqueada" role="alert">{avisoConsultaBloqueada} <button type="button" className="secondary gr-btn-sm" onClick={() => setAvisoConsultaBloqueada("")}>Fechar</button></p>}
     <AcompanhamentoAluno
               authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"tracking:view")}
               items={acompanhamentoDashboards}
@@ -32,5 +37,6 @@ export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
               treinadores={treinadores}
               catalogoExercicios={adminExercicios}
             />
+    </>
   );
 }
