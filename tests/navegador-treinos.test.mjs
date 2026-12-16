@@ -215,6 +215,9 @@ async function f3ConclusaoParcial() {
     await b.esperar("document.querySelector('.workout-completion-confirmation')!==null");
     assert.match(await b.ev("document.querySelector('.workout-completion-confirmation').textContent"), /Encerrar treino parcial\?/);
     await b.clicar(b.botao("Encerrar treino mesmo assim"));
+    // C7: a carga de 40 kg foi digitada no bloco não concluído: o app pergunta; Descartar mantém o de antes.
+    await b.esperar("document.querySelector('.workout-completion-confirmation')?.textContent.includes('Você digitou cargas em blocos não concluídos. Salvar?')");
+    await b.clicar(b.botao("Descartar"));
     await b.esperar("document.querySelector('.complete-screen')!==null", 30000);
     const registros = (await b.lido("terra-historico-treinos"))[perfil.id];
     assert.equal(registros.length, 1);
