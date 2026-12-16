@@ -278,3 +278,193 @@ Corrigi agora só o que perdia dado ou impedia o uso. O resto:
   - O servidor de desenvolvimento não sobe com o Yarn PnP (limite do ambiente).
 
 Motor que rodou: Opus 5.5 · [NÃO VERIFICADO] (pedido: Opus 5.5 · Alto; igual) — suficiente
+
+---
+
+# Segundo lote (F1 a F9)
+
+**O PR antigo já estava mergeado.** `git branch -r --merged origin/main` mostrou `origin/regras-ricardo-lgpd` já dentro da `main` (PR #18, `main` a33b6d8). Por isso não trabalhei nele: criei o ramo `regras-ricardo-lgpd-2` a partir da `main` atual, trabalhei nele e dei push. Não fiz merge e não abri PR.
+
+Feito em 17/12/2026, das 06:44 às 07:52 (hora do `date`), em `G:\My Drive\Claude Projects\Plataforma Terra`. Nada foi gravado no disco C:, fora as exceções do pedido: os registros dos testes ficaram em `%TEMP%\terra-lote\` (temporários do Windows). Não apliquei SQL, não usei o conector do Supabase e não toquei em dado real: tudo rodou em dado de demonstração, em memória.
+
+## Resumo para o Vinicius
+
+- **F1 a F9 feitos.** O F10 não foi feito, como o pedido mandava.
+- **Nenhuma tela foi aberta.** O servidor de desenvolvimento não sobe neste laptop (erro abaixo). As duas telas novas (F1 e F2) estão **NÃO VERIFICADAS NA TELA**.
+- **SQL novo: nenhum.** Nada deste lote precisa de banco.
+- **Duas revisões cegas** acharam falhas no «Excluir de vez» com a nuvem ligada: a tela podia dizer «excluído» com o nome ainda na nuvem, ou dois alunos podiam acabar com o mesmo número. As duas revisões foram corrigidas agora, com teste.
+- **Antes de publicar, continue fechando todas as abas do site em todos os computadores.** Uma aba aberta com o site de ANTES deste lote não conhece a versão mínima (F2) nem a reserva de número (F4).
+
+## Item por item
+
+- **F1 — tela dos «Dados guardados pelo nome»** (risco alto). Fica em Segurança dos dados e só aparece para o professor administrador. Os dados guardados pelo nome (`pendentesPorNome`) aparecem por documento e por nome. Para cada grupo há duas ações:
+  - «Atribuir a este aluno». Se o aluno escolhido já tem plano, a tela pergunta «Manter o plano do aluno» ou «Trocar pelo plano guardado». Se o professor mantiver, o plano guardado continua na lista, com o motivo.
+  - «Descartar», que pede a frase «descartar dados».
+
+  A lista também mostra alunos arquivados. Os registros de histórico que já tinham outro dono conhecido vão para esse dono, tanto ao atribuir quanto ao descartar (achado da revisão 1). Arquivos: `src/funcionalidades/alunos/pendentes-por-nome.mjs` e `componentes/PendentesPorNomePainel.tsx`. Teste: `pendentes-por-nome` (27 testes).
+- **F2 — versão mínima** (risco alto).
+  - O site novo grava na nuvem a versão dele (`terra-versao-minima-v1`, chave `exclude`: fica fora do backup, mas sincroniza).
+  - Uma aba com versão menor para de gravar e de enviar, e o portão mostra «Esta versão do site está desatualizada. Feche e abra de novo.» com «Tentar de novo».
+  - Antes de enviar, a fila confere de novo a versão da nuvem.
+  - Com a nuvem configurada, abrir o portão só LÊ a versão guardada. Antes, «Abrir com os dados deste computador» gravava a versão antes de conferir (revisão 1).
+  - Testes: `versao-minima`, mais os da nuvem.
+- **F3 — 404 do `DELETE /api/workout-history` conta como «sem servidor antigo»** (baixo). O GitHub Pages responde 404, e a exclusão segue; erro de verdade (500, sem internet) para. A suíte completa pegou um erro meu aqui: eu tinha escrito o endereço fora de `historicoTreinosApi`, e o contrato `nuvem-sem-api-d1` exige o endereço junto dela. Corrigido em 2abe1f4, sem afrouxar o contrato. Teste: `excluir-aluno-retomavel`.
+- **F4 — «Excluir de vez» retomável** (risco alto).
+  - O número de «Aluno removido NNN» é reservado primeiro, gravado na lista de alunos. Com a nuvem ligada, a exclusão só segue depois de a nuvem aceitar a reserva e de a reserva ainda estar na lista local.
+  - Só então anonimiza: histórico, plano, trocas e professores primeiro, a lista por último. Repetir dá o mesmo número.
+  - Com a nuvem ligada, sem resposta da nuvem nada é anonimizado. Isso inclui o intervalo antes de a carga da nuvem terminar.
+  - No fim, confere que TUDO o que gravou chegou à nuvem (revisão 2). Se não chegou, a tela não fecha como sucesso e explica o motivo: outro computador alterou ao mesmo tempo, ou sem resposta.
+  - Testes: `excluir-aluno-retomavel`, `excluir-aluno-corrida-nuvem` e `excluir-aluno-confirmacao-total`.
+- **F5 — «Remover treino»** (baixo). O botão some para quem não pode remover. Se o clique chegar mesmo assim, aparece o motivo: «Só o professor administrador pode remover treinos.» Quem pode remover não mudou. Teste: `remover-treino-permissao`.
+- **F6 — trava síncrona em Salvar treino** (baixo). É um `useRef` presa ao rascunho salvo: um duplo clique não grava duas vezes. Teste: `trava-salvar-treino`.
+- **F7 — 0000 não abre nada depois da troca do PIN** (médio). Foram testadas as 3 entradas, antes e depois da troca. O teste passou de primeira, porque o código já estava certo. Para provar que ele pega o erro, aceitei o PIN antigo de propósito: 2 de 3 falharam. Depois voltei o código. Teste: `pin-administrador-depois-da-troca`.
+- **F8 — sobras apagadas** (baixo). Fiz grep antes de apagar. Saíram:
+  - o CSS `.al-pin*` (`telas.css`) e `.birth-date-label` (`globals.css`);
+  - as funções antigas de tentativas em `acesso-assistido-perfil.mjs`, que só os testes usavam;
+  - `gender` em `temporadaAvatarIdentity`.
+
+  Ficou a entrada em `mapa-legado.mjs`, porque a migração ainda usa. O teste das funções apagadas foi reescrito. O `navegador-pin-teclado` foi ajustado à chave atual de tentativas (ele já estava quebrado desde o C3), mas não rodou neste laptop.
+- **F9.**
+  - (a) «Iniciar restauração segura» agora atualiza «Última cópia». Teste: `ultima-copia-restauracao`.
+  - (b) As anotações de exercício dos alunos bloqueiam «Excluir de vez» do exercício, com o rótulo «Anotações de exercício dos alunos». Teste: `referencia-notas-exercicio`.
+  - (c) O campo «Número de ciclos» começa vazio e é obrigatório. O resumo mostra «Informe o número de ciclos (de 1 a 20).». Teste: `ciclos-prescricao`.
+  - (d) Renomear o aluno atualiza o `studentName` do histórico dele (pelo id) e manda para o servidor antigo. Teste: `historico-renomear-aluno`.
+  - (e) Um plano guardado com lista vazia aparece como «Aguardando…», não como «Dados inconsistentes». Teste: `acompanhamento-alunos`.
+- **Achado do ensaio, corrigido:** dois computadores que gravavam o MESMO conteúdo (por exemplo, os dois migrando ao abrir o site novo) davam conflito falso. Agora a cópia da nuvem é adotada. Conteúdo diferente continua sendo conflito. Teste: `conflito-conteudo-igual`.
+
+## O que foi visto na tela
+
+Nada. `npm run dev` não sobe neste laptop (Yarn PnP). O erro, do registro `dev-pnp-070422.log`:
+
+> error when starting dev server: Plugin: vite-plugin-cloudflare:dev Error: Failed to load url /.yarn/\_\_virtual\_\_/vinext-virtual-…/vinext/dist/shims/navigation.react-server.js … in virtual:vinext-rsc-entry. Does the file exist?
+
+F1 e F2: **NÃO VERIFICADA NA TELA**. Os outros itens também não foram vistos na tela. Também não rodaram: o build (Rolldown com Yarn PnP) e os testes de navegador.
+
+## Mudanças de aparência para você aprovar (regra 5)
+
+Nenhuma foi aprovada antes. Se quiser outra forma, diga qual.
+
+1. A seção nova «Dados guardados pelo nome» em Segurança dos dados (F1).
+2. A tela «Esta versão do site está desatualizada…» com «Tentar de novo» (F2), no mesmo estilo das telas de carga.
+3. O botão «Remover treino» some para o professor que não é administrador (F5).
+4. O campo de ciclos começa vazio e mostra a frase no resumo (F9c).
+5. O rótulo «Anotações de exercício dos alunos» na lista do que impede excluir (F9b).
+6. Mensagens novas do «Excluir de vez»: «A nuvem não respondeu. Nada foi excluído ainda…», «Outro computador alterou a lista de alunos ao mesmo tempo…», «A exclusão foi feita neste computador, mas a nuvem não aceitou…», «…mas ainda não chegou à nuvem (sem resposta)…» e «A exclusão parou no meio…».
+
+## Verificação
+
+Risco de cada item, como o pedido definiu: F1, F2 e F4 alto; F7 e F9(a)(b)(d) médio; o resto baixo.
+
+- **Cada item:** o teste foi visto falhando antes da correção e passando depois. A exceção é o F7, explicado acima. Os registros ficam em `%TEMP%\terra-lote\`:
+
+  | Item | Falhou | Passou |
+  |---|---|---|
+  | F5 e F6 | 070436, 070740 | 070809 |
+  | F8 | 071217 | 071233 (87/87) |
+  | F9a | 071353 | 071421 |
+  | F9b | 072242 | 072303 |
+  | F9c | 072413 | 072506 |
+  | F9d | 072615 | 072626 |
+  | F9e | 072824 | 072833 |
+  | Conflito falso | 073113 | 073139 |
+
+- **Ensaio de ponta a ponta** (`tests/ensaio-segundo-lote.test.mjs`), sobre uma CÓPIA em memória dos dados de demonstração, com a nuvem falsa. Cobre:
+  - duas «Luiza» com dados antigos pelo nome, cada parte atribuída a uma Luiza diferente;
+  - um plano que já existia no destino;
+  - uma exclusão interrompida e repetida;
+  - uma versão mínima maior que a do app.
+
+  Passou (073124). Foi ele que achou o conflito falso com conteúdo igual.
+- **Revisão cega 1** (F1, F2 e F4), por um agente que só recebeu o diff. Corrigi, com o teste visto falhando antes:
+  - a corrida da reserva do F4;
+  - a lista final não confirmada;
+  - o F2 gravando antes de conferir;
+  - os registros de outro dono no F1;
+  - a mensagem do «Manter».
+
+  Registros: 071625, 071834 e 072025 falharam; 071700 e 072103 passaram.
+- **Revisão cega 2** (das correções da 1 e do ensaio). Ela achou que a tela podia dizer «excluído» com o nome ainda na nuvem:
+  - o segundo clique sem recarregar era tratado como sucesso;
+  - só a lista de alunos era conferida;
+  - a confirmação não conferia o conteúdo;
+  - o erro no meio deixava dados velhos na tela, que poderiam regravar o nome.
+
+  Corrigido em 160e766. O teste novo `excluir-aluno-confirmacao-total` falhou em 3 de 5 (074102) e depois passou. O caso do segundo clique já passava na função: o erro estava no controlador, que foi corrigido mas não pode ser testado aqui sem navegador. Testes de tudo o que usa os módulos mexidos: 40/40 (074221) e 84/84 (074255).
+- **Suíte sem navegador, inteira:**
+  - 1ª vez, rapido-073250: 1285 testes, 1281 passam, 3 falham, 1 pulado. As 2 de sempre (`html-renderizado` e `titulo-pagina`, as mesmas do relatório anterior: precisam do build) e a `nuvem-sem-api-d1` (erro meu do F3, corrigido).
+  - 2ª vez, depois das correções da revisão 2 (rapido-074509, 254 s): 1290 testes, 1287 passam, 1 pulado; só as 2 falhas de sempre (`html-renderizado.test.mjs:7` e `titulo-pagina.test.mjs:18`).
+- **Tipos:** SAIDA=0 (tipos-074410). **Lint:** 0 erros. Os 2 avisos são do `.pnp.cjs`, que só existe neste laptop.
+
+## O que não foi feito e por quê
+
+- **F10:** o pedido mandava não fazer.
+- **Fora deste lote, como pedido:**
+  - limpar o nome depois do «Excluir de vez»;
+  - dados e avatares de demonstração;
+  - aba líder;
+  - tela da fila de conflitos;
+  - consulta somente leitura;
+  - vocabulário de jogo;
+  - hash do PIN;
+  - o «← Menu» fixo;
+  - aplicar o 004 ou qualquer SQL.
+- **Telas não abertas, build e testes de navegador:** limite do ambiente, descrito acima.
+
+## Achados não corrigidos, com custo
+
+Corrigi agora só o que perdia ou corrompia dado. O resto:
+
+1. **A trava da versão mínima tem frestas** (revisão 1). Custo: 2 a 3 horas.
+   - A leitura periódica pula a chave da versão quando ela está na fila ou em conflito.
+   - `migrarNavegador` e `recoverPendingRestoration` gravam antes do portão.
+   - O IndexedDB (conquistas especiais) não é bloqueado.
+   - Uma versão mínima errada só se desfaz com SQL ou com uma versão nova do site.
+2. **O GitHub Pages pode responder 405, e não 404, ao `DELETE`** (revisão 1). Vale conferir uma vez no DevTools do site publicado. Tratar 405 como 404 leva cerca de 15 minutos. O DELETE de um registro só (excluir um treino do histórico) tem o mesmo problema: cerca de 20 minutos.
+3. **A mensagem «sem resposta» cobre casos demais** (revisão 1). Ela também aparece no envio inicial, no login expirado e na restauração pausada. Separar os textos: cerca de 20 minutos.
+4. **Restaurar um aluno arquivado mantém o número reservado.** Isso deixa um buraco na numeração (só aparência). Cerca de 10 minutos.
+5. **Gravações antes de a carga da nuvem terminar não entram na fila** (já era assim). O «Excluir de vez» agora se protege disso. Para o resto, ligar o ouvinte assim que o motor é criado leva cerca de 1 hora.
+6. **O GitHub Pages guarda o `index.html` por 600 s.** Logo depois de publicar, um computador pode ainda receber a página velha e ver «desatualizada». Esperar alguns minutos e clicar «Tentar de novo» resolve. Não há custo de código.
+7. **O teste `navegador-pin-teclado` foi ajustado, mas não rodou.** Rode `npm.cmd run test:navegador` num computador com `node_modules`.
+
+## Decisões que tomei sozinho
+
+- F2: a chave da versão mínima é `exclude` (fora do backup), mas sincroniza. Com a nuvem configurada, abrir o portão só lê a versão.
+- F1:
+  - a tela agrupa por documento e nome, e entra em envelope `guardado:`;
+  - lista também os alunos arquivados;
+  - registros com dono conhecido vão para o dono.
+- F4:
+  - sem a nuvem confirmar a reserva, nada é anonimizado (com a nuvem ligada, não se exclui sem internet);
+  - a exclusão confere todos os documentos gravados;
+  - a confirmação do motor também envia conteúdo que não passou pela fila.
+- F6: a trava fica presa ao objeto do rascunho.
+- F9(b): a nota identifica o exercício pelo id ou pelo lugar no treino de referência.
+- F9(c): o campo vazio guarda 0, mais o `required` do próprio navegador.
+- F9(d): o rótulo novo também vai para o servidor antigo (D1).
+- Motor: conteúdo igual não é conflito.
+- F8: reescrevi os testes das funções apagadas e ajustei o teste de navegador.
+
+## Calibração
+
+- Código: M-20261216-02 · classe: sessao-longa-alto · projeto: Plataforma Terra · pedido: Opus 5.5 · Alto.
+- **Motor que rodou:** Opus 5.5 (`claude-opus-5-5`), o mesmo do pedido, sem troca no meio da sessão. Os revisores cegos herdaram o mesmo modelo. A potência não aparece daqui: [NÃO VERIFICADO].
+- **Tempo:** cerca de 68 minutos de relógio, das 06:44 às 07:52.
+  - Código: cerca de 40 minutos.
+  - Verificação: cerca de 28 minutos (testes, ensaio, suíte e correções das revisões; as revisões correram em paralelo).
+- **Voltas:** 1. Você não precisou corrigir o rumo.
+- **Testes que falharam por erro meu:** 1, o contrato `nuvem-sem-api-d1`, que a suíte pegou.
+- **Erros de julgamento:** 9.
+  - Pegos pela revisão cega 1 (4): a corrida da reserva do F4, a lista final sem confirmação, o F2 gravando antes de conferir e os registros de outro dono no F1.
+  - Pegos pela revisão cega 2 (3): o segundo clique virando sucesso, só a lista sendo conferida e o conteúdo não conferido.
+  - Pego pela suíte (1): o endereço do F3 fora de `historicoTreinosApi`.
+  - Pego por mim (1): no F9(c), o aviso ia para a caixa de «sucesso».
+
+  Um motor mais forte talvez evitasse parte do F4, como conferir todos os documentos desde o início. As corridas entre dois computadores só apareceram com a nuvem falsa e latência de propósito.
+- **Erros de ferramenta:** 5.
+  - O servidor de desenvolvimento não sobe com Yarn PnP (ambiente).
+  - Nome de arquivo errado num import (`operacoes-treinos`), pego pelo teste.
+  - Por duas vezes, uma função nova ficou entre o comentário de outra e o corpo dela, pego por mim.
+  - Duas importações sem uso, pegas pelo lint.
+  - Li o registro de um agente ainda vazio.
+
+Motor que rodou: Opus 5.5 · [NÃO VERIFICADO] (pedido: Opus 5.5 · Alto; igual) — suficiente
