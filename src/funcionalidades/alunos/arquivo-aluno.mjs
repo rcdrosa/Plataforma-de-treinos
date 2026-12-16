@@ -77,15 +77,44 @@ export function rotuloAlunoRemovido(numero) {
   return `${ROTULO_ALUNO_REMOVIDO} ${String(numero).padStart(3, "0")}`;
 }
 
-/** Próximo NNN: um a mais que o maior já usado (pelo campo removedNumber ou por um nome já nesse formato). */
+const numeroValido = (valor) => Number.isInteger(valor) && valor > 0;
+
+/** Números já usados por um aluno: removedNumber, nome no formato "Aluno removido NNN" e a reserva (F4). */
+function numerosDoAluno(perfil) {
+  if (!ehObjeto(perfil)) return [];
+  const numeros = [];
+  if (alunoExcluido(perfil)) numeros.push(perfil.removedNumber);
+  if (numeroValido(perfil.removedNumberReserved)) numeros.push(perfil.removedNumberReserved);
+  const achado = typeof perfil.name === "string" ? PADRAO_ROTULO_REMOVIDO.exec(perfil.name) : null;
+  if (achado) numeros.push(Number(achado[1]));
+  return numeros;
+}
+
+/** Próximo NNN: um a mais que o maior já usado ou reservado. */
 export function proximoNumeroRemovido(alunos) {
   let maior = 0;
-  for (const perfil of Array.isArray(alunos) ? alunos : []) {
-    if (alunoExcluido(perfil)) maior = Math.max(maior, perfil.removedNumber);
-    const achado = ehObjeto(perfil) && typeof perfil.name === "string" ? PADRAO_ROTULO_REMOVIDO.exec(perfil.name) : null;
-    if (achado) maior = Math.max(maior, Number(achado[1]));
-  }
+  for (const perfil of Array.isArray(alunos) ? alunos : []) for (const numero of numerosDoAluno(perfil)) maior = Math.max(maior, numero);
   return maior + 1;
+}
+
+/**
+ * F4, pura: reserva o NNN do aluno ARQUIVADO antes de anonimizar (campo removedNumberReserved na lista de alunos).
+ * Já reservado e ninguém mais usa o número: reaproveita. Reservado, mas outro aluno já usa o mesmo número (chegou
+ * de outro computador): reserva um número novo. Devolve { aplicado, motivo?, numero, lista, mudou }.
+ */
+export function reservarNumeroRemocao(alunos, alunoId) {
+  const lista = Array.isArray(alunos) ? alunos : [];
+  const alvo = lista.find((perfil) => ehObjeto(perfil) && perfil.id === alunoId);
+  if (!alvo) return { aplicado: false, motivo: "nao-encontrado", numero: null, lista, mudou: false };
+  if (alunoExcluido(alvo)) return { aplicado: false, motivo: "ja-excluido", numero: alvo.removedNumber, lista, mudou: false };
+  if (alvo.quarantined !== true) return { aplicado: false, motivo: "nao-arquivado", numero: null, lista, mudou: false };
+  const outros = lista.filter((perfil) => perfil !== alvo);
+  const reservado = alvo.removedNumberReserved;
+  if (numeroValido(reservado) && !outros.some((perfil) => numerosDoAluno(perfil).includes(reservado))) {
+    return { aplicado: true, numero: reservado, lista, mudou: false };
+  }
+  const numero = proximoNumeroRemovido(outros);
+  return { aplicado: true, numero, lista: lista.map((perfil) => (perfil === alvo ? { ...alvo, removedNumberReserved: numero } : perfil)), mudou: true };
 }
 
 /**
@@ -160,7 +189,8 @@ export function excluirAlunoDeVez(dados, alunoId, agora) {
   if (!alvo) return igual("nao-encontrado");
   if (alunoExcluido(alvo)) return igual("ja-excluido", alvo.removedNumber);
   if (alvo.quarantined !== true) return igual("nao-arquivado");
-  const numero = proximoNumeroRemovido(alunos);
+  // F4: o número reservado (se ninguém mais o usa); sem reserva, o próximo livre
+  const { numero } = reservarNumeroRemocao(alunos, alunoId);
   const rotulo = rotuloAlunoRemovido(numero);
   return {
     aplicado: true,
@@ -181,12 +211,29 @@ function lerLista(storage, chave) {
 }
 
 /**
- * C12 pelo armazenamento (no app: appStorage, a porta única que avisa a nuvem). Lê terra-alunos, os professores e os
- * documentos por aluno, aplica excluirAlunoDeVez e grava só o que mudou: primeiro os documentos, a lista de alunos
- * por último (se parar no meio, repetir dá o mesmo número e o mesmo resultado). O que está em pendentesPorNome fica.
+ * F4, passo 1 pelo armazenamento: grava na lista de alunos a reserva do número (só se ela mudou). Com a nuvem ligada,
+ * o app confirma esta gravação na nuvem (motor.confirmarEnvio("terra-alunos")) antes de seguir: a nuvem aceita só
+ * uma reserva por versão da lista, então dois computadores não ficam com o mesmo número.
+ * Devolve { aplicado, motivo?, numero, gravou }.
+ */
+export function reservarExclusaoGuardada(storage, alunoId) {
+  const alunos = lerLista(storage, ALUNOS_KEY);
+  if (!alunos) return { aplicado: false, motivo: "sem-alunos", numero: null, gravou: false };
+  const reserva = reservarNumeroRemocao(alunos, alunoId);
+  if (reserva.mudou) storage.setItem(ALUNOS_KEY, JSON.stringify(reserva.lista));
+  return { aplicado: reserva.aplicado, ...(reserva.motivo ? { motivo: reserva.motivo } : {}), numero: reserva.numero, gravou: reserva.mudou };
+}
+
+/**
+ * C12 pelo armazenamento (no app: appStorage, a porta única que avisa a nuvem). F4: primeiro reserva o número (lista
+ * de alunos), depois grava os documentos por aluno já anônimos e, por último, a lista de alunos com o aluno anônimo
+ * (sem a reserva). Se parar em qualquer ponto, repetir dá o mesmo número e o mesmo resultado; outra exclusão feita
+ * no intervalo não pega o número reservado. O que está em pendentesPorNome fica.
  * Devolve o resultado de excluirAlunoDeVez + registrosAnonimizados (para o histórico antigo do servidor).
  */
 export function excluirAlunoDeVezGuardado(storage, alunoId, agora) {
+  const reserva = reservarExclusaoGuardada(storage, alunoId);
+  if (!reserva.aplicado && reserva.motivo === "sem-alunos") return { aplicado: false, motivo: "sem-alunos", numero: null, rotulo: null };
   const alunos = lerLista(storage, ALUNOS_KEY);
   if (!alunos) return { aplicado: false, motivo: "sem-alunos", numero: null, rotulo: null };
   const treinadores = lerLista(storage, TREINADORES_STORAGE_KEY);
@@ -201,4 +248,22 @@ export function excluirAlunoDeVezGuardado(storage, alunoId, agora) {
   if (treinadores && resultado.treinadores !== treinadores) storage.setItem(TREINADORES_STORAGE_KEY, JSON.stringify(resultado.treinadores));
   storage.setItem(ALUNOS_KEY, JSON.stringify(resultado.alunos));
   return { ...resultado, registrosAnonimizados: propriaDe(resultado.historico, alunoId) || [] };
+}
+
+/**
+ * F3: apaga os registros do aluno no servidor antigo do histórico (Cloudflare D1). `chamar` é a função de rede (no
+ * app: historicoTreinosApi). 404 = este site não tem o servidor antigo (GitHub Pages sem nuvem) ou o registro não
+ * está lá: não há o que apagar, e a exclusão segue. Outro erro, ou sem internet, conta como falha.
+ * Devolve { ok, falhas, semServidor }.
+ */
+export async function apagarRegistrosNoServidorAntigo(registros, chamar) {
+  const lista = Array.isArray(registros) ? registros : [];
+  const resultados = await Promise.allSettled(lista.map(async (registro) => {
+    const resposta = await chamar(`/api/workout-history?id=${encodeURIComponent(registro?.id)}`, { method: "DELETE" });
+    if (resposta.status === 404) return "sem-servidor";
+    if (!resposta.ok) throw new Error(`history-delete-${resposta.status}`);
+    return "apagado";
+  }));
+  const falhas = resultados.filter((resultado) => resultado.status === "rejected").length;
+  return { ok: falhas === 0, falhas, semServidor: resultados.some((resultado) => resultado.status === "fulfilled" && resultado.value === "sem-servidor") };
 }

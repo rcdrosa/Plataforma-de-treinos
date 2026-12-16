@@ -34,3 +34,16 @@ export type ResultadoExclusaoAluno = {
 };
 export function excluirAlunoDeVez(dados: DadosExclusaoAluno, alunoId: string, agora: string): ResultadoExclusaoAluno;
 export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+
+/** F4: reserva do número de "Aluno removido NNN" antes de anonimizar. */
+export function reservarNumeroRemocao<T>(alunos: T[], alunoId: string): {
+  aplicado: boolean; motivo?: "nao-encontrado" | "ja-excluido" | "nao-arquivado"; numero: number | null; lista: T[]; mudou: boolean;
+};
+export function reservarExclusaoGuardada(storage: ArmazenamentoTexto, alunoId: string): {
+  aplicado: boolean; motivo?: "nao-encontrado" | "ja-excluido" | "nao-arquivado" | "sem-alunos"; numero: number | null; gravou: boolean;
+};
+/** F3: 404 do servidor antigo (GitHub Pages sem nuvem) não é falha. */
+export function apagarRegistrosNoServidorAntigo(
+  registros: Array<{ id?: string }>,
+  chamar: (url: string, init: RequestInit) => Promise<Response>,
+): Promise<{ ok: boolean; falhas: number; semServidor: boolean }>;

@@ -64,9 +64,10 @@ import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-ge
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
-import { appStorage } from "../../compartilhado/armazenamento/app-storage";
+import { appStorage, appStorageSyncedToCloud } from "../../compartilhado/armazenamento/app-storage";
+import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, reservarExclusaoGuardada, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -2126,16 +2127,35 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
+    // F4: primeiro reserva o número de "Aluno removido NNN" na lista de alunos. Com a nuvem ligada, só segue depois
+    // de a nuvem aceitar a reserva: ela aceita uma só por versão da lista, então dois computadores não pegam o mesmo
+    // número. Se parar no meio daqui para baixo, repetir a exclusão reaproveita o número e termina o que faltou.
+    const reserva = reservarExclusaoGuardada(appStorage, alunoId);
+    if (!reserva.aplicado && reserva.motivo !== "ja-excluido") {
+      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
+      setRemovingAluno(false);
+      return;
+    }
+    if (reserva.gravou) emitStoredState("terra-alunos");
+    const motorNuvem = appStorageSyncedToCloud() ? cloudSyncEngine() : null;
+    if (reserva.aplicado && motorNuvem) {
+      const envio = await motorNuvem.confirmarEnvio("terra-alunos");
+      if (!envio.ok) {
+        setRemocaoAlunoError(envio.motivo === "conflito"
+          ? "Outro computador alterou a lista de alunos ao mesmo tempo. Recarregue a página e tente excluir de novo."
+          : "A nuvem não respondeu. Nada foi excluído ainda; tente de novo quando a internet voltar.");
+        setRemovingAluno(false);
+        return;
+      }
+    }
     // Histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes;
     // a versão anônima volta para lá logo abaixo (e, se falhar, na próxima abertura, como "registro que falta").
     // Na nuvem esta chamada não vai à rede; a anonimização sobe pelo appStorage -> motor de sincronização.
+    // F3: 404 (GitHub Pages sem nuvem: não há servidor antigo) não é falha; a exclusão segue.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
-    const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
-      const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(`history-delete-${response.status}`);
-    }));
-    if (remoteDeletes.some(result => result.status === "rejected")) {
-      setRemocaoAlunoError("Não foi possível remover todos os registros relacionados. Nenhum dado local foi alterado; tente novamente.");
+    const remoteDeletes = await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi);
+    if (!remoteDeletes.ok) {
+      setRemocaoAlunoError("Não foi possível remover todos os registros relacionados. Tente novamente.");
       setRemovingAluno(false);
       return;
     }
