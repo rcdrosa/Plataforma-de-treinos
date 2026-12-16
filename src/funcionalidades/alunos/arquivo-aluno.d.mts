@@ -34,6 +34,7 @@ export type ResultadoExclusaoAluno = {
 };
 export function excluirAlunoDeVez(dados: DadosExclusaoAluno, alunoId: string, agora: string): ResultadoExclusaoAluno;
 export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string, opcoes?: { numeroConfirmado?: number | null }): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+export function renomearAlunoNoHistorico(storage: ArmazenamentoTexto, alunoId: string, novoNome: unknown): { gravou: boolean; registros: unknown[] };
 export function excluirAlunoDeVezConfirmado(entrada: {
   storage: ArmazenamentoTexto;
   alunoId: string;

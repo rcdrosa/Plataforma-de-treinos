@@ -68,7 +68,7 @@ import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate,
 import { appStorage, appStorageSyncedToCloud } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, removerVinculoAluno, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -1415,6 +1415,20 @@ export function useAppController() {
       }
       emitStoredState(perfisKey);
       if (result.teachersChanged) emitStoredState(TREINADORES_STORAGE_KEY);
+      // F9(d): renomeou? O rótulo (studentName) dos registros dele no histórico acompanha. O nome já está salvo:
+      // se isto falhar, o perfil continua certo e o rótulo antigo fica (não desfaz a edição).
+      const nomeAntigo = alunoDraft.id ? adminAlunos.find(item => item.id === alunoDraft.id)?.name : undefined;
+      const nomeNovo = alunoDraft.id ? (result.profiles as AdminAluno[] | undefined)?.find(item => item.id === alunoDraft.id)?.name : undefined;
+      if (alunoDraft.id && nomeNovo && nomeNovo !== nomeAntigo) {
+        try {
+          const renomeado = renomearAlunoNoHistorico(appStorage, alunoDraft.id, nomeNovo);
+          if (renomeado.gravou) {
+            const relido = lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa;
+            if (relido) setHistoricoTreinos(relido as HistoricoTreinos);
+            void persistHistoricoTreinos(renomeado.registros as RegistroTreino[]).catch(() => undefined);
+          }
+        } catch { /* o rótulo antigo fica; o perfil já foi salvo */ }
+      }
       setShowNewAluno(false);
       setAlunoFormErrors({});
       window.setTimeout(() => alunoModalOpener.current?.focus(), 0);

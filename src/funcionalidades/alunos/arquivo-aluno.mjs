@@ -254,6 +254,22 @@ export function excluirAlunoDeVezGuardado(storage, alunoId, agora, { numeroConfi
 }
 
 /**
+ * F9(d): renomear o aluno atualiza o rótulo (studentName) dos registros dele no histórico, pelo id. Só o rótulo:
+ * id, datas e conteúdo ficam; outros alunos e pendentesPorNome não mudam. Grava só se algo mudou.
+ * Devolve { gravou, registros } (registros = os renomeados, para o servidor antigo do histórico).
+ */
+export function renomearAlunoNoHistorico(storage, alunoId, novoNome) {
+  const nome = typeof novoNome === "string" ? novoNome.trim() : "";
+  if (!nome || !alunoId) return { gravou: false, registros: [] };
+  const mapa = lerDocumentoPorAluno(storage, HISTORICO_KEY).mapa;
+  const registros = mapa ? propriaDe(mapa, alunoId) : undefined;
+  if (!Array.isArray(registros) || !registros.some((item) => ehObjeto(item) && item.studentName !== nome)) return { gravou: false, registros: [] };
+  const renomeados = registros.map((item) => (ehObjeto(item) && item.studentName !== nome ? { ...item, studentName: nome } : item));
+  storage.setItem(HISTORICO_KEY, textoDocumentoPorAluno(storage, HISTORICO_KEY, { ...mapa, [alunoId]: renomeados }));
+  return { gravou: true, registros: renomeados.filter((item, i) => item !== registros[i]) };
+}
+
+/**
  * F4: a exclusão inteira, na ordem: reservar o número -> (com nuvem) confirmar que a nuvem aceitou a reserva ->
  * antesDeAnonimizar (no app: apagar no servidor antigo do histórico) -> anonimizar -> (com nuvem) confirmar a lista final.
  * `confirmar(chave)` é o confirmarEnvio do motor da nuvem, ou null sem nuvem.
