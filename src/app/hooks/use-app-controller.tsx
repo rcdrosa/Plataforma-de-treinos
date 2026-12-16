@@ -20,7 +20,7 @@ import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import { escopoAcompanhamento } from "../../funcionalidades/acompanhamento/escopo-acompanhamento.mjs";
 import { situacaoPrescricaoAluno } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
-import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
+import { createSubstituicaoPrescricao, registrarSubstituicaoDoAluno, substituicoesDoAluno } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
 import { seedTestPlanosCiclo, seedTestPerfis, seedTestTreinos } from "../../funcionalidades/gamificacao/cenarios-teste.mjs";
@@ -538,7 +538,8 @@ export function useAppController() {
   const prescritoSnapshot = cicloAluno.workoutSnapshots?.[treinoPrescritoId];
   const baseCurrentTreino = removeTreinoSourceCargas(prescritoSnapshot || bibliotecaTreinos.find(workout => workout.id === treinoPrescritoId) || archivedCurrentTreino || bibliotecaTreinos[0] || defaultBibliotecaTreinos[0]);
   const currentTreinoArchived = Boolean(archivedCurrentTreino && !bibliotecaTreinos.some(workout => workout.id === treinoPrescritoId));
-  const currentTreinoChanges = substituicoesForPrescricao(propriaDe(substituicoesExercicio, studentKey), baseCurrentTreino.id, prescricaoAlunoSignature) as SubstituicaoExercicio[];
+  // C16: trocas de exercício só do aluno aberto (chave = id dele) e da prescrição atual dele.
+  const currentTreinoChanges = substituicoesDoAluno(substituicoesExercicio, studentKey, baseCurrentTreino.id, prescricaoAlunoSignature) as SubstituicaoExercicio[];
   const currentTreino = applySubstituicoesExercicio(baseCurrentTreino, currentTreinoChanges);
   const currentNivelTreino = normalizeNivelTreino(currentTreino.tier);
   const currentBlocos = currentTreino.blocks;
@@ -1904,10 +1905,7 @@ export function useAppController() {
       rangeMax: normalizedDraft.rangeMax,
       changedAt: new Date().toISOString(),
     }, prescricaoAlunoSignature) as SubstituicaoExercicio;
-    const next = {
-      ...substituicoesExercicio,
-      [studentKey]: [...(propriaDe<SubstituicaoExercicio[]>(substituicoesExercicio, studentKey) || []), change],
-    };
+    const next = registrarSubstituicaoDoAluno(substituicoesExercicio, studentKey, change) as SubstituicoesExercicio;
     setSubstituicoesExercicio(next);
     appStorage.setItem("terra-exercicios-substituicoes", textoDocumentoPorAluno(appStorage, "terra-exercicios-substituicoes", next));
     setDoneBlocos(current => current.filter(blocoId => blocoId !== exercicioEdit.blockId));
