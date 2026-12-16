@@ -39,7 +39,7 @@ import type { NotificacaoConquistaView } from "../../funcionalidades/gamificacao
 import { XP_RECOMPENSAS, xpProgressView } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { absorbXpRecompensaBaseline, automaticConquistaXpRecompensaId, initializeXpRecompensaBaseline, reconcileXpRecompensas, reconcileXpRecompensasFromBaseline, conquistaEspecialXpRecompensaId } from "../../funcionalidades/gamificacao/recompensas-xp.mjs";
 import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } from "../../funcionalidades/treinos/rota-criador-treino.mjs";
-import { buildPrescricaoConfirmation } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
+import { buildPrescricaoConfirmation, ciclosIniciaisPrescricao, ciclosPrescricaoValidos } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { prescricaoPickerGroups } from "../../funcionalidades/treinos/seletor-prescricao.mjs";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../../funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
 import { cargasDigitadasEmBlocosNaoConcluidos, cargasParaGuardarNaConclusao, conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
@@ -300,8 +300,8 @@ export function useAppController() {
   const [hadCha, setHadCha] = useState(false);
   const [conclusaoTreinoSubmitting, setConclusaoTreinoSubmitting] = useState(false);
   const [planosCiclo, setPlanosCiclo] = useState<PlanosCiclo>({});
-  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão); 6 é só o número inicial do campo de ciclos.
-  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 6, workoutIds: [] });
+  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão). F9(c): e sem ciclos (antes, 6).
+  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 0, workoutIds: [] }); // F9(c): 0 = campo de ciclos vazio
   const prescricaoDrafts = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoBaselines = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoEditedAlunos = useRef<Set<string>>(new Set());
@@ -562,7 +562,7 @@ export function useAppController() {
   // prescricaoCiclo.student guarda o ID do aluno (o nome aparece só na tela).
   const prescricaoBase = useCallback((alunoId: string) => {
     const plan = propriaDe(planosCiclo, alunoId) ? normalizePlanoCiclo(planosCiclo[alunoId]) : undefined;
-    return { student: alunoId, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || [] };
+    return { student: alunoId, totalCycles: ciclosIniciaisPrescricao(plan), workoutIds: plan?.workoutIds || [] };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
     prescricaoDraftChanged(draft, prescricaoBaselines.current[draft.student] || prescricaoBase(draft.student));
@@ -582,7 +582,7 @@ export function useAppController() {
       ? prescricaoCiclo.student : prescriptionStudents[0]?.id || "";
     if (!selected) {
       if (prescricaoCiclo.student) queueMicrotask(() => {
-        if (!cancelled) setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
+        if (!cancelled) setPrescricaoCiclo({ student: "", totalCycles: 0, workoutIds: [] });
       });
       return () => { cancelled = true; };
     }
@@ -1944,6 +1944,9 @@ export function useAppController() {
       setPrescricaoNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
       return;
     }
+    // F9(c): sem ciclos não prescreve. O campo é obrigatório (o navegador avisa) e a linha de resumo mostra
+    // MENSAGEM_CICLOS_PRESCRICAO; a caixa de aviso daqui é a de "Prescrição sincronizada", então não serve.
+    if (!ciclosPrescricaoValidos(prescricaoCiclo.totalCycles)) return;
     const confirmation = buildPrescricaoConfirmation({ studentId: target.id, studentName: target.name, totalCycles: prescricaoCiclo.totalCycles, workoutIds: prescricaoCiclo.workoutIds, workoutLibrary: bibliotecaTreinos }) as typeof pendingPrescricaoConfirmation;
     if (!confirmation) return;
     setPrescricaoNotice("");
@@ -2023,7 +2026,7 @@ export function useAppController() {
   function selectAlunoPrescricao(name: string) {
     if (!prescriptionStudents.some(item => item.id === name)) {
       setPrescricaoNotice("");
-      setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
+      setPrescricaoCiclo({ student: "", totalCycles: 0, workoutIds: [] });
       return;
     }
     if (prescricaoCiclo.student && prescriptionStudents.some(item => item.id === prescricaoCiclo.student) && prescricaoEditedAlunos.current.has(prescricaoCiclo.student)) {
