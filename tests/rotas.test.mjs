@@ -98,8 +98,10 @@ test("depois de restaurar um backup o app volta ao endereço do site, não à ra
   const tela = await readFile(new URL("../src/funcionalidades/backup/componentes/DataSecurityBackup.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(tela, /location\.assign\(\s*["'`]\/["'`]/, "restauração concluída não pode ir para \"/\"");
   assert.doesNotMatch(tela, /location\.assign\(\s*["'`]\/#/, "restauração desfeita não pode ir para \"/#…\"");
-  assert.match(tela, /outcome\.status==="committed"\)location\.assign\(escreverRota\(\{\}, ?baseDoSite\(\)\)\)/, "concluída: seleção de perfil no endereço do site");
-  assert.match(tela, /outcome\.status==="rolled-back"\)location\.assign\(escreverRota\(\{\}, ?baseDoSite\(\)\) ?\+ ?"#restoration-rolled-back"\)/, "desfeita: mesmo endereço, com o # que o page.tsx lê");
+  // C17: a volta ao endereço do site ficou em home() (usada também depois da pergunta da nuvem: Sim, Não e Continuar)
+  assert.match(tela, /const home=\(\)=>location\.assign\(escreverRota\(\{\}, ?baseDoSite\(\)\)\);/, "home(): seleção de perfil no endereço do site");
+  assert.match(tela, /outcome\.status==="committed"\)\{keepLock=true;if\(nuvem\)\{[^}]*\}else home\(\);\}/, "concluída sem nuvem: home(); com nuvem, a pergunta antes");
+  assert.match(tela, /outcome\.status==="rolled-back"\)\{[^}]*location\.assign\(escreverRota\(\{\}, ?baseDoSite\(\)\) ?\+ ?"#restoration-rolled-back"\)/, "desfeita: mesmo endereço, com o # que o page.tsx lê");
   // o destino é o endereço do site, e o # sobrevive à troca de endereço que o page.tsx faz ao abrir
   assert.equal(escreverRota({}, BASE), `${BASE}/`);
   assert.equal(escreverRota({}, ""), "/");

@@ -37,7 +37,10 @@ function readDocument(storage){
     const events=[],seenEvents=new Set();
     for(const event of profile.events){
       if(!event||typeof event!=="object"||typeof event.eventId!=="string"||seenEvents.has(event.eventId)||!known.has(event.eventId)||!["automatic","special"].includes(event.source)||typeof event.sourceId!=="string"||!event.sourceId||!Number.isInteger(event.sourceRevision)||event.sourceRevision<0||!civilDate(event.acquisitionCivilDate)||!validTimestamp(event.createdAt)||!["pending","acknowledged"].includes(event.state)||typeof event.available!=="boolean"||(event.state==="acknowledged"&&!validTimestamp(event.acknowledgedAt))||(event.state==="pending"&&event.acknowledgedAt!==null))return{compatible:false,raw,document:null,reason:"event-invalid"};
-      seenEvents.add(event.eventId);events.push(clone(event));
+      // C9: deferredAt (aviso adiado pelo ×) só vale em evento pendente e com data válida; fora disso é ignorado
+      // (nunca torna o documento incompatível: aparelho com versão antiga só não conhece o campo).
+      const copia=clone(event);if("deferredAt" in copia&&!(copia.state==="pending"&&validTimestamp(copia.deferredAt)))delete copia.deferredAt;
+      seenEvents.add(event.eventId);events.push(copia);
     }
     perfis.push({practitionerId:profile.practitionerId,baselineInitialized:true,baselineInitializedAt:profile.baselineInitializedAt,knownEventIds:[...known].sort(),events:events.sort((a,b)=>a.eventId.localeCompare(b.eventId))});seenPerfis.add(profile.practitionerId);
   }
@@ -106,7 +109,33 @@ export function reconcileNotificacoesConquista(input={}){
   for(const event of byId.values())if(event.source==="special"&&!activeEspecialIds.has(event.eventId))event.available=false;
   const nextPerfil={...previous,knownEventIds:[...known].sort(),events:[...byId.values()].sort((a,b)=>a.eventId.localeCompare(b.eventId))},next=replacePerfil(read.document,nextPerfil);
   let written=false;try{written=writeChanged(storage,next,read.raw);}catch{return{authorized:true,compatible:true,written:false,pending:[],reason:"storage-write-failed"};}
-  return{authorized:true,compatible:true,written,pending:nextPerfil.events.filter(item=>item.state==="pending"&&item.available).map(clone),profile:clone(nextPerfil)};
+  return{authorized:true,compatible:true,written,pending:nextPerfil.events.filter(avisoAMostrar).map(clone),profile:clone(nextPerfil)};
+}
+
+// C9: pendente, disponível e não adiado (o × adia até o próximo treino).
+const avisoAMostrar=item=>item.state==="pending"&&item.available&&!item.deferredAt;
+
+/** C9: o × do aviso adia os eventos mostrados até o próximo treino (persiste: recarregar não traz de volta). @param {any} input */
+export function adiarNotificacoesConquista(input={}){
+  const {storage,profile,eventIds=[],now=()=>new Date().toISOString()}=input;
+  if(!isEligiblePerfilConquista(profile))return{authorized:false,written:false,reason:"profile-not-authorized",deferred:0};
+  const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason,deferred:0};
+  const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,deferred:0};
+  const selected=new Set(eventIds),timestamp=now();if(!validTimestamp(timestamp))return{authorized:true,compatible:true,written:false,reason:"timestamp-invalid",deferred:0};
+  let deferred=0;const events=previous.events.map(event=>{if(!selected.has(event.eventId)||!avisoAMostrar(event))return event;deferred++;return{...event,deferredAt:timestamp};});
+  if(!deferred)return{authorized:true,compatible:true,written:false,deferred:0};
+  const next=replacePerfil(read.document,{...previous,events});try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),deferred};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed",deferred:0};}
+}
+
+/** C9: no próximo treino (conclusão) os avisos adiados voltam a aparecer. @param {any} input */
+export function retomarNotificacoesAdiadas(input={}){
+  const {storage,profile}=input;
+  if(!isEligiblePerfilConquista(profile))return{authorized:false,written:false,reason:"profile-not-authorized",resumed:0};
+  const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason,resumed:0};
+  const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,resumed:0};
+  let resumed=0;const events=previous.events.map(event=>{if(!event.deferredAt)return event;resumed++;const semAdiamento={...event};delete semAdiamento.deferredAt;return semAdiamento;});
+  if(!resumed)return{authorized:true,compatible:true,written:false,resumed:0};
+  const next=replacePerfil(read.document,{...previous,events});try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),resumed};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed",resumed:0};}
 }
 
 /** @param {any} input */
@@ -116,7 +145,7 @@ export function acknowledgeNotificacoesConquista(input={}){
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason};
   const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,acknowledged:0};
   const selected=new Set(eventIds),timestamp=now();if(!validTimestamp(timestamp))return{authorized:true,compatible:true,written:false,reason:"timestamp-invalid"};
-  let acknowledged=0;const events=previous.events.map(event=>{if(!selected.has(event.eventId)||event.state!=="pending"||!event.available)return event;acknowledged++;return{...event,state:"acknowledged",acknowledgedAt:timestamp};});
+  let acknowledged=0;const events=previous.events.map(event=>{if(!selected.has(event.eventId)||event.state!=="pending"||!event.available)return event;acknowledged++;const semAdiamento={...event};delete semAdiamento.deferredAt;return{...semAdiamento,state:"acknowledged",acknowledgedAt:timestamp};});
   if(!acknowledged)return{authorized:true,compatible:true,written:false,acknowledged:0};
   const next=replacePerfil(read.document,{...previous,events});try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),acknowledged};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed",acknowledged:0};}
 }
@@ -126,7 +155,7 @@ export function readPendingNotificacoesConquista(input={}){
   const {storage,profile}=input;
   if(!isEligiblePerfilConquista(profile))return{authorized:false,compatible:false,pending:[]};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,pending:[],reason:read.reason};
-  const registro=read.document.profiles.find(item=>item.practitionerId===profile.id);return{authorized:true,compatible:true,pending:(registro?.events||[]).filter(item=>item.state==="pending"&&item.available).map(clone)};
+  const registro=read.document.profiles.find(item=>item.practitionerId===profile.id);return{authorized:true,compatible:true,pending:(registro?.events||[]).filter(avisoAMostrar).map(clone)};
 }
 export function readNotificacaoConquistaBaseline(input={}){const{storage,profile}=input;if(!isEligiblePerfilConquista(profile))return{authorized:false,compatible:false,baselineInitializedAt:null};const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,baselineInitializedAt:null,reason:read.reason};return{authorized:true,compatible:true,baselineInitializedAt:read.document.profiles.find(item=>item.practitionerId===profile.id)?.baselineInitializedAt||null};}
 

@@ -24,7 +24,7 @@ export type BlocoTreino = { id: string; name: string; rounds: number; exercises:
 export type MovimentoExercicioPattern = MovimentoPattern | "";
 export type ExercicioMeasureType = "repetitions" | "time" | "distance";
 export type AdminExercicio = PrescricaoExercicioFields & { id: string; name: string; category: string; movementPattern: MovimentoExercicioPattern; prescription: string; measureType?: ExercicioMeasureType; equipmentId?: string; movementPatternId?: string; categoryId?: string; achievementFamilyIds?: string[]; isTestData?: boolean; instruction?: string; createdAt?: string; updatedAt?: string };
-export type PerfilAluno = { id: string; name: string; role: "practitioner"; classId?: string; className: string; level: number; xpBalance?: number; xpTotal?: number; progressionSeasonId?: string; xpRewardIds?: string[]; activeSpecialXpRewardIds?: string[]; initials: string; color: string; pin: string; birthDate?: string; active: boolean; quarantined: boolean; avatarGender: "female" | "male"; isTestData?: boolean };
+export type PerfilAluno = { id: string; name: string; nickname?: string; role: "practitioner"; classId?: string; className: string; level: number; xpBalance?: number; xpTotal?: number; progressionSeasonId?: string; xpRewardIds?: string[]; activeSpecialXpRewardIds?: string[]; initials: string; color: string; pin: string; active: boolean; quarantined: boolean; avatarVariant: "a" | "b"; isTestData?: boolean; removedNumber?: number; removedAt?: string };
 export type ConquistaDefinitionType = "continuous" | "streak";
 export type ConquistaDefinitionStatus = "active" | "archived";
 export type MarcoConquista = { id: string; value: number; presentationValue: number; order: number; label: string; levelKey: string; unit: string };
@@ -38,6 +38,8 @@ export type ModeloTreino = {
   assignmentType?: "class" | "practitioner";
   target?: string;
   isTestData?: boolean;
+  /** C14: quem criou (id do professor ou "guild-master"). Ausente = do professor administrador. */
+  createdById?: string;
   blocks: BlocoTreino[];
 };
 export type TreinoQuarentenado = { workout: ModeloTreino; archivedAt: string; essential: boolean };
@@ -101,6 +103,6 @@ export type RegistroTreino = {
   blocks: BlocoHistoricoTreino[];
 };
 export type HistoricoTreinos = Record<string, RegistroTreino[]>;
-export type RemocaoAlunoState = { index: number; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
+export type RemocaoAlunoState = { index: number; alunoId?: string; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
 export type TreinoSyncMessage = { type: "library" | "prescription"; student?: string; sentAt: number };
 export type RegistroFrequencia = Record<string, string[]>;

@@ -39,7 +39,9 @@ export function AbaPerfilAluno({ ctx }: { ctx: AppController }) {
     treinoAlunoCount,
     historicoTreinosAlunos,
     totalTreinosCiclo,
+    situacaoPrescricao,
   } = ctx;
+  const aguardandoPrescricao = situacaoPrescricao.estado === "aguardando";
   const sequenciaRef = useRef<HTMLDivElement>(null);
   const [showCargaDetails, setShowCargaDetails] = useState(false);
   const [selectedWeek, setSelectedWeek] = useState<any>(null);
@@ -75,7 +77,8 @@ export function AbaPerfilAluno({ ctx }: { ctx: AppController }) {
   return (
               <div className="profile-home gr-profile gr-rise">
                 <section className="cycle-progress gr-panel hl gr-next" aria-labelledby="gr-next-title">
-                  {cicloProjection.nextWorkoutId ? <>
+                  {/* C5: sem prescrição, nada de sequência inventada */}
+                  {aguardandoPrescricao ? <div className="gr-next-copy" role="status"><h2 id="gr-next-title" className="gr-title">{situacaoPrescricao.mensagem}</h2></div> : cicloProjection.nextWorkoutId ? <>
                     <div className="gr-next-copy">
                       <p className="gr-mute gr-xs">Próximo treino · {ordinal(position)} de {totalTreinosCiclo} na sequência {sequenciaAluno}</p>
                       <h2 id="gr-next-title" className="gr-title">Treino {nextLetraTreino} · {currentTreino.name}</h2>
@@ -85,8 +88,8 @@ export function AbaPerfilAluno({ ctx }: { ctx: AppController }) {
                       <button type="button" className="primary gr-btn-lg" onClick={()=>setAbaPerfil("training")}>Iniciar treino {nextLetraTreino}</button>
                       {canSelectProjectedTreino && <button type="button" className="secondary" onClick={focusSequencia}>Escolher outro treino</button>}
                     </div>
-                  </> : <div className="gr-next-copy"><h2 id="gr-next-title" className="gr-title">Prescrição concluída</h2><p className="gr-mute gr-next-meta">Não há outro treino disponível neste ciclo.</p></div>}
-                  <div className="gr-seq cycle-grid" ref={sequenciaRef} style={{"--cycle-count":treinoAlunoCount} as React.CSSProperties} aria-label={`Sequência ${sequenciaAluno}: ${cicloAluno.completed.length} de ${totalTreinosCiclo} sessões feitas`} role="group">
+                  </> : <div className="gr-next-copy"><h2 id="gr-next-title" className="gr-title">Prescrição concluída</h2><p className="gr-mute gr-next-meta" role="status">{situacaoPrescricao.estado === "encerrada" ? situacaoPrescricao.mensagem : "Não há outro treino disponível neste ciclo."}</p></div>}
+                  {!aguardandoPrescricao && <><div className="gr-seq cycle-grid" ref={sequenciaRef} style={{"--cycle-count":treinoAlunoCount} as React.CSSProperties} aria-label={`Sequência ${sequenciaAluno}: ${cicloAluno.completed.length} de ${totalTreinosCiclo} sessões feitas`} role="group">
                     {Array.from({length:cicloAluno.totalCycles},(_,cicloIndex) => <Fragment key={cicloIndex}>{cicloIndex>0&&<span className="gr-sq-gap" aria-hidden="true" />}{cicloProjection.items.slice(cicloIndex*treinoAlunoCount,(cicloIndex+1)*treinoAlunoCount).map((item:any,itemIndex:number) => {
                       const projectionIndex=cicloIndex*treinoAlunoCount+itemIndex;
                       if(item.kind==="completed")return <button type="button" className="gr-sq done complete" key={item.sessionId} onClick={() => openCompletedRegistroTreino(item.completion, item.originalIndex)} aria-label={`Abrir registro do treino ${item.letter} concluído em ${new Date(`${item.date}T12:00:00`).toLocaleDateString("pt-BR")}`}>{item.letter}</button>;
@@ -95,7 +98,7 @@ export function AbaPerfilAluno({ ctx }: { ctx: AppController }) {
                       return canSelectProjectedTreino?<button type="button" className={`gr-sq cycle-future ${isNow?"now":""} ${item.recommended?"next":""} ${item.selected?"selected":""}`} key={`${item.workoutId}-${projectionIndex}`} onClick={()=>chooseProjectedTreino(item.workoutId)} aria-label={label} aria-current={item.selected?"step":undefined}>{item.letter}</button>:<span className={`gr-sq cycle-future ${isNow?"now":""}`} key={`${item.workoutId}-${projectionIndex}`} aria-label={item.letter}>{item.letter}</span>;
                     })}</Fragment>)}
                   </div>
-                  <p className="cycle-history-hint gr-mute gr-xs">Toque numa sessão para escolher o treino. Sessões feitas abrem o registro.</p>
+                  <p className="cycle-history-hint gr-mute gr-xs">Toque numa sessão para escolher o treino. Sessões feitas abrem o registro.</p></>}
                 </section>
 
                 <div className="gr-profile-row3">

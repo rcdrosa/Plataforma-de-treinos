@@ -12,23 +12,35 @@ export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
     adminAlunos,
     allHistoricoTreinos,
     chooseAluno,
+    perfilHref,
     currentRole,
     openRegistroTreinoAcompanhado,
     treinadores,
     acompanhamentoDashboards,
+    escopoDoAcompanhamento,
     treinadorAuthorized,
+    avisoConsultaBloqueada,
+    setAvisoConsultaBloqueada,
   } = ctx;
+  // C4: o professor também abre o Acompanhamento, só com os alunos dele. A consulta somente leitura de registro
+  // (aba nova) continua só do professor administrador: para o professor os botões de consulta não aparecem.
+  const administrador = currentRole === "guild-master";
   return (
+    <>
+    {/* D4: o navegador bloqueou a aba da consulta */}
+    {avisoConsultaBloqueada && <p className="history-notice aviso-consulta-bloqueada" role="alert">{avisoConsultaBloqueada} <button type="button" className="secondary gr-btn-sm" onClick={() => setAvisoConsultaBloqueada("")}>Fechar</button></p>}
     <AcompanhamentoAluno
-              authorized={currentRole==="guild-master"&&treinadorAuthorized&&can(currentRole,"tracking:view")}
+              authorized={(administrador || currentRole === "counselor") && treinadorAuthorized && can(currentRole,"tracking:view")}
               items={acompanhamentoDashboards}
               evaluationDate={localIsoDate()}
-              onOpenPerfil={chooseAluno}
-              onOpenRegistro={openRegistroTreinoAcompanhado}
-              registros={allHistoricoTreinos}
-              perfis={adminAlunos}
+              onOpenPerfil={administrador ? chooseAluno : undefined}
+              hrefPerfil={perfilHref}
+              onOpenRegistro={administrador ? openRegistroTreinoAcompanhado : undefined}
+              registros={administrador ? allHistoricoTreinos : escopoDoAcompanhamento.registros}
+              perfis={administrador ? adminAlunos : escopoDoAcompanhamento.alunos}
               treinadores={treinadores}
               catalogoExercicios={adminExercicios}
             />
+    </>
   );
 }

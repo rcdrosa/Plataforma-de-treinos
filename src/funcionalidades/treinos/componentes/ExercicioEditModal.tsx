@@ -5,6 +5,7 @@ import { ExercicioAutocomplete } from "../../exercicios/componentes/ExercicioAut
 import { PrescricaoExercicioEditor } from "./PrescricaoExercicioEditor";
 import { normalizeExercicioSearch } from "../../../compartilhado/utilitarios/utilitarios";
 import type { AppController } from "../../../app/hooks/use-app-controller";
+import { nomeExibicaoAluno } from "../../alunos/cadastro-aluno.mjs";
 
 // Janela para ajustar a prescrição de um exercício dentro do treino (séries, repetições, carga).
 export function ExercicioEditModal({ ctx }: { ctx: AppController }) {
@@ -30,13 +31,13 @@ export function ExercicioEditModal({ ctx }: { ctx: AppController }) {
             {exercicioEdit.step === "first-confirmation" ? <>
               <div className="exercise-edit-heading"><span aria-hidden="true">↻</span><div><p className="eyebrow">ALTERAÇÃO DE PRESCRIÇÃO · 1ª CONFIRMAÇÃO</p><h2 id="exercise-edit-title">Editar exercício?</h2></div></div>
               <div className="exercise-current-card"><small>Exercício prescrito</small><strong>{exercicioEdit.original.name}</strong><span>{formatPrescricaoExercicio(exercicioEdit.original)}</span></div>
-              <p className="exercise-edit-copy">Esta ação abre a troca somente para a prescrição atual de <b>{student.name}</b>. Todos os treinos já registrados continuam intactos.</p>
+              <p className="exercise-edit-copy">Esta ação abre a troca somente para a prescrição atual de <b>{nomeExibicaoAluno(student)}</b>. Todos os treinos já registrados continuam intactos.</p>
               <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExercicioEdit(null)}>Cancelar</button><button type="button" className="primary" onClick={() => setExercicioEdit({...exercicioEdit,step:"master-pin"})}>Continuar com o Mestre</button></div>
             </> : exercicioEdit.step === "master-pin" ? <>
               <div className="exercise-edit-heading"><span aria-hidden="true">⌾</span><div><p className="eyebrow">Autorização do Mestre</p><h2 id="exercise-edit-title">Digite o PIN do Mestre</h2></div></div>
               <p className="exercise-edit-copy">O praticante pode solicitar a adaptação, mas somente o Mestre pode liberar a alteração desta prescrição.</p>
-              <label className="exercise-master-pin">PIN do Mestre<input autoFocus type="password" inputMode="numeric" maxLength={4} value={administradorExercicioPin} onChange={event => { setAdministradorExercicioPin(event.target.value.replace(/\D/g, "")); setAdministradorExercicioPinError(false); }} onKeyDown={event => { if (event.key === "Enter") verifyAdministradorExercicioPin(); }} /></label>
-              {administradorExercicioPinError && <p className="field-error" role="alert">PIN do Mestre incorreto. Tente novamente.</p>}
+              <label className="exercise-master-pin">PIN do Mestre<input autoFocus type="password" inputMode="numeric" maxLength={4} value={administradorExercicioPin} onChange={event => { setAdministradorExercicioPin(event.target.value.replace(/\D/g, "")); setAdministradorExercicioPinError(""); }} onKeyDown={event => { if (event.key === "Enter") verifyAdministradorExercicioPin(); }} /></label>
+              {administradorExercicioPinError && <p className="field-error" role="alert">{administradorExercicioPinError}</p>}
               <div className="exercise-edit-actions"><button type="button" className="secondary" onClick={() => setExercicioEdit({...exercicioEdit,step:"first-confirmation"})}>Voltar</button><button type="button" className="primary" disabled={administradorExercicioPin.length !== 4} onClick={verifyAdministradorExercicioPin}>Autorizar edição</button></div>
             </> : exercicioEdit.step === "selection" ? <>
               <div className="exercise-edit-heading"><span aria-hidden="true">⌕</span><div><p className="eyebrow">Escolha do substituto</p><h2 id="exercise-edit-title">Buscar novo exercício</h2></div></div>

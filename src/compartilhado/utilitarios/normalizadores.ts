@@ -6,6 +6,9 @@ import { resolveHistoricalExercicioTechnicalIdentity } from "../../funcionalidad
 import { removeTreinoSourceCargas } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import { historicalNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
 import { normalizeXpPerfil } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
+import { limparPerfilAluno } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
+import { arquivarDesativados } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { baseDoPlanoGuardado } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, HistoricoCargasExercicios, HistoricoTreinos, BlocoHistoricoTreino, RegistroTreino, LetraTreino, ModeloTreino, NivelTreino } from "../tipos";
 import { defaultAdminExercicios, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos } from "../armazenamento/dados-iniciais";
 import type { AdminAluno } from "../tipos/tipos-estado";
@@ -13,14 +16,15 @@ import { localIsoDate, normalizeIdentityForId, sequenciaLabel, letrasTreino } fr
 
 export function normalizePerfisAluno(value: unknown): AdminAluno[] {
   if (!Array.isArray(value)) return defaultPerfisAluno;
-  return value.map((item, index) => normalizeXpPerfil({
+  // limparPerfilAluno (LGPD): troca o antigo avatarGender por avatarVariant e descarta o que não guardamos mais.
+  // arquivarDesativados (C11): o antigo "desativado" vira arquivado; a abertura do app regrava a lista já migrada.
+  return arquivarDesativados(value.map((item, index) => normalizeXpPerfil(limparPerfilAluno({
     ...item,
     id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
     role: "practitioner",
     quarantined: Boolean(item.quarantined),
-    avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
     isTestData: item.isTestData === true,
-  })) as AdminAluno[];
+  }))) as AdminAluno[]).lista;
 }
 
 export function normalizeAdminExercicios(value: unknown): AdminExercicio[] {
@@ -28,13 +32,13 @@ export function normalizeAdminExercicios(value: unknown): AdminExercicio[] {
   return value.map((item, index) => ({ ...normalizeExercicioCatalogo(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercicio[];
 }
 
+// C5 (regra do Ricardo): sem plano gravado NÃO se inventa o plano padrão de 6 ciclos; o aluno fica
+// "aguardando prescrição" (0 ciclos, nenhum treino). Plano gravado mantém o que tem (situacao-prescricao.mjs).
 export function normalizePlanoCiclo(plan?: Partial<PlanoCiclo>): PlanoCiclo {
-  const treinoIds = Array.isArray(plan?.workoutIds) && plan.workoutIds.length
-    ? plan.workoutIds.slice(0, 4)
-    : defaultSequenciaIds;
+  const base = baseDoPlanoGuardado(plan, defaultSequenciaIds);
   return {
-    totalCycles: Math.max(1, Number(plan?.totalCycles) || 6),
-    workoutIds: treinoIds,
+    totalCycles: base.totalCycles,
+    workoutIds: base.workoutIds,
     workoutSnapshots: plan?.workoutSnapshots && typeof plan.workoutSnapshots === "object"
       ? Object.fromEntries(Object.entries(plan.workoutSnapshots).map(([id, workout]) => [id, removeTreinoSourceCargas(workout)]))
       : undefined,
@@ -80,26 +84,31 @@ export function snapshotBlocosTreino(workout: ModeloTreino, practitionerId: stri
   }));
 }
 
+// Histórico: { [id do aluno]: registros[] } (Parte B; documento antigo por nome é convertido por chave-aluno.mjs).
+// A chave do grupo é o id; `studentName` do registro é só rótulo (vem do próprio registro; sem ele, a chave).
+// Lista solta (servidor, mescla) agrupa por `studentId` e, sem ele, pelo nome.
 export function normalizeHistoricoTreinos(raw: unknown, biblioteca: ModeloTreino[], historicoCargas: HistoricoCargasExercicios): HistoricoTreinos {
-  const grouped: HistoricoTreinos = {};
-  const registros: Array<{ studentName: string; entry: Partial<RegistroTreino>; index: number }> = [];
+  const grouped = new Map<string, RegistroTreino[]>();
+  const registros: Array<{ groupKey: string; entry: Partial<RegistroTreino>; index: number }> = [];
 
   if (Array.isArray(raw)) {
     raw.forEach((value, index) => {
       if (!value || typeof value !== "object") return;
       const entry = value as Partial<RegistroTreino>;
-      if (entry.studentName) registros.push({ studentName: entry.studentName, entry, index });
+      const groupKey = typeof entry.studentId === "string" && entry.studentId ? entry.studentId : entry.studentName;
+      if (groupKey) registros.push({ groupKey, entry, index });
     });
   } else if (raw && typeof raw === "object") {
-    Object.entries(raw as Record<string, unknown>).forEach(([studentName, values]) => {
-      if (!Array.isArray(values)) return;
+    Object.entries(raw as Record<string, unknown>).forEach(([groupKey, values]) => {
+      if (!Array.isArray(values)) return; // pendentesPorNome (objeto) não entra: fica guardado no documento
       values.forEach((value, index) => {
-        if (value && typeof value === "object") registros.push({ studentName, entry: value as Partial<RegistroTreino>, index });
+        if (value && typeof value === "object") registros.push({ groupKey, entry: value as Partial<RegistroTreino>, index });
       });
     });
   }
 
-  registros.forEach(({ studentName, entry, index }) => {
+  registros.forEach(({ groupKey, entry, index }) => {
+    const studentName = typeof entry.studentName === "string" && entry.studentName ? entry.studentName : groupKey;
     const date = typeof entry.date === "string" && entry.date ? entry.date : localIsoDate();
     const treinoId = typeof entry.workoutId === "string" && entry.workoutId ? entry.workoutId : "workout-legacy";
     const modelo = biblioteca.find((workout) => workout.id === treinoId) || defaultBibliotecaTreinos.find((workout) => workout.id === treinoId);
@@ -130,11 +139,11 @@ export function normalizeHistoricoTreinos(raw: unknown, biblioteca: ModeloTreino
             load: exercicio.load || "—",
           })}) : [],
         }))
-      : modelo ? snapshotBlocosTreino(modelo, studentName, historicoCargas) : [];
+      : modelo ? snapshotBlocosTreino(modelo, groupKey, historicoCargas) : [];
 
     const normalized: RegistroTreino = {
       id: typeof entry.id === "string" && entry.id ? entry.id : `history-${safeAluno}-${date}-${treinoId}-${index}`,
-      ...(typeof entry.studentId === "string" && entry.studentId ? { studentId: entry.studentId } : { studentId: studentName }),
+      ...(typeof entry.studentId === "string" && entry.studentId ? { studentId: entry.studentId } : { studentId: groupKey }),
       studentName,
       date,
       completedAt,
@@ -152,11 +161,11 @@ export function normalizeHistoricoTreinos(raw: unknown, biblioteca: ModeloTreino
       ...(entry.completionStatus === "partial" ? { completionStatus: "partial" as const, totalBlockCount: Math.max(blocos.length, Number(entry.totalBlockCount) || 0), completedBlockIds: Array.isArray(entry.completedBlockIds) ? [...new Set(entry.completedBlockIds.filter(id => typeof id === "string"))] : blocos.map(bloco => bloco.id), incompleteBlockIds: Array.isArray(entry.incompleteBlockIds) ? [...new Set(entry.incompleteBlockIds.filter(id => typeof id === "string"))] : [], incompleteBlocks: Array.isArray(entry.incompleteBlocks) ? entry.incompleteBlocks.filter(bloco => bloco && typeof bloco.id === "string").map(bloco => ({ id:bloco.id, name:typeof bloco.name === "string" && bloco.name ? bloco.name : bloco.id })) : [] } : {}),
       blocks: blocos,
     };
-    grouped[studentName] = [...(grouped[studentName] || []), normalized];
+    grouped.set(groupKey, [...(grouped.get(groupKey) || []), normalized]);
   });
 
-  Object.values(grouped).forEach((entries) => entries.sort((a, b) => a.completedAt.localeCompare(b.completedAt)));
-  return grouped;
+  grouped.forEach((entries) => entries.sort((a, b) => a.completedAt.localeCompare(b.completedAt)));
+  return Object.fromEntries(grouped) as HistoricoTreinos;
 }
 
 export function flattenHistoricoTreinos(history: HistoricoTreinos) {

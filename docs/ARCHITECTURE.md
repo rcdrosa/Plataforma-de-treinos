@@ -128,6 +128,17 @@ O app continua lendo e gravando o `localStorage` na hora; ele agora é um **cach
 - **Publicação:** `npm run build:pages` gera o site estático (output `export`, basePath `/Plataforma-de-treinos`). Imagens exibidas passam por `assetUrl()`. O workflow `.github/workflows/pages.yml` publica a cada push na `main`. Passo a passo em `docs/PUBLICACAO.md`.
 - **Segurança:** só a chave publicável no navegador e no build. O acesso é decidido pelo banco (RLS + `team_members`).
 
+- **Restauração com a nuvem ligada (lote regras-ricardo-lgpd, `tests/restauracao-com-nuvem.test.mjs`):** antes de gravar a cópia, `pausarParaRestauracao()` para o envio e o recebimento e marca `nuvemVence` em `terra-nuvem-base-v1`. "Sim" (`enviarDadosRestaurados`) envia tudo o que foi restaurado; "Não" (`manterNuvemAposRestauracao`) ou fechar sem responder: nada sobe e a próxima carga traz a nuvem de volta (o restaurado fica na fila de conflitos deste navegador).
+
+### Dados por aluno guardados pelo id (lote regras-ricardo-lgpd, 17/12/2026)
+
+- `terra-planos-ciclo`, `terra-registro-frequencia`, `terra-historico-treinos`, `terra-exercicios-substituicoes` e `terra-exercicios-cargas` passaram de `{ [nome do aluno]: dados }` para `{ [id do aluno]: dados }`. **As chaves do `localStorage` não mudaram**; muda só o formato do conteúdo.
+- A migração mora em `src/funcionalidades/alunos/chave-aluno.mjs` (`lerDocumentoPorAluno`, `gravarDocumentoPorAluno`, `lerHistoricoGuardado`) e roda em toda leitura e gravação; é idempotente. Nome de um só aluno vai para o id dele; nome repetido ou desconhecido vai inteiro para o campo `pendentesPorNome` do próprio documento (nada é apagado; não há tela para isso ainda). Plano que já existe pelo id vence o que chegar pelo nome (proteção contra abas com a versão antiga).
+- Backup antigo (por nome) restaura como está e a leitura seguinte migra.
+- No servidor, o mesmo ajuste está em `supabase/migrations/003_aluno_por_id.sql` (idempotente, **ainda não aplicado**; quem aplica é o Vinicius). `supabase/migrations/004_relatos_erro.sql` descreve a tabela `terra_relatos_erro` que já existe no banco (também não aplicado).
+- Campos novos dentro de documentos que já sincronizam (sem chave nova no backup, que continua com 28 chaves `include`): `createdById` nos treinos, `deferredAt` nos avisos de conquista, `practitionerIdsArquivados` nos professores, `pin` do professor administrador, `nickname`/`avatarVariant`/`removedNumber` nos alunos. Chaves novas só deste navegador (`exclude`): `terra-tentativas-pin-v1` e `terra-ultima-copia-v1`.
+- **Convivência com a versão antiga:** uma aba aberta com a versão anterior do site, depois da publicação, ainda grava pelo nome e não conhece `pendentesPorNome`. Antes de publicar, feche todas as abas do site em todos os computadores (ver o relatório do lote).
+
 Limites conhecidos:
 - Uma tela que guarda dados só em memória (estado React) e regrava o documento inteiro pode desfazer uma mudança que outra máquina acabou de fazer. É o mesmo comportamento que já existia entre duas abas. O banco guarda as 30 versões anteriores de cada documento (`app_document_versions`).
 - Conquistas especiais diferentes nos dois lados não são mescladas: ficam como estão aqui, com aviso.

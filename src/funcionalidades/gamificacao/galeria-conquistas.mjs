@@ -82,7 +82,8 @@ function inventarioForPerfil(storage, practitionerId) {
 
 function registrosForPerfil(profile, history, ativacao) {
   if(isEligibleRealPerfilConquista(profile))return realRegistrosConquistaFromAnchor({profile,history,activation: ativacao});
-  const registros = history && typeof history === "object" && Array.isArray(history[profile.name]) ? history[profile.name] : [];
+  // histórico guardado pelo id do aluno (Parte B)
+  const registros = history && typeof history === "object" && Object.hasOwn(history, profile.id) && Array.isArray(history[profile.id]) ? history[profile.id] : [];
   return{compatible:true,records:registros.map(item => ({ ...clone(item), studentId:profile.id, studentName:profile.name })),diagnostics:[]};
 }
 

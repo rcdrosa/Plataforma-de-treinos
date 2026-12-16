@@ -8,14 +8,15 @@ import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 
 const PERMISSOES = {
   "guild-master": ["achievements:manage", "attendance:manage", "avatars:view", "data-security:export", "exercises:manage", "practitioners:manage", "teachers:manage", "tracking:view", "trainer:open", "workouts:manage"],
-  counselor: ["attendance:manage", "history:view", "loads:view", "trainer:open", "workouts:manage"],
+  // C4 (regra do Ricardo): o professor vê o Acompanhamento (só dos alunos dele).
+  counselor: ["attendance:manage", "history:view", "loads:view", "tracking:view", "trainer:open", "workouts:manage"],
   practitioner: ["profile:view", "workout:complete"],
 };
 const TODAS = [...new Set(Object.values(PERMISSOES).flat())].sort();
 const ABAS = ["tracking", "workouts", "exercises", "achievements", "avatars", "practitioners", "teachers", "security"];
 const ABAS_POR_PAPEL = {
   "guild-master": ABAS,
-  counselor: ["workouts"],
+  counselor: ["tracking", "workouts"],
   practitioner: [],
 };
 const DESCONHECIDOS = ["", "x", "admin", "Guild-Master", "GUILD-MASTER", "counselor ", "practitioners", undefined, null];
@@ -34,10 +35,12 @@ test("can() responde a matriz inteira papel × permissão", () => {
   }
 });
 
-test("Praticante e Conselheiro nunca administram cadastro, professores, conquistas, exercícios, segurança ou acompanhamento", () => {
+test("Praticante e Conselheiro nunca administram cadastro, professores, conquistas, exercícios ou segurança; acompanhamento só o Conselheiro (C4)", () => {
   for (const papel of ["practitioner", "counselor"]) {
-    for (const permissao of ["practitioners:manage", "teachers:manage", "achievements:manage", "exercises:manage", "data-security:export", "tracking:view", "avatars:view"]) assert.equal(can(papel, permissao), false, `${papel} × ${permissao}`);
+    for (const permissao of ["practitioners:manage", "teachers:manage", "achievements:manage", "exercises:manage", "data-security:export", "avatars:view"]) assert.equal(can(papel, permissao), false, `${papel} × ${permissao}`);
   }
+  assert.equal(can("practitioner", "tracking:view"), false);
+  assert.equal(can("counselor", "tracking:view"), true);
   assert.equal(can("practitioner", "trainer:open"), false);
   assert.equal(can("practitioner", "workouts:manage"), false);
 });
@@ -50,7 +53,7 @@ test("papel desconhecido, mal escrito ou herdado do protótipo não recebe nada"
   }
 });
 
-test("abas do painel por papel: Mestre as 8, Conselheiro só Treinos, Praticante nenhuma", () => {
+test("abas do painel por papel: Mestre as 8, Conselheiro Acompanhamento e Treinos, Praticante nenhuma", () => {
   for (const [papel, esperadas] of Object.entries(ABAS_POR_PAPEL)) {
     assert.deepEqual(ABAS.filter((aba) => allowedAbaTreinador(papel, aba)), esperadas, papel);
   }
@@ -62,7 +65,7 @@ test("abas do painel por papel: Mestre as 8, Conselheiro só Treinos, Praticante
 test("aba pedida fora da permissão cai em Treinos (quem pode) ou em nada", () => {
   for (const aba of ABAS) {
     assert.equal(safeAbaTreinador("guild-master", aba), aba);
-    assert.equal(safeAbaTreinador("counselor", aba), "workouts");
+    assert.equal(safeAbaTreinador("counselor", aba), ABAS_POR_PAPEL.counselor.includes(aba) ? aba : "workouts");
     assert.equal(safeAbaTreinador("practitioner", aba), null);
   }
   assert.equal(safeAbaTreinador("guild-master", "inventada"), "workouts");

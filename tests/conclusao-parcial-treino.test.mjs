@@ -12,7 +12,7 @@ const blocos = [
 ];
 const workout={id:"w",name:"Treino",tier:"aventureiro",blocks: blocos};
 const plan={totalCycles:2,workoutIds:["w"],completed:[],assignedAt:"2026-09-20",updatedAt:"2026-09-20T12:00:00.000Z"};
-const input=(ids,overrides={})=>({studentName:"Ana",practitionerId:"ana",workout,workoutTier:"aventureiro",plan,letter:"A",sequence:"A",date:"2026-09-22",completedAt:"2026-09-22T12:00:00.000Z",blocks:structuredClone(blocos),completedBlockIds:ids,trainingLog:{Ana:[]},workoutHistory:{Ana:[]},cyclePlans:{Ana:plan},executionId:"run",...overrides});
+const input=(ids,overrides={})=>({studentName:"Ana",practitionerId:"ana",workout,workoutTier:"aventureiro",plan,letter:"A",sequence:"A",date:"2026-09-22",completedAt:"2026-09-22T12:00:00.000Z",blocks:structuredClone(blocos),completedBlockIds:ids,trainingLog:{ana:[]},workoutHistory:{ana:[]},cyclePlans:{ana:plan},executionId:"run",...overrides}); // documentos por id do aluno (Parte B)
 
 test("classifica todos, primeiro, intermediário, múltiplos e zero por ID estável",()=>{
  assert.equal(conclusaoBlocoTreino(blocos,["b1","b2","b3"]).kind,"complete");
@@ -27,7 +27,7 @@ test("treino de um bloco é completo quando seu bloco é concluído",()=>assert.
 test("parcial concede 900 XP, frequência e avanço uma única vez",()=>{
  const result=createConclusaoTreino(input(["b2"],{hadCoffee:true,hadTea:true}));
  assert.equal(result.applied,true);assert.equal(result.entry.xpGranted,900);
- assert.deepEqual(result.trainingLog.Ana,["2026-09-22"]);assert.equal(result.cyclePlans.Ana.completed.length,1);
+ assert.deepEqual(result.trainingLog.ana,["2026-09-22"]);assert.equal(result.cyclePlans.ana.completed.length,1);
  assert.equal(result.entry.completionStatus,"partial");assert.equal(result.entry.totalBlockCount,3);
  assert.deepEqual(result.entry.completedBlockIds,["b2"]);assert.deepEqual(result.entry.incompleteBlockIds,["b1","b3"]);
  assert.deepEqual(result.entry.blocks.map(bloco=>bloco.id),["b2"]);
@@ -44,7 +44,7 @@ test("completo preserva fluxo e não polui registro com marcador parcial",()=>{
 test("zero blocos não grava XP, frequência, ciclo, histórico, café ou chá",()=>{
  const result=createConclusaoTreino(input([],{hadCoffee:true,hadTea:true}));
  assert.equal(result.applied,false);assert.equal(result.reason,"no-completed-blocks");
- assert.deepEqual(result.trainingLog,{Ana:[]});assert.deepEqual(result.workoutHistory,{Ana:[]});assert.equal(result.cyclePlans.Ana.completed.length,0);
+ assert.deepEqual(result.trainingLog,{ana:[]});assert.deepEqual(result.workoutHistory,{ana:[]});assert.equal(result.cyclePlans.ana.completed.length,0);
 });
 
 test("somente famílias e métricas dos blocos concluídos avançam",()=>{

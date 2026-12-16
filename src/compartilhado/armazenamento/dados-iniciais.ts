@@ -23,11 +23,10 @@ export function createDefaultPerfisAluno() {
   return alunos.map((item, index) => ({
     ...item,
     id: `practitioner-${normalizeIdentityForId(item.name)}`,
-    birthDate: "",
     role: "practitioner" as const,
     active: true,
     quarantined: false,
-    avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
+    avatarVariant: (index % 2 === 0 ? "a" : "b") as "a" | "b",
     xpBalance: 0,
     xpTotal: 0,
     progressionSeasonId: CURRENT_TEMPORADA.id,
@@ -161,6 +160,14 @@ export const defaultBibliotecaTreinos: ModeloTreino[] = rawDefaultBibliotecaTrei
 
 export const defaultSequenciaIds = defaultBibliotecaTreinos.slice(0, 3).map(workout => workout.id);
 export const demoSequenciaLengths: Record<string, number> = { Ana: 3, Carlos: 2, Luiza: 2, Marcos: 3, Beatriz: 4, Davi: 2 };
+/**
+ * Dados de demonstração escritos por NOME (Ana, Carlos…) passam a ser guardados pelo ID fixo do aluno de
+ * demonstração (`practitioner-ana`…). Nome que não é de demonstração fica como está (a migração comum resolve).
+ */
+export function demoPorId<T>(porNome: Record<string, T>): Record<string, T> {
+  const idPorNome = new Map(defaultPerfisAluno.map(item => [item.name, item.id]));
+  return Object.fromEntries(Object.entries(porNome).map(([nome, valor]) => [idPorNome.get(nome) || nome, valor]));
+}
 export const demoSequenciaMigrationKey = "terra-demo-sequencias-v22";
 export const demoAlunoMigrationKey = "terra-demo-alunos-v44";
 export const defaultPinMigrationKey = "terra-pin-padrao-v1";

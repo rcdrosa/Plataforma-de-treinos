@@ -10,6 +10,7 @@ import {
   shouldMountAdministrativePainel, updatePerfilTreinador, treinoIsPrescritoForAlunos, writeAccessSession,
 } from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
 import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
+import { TREINADOR_AVATARS } from "../src/funcionalidades/gamificacao/catalogo-avatares-equipe.mjs";
 
 test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () => {
   const alunos = [
@@ -39,22 +40,41 @@ test("Mestre mantém administração integral e Conselheiro recebe somente compe
 test("frequência mensal deduplica dias, respeita ano/mês e exclui papéis administrativos", () => {
   assert.equal(treinoMensalDays(["2026-08-01", "2026-08-01", "2026-08-02", "2026-07-31"], new Date(2026, 7, 19)), 2);
   assert.equal(treinoMensalDays(["2025-08-01"], new Date(2026, 7, 19)), 0);
-  const perfis = [...administrativePerfis, ...initialPerfisTreinador, { name: "Davi", role: "practitioner", active: true, quarantined: false }];
+  const perfis = [...administrativePerfis, ...initialPerfisTreinador, { id: "practitioner-davi", name: "Davi", role: "practitioner", active: true, quarantined: false }];
   const done = date => ({ id: `h-${date}`, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w1", workoutName: "Treino A" });
-  const ranking = mensalAlunoRanking(perfis, { "Mestre": [done("2026-08-01")], Davi: [done("2026-08-02")] }, new Date(2026, 7, 19));
+  // histórico guardado pelo id do aluno (Parte B do lote regras-ricardo-lgpd)
+  const ranking = mensalAlunoRanking(perfis, { "Mestre": [done("2026-08-01")], "practitioner-davi": [done("2026-08-02")] }, new Date(2026, 7, 19));
   assert.deepEqual(ranking.map(item => [item.name, item.points]), [["Davi", 1]]);
 });
 
-test("Conselheiro e Conselheira compartilham o papel counselor e diferem somente na apresentação", () => {
-  const male = createPerfilTreinador({ name: "Bruno", presentation: "Conselheiro" }, () => "teacher-bruno", "guild-master");
-  const female = createPerfilTreinador({ name: "Clara", presentation: "Conselheira" }, () => "teacher-clara", "guild-master");
-  assert.equal(male.role, "counselor");
-  assert.equal(female.role, "counselor");
-  assert.equal(male.presentation, "Conselheiro");
-  assert.equal(female.presentation, "Conselheira");
-  assert.equal(male.pin, "0000");
-  assert.equal(female.pin, "0000");
+// A2 (LGPD): o professor tem só nome e a escolha Avatar 1/Avatar 2; "Conselheira/Conselheiro" (presentation) e o gênero saíram.
+test("A2: professor tem papel counselor, rótulo neutro e nenhum campo de gênero ou apresentação", () => {
+  const bruno = createPerfilTreinador({ name: "Bruno", presentation: "Conselheiro", avatarSrc: TREINADOR_AVATARS[1].path }, () => "teacher-bruno", "guild-master");
+  const clara = createPerfilTreinador({ name: "Clara", presentation: "Conselheira" }, () => "teacher-clara", "guild-master");
+  for (const teacher of [bruno, clara, ...normalizePerfisTreinador(initialPerfisTreinador)]) {
+    assert.equal(teacher.role, "counselor");
+    assert.equal(teacher.roleLabel, "Professor");
+    assert.equal(Object.hasOwn(teacher, "presentation"), false);
+    assert.equal(Object.hasOwn(teacher, "avatarGender"), false);
+  }
+  assert.equal(bruno.avatarSrc, TREINADOR_AVATARS[1].path, "a escolha de avatar é a imagem, não a apresentação");
+  assert.equal(clara.avatarSrc, TREINADOR_AVATARS[0].path, "sem escolha, o professor nasce no Avatar 1");
+  assert.equal(bruno.pin, "0000");
+  assert.equal(clara.pin, "0000");
   assert.equal(createPerfilTreinador({ name: "Intruso" }, () => "bad", "counselor"), null);
+  assert.equal(administrativePerfis.some(item => Object.hasOwn(item, "avatarGender")), false, "o perfil do professor administrador também não tem gênero");
+});
+
+test("A2: professor antigo (Conselheiro/Conselheira, avatarGender) perde os campos e mantém a MESMA imagem", () => {
+  const antigos = [
+    { id: "c1", role: "counselor", name: "Ana", presentation: "Conselheira", roleLabel: "Treinadora", avatarGender: "female", avatarSrc: "/avatars/conselheira-pro-dai.png", pin: "1234", practitionerIds: [] },
+    { id: "c2", role: "counselor", name: "Beto", presentation: "Conselheiro", roleLabel: "Treinador", avatarGender: "male", avatarSrc: "/avatars/conselheiro-alisson-baxo.png", pin: "0000", practitionerIds: [] },
+    { id: "c3", role: "counselor", name: "Caio", presentation: "Conselheiro", avatarSrc: "/avatars/counselor.png", pin: "0000", practitionerIds: [] },
+  ];
+  const migrados = normalizePerfisTreinador(antigos);
+  assert.deepEqual(migrados.map(item => item.avatarSrc), antigos.map(item => item.avatarSrc), "imagem guardada não muda");
+  for (const item of migrados) for (const campo of ["presentation", "avatarGender"]) assert.equal(Object.hasOwn(item, campo), false, `${item.id}.${campo}`);
+  assert.deepEqual(normalizePerfisTreinador(migrados), migrados, "rodar de novo não muda nada");
 });
 
 test("somente Mestre cria e remove vínculos; remoção preserva dados históricos externos", () => {
@@ -148,7 +168,8 @@ test("quarentena preserva perfil, encerra vínculos, remove acesso e invalida su
   assert.deepEqual(treinadorQuarentena([teacher], teacher.id, "counselor", "2026-08-19T12:00:00.000Z"), [teacher]);
 });
 
-test("restauração recupera o mesmo professor sem recuperar vínculos", () => {
+// C13 (regra do Ricardo): os alunos guardados voltam, se ainda estiverem sem outro professor.
+test("restauração recupera o mesmo professor com os alunos guardados", () => {
   const teacher = initialPerfisTreinador[0];
   const quarentenado = treinadorQuarentena([teacher], teacher.id, "guild-master", "2026-08-19T12:00:00.000Z");
   const restored = restoreTreinador(quarentenado, teacher.id, "guild-master");
@@ -156,7 +177,7 @@ test("restauração recupera o mesmo professor sem recuperar vínculos", () => {
   assert.equal(restored[0].id, teacher.id);
   assert.equal(restored[0].active, true);
   assert.equal(restored[0].quarantined, false);
-  assert.deepEqual(restored[0].practitionerIds, []);
+  assert.deepEqual(restored[0].practitionerIds, teacher.practitionerIds);
   assert.deepEqual(restoreTreinador(quarentenado, teacher.id, "counselor"), quarentenado);
 });
 
@@ -186,24 +207,25 @@ test("escopo administrativo único entrega todos ao Mestre e somente vínculos a
 });
 
 test("alerta Ciclos concluídos usa o escopo autorizado e não revela Davi sem vínculo", () => {
+  // planos guardados pelo id do aluno (Parte B do lote regras-ricardo-lgpd)
   const plans = {
-    Ana: { totalCycles: 1, workoutIds: ["a"], completed: [{ workoutId: "a" }] },
-    Davi: { totalCycles: 1, workoutIds: ["b"], completed: [{ workoutId: "b" }] },
+    ana: { totalCycles: 1, workoutIds: ["a"], completed: [{ workoutId: "a" }] },
+    davi: { totalCycles: 1, workoutIds: ["b"], completed: [{ workoutId: "b" }] },
   };
   const normalize = plan => plan;
   const ana = [{ id: "ana", name: "Ana", active: true, quarantined: false }];
   const davi = [{ id: "davi", name: "Davi", active: true, quarantined: false }];
   assert.deepEqual(completedCiclosForAlunos(plans, [], normalize), []);
-  assert.deepEqual(completedCiclosForAlunos(plans, ana, normalize).map(([name]) => name), ["Ana"]);
-  assert.deepEqual(completedCiclosForAlunos(plans, davi, normalize).map(([name]) => name), ["Davi"]);
-  assert.deepEqual(completedCiclosForAlunos(plans, [...ana, ...davi], normalize).map(([name]) => name), ["Ana", "Davi"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, ana, normalize).map(([id]) => id), ["ana"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, davi, normalize).map(([id]) => id), ["davi"]);
+  assert.deepEqual(completedCiclosForAlunos(plans, [...ana, ...davi], normalize).map(([id]) => id), ["ana", "davi"]);
 });
 
 test("remoção de vínculo elimina ciclos, contadores derivados e indicadores de prescrição", () => {
   const alunos = [{ id: "davi", name: "Davi", active: true, quarantined: false }];
   const linked = createPerfilTreinador({ name: "Professor", practitionerIds: ["davi"] }, () => "teacher", "guild-master");
   const unlinked = updatePerfilTreinador([linked], linked.id, { practitionerIds: [] }, "guild-master");
-  const plans = { Davi: { totalCycles: 1, workoutIds: ["modelo-a"], completed: [{ workoutId: "modelo-a" }] } };
+  const plans = { davi: { totalCycles: 1, workoutIds: ["modelo-a"], completed: [{ workoutId: "modelo-a" }] } };
   const normalize = plan => plan;
   const before = authorizedAlunosForSession(alunos, "counselor", linked.id, [linked]);
   const after = authorizedAlunosForSession(alunos, "counselor", linked.id, unlinked);
@@ -221,13 +243,23 @@ test("pluralização de vínculos cobre zero, singular e plural", () => {
   assert.equal(alunoLinkLabel(1, true), "1 vínculo preservado");
   assert.equal(alunoLinkLabel(2, true), "2 vínculos preservados");
 });
-test("ordena vários professores alfabeticamente antes dos praticantes e busca ambas apresentações", () => {
+test("A3: busca da escolha de perfil acha o aluno pelo nome e pelo apelido", () => {
+  const perfis = [
+    { id: "p1", name: "Maria Clara Souza", nickname: "Cacau", role: "practitioner", level: 1 },
+    { id: "p2", name: "João Pedro", role: "practitioner", level: 1 },
+  ];
+  assert.deepEqual(filterPerfisSelecao(perfis, "cacau").map(item => item.id), ["p1"]);
+  assert.deepEqual(filterPerfisSelecao(perfis, "souza").map(item => item.id), ["p1"]);
+  assert.deepEqual(filterPerfisSelecao(perfis, "joão").map(item => item.id), ["p2"]);
+});
+
+test("ordena vários professores alfabeticamente antes dos praticantes e busca pelo rótulo neutro", () => {
   const treinadores = [
-    createPerfilTreinador({ name: "Zuleica", presentation: "Conselheira" }, () => "z", "guild-master"),
-    createPerfilTreinador({ name: "André", presentation: "Conselheiro" }, () => "a", "guild-master"),
+    createPerfilTreinador({ name: "Zuleica" }, () => "z", "guild-master"),
+    createPerfilTreinador({ name: "André" }, () => "a", "guild-master"),
   ];
   const sorted = sortPerfisSelecao([...treinadores, { name: "Davi", role: "practitioner", level: 50 }, ...administrativePerfis]);
   assert.deepEqual(sorted.map(item => item.name), ["Mestre", "André", "Zuleica", "Davi"]);
-  assert.equal(filterPerfisSelecao(treinadores, "treinadora").length, 1);
-  assert.equal(filterPerfisSelecao(treinadores, "treinador").length, 2, "\"treinador\" aparece nas duas apresentações");
+  assert.equal(filterPerfisSelecao(treinadores, "professor").length, 2, "\"professor\" acha todos os professores");
+  assert.equal(filterPerfisSelecao(treinadores, "treinadora").length, 0, "não há mais rótulo por gênero");
 });

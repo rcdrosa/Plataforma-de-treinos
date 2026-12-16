@@ -6,7 +6,8 @@ const make=(id,ids=[])=>createPerfilTreinador({name:id,practitionerIds:ids},()=>
 test("responsabilidade operacional, transferencia e desvinculacao preservam dados externos",()=>{
  const history={Ana:[{id:"h1"}]},xp={Ana:300},plans={Ana:{workoutIds:["w1"]}};
  const first=make("first",["ana"]),second=make("second");
- assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",[first,second]).map(x=>x.id),["bia"]);
+ // C4 (regra do Ricardo): o professor administrador prescreve para qualquer aluno ativo, com ou sem professor.
+ assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",[first,second]).map(x=>x.id),["ana","bia"]);
  assert.deepEqual(prescriptionPractitioners(people,"counselor","first",[first,second]).map(x=>x.id),["ana"]);
  assert.deepEqual(prescriptionPractitioners(people,"counselor","second",[first,second]),[]);
  const transferred=updatePerfilTreinador([first,second],"second",{practitionerIds:["ana"]},"guild-master");
@@ -23,19 +24,22 @@ test("cadastro transfere atomicamente; cancelar o rascunho nao altera a lista",(
  assert.deepEqual(saved.map(x=>x.practitionerIds),[[],["ana"]]);
  assert.deepEqual(existing[0].practitionerIds,["ana"]);
 });
-test("quarentena devolve ao Mestre e restauracao nao retoma alunos",()=>{
+// C13 (regra do Ricardo): a restauração retoma os alunos guardados que continuam sem outro professor.
+test("quarentena devolve ao Mestre e restauracao retoma os alunos guardados sem outro professor",()=>{
  const first=make("first",["ana"]),quarentenado=treinadorQuarentena([first],"first","guild-master","2026-09-20");
  assert.deepEqual(quarentenado[0].practitionerIds,[]);
  assert.equal(quarentenado[0].pin,first.pin);
  assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",quarentenado).map(x=>x.id),["ana","bia"]);
  const restored=restoreTreinador(quarentenado,"first","guild-master");
- assert.deepEqual(restored[0].practitionerIds,[]);
+ assert.deepEqual(restored[0].practitionerIds,["ana"]);
  assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",restored).map(x=>x.id),["ana","bia"]);
+ assert.deepEqual(prescriptionPractitioners(people,"counselor","first",restored).map(x=>x.id),["ana"]);
 });
-test("duplicidade legada fica visivel e suspende novas prescricoes sem destruir vinculos",()=>{
+test("duplicidade legada fica visivel e suspende novas prescricoes dos professores sem destruir vinculos",()=>{
  const duplicate=normalizePerfisTreinador([make("first",["ana"]),make("second",["ana"])]);
  assert.equal(activeTreinadoresForAluno(duplicate,"ana").length,2);
- assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",duplicate).map(x=>x.id),["bia"]);
+ // C4: o professor administrador continua podendo prescrever para todos.
+ assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",duplicate).map(x=>x.id),["ana","bia"]);
  assert.deepEqual(prescriptionPractitioners(people,"counselor","first",duplicate),[]);
  assert.deepEqual(authorizedAlunosForSession(people,"guild-master","guild-master",duplicate).map(x=>x.id),["ana","bia"]);
 });

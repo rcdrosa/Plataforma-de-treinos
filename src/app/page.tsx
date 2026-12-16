@@ -17,6 +17,7 @@ import { TelaSelecaoPerfil } from "./telas/TelaSelecaoPerfil";
 import { AccessLoadingTela } from "./telas/AccessLoadingTela";
 import { AccessDeniedTela } from "./telas/AccessDeniedTela";
 import { PinTela } from "./telas/PinTela";
+import { TrocaPinAdministrador } from "./telas/TrocaPinAdministrador";
 import { TelaTreinoConcluido } from "../funcionalidades/alunos/componentes/TelaTreinoConcluido";
 import { TreinoEditLoadingTela } from "../funcionalidades/treinos/componentes/TreinoEditLoadingTela";
 import { TelaCriadorTreino } from "../funcionalidades/treinos/componentes/TelaCriadorTreino";
@@ -55,6 +56,9 @@ function AplicacaoTerra() {
     currentRole,
     deferNotificacoesConquista,
     exitSession,
+    voltarAoAcompanhamento,
+    alunoNaoEncontrado,
+    voltarParaEscolhaDePerfil,
     isAbaAluno,
     lastXpRecompensa,
     consultaAdministrador,
@@ -76,7 +80,7 @@ function AplicacaoTerra() {
     <main className={`app-shell ${tela === "workout" && abaPerfil !== "training" ? "practitioner-neutral-shell" : ""}`}>
       <AppTopBar ctx={ctx} />
 
-      {assistidoAccessActive&&tela!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span><button type="button" onClick={exitSession}>Sair do modo Mestre</button></aside>}
+      {assistidoAccessActive&&tela!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span>{voltarAoAcompanhamento?<a className="secondary" href={voltarAoAcompanhamento}>Voltar ao Acompanhamento</a>:<button type="button" onClick={exitSession}>Sair do modo Mestre</button>}</aside>}
 
       {tela === "select" && !treinadorStandalone && !criadorTreinoStandalone && <TelaSelecaoPerfil ctx={ctx} />}
 
@@ -87,10 +91,12 @@ function AplicacaoTerra() {
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && consultaAdministrador.authorized && <AdministradorReadOnlyConsulta consulta={consultaAdministrador} registros={allHistoricoTreinos.filter(entry=>entry.studentId===consultaAdministrador.profile.id)} onReturn={()=>{if(window.opener)window.close();else window.location.assign(escreverRota({ papel: "guild-master" }, baseDoSite()));}} />}
       {route.masterConsultation && administrativeAuthPhase === "authenticated" && !consultaAdministrador.authorized && <section className="access-denied page-enter" role="alert"><p className="eyebrow">CONSULTA NÃO AUTORIZADA</p><h1>Abra novamente pelo Calendário de treinos concluídos</h1><p>O vínculo temporário desta consulta expirou ou o destino não está mais disponível.</p><button className="primary" onClick={()=>window.location.assign(escreverRota({ papel: "guild-master" }, baseDoSite()))}>Voltar ao Acompanhamento</button></section>}
 
-      {tela === "pin" && !assistidoAccessInvalid && !route.accessRole && route.practitioner && <div className="gr-pin-backdrop" aria-hidden="true" inert><TelaSelecaoPerfil ctx={ctx} /></div>}
-      {(tela === "pin"||assistidoAccessInvalid) && ((!route.accessRole && route.practitioner) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinTela ctx={ctx} />}
+      {alunoNaoEncontrado && <section className="access-denied page-enter" role="alert"><h1>Aluno não encontrado</h1><p>Este endereço não corresponde a um aluno ativo.</p><button type="button" className="primary" onClick={voltarParaEscolhaDePerfil}>Voltar à escolha de perfil</button></section>}
 
-      {tela === "workout" && !assistidoAccessInvalid && <TelaAluno ctx={ctx} />}
+      {tela === "pin" && !alunoNaoEncontrado && !assistidoAccessInvalid && !route.accessRole && routedPerfilAluno && <div className="gr-pin-backdrop" aria-hidden="true" inert><TelaSelecaoPerfil ctx={ctx} /></div>}
+      {(tela === "pin"||assistidoAccessInvalid) && !alunoNaoEncontrado && ((!route.accessRole && routedPerfilAluno) || (route.accessRole && administrativeAuthPhase === "pin")) && <PinTela ctx={ctx} />}
+
+      {tela === "workout" && !alunoNaoEncontrado && !assistidoAccessInvalid && <TelaAluno ctx={ctx} />}
 
       <ConclusaoTreinoConfirmationModal ctx={ctx} />
 
@@ -114,6 +120,8 @@ function AplicacaoTerra() {
       <NewAlunoModal ctx={ctx} />
 
       <AlunoPinModal ctx={ctx} />
+
+      <TrocaPinAdministrador ctx={ctx} />
 
       <CriadorTreinoExitModal ctx={ctx} />
 
@@ -157,7 +165,8 @@ export default function Home() {
   // sem a marca da migração, abrir agora leria chaves novas pela metade: só "Tentar de novo"
   const pendingMigration=gate==="checking"&&typeof window!=="undefined"&&!migracaoConcluida(appStorage);
   if(gate==="checking")return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Verificando a integridade dos dados locais…</p><SlowLoadingActions onRetry={()=>window.location.reload()} onLocal={pendingRestoration||pendingMigration?undefined:()=>setGate("ready")} localNota={pendingRestoration?"Há uma restauração de backup pela metade. Feche as outras abas do RPG TERRA e tente de novo.":undefined}/></main>;
-  if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p></main>;
-  if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p></main>;
+  // D2: as duas telas explicam o que está acontecendo e oferecem "Tentar de novo" (recarrega a página)
+  if(gate==="blocked")return <main className="restoration-maintenance critical" role="alert"><h1>RPG TERRA bloqueado</h1><p>O que está acontecendo: ao abrir, o app encontrou uma restauração ou atualização dos dados deste computador que não terminou, e não conseguiu concluí-la sozinho. Para não misturar dados, ele não abre até isso ser resolvido.</p><p>A recuperação automática não pôde ser concluída. O RPG TERRA foi bloqueado para evitar novas alterações.</p><p>Use o arquivo pré-restauração salvo para recuperação.</p><button className="primary" type="button" onClick={()=>window.location.reload()}>Tentar de novo</button></main>;
+  if(gate==="peer-locked")return <main className="restoration-maintenance" role="alert"><h1>Manutenção local em andamento</h1><p>O que está acontecendo: uma cópia de segurança está sendo restaurada em outra aba. Esta aba fica parada para não gravar nada por cima. Quando a restauração terminar, use Tentar de novo.</p><p>Outra aba está restaurando os dados. Feche esta aba e aguarde a conclusão.</p><button className="primary" type="button" onClick={()=>window.location.reload()}>Tentar de novo</button></main>;
   return <>{gateMessage&&<p className="restoration-gate-message" role="status">{gateMessage}</p>}<CloudGate><AreaLogada><AplicacaoTerra/></AreaLogada></CloudGate></>;
 }

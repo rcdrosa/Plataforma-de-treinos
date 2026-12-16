@@ -40,7 +40,7 @@ export function TelaTreinoConcluido({ ctx }: { ctx: AppController }) {
   const shown = useCountUp(lastXpRecompensa.total);
   return (
     <section className="complete-screen gr-complete page-enter" aria-labelledby="complete-title">
-          <div className="gr-complete-medal" aria-hidden="true"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} genero={student.avatarGender} level={student.level} size="hero" /></div>
+          <div className="gr-complete-medal" aria-hidden="true"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} variante={"avatarVariant" in student ? student.avatarVariant : "a"} level={student.level} size="hero" /></div>
           <p className="gr-chip ok state">Treino concluído!</p>
           <h1 id="complete-title" className="gr-complete-title">Bom trabalho.</h1>
           <p className="gr-mute">{lastCompletedTreino} foi concluído com sucesso.</p>

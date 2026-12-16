@@ -6,7 +6,8 @@ import {canonicalStringify,captureLocalStorage,collectConquistasEspeciais,create
 import {readValidatedBackupFile,validateBackupPayload} from "./verificacao-backup.mjs";
 import {closeOnVersionChange,CONQUISTA_ESPECIAL_DATABASE_VERSION,CONQUISTA_ESPECIAL_DB_NAME,CONCESSAO_CONQUISTA_ESPECIAL_STORE_NAME,CONQUISTA_ESPECIAL_STORE_NAME} from "../gamificacao/conquistas-especiais.mjs";
 
-export const RESTORATION_CONFIRMATION_PHRASE="RESTAURAR RPG TERRA",RECOVERY_DB_NAME="rpg-terra-data-recovery-v1",RECOVERY_DB_VERSION=1,RECOVERY_STORE_NAME="operations",RESTORATION_CHANNEL_NAME="terra-restauracao-dados-v1";
+// C17: frase digitada para confirmar a restauração (antes "RESTAURAR RPG TERRA").
+export const RESTORATION_CONFIRMATION_PHRASE="restaurar dados",RECOVERY_DB_NAME="rpg-terra-data-recovery-v1",RECOVERY_DB_VERSION=1,RECOVERY_STORE_NAME="operations",RESTORATION_CHANNEL_NAME="terra-restauracao-dados-v1";
 export const RESTORATION_PHASES=Object.freeze(["prepared","applying-indexeddb","applying-localstorage","verifying","committed","rolling-back","rollback-failed"]);
 export class BackupRestorationError extends Error{constructor(code,cause){super(code);this.name="BackupRestorationError";this.code=code;this.cause=cause;}}
 const failure=(code,cause)=>{throw new BackupRestorationError(code,cause)},clone=value=>structuredClone(value),request=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("request-failed"));}),transaction=tx=>new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("transaction-aborted"));tx.onerror=()=>reject(tx.error||new Error("transaction-failed"));});

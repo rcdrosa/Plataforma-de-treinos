@@ -18,14 +18,15 @@ type TreinadorManagementOptions = {
 
 export function useTreinadorManagement({ teachers: treinadores, setTeachers: setTreinadores, adminStudents: adminAlunos, currentRole, trainerAuthorized: treinadorAuthorized }: TreinadorManagementOptions) {
   const treinadorNomeRef = useRef<HTMLInputElement>(null);
-  const [treinadorDraft, setTreinadorDraft] = useState<{id:string;name:string;presentation:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] as string[] });
+  const [treinadorDraft, setTreinadorDraft] = useState<{id:string;name:string;avatarSrc:string;practitionerIds:string[]}>({ id: "", name: "", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] as string[] });
   const [treinadorView, setTreinadorView] = useState<"active" | "quarantine">("active");
   const [pendingTreinadorAction, setPendingTreinadorAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
   const [treinadorDeleteConfirmation, setTreinadorDeleteConfirmation] = useState("");
   const [treinadorActionBusy, setTreinadorActionBusy] = useState(false);
+  const acaoTreinadorEmAndamento = useRef(false);
 
   function resetTreinadorDraft() {
-    setTreinadorDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
+    setTreinadorDraft({ id: "", name: "", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
     window.setTimeout(() => treinadorNomeRef.current?.focus(), 0);
   }
 
@@ -63,7 +64,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
 
   function editTreinador(teacher: PerfilTreinador) {
     if (currentRole !== "guild-master") return;
-    setTreinadorDraft({ id: teacher.id, name: teacher.name, presentation: teacher.presentation, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
+    setTreinadorDraft({ id: teacher.id, name: teacher.name, avatarSrc: teacher.avatarSrc, practitionerIds: [...teacher.practitionerIds] });
   }
 
   function requestTreinadorAction(treinadorId: string, action: "quarantine" | "restore" | "permanent") {
@@ -75,20 +76,23 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
   }
 
   function confirmTreinadorAction() {
-    if (!pendingTreinadorAction || treinadorActionBusy || currentRole !== "guild-master" || !treinadorAuthorized) return;
+    if (!pendingTreinadorAction || treinadorActionBusy || acaoTreinadorEmAndamento.current || currentRole !== "guild-master" || !treinadorAuthorized) return;
+    acaoTreinadorEmAndamento.current = true; // trava síncrona: o duplo clique chega antes de a tela redesenhar
     setTreinadorActionBusy(true);
     try {
       if (pendingTreinadorAction.action === "quarantine") {
         setTreinadores(treinadorQuarentena(treinadores, pendingTreinadorAction.id, currentRole, new Date().toISOString()));
       } else if (pendingTreinadorAction.action === "restore") {
-        setTreinadores(restoreTreinador(treinadores, pendingTreinadorAction.id, currentRole));
+        // C13: voltam os alunos guardados que ainda estão sem outro professor (e que não foram excluídos de vez)
+        setTreinadores(restoreTreinador(treinadores, pendingTreinadorAction.id, currentRole, adminAlunos));
       } else {
         setTreinadores(permanentlyDeleteTreinador(treinadores, pendingTreinadorAction.id, treinadorDeleteConfirmation, currentRole));
       }
-      if (treinadorDraft.id === pendingTreinadorAction.id) setTreinadorDraft({ id: "", name: "", presentation: "Conselheira", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
+      if (treinadorDraft.id === pendingTreinadorAction.id) setTreinadorDraft({ id: "", name: "", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
       setPendingTreinadorAction(null);
       setTreinadorDeleteConfirmation("");
     } finally {
+      acaoTreinadorEmAndamento.current = false;
       setTreinadorActionBusy(false);
     }
   }

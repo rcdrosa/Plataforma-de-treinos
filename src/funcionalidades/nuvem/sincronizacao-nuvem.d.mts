@@ -52,7 +52,13 @@ export interface CloudSyncEngine {
   status(): CloudSyncStatus;
   afterInitialUpload(): Promise<CloudHydrateResult>;
   isApplyingRemote(): boolean;
+  /** C17: restauração com a nuvem ligada (ver sincronizacao-nuvem.mjs). */
+  pausarParaRestauracao(): Promise<void>;
+  cancelarPausaDeRestauracao(): void;
+  manterNuvemAposRestauracao(): void;
+  enviarDadosRestaurados(): Promise<CloudSyncStatus>;
 }
+export declare const AVISO_NUVEM_VENCE: string;
 export declare function createCloudSync(options: {
   storage: Storage;
   remote: CloudRemote;

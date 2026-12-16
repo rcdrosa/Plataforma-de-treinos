@@ -3,7 +3,12 @@
 const MAX_ITENS = 10;
 const MAX_TEXTO = 500;
 
-const aparar = (texto) => String(texto).slice(0, MAX_TEXTO);
+// A5 (LGPD): e-mail no texto do console não é guardado; vira "[e-mail removido]" (regra simples).
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
+export const removerEmails = (texto) => String(texto).replace(EMAIL, "[e-mail removido]");
+
+// Troca o e-mail ANTES de cortar, para um e-mail cortado no limite não escapar da regra.
+const aparar = (texto) => removerEmails(texto).slice(0, MAX_TEXTO);
 function emTexto(valor) {
   if (valor instanceof Error) return `${valor.name}: ${valor.message}`;
   if (typeof valor === "string") return valor;

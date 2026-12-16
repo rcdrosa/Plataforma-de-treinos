@@ -48,8 +48,11 @@ export function AbaTreinoAluno({ ctx }: { ctx: AppController }) {
     setHadCha,
     setCargaDraft,
     setShowConclusaoTreinoConfirmation,
+    situacaoPrescricao,
   } = ctx;
   const total = currentBlocos.length;
+  // C5: sem prescrição não há treino para mostrar (nada de plano padrão).
+  if (situacaoPrescricao.estado !== "ativa") return <section className="gr-panel" role="status"><p className="gr-empty">{situacaoPrescricao.mensagem}</p></section>;
   return (
     (<div className="gr-training gr-stack">
             <header className="workout-action-bar" role="region" aria-label="Progresso e finalização do treino">

@@ -8,16 +8,19 @@ import { PERFIL_ADMINISTRADOR_STORAGE_KEY, administradorAvatarPath, normalizePer
 import { buildAlunoDashboard } from "../../funcionalidades/alunos/painel-aluno.mjs";
 import { CONCESSAO_CONSULTA_ADMINISTRADOR, CONSULTA_ADMINISTRADOR_READY, authorizeConsultaAdministrador, consultaRequest } from "../../funcionalidades/acompanhamento/consulta-calendario-administrador.mjs";
 import { temporadaAvatarStageForNivel } from "../../funcionalidades/gamificacao/progressao-avatar.mjs";
-import { INITIAL_PERFIL_PIN, isPerfilPinValid, migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
+import { migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
+import { chavePerfilPin, gravarPinAdministrador, lerBloqueioPin, tentarPin } from "../../funcionalidades/alunos/conferencia-pin.mjs";
 import { replaceCargaExercicioNumber, validateCargaExercicioNumber } from "../../funcionalidades/exercicios/carga-exercicio.mjs";
 import { lateralidadeExercicio, formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, prescricaoMode, prescricaoUnit, validatePrescricaoExercicio } from "../../funcionalidades/treinos/prescricao-exercicio.mjs";
 import { canonicalExercicioId, commitExecutedCargas, lastExecutedCarga, latestExecutedCargaFromHistorico, mergeHistoricalExecutedCargas, migrateLegacyCargasExercicio, practitionerMemoryId, registroExecutedCarga, stageExecutedCarga } from "../../funcionalidades/exercicios/memoria-exercicio.mjs";
 import { filterPerfisSelecao, guildMasterProfile, perfilRole, sortPerfisSelecao } from "../../funcionalidades/alunos/perfis-selecao.mjs";
-import { assistidoAccessContext, clearAssistidoAttempts, isAssistidoAccessActive, numericPin, readAssistidoAttemptState, assistidoRegistroFailure } from "../../funcionalidades/alunos/acesso-assistido-perfil.mjs";
+import { assistidoAccessContext, isAssistidoAccessActive, numericPin } from "../../funcionalidades/alunos/acesso-assistido-perfil.mjs";
 import { canManageCadastroAluno, civilToday, comparePerfisAluno, filterAlunoEntries, cadastroAlunoDraft, prepareAlunoPinChange, prepareCadastroAluno, prepareCadastroAlunoEdit, sortPerfisAluno } from "../../funcionalidades/alunos/cadastro-aluno.mjs";
 import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
-import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
+import { escopoAcompanhamento } from "../../funcionalidades/acompanhamento/escopo-acompanhamento.mjs";
+import { situacaoPrescricaoAluno } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
+import { createSubstituicaoPrescricao, registrarSubstituicaoDoAluno, substituicoesDoAluno } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
 import { seedTestPlanosCiclo, seedTestPerfis, seedTestTreinos } from "../../funcionalidades/gamificacao/cenarios-teste.mjs";
@@ -31,7 +34,7 @@ import type { GaleriaConquistasModel } from "../../funcionalidades/gamificacao/c
 import { buildConquistaAlunoShowcase } from "../../funcionalidades/gamificacao/vitrine-conquistas.mjs";
 import type { ConquistaShowcaseModel } from "../../funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas";
 import { CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT, createConcessaoConquistaEspecialRepository } from "../../funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs";
-import { NOTIFICACOES_CONQUISTA_CHANGED_EVENT, absorbNotificacaoConquistaBaseline, acknowledgeNotificacoesConquista, buildNotificacaoConquistaQueue, buildCelebracaoConquistaTreino, initializeNotificacaoConquistaBaseline, readNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../../funcionalidades/gamificacao/notificacoes-conquista.mjs";
+import { NOTIFICACOES_CONQUISTA_CHANGED_EVENT, absorbNotificacaoConquistaBaseline, acknowledgeNotificacoesConquista, adiarNotificacoesConquista, retomarNotificacoesAdiadas, buildNotificacaoConquistaQueue, buildCelebracaoConquistaTreino, initializeNotificacaoConquistaBaseline, readNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../../funcionalidades/gamificacao/notificacoes-conquista.mjs";
 import type { NotificacaoConquistaView } from "../../funcionalidades/gamificacao/componentes/NotificacaoConquistaDialog";
 import { XP_RECOMPENSAS, xpProgressView } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { absorbXpRecompensaBaseline, automaticConquistaXpRecompensaId, initializeXpRecompensaBaseline, reconcileXpRecompensas, reconcileXpRecompensasFromBaseline, conquistaEspecialXpRecompensaId } from "../../funcionalidades/gamificacao/recompensas-xp.mjs";
@@ -39,27 +42,48 @@ import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } 
 import { buildPrescricaoConfirmation } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { prescricaoPickerGroups } from "../../funcionalidades/treinos/seletor-prescricao.mjs";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../../funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
-import { conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
+import { cargasDigitadasEmBlocosNaoConcluidos, cargasParaGuardarNaConclusao, conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
+
+// C7: "Salvar" na pergunta das cargas digitadas em blocos não concluídos.
+type OpcoesConclusaoTreino = { salvarCargasNaoConcluidas?: boolean };
 import { executionCargaSubmissionAllowed, previousExecutionCargas } from "../../funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import { canChooseOwnTreino, prepareFreeTreinoSelection, projectCicloChronology, letraTreinoForId, prescricaoTreinoSignature } from "../../funcionalidades/treinos/selecao-treino-livre.mjs";
 import { closeDialogAndRestoreFocus } from "../../compartilhado/ui/interacoes-modal.mjs";
-import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, hydrateAndSeedCatalogoExercicios, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, hydrateAndSeedCatalogoExercicios, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
+import { MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
 import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJson, treinoSyncChannelName, useStoredJsonState, historicoTreinosApi } from "../../compartilhado/armazenamento/armazenamento";
-import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMigrationKey, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos, demoActivityMigrationKey, demoCicloMigrationKey, demoAlunoMigrationKey, demoSequenciaLengths, demoSequenciaMigrationKey, alunos } from "../../compartilhado/armazenamento/dados-iniciais";
+import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMigrationKey, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos, demoActivityMigrationKey, demoCicloMigrationKey, demoAlunoMigrationKey, demoPorId, demoSequenciaLengths, demoSequenciaMigrationKey, alunos } from "../../compartilhado/armazenamento/dados-iniciais";
 import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
+import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
+import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
+import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
+import { gravarModulo, irAoMenu } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
+import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
+// C8: o aviso "Sessão encerrada" vem no endereço (?aviso=sessao-encerrada) e é lido UMA vez por carga da página;
+// depois o endereço é limpo (o F5 não repete o aviso), mas o aviso continua na tela.
+let avisoSessaoDaCarga: boolean | null = null;
+function lerAvisoSessaoDaCarga() {
+  if (avisoSessaoDaCarga === null) avisoSessaoDaCarga = lerAvisoSessaoEncerrada(window.location.search);
+  return avisoSessaoDaCarga;
+}
+const semAssinatura = () => () => {};
+// C2: "nenhum aluno aberto" (antes era o primeiro aluno de demonstração, com PIN 0000). Sem nome e sem PIN.
+const ALUNO_NENHUM = { ...alunos[0], name: "", initials: "", level: 1, pin: "", avatarVariant: "a" as const };
 
 export function useAppController() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
@@ -82,15 +106,8 @@ export function useAppController() {
       accessRole,
       masterConsultation: consultaAdministrador,
       accessProfileId: params.get("perfil-admin"),
-      practitioner: practitionerName || practitionerId ? {
-        id: practitionerId || "",
-        name: practitionerName || "",
-        className: params.get("classe") || "Forjador",
-        level: Number(params.get("nivel")) || 1,
-        initials: params.get("iniciais") || (practitionerName || "PR").slice(0, 2).toUpperCase(),
-        color: params.get("cor") || "ember",
-        avatarGender: params.get("genero") || "female",
-      } : null,
+      // C2: o endereço só diz QUAL aluno (id, ou o nome de um link antigo); os dados vêm do perfil guardado.
+      practitioner: practitionerName || practitionerId ? { id: practitionerId || "", name: practitionerName || "" } : null,
     };
   }, [locationSearch]);
   const [telaOverride, setTela] = useState<Tela | null>(null);
@@ -104,6 +121,12 @@ export function useAppController() {
   const [administradorPinMessage,setAdministradorPinMessage]=useState("");
   const [administradorPinSubmitting,setAdministradorPinSubmitting]=useState(false);
   const administradorPinSubmittingRef=useRef(false);
+  // C3: troca obrigatória do PIN inicial do professor administrador
+  const [trocaPinAdministradorAberta,setTrocaPinAdministradorAberta]=useState(false);
+  const [trocaPinRascunho,setTrocaPinRascunho]=useState({pin:"",confirmacao:""});
+  const [trocaPinErro,setTrocaPinErro]=useState<{campo:"pin"|"confirmacao";erro:string}|null>(null);
+  const trocaPinSalvandoRef=useRef(false);
+  const continuarAposTrocaPin=useRef<(()=>void)|null>(null);
   const [assistidoAccess,setAssistidoAccess]=useState<any>(null);
   const [treinoSession, setTreinoSession] = useState<{
     signature: string;
@@ -121,6 +144,9 @@ export function useAppController() {
   const treinadorStandalone = route.trainerStandalone;
   const currentRole = route.accessRole || "practitioner";
   const criadorTreinoStandalone = route.workoutCreator;
+  // C14: quem está no painel; cada professor edita só os treinos que criou, o professor administrador edita todos.
+  const autorTreino = useMemo(() => autorDaSessao(currentRole, route.accessProfileId), [currentRole, route.accessProfileId]);
+  const treinoEditavel = useCallback((workout: ModeloTreino) => podeEditarTreino(autorTreino, workout), [autorTreino]);
   const [showGrimoire, setShowGrimoire] = useState(false);
   const [adminAbaOverride, setAdminAba] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
   const requestedAdminAba = adminAbaOverride ?? route.trainerTab ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
@@ -131,9 +157,11 @@ export function useAppController() {
     normalizePerfisAluno,
   );
   const perfisConquistaEspeciais = useMemo(() => adminAlunos.filter(profile=>profile.active&& !profile.quarantined), [adminAlunos]);
-  const [administradorVisual, setAdministradorVisual] = useStoredJsonState<{version:number;avatarId:string}|null>(PERFIL_ADMINISTRADOR_STORAGE_KEY, null, normalizePerfilAdministrador);
+  const [administradorVisual, setAdministradorVisual] = useStoredJsonState<{version:number;avatarId:string;pin?:string}|null>(PERFIL_ADMINISTRADOR_STORAGE_KEY, null, normalizePerfilAdministrador);
   const masterProfile = useMemo(()=>({...guildMasterProfile, avatarSrc: administradorAvatarPath(administradorVisual)}),[administradorVisual]);
-  useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key===PERFIL_ADMINISTRADOR_STORAGE_KEY||event.key===TREINADORES_STORAGE_KEY)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
+  // E1 (perfis em abas novas): gravação feita em OUTRA aba (evento "storage") atualiza na hora tudo o que esta aba lê
+  // pelo useStoredJsonState (antes só o avatar do administrador e os professores), para esta aba não regravar dado velho.
+  useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
   const [treinadores, setTreinadores] = useStoredJsonState(
     TREINADORES_STORAGE_KEY,
     initialPerfisTreinador,
@@ -142,15 +170,28 @@ export function useAppController() {
   const routedAdministrativePerfil = route.accessRole === "guild-master"
     ? masterProfile
     : treinadores.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
-  const routedPerfilAluno = route.practitioner
-    ? adminAlunos.find(profile => route.practitioner?.id ? profile.id === route.practitioner.id : profile.name === route.practitioner?.name) || null
-    : null;
+  // C2: só aluno ativo, com PIN guardado; inexistente, arquivado ou removido = "Aluno não encontrado".
+  const rotaAluno = resolverAlunoDaRota(route.practitioner, adminAlunos);
+  const routedPerfilAluno = rotaAluno.aluno;
   const assistidoTargetPerfil=routedPerfilAluno||(route.accessRole==="counselor"?routedAdministrativePerfil:null);
   const assistidoAccessActive=isAssistidoAccessActive(assistidoAccess,{authorizer:guildMasterProfile,target:assistidoTargetPerfil});
   const assistidoAccessInvalid=Boolean(assistidoAccess&&!assistidoAccessActive);
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, treinadores) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
   const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
+  // C8: "Sessão encerrada" na escolha de perfil depois do treino
+  const avisoSessaoDaCarga = useSyncExternalStore(semAssinatura, lerAvisoSessaoDaCarga, () => false);
+  const [avisoSessaoLocal, setAvisoSessaoLocal] = useState(false);
+  // D4: "Permita janelas pop-up para abrir a consulta" quando o navegador bloqueia a aba da consulta
+  const [avisoConsultaBloqueada, setAvisoConsultaBloqueada] = useState("");
+  const avisoSessaoEncerrada = clientReady && tela === "select" && (avisoSessaoDaCarga || avisoSessaoLocal);
+  useEffect(() => {
+    if (!avisoSessaoDaCarga) return;
+    const limpo = enderecoSemAviso(window.location.pathname, window.location.search, window.location.hash);
+    if (limpo) window.history.replaceState(window.history.state, "", limpo);
+  }, [avisoSessaoDaCarga]);
+  // C1 (alterado pelo E1): só quando o professor administrador abriu o aluno direto NESTA aba.
+  const voltarAoAcompanhamento = clientReady ? enderecoVoltarAoAcompanhamento({ sessao: accessSession, abaDoAluno: isAbaAluno }, baseDoSite()) : null;
   const normalAdministrativeAuthPhase = resolveAdministrativeAuthPhase({
     ready: clientReady,
     profile: routedAdministrativePerfil,
@@ -168,13 +209,9 @@ export function useAppController() {
     panelAuthorized: mountAdministrativePainel && adminAba === "practitioners",
     hasManagementPermission: can(currentRole, "practitioners:manage"),
   };
-  const activeAluno = routedAdministrativePerfil || routedPerfilAluno || (route.practitioner
-    ? {
-        ...route.practitioner,
-        pin: adminAlunos.find((profile) => profile.name === route.practitioner?.name)?.pin
-          || INITIAL_PERFIL_PIN,
-      }
-    : { ...alunos[0], avatarGender: "female" });
+  // C2: sem aluno aberto não há aluno de reserva nem fantasma: ALUNO_NENHUM não tem nome nem PIN (nenhum PIN confere).
+  const activeAluno = routedAdministrativePerfil || routedPerfilAluno || ALUNO_NENHUM;
+  const alunoNaoEncontrado = clientReady && !route.accessRole && rotaAluno.estado === "nao-encontrado";
   const [alunoView, setAlunoView] = useState<"current" | "quarantine">("current");
   const [alunoSearch, setAlunoSearch] = useState("");
   const [pinEditingId, setPinEditingId] = useState<string | null>(null);
@@ -190,6 +227,9 @@ export function useAppController() {
   const [remocaoAlunoError, setRemocaoAlunoError] = useState("");
   const [adminExercicios, setAdminExercicios] = useStoredJsonState<AdminExercicio[]>(CATALOGO_EXERCICIOS_KEY, defaultAdminExercicios, normalizeAdminExercicios);
   const [quarentenaExercicios, setQuarentenaExercicios] = useStoredJsonState<ExercicioQuarentenado[]>(QUARENTENA_EXERCICIOS_KEY, [], value => Array.isArray(value) ? value as ExercicioQuarentenado[] : []);
+  // C15: para LER registros antigos (conquistas) vale o catálogo com os aposentados; para montar treino, só os ativos.
+  const catalogoExerciciosLeitura = useMemo(() => catalogoComAposentados(adminExercicios, quarentenaExercicios) as AdminExercicio[], [adminExercicios, quarentenaExercicios]);
+  const exercicioAcaoEmAndamento = useRef(false); // C15: trava síncrona de Aposentar/Restaurar/Excluir de vez (duplo clique chega antes de redesenhar)
   const [exercicioFilterOptions, setExercicioFilterOptions] = useStoredJsonState<ExercicioFilterOptions>(EXERCICIO_FILTER_OPTIONS_KEY, initialExercicioFilterOptions() as ExercicioFilterOptions, value => normalizeExercicioFilterOptions(value) as ExercicioFilterOptions);
   const [exercicioSortMode, setExercicioSortMode] = useState<"alphabetical" | "category">("alphabetical");
   const [exercicioSearch, setExercicioSearch] = useState("");
@@ -240,7 +280,7 @@ export function useAppController() {
   // Conclusão de treino espera a hidratação silenciosa das conquistas antigas (que só roda depois de o histórico carregar);
   // sem isso, com o histórico remoto lento, conquistas antigas entram como novas, com XP e aviso.
   const hidratacaoConquistasPronta = useRef<{ promise: Promise<void>; resolve: () => void }>((() => { let resolve = () => {}; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; })());
-  const completeTreinoRef = useRef<() => Promise<void>>(async () => {});
+  const completeTreinoRef = useRef<(opcoes?: OpcoesConclusaoTreino) => Promise<void>>(async () => {});
   const aguardandoHidratacaoConclusao = useRef(false);
   const [historicoTreinosLoaded, setHistoricoTreinosLoaded] = useState(false);
   const [pendingHistoricoDelete, setPendingHistoricoDelete] = useState<string | null>(null);
@@ -257,14 +297,15 @@ export function useAppController() {
   const [hadCha, setHadCha] = useState(false);
   const [conclusaoTreinoSubmitting, setConclusaoTreinoSubmitting] = useState(false);
   const [planosCiclo, setPlanosCiclo] = useState<PlanosCiclo>({});
-  const [prescricaoCiclo, setPrescricaoCiclo] = useState({ student: "Ana", totalCycles: 6, workoutIds: defaultSequenciaIds });
+  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão); 6 é só o número inicial do campo de ciclos.
+  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 6, workoutIds: [] });
   const prescricaoDrafts = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoBaselines = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoEditedAlunos = useRef<Set<string>>(new Set());
   const [prescricaoSearch, setPrescricaoSearch] = useState("");
   const [nivelPrescricao, setNivelPrescricao] = useState<NivelTreino | "all">("all");
   const prescricaoSearchRef = useRef<HTMLInputElement>(null);
-  const [pendingPrescricaoConfirmation, setPendingPrescricaoConfirmation] = useState<{ studentName: string; totalCycles: number; workoutIds: string[]; workouts: ModeloTreino[] } | null>(null);
+  const [pendingPrescricaoConfirmation, setPendingPrescricaoConfirmation] = useState<{ studentId: string; studentName: string; totalCycles: number; workoutIds: string[]; workouts: ModeloTreino[] } | null>(null);
   const [prescricaoConfirmationBusy, setPrescricaoConfirmationBusy] = useState(false);
   const [prescricaoConfirmationError, setPrescricaoConfirmationError] = useState("");
   const prescricaoConfirmationLock = useRef(false);
@@ -284,7 +325,7 @@ export function useAppController() {
   const [editingNotasExercicio, setEditingNotasExercicio] = useState<string[]>([]);
   const [notaExercicioDrafts, setNotaExercicioDrafts] = useState<Record<string, string>>({});
   const [administradorExercicioPin, setAdministradorExercicioPin] = useState("");
-  const [administradorExercicioPinError, setAdministradorExercicioPinError] = useState(false);
+  const [administradorExercicioPinError, setAdministradorExercicioPinError] = useState("");
   const [administradorExercicioAuthorized, setAdministradorExercicioAuthorized] = useState(false);
   const [catalogoConquistasAdministrador,setCatalogoConquistasAdministrador]=useState(() => {
     if(typeof window==="undefined")return structuredClone(INITIAL_CATALOGO_CONQUISTAS);
@@ -313,14 +354,14 @@ export function useAppController() {
         profiles: adminAlunos,
         history: historicoTreinos,
         catalog: (()=>{const read=readCatalogoConquistasForBiblioteca(appStorage);return read.compatible?read.catalog:INITIAL_CATALOGO_CONQUISTAS;})(),
-        exerciseCatalog: adminExercicios,
+        exerciseCatalog: catalogoExerciciosLeitura,
       });
       hydrateRealConquistaPersistence({
         storage: appStorage,
         profiles: adminAlunos,
         history: historicoTreinos,
         catalog: (()=>{const read=readCatalogoConquistasForBiblioteca(appStorage);return read.compatible?read.catalog:INITIAL_CATALOGO_CONQUISTAS;})(),
-        exerciseCatalog: adminExercicios,
+        exerciseCatalog: catalogoExerciciosLeitura,
       });
       for(const profile of adminAlunos){
         if(!isEligiblePerfilConquista(profile))continue;
@@ -333,9 +374,20 @@ export function useAppController() {
       }
     } catch { /* falha técnica de conquistas não afeta a aplicação */ }
     hidratacaoConquistasPronta.current.resolve();
-  }, [adminExercicios, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
+  }, [catalogoExerciciosLeitura, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
   const student = activeAluno;
-  const studentMemoryId = practitionerMemoryId(adminAlunos.find(item => item.name === student.name) || student);
+  // C3: fim do bloqueio de PIN gravado (0 = livre); a tela de PIN compara com o relógio e mostra a contagem.
+  const bloqueioPinAte = clientReady ? lerBloqueioPin(appStorage, chavePerfilPin(student)) : 0;
+  const bloqueioAssistidoAte = clientReady ? lerBloqueioPin(appStorage, chavePerfilPin(guildMasterProfile)) : 0;
+  // Chave dos dados do aluno aberto (plano, frequência, histórico, trocas): o ID dele. O nome é só rótulo.
+  // Sem id (aluno só com nome: vindo do endereço ou o aluno de reserva da tela inicial) usa o id do ÚNICO aluno
+  // cadastrado com esse nome; nome repetido ou desconhecido fica o próprio nome (não adivinha; a Parte C2 trata).
+  const studentKey = useMemo(() => {
+    if ("id" in student && typeof student.id === "string" && student.id) return student.id;
+    const mesmoNome = adminAlunos.filter(item => item.name === student.name);
+    return mesmoNome.length === 1 ? mesmoNome[0].id : student.name;
+  }, [adminAlunos, student]);
+  const studentMemoryId = practitionerMemoryId(adminAlunos.find(item => item.id === studentKey) || student);
   const alunoAvatarStage = temporadaAvatarStageForNivel(student.level);
   const monthPrefix = localIsoDate().slice(0, 7);
   const currentAdminAlunos = useMemo(() => {
@@ -345,9 +397,10 @@ export function useAppController() {
   }, [adminAlunos]);
   const visibleAdminAlunos = useMemo(() => filterAlunoEntries(currentAdminAlunos, alunoSearch), [currentAdminAlunos, alunoSearch]);
   const pinEditingAluno = pinEditingId ? adminAlunos.find(item => item.id === pinEditingId && item.active && !item.quarantined) : null;
+  // C11: os arquivados (o aluno excluído de vez, já anônimo, não aparece em lista nenhuma).
   const quarentenadoAdminAlunos = useMemo(() => {
     const byId = new Map(adminAlunos.map((item,index)=>[item.id,index]));
-    return sortPerfisAluno(adminAlunos.filter(item=>item.quarantined)).map(item=>({item,index:byId.get(item.id)!}));
+    return sortPerfisAluno(alunosArquivados(adminAlunos)).map(item=>({item,index:byId.get(item.id)!}));
   }, [adminAlunos]);
   const sortedActiveAlunos = useMemo(() => filterPerfisSelecao(sortPerfisSelecao([
     masterProfile,
@@ -366,9 +419,12 @@ export function useAppController() {
   const pendingTreinador = pendingTreinadorAction ? treinadores.find(teacher => teacher.id === pendingTreinadorAction.id) || null : null;
   // Ranking do Hall: mesma fonte do Perfil (histórico de treinos); vazio até o histórico ser lido, para nunca mostrar número errado.
   const ranking = useMemo(() => (historicoTreinosLoaded ? mensalAlunoRanking(adminAlunos, historicoTreinos) : []) as RankedAluno[], [adminAlunos, historicoTreinos, historicoTreinosLoaded]);
+  // C4: o professor administrador acompanha todos os alunos ativos; o professor, só os vinculados a ele.
+  const escopoDoAcompanhamento = useMemo(() => escopoAcompanhamento({ role: currentRole, perfilId: route.accessProfileId, alunos: adminAlunos, treinadores, registros: Object.values(historicoTreinos).flat() }), [adminAlunos, currentRole, route.accessProfileId, treinadores, historicoTreinos]);
   const acompanhamentoDashboards = useMemo(() => {
-    return currentAdminAlunos.filter(({item})=>item.active).map(({item})=>{const inventarioRead=typeof window!=="undefined"?readAutomaticInventarioConquistas(appStorage,item):null;const conquistaDocument=inventarioRead?.compatible?{schemaVersion:1,inventories:[inventarioRead.inventory]}:null;const ativacao=typeof window!=="undefined"?readRealAtivacaoConquista(appStorage,item.id):null;return buildAlunoDashboard({profile:item,history:historicoTreinos[item.name]||[],plan:planosCiclo[item.name],workouts:bibliotecaTreinos,teachers: treinadores,catalog:catalogoConquistasAdministrador,evaluationDate:localIsoDate(),achievementDocument: conquistaDocument,activationDate:ativacao?.compatible?ativacao.activation?.activationCivilDate:null});});
-  },[currentAdminAlunos,planosCiclo,catalogoConquistasAdministrador,treinadores,historicoTreinos,bibliotecaTreinos]);
+    const permitidos = new Set(escopoDoAcompanhamento.alunos.map(item => item.id));
+    return currentAdminAlunos.filter(({item})=>item.active&&permitidos.has(item.id)).map(({item})=>{const inventarioRead=typeof window!=="undefined"?readAutomaticInventarioConquistas(appStorage,item):null;const conquistaDocument=inventarioRead?.compatible?{schemaVersion:1,inventories:[inventarioRead.inventory]}:null;const ativacao=typeof window!=="undefined"?readRealAtivacaoConquista(appStorage,item.id):null;return buildAlunoDashboard({profile:item,history:propriaDe<typeof historicoTreinos[string]>(historicoTreinos,item.id)||[],plan:propriaDe<typeof planosCiclo[string]>(planosCiclo,item.id),workouts:bibliotecaTreinos,teachers: treinadores,catalog:catalogoConquistasAdministrador,evaluationDate:localIsoDate(),achievementDocument: conquistaDocument,activationDate:ativacao?.compatible?ativacao.activation?.activationCivilDate:null});});
+  },[currentAdminAlunos,escopoDoAcompanhamento,planosCiclo,catalogoConquistasAdministrador,treinadores,historicoTreinos,bibliotecaTreinos]);
   const visibleAdminExercicios = useMemo(() => filterExerciciosCatalogo(adminExercicios,{search:exercicioSearch,...exercicioFilters})
     .sort((a:AdminExercicio,b:AdminExercicio) => exercicioSortMode === "category" ? String(a.categoryId||a.category).localeCompare(String(b.categoryId||b.category),"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}) : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})) as AdminExercicio[], [adminExercicios,exercicioFilters,exercicioSearch,exercicioSortMode]);
   const legacyExercicioDuplicates = useMemo(() => legacyExercicioDuplicateGroups([...adminExercicios,...quarentenaExercicios.map(entry=>entry.exercise)]),[adminExercicios,quarentenaExercicios]);
@@ -376,11 +432,11 @@ export function useAppController() {
   const visibleBibliotecaTreinos = useMemo(() => nivelTreinoFilter === "all"
     ? sortedBibliotecaTreinos
     : sortedBibliotecaTreinos.filter(workout => normalizeNivelTreino(workout.tier) === nivelTreinoFilter), [sortedBibliotecaTreinos, nivelTreinoFilter]);
-  const treinoAlunoDates = registroFrequencia[student.name] || [];
+  const treinoAlunoDates = propriaDe<string[]>(registroFrequencia, studentKey) || [];
   const totalTreinos = treinoAlunoDates.length;
   const xpView=xpProgressView(student.level,"xpBalance" in student?student.xpBalance:0,{xpTotal:"xpTotal" in student?student.xpTotal:undefined});
   const totalXp=xpView.totalXp,nivelXpTarget=xpView.cost,xpProgress=xpView.percentage;
-  const historicoTreinosAlunos = useMemo(() => [...(historicoTreinos[student.name] || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt)), [student.name, historicoTreinos]);
+  const historicoTreinosAlunos = useMemo(() => [...(propriaDe<typeof historicoTreinos[string]>(historicoTreinos, studentKey) || [])].sort((a, b) => b.completedAt.localeCompare(a.completedAt)), [studentKey, historicoTreinos]);
   const allHistoricoTreinos = useMemo(() => Object.values(historicoTreinos).flat(), [historicoTreinos]);
   const consultaAdministrador = useMemo(() => authorizeConsultaAdministrador({
     request: route.masterConsultation,
@@ -437,18 +493,21 @@ export function useAppController() {
     profile:perfilGaleriaConquista,
     storage:typeof window === "undefined" ? undefined : appStorage,
     history:historicoTreinos,
-    exerciseCatalog:adminExercicios,
+    exerciseCatalog:catalogoExerciciosLeitura,
     getEvaluationDate:localIsoDate,
     specialAchievements: conquistasEspeciais,
-  }) as GaleriaConquistasModel, [perfilGaleriaConquista, adminExercicios, conquistasEspeciais, historicoTreinos]);
+  }) as GaleriaConquistasModel, [perfilGaleriaConquista, catalogoExerciciosLeitura, conquistasEspeciais, historicoTreinos]);
   const galeriaConquistasVisible = galeriaConquistasModel.visible;
   const conquistaShowcaseModel = useMemo(() => buildConquistaAlunoShowcase(galeriaConquistasModel) as ConquistaShowcaseModel, [galeriaConquistasModel]);
   const pendingHistoricoEntry = pendingHistoricoDelete ? historicoTreinosAlunos.find(entry => entry.id === pendingHistoricoDelete) || null : null;
   const recentTreinos = historicoTreinosAlunos.slice(0, 2);
-  const cicloAluno = normalizePlanoCiclo(planosCiclo[student.name]);
+  const cicloAluno = normalizePlanoCiclo(propriaDe(planosCiclo, studentKey));
   const treinoSelectionPerfil = "id" in student ? adminAlunos.find(item => item.id === student.id) : undefined;
+  // C5: sem plano gravado o aluno fica "Aguardando a prescrição do seu professor" (nenhum plano padrão).
+  // C6: com todos os treinos feitos, "Fale com seu professor para uma nova prescrição" (perfil de teste segue repetindo).
+  const situacaoPrescricao = situacaoPrescricaoAluno(cicloAluno, { permiteRepetir: isAuthorizedTestPerfilConquista(treinoSelectionPerfil) });
   const prescricaoAlunoSignature = prescricaoTreinoSignature(treinoSelectionPerfil?.id, cicloAluno)
-    || `${student.name}|${cicloAluno.updatedAt}|${cicloAluno.totalCycles}|${cicloAluno.workoutIds.join("|")}`;
+    || `${studentKey}|${cicloAluno.updatedAt}|${cicloAluno.totalCycles}|${cicloAluno.workoutIds.join("|")}`;
   const cicloProjection = projectCicloChronology({ profile:treinoSelectionPerfil, plan:cicloAluno, history:historicoTreinosAlunos });
   const treinoPrescritoId = cicloProjection.nextWorkoutId || cicloAluno.workoutIds[0];
   const canSelectProjectedTreino = canChooseOwnTreino({
@@ -486,17 +545,21 @@ export function useAppController() {
   const prescritoSnapshot = cicloAluno.workoutSnapshots?.[treinoPrescritoId];
   const baseCurrentTreino = removeTreinoSourceCargas(prescritoSnapshot || bibliotecaTreinos.find(workout => workout.id === treinoPrescritoId) || archivedCurrentTreino || bibliotecaTreinos[0] || defaultBibliotecaTreinos[0]);
   const currentTreinoArchived = Boolean(archivedCurrentTreino && !bibliotecaTreinos.some(workout => workout.id === treinoPrescritoId));
-  const currentTreinoChanges = substituicoesForPrescricao(substituicoesExercicio[student.name], baseCurrentTreino.id, prescricaoAlunoSignature) as SubstituicaoExercicio[];
+  // C16: trocas de exercício só do aluno aberto (chave = id dele) e da prescrição atual dele.
+  const currentTreinoChanges = substituicoesDoAluno(substituicoesExercicio, studentKey, baseCurrentTreino.id, prescricaoAlunoSignature) as SubstituicaoExercicio[];
   const currentTreino = applySubstituicoesExercicio(baseCurrentTreino, currentTreinoChanges);
   const currentNivelTreino = normalizeNivelTreino(currentTreino.tier);
   const currentBlocos = currentTreino.blocks;
   const hasUnsavedNotaExercicio = editingNotasExercicio.some(notaKey => (notaExercicioDrafts[notaKey] ?? notaExercicioFor(notasExercicio, notaKey)) !== notaExercicioFor(notasExercicio, notaKey));
   const conclusaoBloco = conclusaoBlocoTreino(currentBlocos, doneBlocos);
+  // C7: cargas digitadas em blocos não concluídos (a janela de encerrar pergunta se salva).
+  const cargasNaoConcluidas = cargasDigitadasEmBlocosNaoConcluidos(conclusaoBloco, pendingCargas) as Record<string, string>;
   const completedBlocos = conclusaoBloco.completedBlockIds.length;
   const progress = currentBlocos.length ? Math.round((completedBlocos / currentBlocos.length) * 100) : 0;
-  const prescricaoBase = useCallback((name: string) => {
-    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : undefined;
-    return { student: name, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenciaIds };
+  // prescricaoCiclo.student guarda o ID do aluno (o nome aparece só na tela).
+  const prescricaoBase = useCallback((alunoId: string) => {
+    const plan = propriaDe(planosCiclo, alunoId) ? normalizePlanoCiclo(planosCiclo[alunoId]) : undefined;
+    return { student: alunoId, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || [] };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
     prescricaoDraftChanged(draft, prescricaoBaselines.current[draft.student] || prescricaoBase(draft.student));
@@ -507,13 +570,13 @@ export function useAppController() {
     drafts: prescricaoDrafts.current,
     baselines: prescricaoBaselines.current,
     editedStudents: prescricaoEditedAlunos.current,
-    availableStudents: prescriptionStudents.map(item => item.name),
+    availableStudents: prescriptionStudents.map(item => item.id),
   });
   useEffect(() => {
     if (!mountAdministrativePainel || adminAba !== "workouts") return;
     let cancelled = false;
-    const selected = prescriptionStudents.some(item => item.name === prescricaoCiclo.student)
-      ? prescricaoCiclo.student : prescriptionStudents[0]?.name || "";
+    const selected = prescriptionStudents.some(item => item.id === prescricaoCiclo.student)
+      ? prescricaoCiclo.student : prescriptionStudents[0]?.id || "";
     if (!selected) {
       if (prescricaoCiclo.student) queueMicrotask(() => {
         if (!cancelled) setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
@@ -530,15 +593,15 @@ export function useAppController() {
     return () => { cancelled = true; };
   }, [mountAdministrativePainel, adminAba, prescriptionStudents, prescricaoBase, prescricaoCiclo.student, prescricaoCiclo.totalCycles, prescricaoCiclo.workoutIds]);
   const { selected: selectedPickerTreinos, available: filteredPickerTreinos } = prescricaoPickerGroups(sortedBibliotecaTreinos, prescricaoCiclo.workoutIds, prescricaoSearch, nivelPrescricao, normalizeNivelTreino) as { selected: ModeloTreino[]; available: ModeloTreino[] };
-  const currentPlanoPrescricao = planosCiclo[prescricaoCiclo.student] ? normalizePlanoCiclo(planosCiclo[prescricaoCiclo.student]) : null;
+  const currentPlanoPrescricao = propriaDe(planosCiclo, prescricaoCiclo.student) ? normalizePlanoCiclo(planosCiclo[prescricaoCiclo.student]) : null;
   const completedPlanosCiclo = completedCiclosForAlunos(planosCiclo, accessibleAdminAlunos, normalizePlanoCiclo);
-  const perfilCompletedPlanosCiclo = completedCiclosForAlunos(planosCiclo, [student], normalizePlanoCiclo);
-  const pendingAlunoRemocao = pendingRemocaoAluno ? adminAlunos[pendingRemocaoAluno.index] : null;
+  const perfilCompletedPlanosCiclo = completedCiclosForAlunos(planosCiclo, [{ id: studentKey }], normalizePlanoCiclo);
+  const pendingAlunoRemocao = alunoDaRemocao(adminAlunos, pendingRemocaoAluno);
   const pendingRemocaoTrajectory = pendingAlunoRemocao ? (() => {
-    const name = pendingAlunoRemocao.name;
-    const treinoDates = propriaDe<string[]>(registroFrequencia, name) || [];
-    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
-    const plan = propriaDe(planosCiclo, name) ? normalizePlanoCiclo(planosCiclo[name]) : null;
+    const alunoId = pendingAlunoRemocao.id;
+    const treinoDates = propriaDe<string[]>(registroFrequencia, alunoId) || [];
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
+    const plan = propriaDe(planosCiclo, alunoId) ? normalizePlanoCiclo(planosCiclo[alunoId]) : null;
     const timelineDates = [...treinoDates, ...historicoEntries.map(entry => entry.date)].filter(Boolean).sort();
     return {
       workouts: treinoDates.length,
@@ -552,6 +615,9 @@ export function useAppController() {
   })() : null;
 
   useEffect(() => {
+    // A4 (LGPD): limpa nascimento, gênero e forma de apresentação guardados (local, nuvem ou backup antigo)
+    // pelo appStorage, para a versão limpa chegar também à nuvem.
+    if (migrarDadosPessoaisGuardados(appStorage).includes(TREINADORES_STORAGE_KEY)) emitStoredState(TREINADORES_STORAGE_KEY);
     let nextPerfis = readStoredJson(
       appStorage.getItem("terra-alunos"),
       defaultPerfisAluno,
@@ -687,7 +753,8 @@ export function useAppController() {
       const withPrescricaoSnapshots = (plan: PlanoCiclo): PlanoCiclo => plan.workoutSnapshots
         ? plan
         : { ...plan, workoutSnapshots: snapshotTreinosPrescricao(prescricaoSource, plan.workoutIds) as Record<string, ModeloTreino> };
-      const demoPlans: PlanosCiclo = {
+      // Demonstração escrita por nome e guardada pelo id fixo do aluno de demonstração (demoPorId).
+      const demoPlans: PlanosCiclo = demoPorId({
         Beatriz: {
           totalCycles: 3,
           workoutIds: defaultBibliotecaTreinos.slice(0, 4).map((workout) => workout.id),
@@ -709,15 +776,20 @@ export function useAppController() {
           assignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)),
           updatedAt: new Date(Date.now() - 9 * 86400000).toISOString(),
         },
-      };
+      });
+      const sequenciaDemoPorId = demoPorId(demoSequenciaLengths);
       const storedPlans = appStorage.getItem("terra-planos-ciclo");
       if (storedPlans) {
         try {
-          const parsed = JSON.parse(storedPlans) as Record<string, Partial<PlanoCiclo>>;
-          let normalized = Object.fromEntries(Object.entries(parsed).map(([name, plan]) => [name, withPrescricaoSnapshots(normalizePlanoCiclo(plan))])) as PlanosCiclo;
+          // Migração (Parte B): chave por nome -> id do aluno; nome repetido/sem aluno -> pendentesPorNome. Idempotente.
+          const lido = lerDocumentoPorAluno<Partial<PlanoCiclo>>(appStorage, "terra-planos-ciclo");
+          if (!lido.mapa) throw new Error("planos-invalidos");
+          if (lido.conflitos.length) console.warn("Planos guardados por nome sem aluno único: ficaram em pendentesPorNome.", lido.conflitos);
+          const parsed = lido.mapa;
+          let normalized = Object.fromEntries(Object.entries(parsed).map(([alunoId, plan]) => [alunoId, withPrescricaoSnapshots(normalizePlanoCiclo(plan))])) as PlanosCiclo;
           if (!appStorage.getItem(demoSequenciaMigrationKey)) {
             normalized = Object.fromEntries(Object.entries(normalized).map(([name,plan]) => {
-              const sequenciaLength = demoSequenciaLengths[name];
+              const sequenciaLength = propriaDe<number>(sequenciaDemoPorId, name);
               if (!sequenciaLength) return [name,plan];
               const treinoIds = defaultBibliotecaTreinos.slice(0,sequenciaLength).map(workout => workout.id);
               const sequenciaChanged = plan.workoutIds.length !== treinoIds.length || plan.workoutIds.some((id,index) => id !== treinoIds[index]);
@@ -728,23 +800,25 @@ export function useAppController() {
           if (!appStorage.getItem(demoCicloMigrationKey)) {
             normalized = {
               ...normalized,
-              ...Object.fromEntries(Object.entries(demoPlans).filter(([name]) => !normalized[name])),
+              ...Object.fromEntries(Object.entries(demoPlans).filter(([alunoId]) => !propriaDe(normalized, alunoId))),
             };
             appStorage.setItem(demoCicloMigrationKey, "1");
           }
           normalized = Object.fromEntries(Object.entries(normalized).map(([name, plan]) => [name, withPrescricaoSnapshots(plan)])) as PlanosCiclo;
           normalized = seedTestPlanosCiclo(normalized, prescricaoSource) as PlanosCiclo;
           setPlanosCiclo(normalized);
-          appStorage.setItem("terra-planos-ciclo", JSON.stringify(normalized));
+          appStorage.setItem("terra-planos-ciclo", textoDocumentoPorAluno(appStorage, "terra-planos-ciclo", normalized));
         } catch {
           appStorage.removeItem("terra-planos-ciclo");
         }
       } else {
         const seeded: PlanosCiclo = {
-          Ana: { totalCycles: 6, workoutIds: defaultSequenciaIds, completed: [{workout:"A",workoutId:defaultSequenciaIds[0],workoutName:defaultBibliotecaTreinos[0].name,date:localIsoDate(new Date(Date.now()-4*86400000))},{workout:"B",workoutId:defaultSequenciaIds[1],workoutName:defaultBibliotecaTreinos[1].name,date:localIsoDate(new Date(Date.now()-2*86400000))}], assignedAt: localIsoDate() },
-          Carlos: { totalCycles: 4, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
-          Luiza: { totalCycles: 6, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
-          Marcos: { totalCycles: 5, workoutIds: defaultSequenciaIds, completed: [], assignedAt: localIsoDate() },
+          ...demoPorId<PlanoCiclo>({
+            Ana: { totalCycles: 6, workoutIds: defaultSequenciaIds, completed: [{workout:"A",workoutId:defaultSequenciaIds[0],workoutName:defaultBibliotecaTreinos[0].name,date:localIsoDate(new Date(Date.now()-4*86400000))},{workout:"B",workoutId:defaultSequenciaIds[1],workoutName:defaultBibliotecaTreinos[1].name,date:localIsoDate(new Date(Date.now()-2*86400000))}], assignedAt: localIsoDate() },
+            Carlos: { totalCycles: 4, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
+            Luiza: { totalCycles: 6, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
+            Marcos: { totalCycles: 5, workoutIds: defaultSequenciaIds, completed: [], assignedAt: localIsoDate() },
+          }),
           ...demoPlans,
         };
         const seededWithSnapshots = seedTestPlanosCiclo(
@@ -758,9 +832,11 @@ export function useAppController() {
       }
       const storedCargas = appStorage.getItem("terra-exercicios-cargas");
       if (storedCargas) {
-        const migratedCargas = migrateLegacyCargasExercicio(JSON.parse(storedCargas), adminAlunos, adminExercicios) as HistoricoCargasExercicios;
+        // Aluno: a migração comum (nome -> id sem adivinhar). Exercício: a conversão antiga de nome -> id do catálogo.
+        const lidoCargas = lerDocumentoPorAluno<HistoricoCargasExercicios[string]>(appStorage, "terra-exercicios-cargas");
+        const migratedCargas = migrateLegacyCargasExercicio(lidoCargas.mapa || {}, [], adminExercicios) as HistoricoCargasExercicios;
         setHistoricoCargasExercicios(migratedCargas);
-        appStorage.setItem("terra-exercicios-cargas", JSON.stringify(migratedCargas));
+        if (lidoCargas.mapa) appStorage.setItem("terra-exercicios-cargas", textoDocumentoPorAluno(appStorage, "terra-exercicios-cargas", migratedCargas));
       }
       else {
         const seededCargas: HistoricoCargasExercicios = {};
@@ -801,8 +877,9 @@ export function useAppController() {
         return;
       }
       try {
-        const parsed = JSON.parse(stored) as SubstituicoesExercicio;
-        setSubstituicoesExercicio(parsed && typeof parsed === "object" ? parsed : {});
+        JSON.parse(stored);
+        const lido = lerDocumentoPorAluno<SubstituicaoExercicio[]>(appStorage, "terra-exercicios-substituicoes");
+        setSubstituicoesExercicio((lido.mapa || {}) as SubstituicoesExercicio);
       } catch {
         appStorage.removeItem("terra-exercicios-substituicoes");
         setSubstituicoesExercicio({});
@@ -830,19 +907,18 @@ export function useAppController() {
       const makeDates = (days: number[]) => days.filter(day => day <= today).map(day => `${monthPrefix}-${String(day).padStart(2,"0")}`);
       let nextLog: RegistroFrequencia;
       if (stored) {
-        try {
-          nextLog = JSON.parse(stored) as RegistroFrequencia;
-        } catch {
-          nextLog = {};
-        }
+        // Migração (Parte B): chave por nome -> id do aluno; o que não tem aluno único vai para pendentesPorNome.
+        const lido = lerDocumentoPorAluno<string[]>(appStorage, "terra-registro-frequencia");
+        if (lido.conflitos.length) console.warn("Frequência guardada por nome sem aluno único: ficou em pendentesPorNome.", lido.conflitos);
+        nextLog = { ...(lido.mapa || {}) };
       } else {
-        nextLog = { Ana: makeDates([1,2,4,5,7,8,10]), Luiza: makeDates([1,3,5,7,9]), Carlos: makeDates([2,4,6,8]), Marcos: makeDates([1,4,8]) };
+        nextLog = demoPorId({ Ana: makeDates([1,2,4,5,7,8,10]), Luiza: makeDates([1,3,5,7,9]), Carlos: makeDates([2,4,6,8]), Marcos: makeDates([1,4,8]) });
       }
       if (addDemoActivities) {
-        if (!nextLog.Beatriz) nextLog.Beatriz = makeDates([2,4,6,8,11,13]);
-        if (!nextLog.Davi) nextLog.Davi = makeDates([5,9]);
+        const demoAtividades = demoPorId({ Beatriz: makeDates([2,4,6,8,11,13]), Davi: makeDates([5,9]) });
+        for (const [alunoId, datas] of Object.entries(demoAtividades)) if (!propriaDe(nextLog, alunoId)) nextLog[alunoId] = datas;
       }
-      appStorage.setItem("terra-registro-frequencia", JSON.stringify(nextLog));
+      appStorage.setItem("terra-registro-frequencia", textoDocumentoPorAluno(appStorage, "terra-registro-frequencia", nextLog));
       setRegistroFrequencia(nextLog);
 
       let bibliotecaForHistorico = defaultBibliotecaTreinos;
@@ -857,19 +933,27 @@ export function useAppController() {
         if (storedCargas) cargasForHistorico = JSON.parse(storedCargas) as HistoricoCargasExercicios;
       } catch { /* registros antigos continuam legíveis sem a carga em cache */ }
 
+      // Demonstração escrita por nome: guarda pelo id do aluno de demonstração, com o nome como rótulo do registro.
+      const historicoDemo = (porNome: Record<string, Array<Record<string, unknown>>>) => demoPorId(Object.fromEntries(
+        Object.entries(porNome).map(([nome, registros]) => [nome, registros.map(registro => ({ ...registro, studentName: nome }))]),
+      ));
       const storedHistorico = appStorage.getItem("terra-historico-treinos");
-      const historicoSeed = { Ana: [
+      const historicoSeed = historicoDemo({ Ana: [
         { date: "2026-07-26", completedAt: "2026-07-26T10:00:00.000Z", workoutId: defaultSequenciaIds[0], workoutName: defaultBibliotecaTreinos[0].name, workoutTier: defaultBibliotecaTreinos[0].tier, letter: "A", sequence: "ABC", cycleNumber: 1 },
         { date: "2026-07-26", completedAt: "2026-07-26T11:30:00.000Z", workoutId: defaultSequenciaIds[1], workoutName: defaultBibliotecaTreinos[1].name, workoutTier: defaultBibliotecaTreinos[1].tier, letter: "B", sequence: "ABC", cycleNumber: 1 },
-      ] };
+      ] });
       let cachedHistorico: HistoricoTreinos;
       try {
-        cachedHistorico = normalizeHistoricoTreinos(storedHistorico ? JSON.parse(storedHistorico) : historicoSeed, bibliotecaForHistorico, cargasForHistorico);
+        // Migração (Parte B): chave por nome -> id; cada registro passa a ter studentId = id (nome fica de rótulo).
+        // Histórico guardado como LISTA (versão antiga aceitava) é lido como lista, nunca trocado pela demonstração.
+        const lido = storedHistorico ? lerHistoricoGuardado(appStorage) : null;
+        if (lido?.conflitos.length) console.warn("Histórico guardado por nome sem aluno único: ficou em pendentesPorNome.", lido.conflitos);
+        cachedHistorico = normalizeHistoricoTreinos(lido?.valor || historicoSeed, bibliotecaForHistorico, cargasForHistorico);
       } catch {
         cachedHistorico = normalizeHistoricoTreinos(historicoSeed, bibliotecaForHistorico, cargasForHistorico);
       }
       if (addDemoActivities) {
-        const scenarioHistorico = normalizeHistoricoTreinos({
+        const scenarioHistorico = normalizeHistoricoTreinos(historicoDemo({
           Beatriz: [
             { date: localIsoDate(new Date(Date.now() - 8 * 86400000)), workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, letter: "A", sequence: "ABCD", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)) },
             { date: localIsoDate(new Date(Date.now() - 6 * 86400000)), workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, letter: "B", sequence: "ABCD", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)) },
@@ -879,11 +963,11 @@ export function useAppController() {
             { date: localIsoDate(new Date(Date.now() - 5 * 86400000)), workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, letter: "A", sequence: "AB", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)) },
             { date: localIsoDate(new Date(Date.now() - 1 * 86400000)), workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, letter: "B", sequence: "AB", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)) },
           ],
-        }, bibliotecaForHistorico, cargasForHistorico);
+        }), bibliotecaForHistorico, cargasForHistorico);
         cachedHistorico = mergeHistoricoTreinos(cachedHistorico, scenarioHistorico);
         appStorage.setItem(demoActivityMigrationKey, "1");
       }
-      appStorage.setItem("terra-historico-treinos", JSON.stringify(cachedHistorico));
+      cachedHistorico = gravarDocumentoPorAluno(appStorage, "terra-historico-treinos", cachedHistorico).mapa as HistoricoTreinos;
       setHistoricoTreinos(cachedHistorico);
       setHistoricoTreinosLoaded(true);
 
@@ -893,18 +977,17 @@ export function useAppController() {
           if (!response.ok) throw new Error("Histórico indisponível");
           const payload = await response.json() as { entries?: RegistroTreino[] };
           const remoteHistorico = normalizeHistoricoTreinos(payload.entries || [], bibliotecaForHistorico, cargasForHistorico);
-          const latestStoredHistorico = appStorage.getItem("terra-historico-treinos");
           const latestLocalHistorico = normalizeHistoricoTreinos(
-            latestStoredHistorico ? JSON.parse(latestStoredHistorico) : cachedHistorico,
+            lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa || cachedHistorico,
             bibliotecaForHistorico,
             cargasForHistorico,
           );
           const remoteIds = new Set(flattenHistoricoTreinos(remoteHistorico).map((entry) => entry.id));
           const missingEntries = flattenHistoricoTreinos(latestLocalHistorico).filter((entry) => !remoteIds.has(entry.id));
           if (missingEntries.length) await persistHistoricoTreinos(missingEntries);
-          const mergedHistorico = mergeHistoricoTreinos(remoteHistorico, latestLocalHistorico);
+          // grava pela migração comum: registro antigo do servidor que ainda traga o nome no studentId vai para o id
+          const mergedHistorico = gravarDocumentoPorAluno(appStorage, "terra-historico-treinos", mergeHistoricoTreinos(remoteHistorico, latestLocalHistorico)).mapa as HistoricoTreinos;
           setHistoricoTreinos(mergedHistorico);
-          appStorage.setItem("terra-historico-treinos", JSON.stringify(mergedHistorico));
           setHistoricoStorage("synced");
         } catch {
           setHistoricoStorage("local");
@@ -939,7 +1022,12 @@ export function useAppController() {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      if (activeTreino) {
+      if (activeTreino && !podeEditarTreino(autorTreino, activeTreino)) {
+        const blockedDraft = { ...blankTreino(), id: editId };
+        setTreinoDraft(blockedDraft);
+        setTreinoDraftInitial(JSON.stringify(blockedDraft));
+        setTreinoSaveNotice(MENSAGEM_TREINO_DE_OUTRO_PROFESSOR);
+      } else if (activeTreino) {
         const draft = JSON.parse(JSON.stringify(activeTreino)) as ModeloTreino;
         setTreinoDraft(draft);
         setTreinoDraftInitial(JSON.stringify(draft));
@@ -957,7 +1045,7 @@ export function useAppController() {
       setLoadedTreinoEditId(editId);
     });
     return () => { cancelled = true; };
-  }, [loadedTreinoEditId, route.workoutEditId, criadorTreinoStandalone, bibliotecaTreinos, quarentenaTreinos]);
+  }, [loadedTreinoEditId, route.workoutEditId, criadorTreinoStandalone, bibliotecaTreinos, quarentenaTreinos, autorTreino]);
 
   useEffect(() => {
     if (!criadorTreinoStandalone || !treinoDraftDirty) return;
@@ -1011,42 +1099,51 @@ export function useAppController() {
     const merged = mergeHistoricalExecutedCargas(
       historicoCargasExercicios,
       studentMemoryId,
-      historicoTreinos[student.name] || [],
+      propriaDe<typeof historicoTreinos[string]>(historicoTreinos, studentKey) || [],
       currentTreino.blocks.flatMap(bloco => bloco.exercises),
     ) as HistoricoCargasExercicios;
     if (merged === historicoCargasExercicios) return;
-    appStorage.setItem("terra-exercicios-cargas", JSON.stringify(merged));
+    appStorage.setItem("terra-exercicios-cargas", textoDocumentoPorAluno(appStorage, "terra-exercicios-cargas", merged));
     const updateState = window.setTimeout(() => setHistoricoCargasExercicios(merged), 0);
     return () => window.clearTimeout(updateState);
-  }, [currentTreino, historicoCargasExercicios, tela, student, studentMemoryId, historicoTreinos]);
+  }, [currentTreino, historicoCargasExercicios, tela, student, studentKey, studentMemoryId, historicoTreinos]);
 
   function openConsultaCalendarioAdministrador(perfilId:string,registroId:string|null=null){
     const nonce=window.crypto.randomUUID(),params=new URLSearchParams({papel:"guild-master","consulta-perfil":perfilId,"consulta-chave":nonce});
     if(registroId)params.set("consulta-registro",registroId);
-    const child=window.open(escreverRota(params,baseDoSite()),"_blank");if(!child)return;
+    // D4: bloqueada pelo navegador, a tela avisa (antes não acontecia nada)
+    const aberta=abrirAbaDaConsulta((url,alvo)=>window.open(url,alvo),escreverRota(params,baseDoSite()));
+    setAvisoConsultaBloqueada(aberta.aviso);
+    const child=aberta.filha;if(!child)return;
     let concedido=false;const receive=(event:MessageEvent)=>{if(concedido||event.origin!==window.location.origin||event.source!==child||event.data?.type!==CONSULTA_ADMINISTRADOR_READY||event.data?.nonce!==nonce)return;concedido=true;child.postMessage({type:CONCESSAO_CONSULTA_ADMINISTRADOR,nonce,profileId: perfilId,recordId: registroId},window.location.origin);window.removeEventListener("message",receive);};
     window.addEventListener("message",receive);window.setTimeout(()=>window.removeEventListener("message",receive),5000);
   }
 
-  function chooseAluno(item: typeof sortedActiveAlunos[number],source?:"master-calendar") {
-    if(source==="master-calendar"){openConsultaCalendarioAdministrador(item.id,null);return;}
-    if (perfilRole(item) !== "practitioner") {
-      const params = new URLSearchParams({ papel: perfilRole(item) });
-      if (perfilRole(item) === "counselor") params.set("perfil-admin", item.id);
-      window.location.assign(escreverRota(params, baseDoSite()));
-      return;
-    }
-    const params = new URLSearchParams({ perfil: item.id });
-    window.location.assign(escreverRota(params, baseDoSite()));
+  // E1: abrir um perfil (escolha de perfil e Acompanhamento) é um link para aba nova (perfilHref, src/app/navegacao-perfis.mjs).
+  // Aqui sobra só o botão "Perfil" do Calendário de treinos concluídos, que abre a CONSULTA somente leitura.
+  function chooseAluno(item: { id: string }, source?: "master-calendar") {
+    if (source === "master-calendar") openConsultaCalendarioAdministrador(item.id, null);
   }
+  const perfilHref = (perfil: { id?: unknown; role?: string }) => enderecoDoPerfil(perfil, baseDoSite());
 
   function openRegistroTreinoAcompanhado(row: {profile?:{id?:string};id?:string}) {
     if (!row.profile?.id || !row.id) return;
     openConsultaCalendarioAdministrador(row.profile.id,row.id);
   }
 
+  // C9: o × adia os avisos até o próximo treino e o adiamento fica GRAVADO no documento das notificações
+  // (terra-conquistas-notificacoes-v1, já sincronizado e no backup): recarregar a página não os traz de volta.
+  // Voltam quando o aluno conclui o próximo treino (retomarNotificacoesAdiadas em completeTreino).
   function deferNotificacoesConquista(){
     if(notificacaoConquistaBusyRef.current)return;
+    const presentedItems=notificacaoConquistaItems;
+    const ownPerfil=currentRole==="practitioner"&&isAbaAluno&&routedPerfilAluno?.id===perfilGaleriaConquista?.id&&isEligiblePerfilConquista(perfilGaleriaConquista);
+    if(ownPerfil&&presentedItems.length){
+      notificacaoConquistaBusyRef.current=true;
+      try{adiarNotificacoesConquista({storage:appStorage,profile:perfilGaleriaConquista,eventIds:presentedItems.map(item=>item.eventId)});}
+      catch{/* sem gravar, o aviso só fecha (como antes) */}
+      finally{notificacaoConquistaBusyRef.current=false;}
+    }
     setNotificacaoConquistaItems([]);
   }
 
@@ -1066,14 +1163,25 @@ export function useAppController() {
 
   function advanceConclusaoTreino(){
     if(conquistaConclusaoItems.length){setConclusaoPhase("celebration");return;}
-    exitSession();
+    encerrarAposTreino();
   }
 
   function confirmCelebracaoConquistaTreino(){
     if(conclusaoPhase!=="celebration"||!conquistaConclusaoItems.length)return;
     setConquistaConclusaoItems([]);
     setConclusaoPhase("summary");
-    exitSession();
+    encerrarAposTreino();
+  }
+
+  // C8: depois do treino a sessão encerra e a escolha de perfil mostra "Sessão encerrada" (fim-sessao.mjs).
+  function encerrarAposTreino(){
+    setAssistidoAccess(null);setAdministradorPin("");setAdministradorPinMessage("");
+    pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
+    if (route.accessRole || isAbaAluno || treinadorStandalone) {
+      encerrarSessaoAposTreino({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
+      return;
+    }
+    setPin("");setDoneBlocos([]);setExercicioEdit(null);setAvisoSessaoLocal(true);setTela("select");
   }
 
   function submitPerfilPin(candidate:string) {
@@ -1084,24 +1192,73 @@ export function useAppController() {
     if(candidate.length!==4||pinSubmittingRef.current)return;
     pinSubmittingRef.current=true;setPinSubmitting(true);
     setTimeout(() => {
-      if (isPerfilPinValid(candidate, student.pin)) {
+      // C3: conferência única + 5 erros seguidos bloqueiam 1 minuto (src/funcionalidades/alunos/conferencia-pin.mjs)
+      const tentativa = tentarPin({ storage: appStorage, perfil: student, candidato: candidate, agora: Date.now() });
+      if (tentativa.resultado === "ok") {
         setPinError(false);
         if (routedAdministrativePerfil) {
-          writeAccessSession(window.sessionStorage, routedAdministrativePerfil);
-          const params = new URLSearchParams({ area: "treinador", papel: routedAdministrativePerfil.role });
-          if (routedAdministrativePerfil.role === "counselor") {
-            params.set("perfil-admin", routedAdministrativePerfil.id);
-            params.set("aba", "treinos");
-          }
-          window.location.assign(escreverRota(params, baseDoSite()));
+          const perfil = routedAdministrativePerfil;
+          const entrar = () => {
+            writeAccessSession(window.sessionStorage, perfil);
+            const params = new URLSearchParams({ area: "treinador", papel: perfil.role });
+            if (perfil.role === "counselor") {
+              params.set("perfil-admin", perfil.id);
+              params.set("aba", "treinos");
+            }
+            window.location.assign(escreverRota(params, baseDoSite()));
+          };
+          // C3: na primeira entrada o professor administrador troca o PIN inicial 0000 antes de entrar
+          if (tentativa.precisaTrocar) { abrirTrocaPinAdministrador(entrar); return; }
+          entrar();
           return;
         }
         setAbaPerfil(route.practitionerTab ?? "profile");
         setTela("workout");
       } else {
-        pinSubmittingRef.current=false;setPinError(true);setPin("");setPinSubmitting(false);
+        // bloqueado: a tela mostra a contagem regressiva no lugar de "PIN incorreto"
+        pinSubmittingRef.current=false;setPinError(tentativa.resultado==="errado");setPin("");setPinSubmitting(false);
       }
     },180);
+  }
+
+  // C3: troca obrigatória do PIN 0000 do professor administrador (tela TrocaPinAdministrador).
+  function abrirTrocaPinAdministrador(continuar: () => void) {
+    continuarAposTrocaPin.current = continuar;
+    setTrocaPinRascunho({ pin: "", confirmacao: "" });
+    setTrocaPinErro(null);
+    setTrocaPinAdministradorAberta(true);
+  }
+
+  function cancelarTrocaPinAdministrador() {
+    if (trocaPinSalvandoRef.current) return;
+    continuarAposTrocaPin.current = null;
+    setTrocaPinAdministradorAberta(false);
+    setTrocaPinErro(null);
+    pinSubmittingRef.current=false;setPin("");setPinSubmitting(false);
+  }
+
+  function salvarTrocaPinAdministrador(event: React.FormEvent) {
+    event.preventDefault();
+    if (trocaPinSalvandoRef.current) return; // trava síncrona: duplo clique chega antes de a tela redesenhar
+    trocaPinSalvandoRef.current = true;
+    let resultado: ReturnType<typeof gravarPinAdministrador>;
+    try {
+      resultado = gravarPinAdministrador(appStorage, trocaPinRascunho.pin, trocaPinRascunho.confirmacao);
+    } catch {
+      trocaPinSalvandoRef.current = false;
+      setTrocaPinErro({ campo: "pin", erro: "Não foi possível salvar o PIN. Tente novamente." });
+      return;
+    }
+    if (!resultado.ok) {
+      trocaPinSalvandoRef.current = false;
+      setTrocaPinErro({ campo: resultado.campo, erro: resultado.erro });
+      return;
+    }
+    emitStoredState(PERFIL_ADMINISTRADOR_STORAGE_KEY);
+    const continuar = continuarAposTrocaPin.current;
+    continuarAposTrocaPin.current = null;
+    setTrocaPinAdministradorAberta(false);
+    continuar?.(); // segue a entrada (navega); a trava fica presa até a página trocar
   }
 
   function enterDigit(digit:string){
@@ -1112,18 +1269,23 @@ export function useAppController() {
 
   function enterAssistidoMode(candidate=administradorPin){
     if(administradorPinSubmittingRef.current||candidate.length!==4||!assistidoTargetPerfil)return;
-    const attempt=readAssistidoAttemptState(window.sessionStorage);
-    if(attempt.blocked){setAdministradorPin("");setAdministradorPinMessage("Aguarde alguns instantes antes de tentar novamente.");return;}
     administradorPinSubmittingRef.current=true;setAdministradorPinSubmitting(true);
     window.setTimeout(()=>{
-      if(isPerfilPinValid(candidate,guildMasterProfile.pin)){
+      // C3: mesma conferência e mesma contagem do PIN do professor administrador (bloqueio vale em todas as abas)
+      const tentativa=tentarPin({storage:appStorage,perfil:guildMasterProfile,candidato:candidate,agora:Date.now()});
+      if(tentativa.resultado==="ok"){
         const context=assistidoAccessContext({authorizer:guildMasterProfile,target:assistidoTargetPerfil,validated:true});
-        clearAssistidoAttempts(window.sessionStorage);
         setAdministradorPin("");setAdministradorPinMessage("");setAdministradorPinSubmitting(false);setAssistidoAccess(context);setAbaPerfil("profile");setShowAdmin(assistidoTargetPerfil.role==="counselor"?true:null);setTela("workout");return;
       }
-      const failed=assistidoRegistroFailure(window.sessionStorage);
-      administradorPinSubmittingRef.current=false;setAdministradorPin("");setAdministradorPinSubmitting(false);setAdministradorPinMessage(failed.blocked?"Muitas tentativas. Aguarde alguns instantes e tente novamente.":"Não foi possível autorizar o acesso.");
+      // bloqueado: a tela mostra a contagem regressiva (bloqueioAssistidoAte)
+      administradorPinSubmittingRef.current=false;setAdministradorPin("");setAdministradorPinSubmitting(false);setAdministradorPinMessage(tentativa.resultado==="bloqueado"?"":"Não foi possível autorizar o acesso.");
     },180);
+  }
+
+  // C2: "Aluno não encontrado" volta à escolha de perfil (em Treinos, sem passar pelo menu dos módulos).
+  function voltarParaEscolhaDePerfil(){
+    gravarModulo(window.sessionStorage,"treinos");
+    window.location.assign(escreverRota({}, baseDoSite()));
   }
 
   function changeAdministradorPin(value:string){setAdministradorPin(numericPin(value));setAdministradorPinMessage("");}
@@ -1131,6 +1293,15 @@ export function useAppController() {
   function leavePinTela(){
     pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
     setPin("");setPinError(false);setPinSubmitting(false);setAdministradorPin("");setAdministradorPinMessage("");setAdministradorPinSubmitting(false);setAssistidoAccess(null);setTela("select");
+  }
+
+  // D1: os três botões de saída (ícone Terra, "Encerrar sessão" e o ícone do painel do personagem) vão ao menu,
+  // sem PIN. Sem a nuvem não há menu: a raiz mostra a escolha de perfil.
+  function sairParaMenu() {
+    if (adminAba === "workouts" && !confirmPrescricaoExit()) return;
+    setAssistidoAccess(null);setAdministradorPin("");setAdministradorPinMessage("");
+    pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
+    irAoMenu({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
   }
 
   function exitSession() {
@@ -1270,17 +1441,25 @@ export function useAppController() {
     setEditingAdminExercicio(null); setBibliotecaExerciciosNotice("Exercício atualizado.");
   }
 
+  // C15: "Aposentar" (antes "enviar para os ocultos"): mesmo documento terra-exercicios-quarentena-v1, reversível.
   function confirmRemocaoExercicio() {
-    if (!pendingRemocaoExercicio) return;
-    const result=exercicioQuarentena(adminExercicios,quarentenaExercicios,pendingRemocaoExercicio.id,new Date().toISOString());
-    if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício enviado para os ocultos; referências existentes foram preservadas.");}
-    setPendingRemocaoExercicio(null);
+    if (!pendingRemocaoExercicio || exercicioAcaoEmAndamento.current) return;
+    exercicioAcaoEmAndamento.current = true;
+    try {
+      const result=exercicioQuarentena(adminExercicios,quarentenaExercicios,pendingRemocaoExercicio.id,new Date().toISOString());
+      if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício aposentado. Ele não aparece mais para montar treinos novos; treinos antigos, planos e histórico continuam com o nome dele.");}
+      setPendingRemocaoExercicio(null);
+    } finally {
+      exercicioAcaoEmAndamento.current = false;
+    }
   }
 
   function duplicateAdminExercicio(exercicio:AdminExercicio){const copy=duplicateExercicioCatalogo(adminExercicios,exercicio,()=>createId("catalog-exercise"));setAdminExercicios([...adminExercicios,copy]);setBibliotecaExerciciosNotice(`${copy.name} foi criado.`);}
-  function restoreAdminExercicio(id:string){const result=restoreExercicio(adminExercicios,quarentenaExercicios,id);if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício restaurado com o mesmo ID.");}else setBibliotecaExerciciosNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
-  function exercicioReferences(id:string){return exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos ocultos":quarentenaTreinos,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Registros e histórico":historicoTreinos});}
-  function deleteExercicioQuarentenado(){if(!pendingExercicioPermanentDelete)return;const refs=exercicioReferences(pendingExercicioPermanentDelete);const result=permanentlyDeleteExercicio(quarentenaExercicios,pendingExercicioPermanentDelete,exercicioDeleteConfirmation,refs);if(result.applied){setQuarentenaExercicios(result.quarantine);setBibliotecaExerciciosNotice("Exercício excluído definitivamente.");setPendingExercicioPermanentDelete(null);setExercicioDeleteConfirmation("");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}.`:"Digite excluir para confirmar.");}
+  function restoreAdminExercicio(id:string){if(exercicioAcaoEmAndamento.current)return;exercicioAcaoEmAndamento.current=true;try{restaurarExercicioAposentado(id);}finally{exercicioAcaoEmAndamento.current=false;}}
+  function restaurarExercicioAposentado(id:string){const result=restoreExercicio(adminExercicios,quarentenaExercicios,id);if(result.applied){commitCatalogoExerciciosTransfer(appStorage,result.active,result.quarantine);emitStoredState(CATALOGO_EXERCICIOS_KEY);emitStoredState(QUARENTENA_EXERCICIOS_KEY);setBibliotecaExerciciosNotice("Exercício restaurado com o mesmo ID.");}else setBibliotecaExerciciosNotice(`Restauração bloqueada: já existe ${result.conflict?.name||"um exercício equivalente"}.`);}
+  // C15: referências = o que a tela tem carregado + o que está GUARDADO (pendentes por nome, treinos arquivados).
+  function exercicioReferences(id:string){const naTela=exercicioReferenceLocations(id,{"Biblioteca de Treinos":bibliotecaTreinos,"Treinos ocultos":quarentenaTreinos,"Treinos arquivados":treinoArchiveSnapshots,"Prescrições atuais":planosCiclo,"Adaptações individuais":substituicoesExercicio,"Memória de cargas":historicoCargasExercicios,"Registros e histórico":historicoTreinos});const guardadas=typeof window==="undefined"?[]:referenciasExercicioGuardadas(appStorage,id);return [...new Set([...guardadas,...naTela])];}
+  function deleteExercicioQuarentenado(){if(!pendingExercicioPermanentDelete||exercicioAcaoEmAndamento.current)return;exercicioAcaoEmAndamento.current=true;try{const refs=exercicioReferences(pendingExercicioPermanentDelete);const result=permanentlyDeleteExercicio(quarentenaExercicios,pendingExercicioPermanentDelete,exercicioDeleteConfirmation,refs);if(result.applied){setQuarentenaExercicios(result.quarantine);setBibliotecaExerciciosNotice("Exercício excluído de vez.");setPendingExercicioPermanentDelete(null);setExercicioDeleteConfirmation("");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: usado em ${refs.join(", ")}. Ele continua entre os aposentados.`:"Digite excluir para confirmar.");}finally{exercicioAcaoEmAndamento.current=false;}}
   function toggleExercicioFilter(type:keyof typeof exercicioFilters,id:string){setExercicioFilters(current=>({...current,[type]:current[type].includes(id)?current[type].filter(item=>item!==id):[...current[type],id]}));}
   function manageExercicioFilter(type:ExercicioFilterType,action:"add"|"rename"|"archive"|"restore"|"delete",option?:ExercicioFilterOption){if(action==="delete"&&!window.confirm(`Excluir definitivamente a opção ${option?.label}?`))return;const label=action==="add"||action==="rename"?window.prompt(action==="add"?"Nome da nova opção":"Novo nome",option?.label||""):undefined;if((action==="add"||action==="rename")&&!label)return;const payload={id:option?.id||createId(`exercise-${type}`),label};const result=mutateFilterOption(exercicioFilterOptions,type,action,payload,adminExercicios,quarentenaExercicios);if(result.applied){setExercicioFilterOptions(result.options as ExercicioFilterOptions);setBibliotecaExerciciosNotice("Opções de filtro atualizadas.");}else setBibliotecaExerciciosNotice(result.reason==="in-use"?`Exclusão bloqueada: ${result.usage} exercício(s) utilizam esta opção.`:result.reason==="duplicate"?"Já existe uma opção com nome equivalente.":"Não foi possível alterar a opção.");}
 
@@ -1316,9 +1495,9 @@ export function useAppController() {
   }
 
   function openTreinoAdminAba() {
-    const selectedAluno = prescriptionStudents.some((item) => item.name === prescricaoCiclo.student)
+    const selectedAluno = prescriptionStudents.some((item) => item.id === prescricaoCiclo.student)
       ? prescricaoCiclo.student
-      : prescriptionStudents[0]?.name || "";
+      : prescriptionStudents[0]?.id || "";
     setAdminAba("workouts");
     selectAlunoPrescricao(selectedAluno);
   }
@@ -1377,20 +1556,16 @@ export function useAppController() {
     };
     if (!canChooseOwnTreino(access)) return;
     try {
-      const storedPlans = readStoredJson(
-        appStorage.getItem("terra-planos-ciclo"),
-        planosCiclo,
-        value => value && typeof value === "object" ? value as PlanosCiclo : {},
-      );
-      const storedPlan = normalizePlanoCiclo(storedPlans[student.name]);
+      const storedPlans = (lerDocumentoPorAluno<PlanoCiclo>(appStorage, "terra-planos-ciclo").mapa || planosCiclo) as PlanosCiclo;
+      const storedPlan = normalizePlanoCiclo(propriaDe(storedPlans, treinoSelectionPerfil.id));
       const result = prepareFreeTreinoSelection({ access, profile:treinoSelectionPerfil, plan:storedPlan, workoutId: treinoId });
       if (!result.applied) {
         if (result.reason === "unchanged") setAbaPerfil("training");
         else if (result.reason === "cycle-complete") setConclusaoNotice("Este ciclo já foi concluído.");
         return;
       }
-      const nextPlans = { ...storedPlans, [student.name]:result.plan } as PlanosCiclo;
-      appStorage.setItem("terra-planos-ciclo", JSON.stringify(nextPlans));
+      const nextPlans = { ...storedPlans, [treinoSelectionPerfil.id]:result.plan } as PlanosCiclo;
+      appStorage.setItem("terra-planos-ciclo", textoDocumentoPorAluno(appStorage, "terra-planos-ciclo", nextPlans));
       setPlanosCiclo(nextPlans);
       setConclusaoNotice("");
       setAbaPerfil("training");
@@ -1399,7 +1574,9 @@ export function useAppController() {
     }
   }
 
-  async function completeTreino() {
+  // Trava síncrona do clique que grava: completedTreinoSessions (useRef) marca a sessão ANTES de qualquer espera,
+  // então um duplo clique em Confirmar/Salvar/Descartar não registra duas vezes.
+  async function completeTreino(opcoes: OpcoesConclusaoTreino = {}) {
     if (!showConclusaoTreinoConfirmation) return;
     if (conclusaoBloco.kind === "empty") return;
     const executionId = currentTreinoSession.executionId;
@@ -1414,7 +1591,7 @@ export function useAppController() {
         aguardandoHidratacaoConclusao.current = false;
         setConclusaoTreinoSubmitting(false);
       }
-      await completeTreinoRef.current(); // versão mais recente: enxerga o histórico e as conquistas já hidratados
+      await completeTreinoRef.current(opcoes); // versão mais recente: enxerga o histórico e as conquistas já hidratados
       return;
     }
     completedTreinoSessions.current.add(executionId);
@@ -1426,14 +1603,15 @@ export function useAppController() {
     const today = localIsoDate();
     const completedAt = new Date().toISOString();
     try {
-      const storedLog = readStoredJson(appStorage.getItem("terra-registro-frequencia"), registroFrequencia, value => value && typeof value === "object" ? value as RegistroFrequencia : {});
+      // Documentos por aluno lidos já no formato por id (pendentesPorNome fica guardado e é preservado na gravação).
+      const storedLog = (lerDocumentoPorAluno<string[]>(appStorage, "terra-registro-frequencia").mapa || registroFrequencia) as RegistroFrequencia;
       const storedHistorico = normalizeHistoricoTreinos(
-        readStoredJson(appStorage.getItem("terra-historico-treinos"), historicoTreinos, value => value),
+        lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa || historicoTreinos,
         bibliotecaTreinos,
         historicoCargasExercicios,
       );
-      const storedPlans = readStoredJson(appStorage.getItem("terra-planos-ciclo"), planosCiclo, value => value && typeof value === "object" ? value as PlanosCiclo : {});
-      const currentPlan = normalizePlanoCiclo(storedPlans[student.name]);
+      const storedPlans = (lerDocumentoPorAluno<PlanoCiclo>(appStorage, "terra-planos-ciclo").mapa || planosCiclo) as PlanosCiclo;
+      const currentPlan = normalizePlanoCiclo(propriaDe(storedPlans, studentKey));
       const perfilConquista = "id" in student ? adminAlunos.find(item => item.id === student.id) : undefined;
       if(isEligiblePerfilConquista(perfilConquista)){
         const inventario=readAutomaticInventarioConquistas(appStorage,perfilConquista).inventory;
@@ -1448,7 +1626,7 @@ export function useAppController() {
         sequence: sequenciaLabel(currentPlan.workoutIds.length),
         date: today,
         completedAt,
-        blocks: snapshotBlocosTreino(currentTreino, studentMemoryId, historicoCargasExercicios, storedHistorico[student.name] || [], pendingCargas,adminExercicios),
+        blocks: snapshotBlocosTreino(currentTreino, studentMemoryId, historicoCargasExercicios, propriaDe<RegistroTreino[]>(storedHistorico, studentKey) || [], pendingCargas,catalogoExerciciosLeitura),
         trainingLog: storedLog,
         workoutHistory: storedHistorico,
         cyclePlans: storedPlans,
@@ -1464,21 +1642,22 @@ export function useAppController() {
       if (!result.applied) {
         completedTreinoSessions.current.delete(executionId);
         setConclusaoTreinoSubmitting(false);
-        setConclusaoNotice(result.reason === "cycle-complete"
+        setConclusaoNotice(result.reason === "no-prescription"
+          ? situacaoPrescricaoAluno(null).mensagem
+          : result.reason === "cycle-complete"
           ? "Este ciclo já foi concluído."
           : result.reason === "stale-workout"
             ? "A prescrição avançou em outra aba. Reabra o treino atual antes de concluir."
             : "Esta conclusão já foi registrada.");
         return;
       }
-      const completedExercicios = conclusaoBloco.completedBlocks.flatMap(bloco => bloco.exercises);
-      const completedExercicioIds = new Set(completedExercicios.map(exercicio => canonicalExercicioId(exercicio)));
-      const completedPendingCargas = Object.fromEntries(Object.entries(pendingCargas).filter(([exercicioId]) => completedExercicioIds.has(exercicioId)));
+      // C7: "Descartar" (padrão, como antes) guarda só as cargas dos blocos concluídos; "Salvar" também as dos não concluídos.
+      const cargasGuardadas = cargasParaGuardarNaConclusao({ conclusaoBloco, pendingCargas, salvarNaoConcluidos: opcoes.salvarCargasNaoConcluidas === true });
       const nextHistoricoCargas = commitExecutedCargas(
         historicoCargasExercicios,
         studentMemoryId,
-        completedPendingCargas,
-        completedExercicios,
+        cargasGuardadas.pending,
+        cargasGuardadas.exercicios,
         today,
       ) as HistoricoCargasExercicios;
       commitConclusaoTreino(appStorage, result, nextHistoricoCargas);
@@ -1495,7 +1674,7 @@ export function useAppController() {
             completionResult: result,
             history: result.workoutHistory,
             catalog: catalogo,
-            exerciseCatalog: adminExercicios,
+            exerciseCatalog: catalogoExerciciosLeitura,
           }):isEligibleRealPerfilConquista(perfilConquista)?processRealConclusaoConquista({
             storage: appStorage,
             profile: perfilConquista,
@@ -1508,7 +1687,7 @@ export function useAppController() {
             completionResult: result,
             history: result.workoutHistory,
             catalog: catalogo,
-            exerciseCatalog: adminExercicios,
+            exerciseCatalog: catalogoExerciciosLeitura,
           }):null;
           const after=readAutomaticInventarioConquistas(appStorage,perfilConquista);
           const celebracaoItems=buildCelebracaoConquistaTreino({profile:perfilConquista,beforeInventory:before.inventory,completionInventory:conquistasConclusao?.inventory,catalog: catalogo}) as NotificacaoConquistaView[];
@@ -1516,6 +1695,8 @@ export function useAppController() {
           if(xpResult.profiles)setAdminAlunos(xpResult.profiles as AdminAluno[]);
           const conquistaXp=xpResult.bySource?.automatic||0,treinoXp=XP_RECOMPENSAS.workout;
           setLastXpRecompensa({workout:treinoXp,achievements:conquistaXp,total:treinoXp+conquistaXp});
+          // C9: treino concluído = "próximo treino" dos avisos adiados pelo ×: voltam a aparecer.
+          retomarNotificacoesAdiadas({storage:appStorage,profile:perfilConquista});
           const reconciled=reconcileNotificacoesConquista({storage:appStorage,profile:perfilConquista,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const queue=buildNotificacaoConquistaQueue({profile:perfilConquista,events:reconciled.pending,inventory:after.inventory,catalog: catalogo,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const rewardedPerfil=xpResult.profiles?.find((item:any)=>item.id===perfilConquista!.id)||perfilConquista,recompensaIds=new Set((rewardedPerfil as any).xpRewardIds||[]),activeRecompensaEspecialIds=new Set((rewardedPerfil as any).activeSpecialXpRewardIds||[]);
@@ -1550,6 +1731,8 @@ export function useAppController() {
     setHadCha(false);
     setShowConclusaoTreinoConfirmation(false);
     setConclusaoNotice("");
+    // D3: o endereço do treino (/aluno/<id>/treino-de-hoje) não fica para trás
+    if (isAbaAluno) limparEnderecoDoTreino({ janela: window, sessionStorage: window.sessionStorage, base: baseDoSite() });
     setTela("select");
   }
 
@@ -1561,10 +1744,12 @@ export function useAppController() {
     try {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error("delete failed");
-      const nextEntries = (historicoTreinos[entry.studentName] || []).filter((item) => item.id !== entry.id);
-      const nextHistorico = { ...historicoTreinos, [entry.studentName]: nextEntries };
+      // o grupo é o do id do aluno; procura pelo id do REGISTRO (nunca pelo nome, que pode ser de outro aluno)
+      const grupo = Object.keys(historicoTreinos).find(chave => (propriaDe<RegistroTreino[]>(historicoTreinos, chave) || []).some(item => item.id === entry.id)) ?? studentKey;
+      const nextEntries = (propriaDe<RegistroTreino[]>(historicoTreinos, grupo) || []).filter((item) => item.id !== entry.id);
+      const nextHistorico = { ...historicoTreinos, [grupo]: nextEntries };
       setHistoricoTreinos(nextHistorico);
-      appStorage.setItem("terra-historico-treinos", JSON.stringify(nextHistorico));
+      appStorage.setItem("terra-historico-treinos", textoDocumentoPorAluno(appStorage, "terra-historico-treinos", nextHistorico));
       setPendingHistoricoDelete(null);
       setHistoricoDeleteStep("initial");
       setHistoricoDeleteConfirmation("");
@@ -1618,7 +1803,7 @@ export function useAppController() {
       const executionRegistros = currentExecutionRegistrosCarga.current[currentTreinoSession.executionId] || {};
       const currentRegistroIds = executionRegistros[exercicioId] || [];
       currentExecutionRegistrosCarga.current[currentTreinoSession.executionId] = { ...executionRegistros, [exercicioId]: [...currentRegistroIds, `recorded:${recordedAt}`] };
-      appStorage.setItem("terra-exercicios-cargas", JSON.stringify(nextHistoricoCargas));
+      appStorage.setItem("terra-exercicios-cargas", textoDocumentoPorAluno(appStorage, "terra-exercicios-cargas", nextHistoricoCargas));
       setHistoricoCargasExercicios(nextHistoricoCargas);
       setPendingCargas(current => stageExecutedCarga(current, exercicio, value));
       setEditingCarga(null);
@@ -1633,7 +1818,7 @@ export function useAppController() {
     setEditingCarga(null);
     setCargaDraft("");
     setAdministradorExercicioPin("");
-    setAdministradorExercicioPinError(false);
+    setAdministradorExercicioPinError("");
     setAdministradorExercicioAuthorized(false);
     setExercicioEdit({
       step: "first-confirmation",
@@ -1682,12 +1867,14 @@ export function useAppController() {
 
   function verifyAdministradorExercicioPin() {
     if (!exercicioEdit) return;
-    if (!isPerfilPinValid(administradorExercicioPin, guildMasterProfile.pin)) {
-      setAdministradorExercicioPinError(true);
+    // C3: mesma conferência e mesmo bloqueio de 1 minuto do PIN do professor administrador
+    const tentativa = tentarPin({ storage: appStorage, perfil: guildMasterProfile, candidato: administradorExercicioPin, agora: Date.now() });
+    if (tentativa.resultado !== "ok") {
+      setAdministradorExercicioPinError(tentativa.resultado === "bloqueado" ? `Muitas tentativas. Tente de novo em ${tentativa.segundosRestantes} s.` : "PIN do Mestre incorreto. Tente novamente.");
       setAdministradorExercicioPin("");
       return;
     }
-    setAdministradorExercicioPinError(false);
+    setAdministradorExercicioPinError("");
     setAdministradorExercicioPin("");
     setAdministradorExercicioAuthorized(true);
     setExercicioEdit({ ...exercicioEdit, step: "selection" });
@@ -1739,12 +1926,9 @@ export function useAppController() {
       rangeMax: normalizedDraft.rangeMax,
       changedAt: new Date().toISOString(),
     }, prescricaoAlunoSignature) as SubstituicaoExercicio;
-    const next = {
-      ...substituicoesExercicio,
-      [student.name]: [...(substituicoesExercicio[student.name] || []), change],
-    };
+    const next = registrarSubstituicaoDoAluno(substituicoesExercicio, studentKey, change) as SubstituicoesExercicio;
     setSubstituicoesExercicio(next);
-    appStorage.setItem("terra-exercicios-substituicoes", JSON.stringify(next));
+    appStorage.setItem("terra-exercicios-substituicoes", textoDocumentoPorAluno(appStorage, "terra-exercicios-substituicoes", next));
     setDoneBlocos(current => current.filter(blocoId => blocoId !== exercicioEdit.blockId));
     setExercicioEdit(null);
     setAdministradorExercicioAuthorized(false);
@@ -1752,12 +1936,12 @@ export function useAppController() {
 
   function prescribeCiclos(event: React.FormEvent) {
     event.preventDefault();
-    const target = prescriptionStudents.find(item => item.name === prescricaoCiclo.student);
+    const target = prescriptionStudents.find(item => item.id === prescricaoCiclo.student);
     if (!target || !canAccessAluno(currentRole, expectedAdministrativeId, target.id, treinadores)) {
       setPrescricaoNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
       return;
     }
-    const confirmation = buildPrescricaoConfirmation({ studentName: prescricaoCiclo.student, totalCycles: prescricaoCiclo.totalCycles, workoutIds: prescricaoCiclo.workoutIds, workoutLibrary: bibliotecaTreinos }) as typeof pendingPrescricaoConfirmation;
+    const confirmation = buildPrescricaoConfirmation({ studentId: target.id, studentName: target.name, totalCycles: prescricaoCiclo.totalCycles, workoutIds: prescricaoCiclo.workoutIds, workoutLibrary: bibliotecaTreinos }) as typeof pendingPrescricaoConfirmation;
     if (!confirmation) return;
     setPrescricaoNotice("");
     setPrescricaoConfirmationError("");
@@ -1774,7 +1958,8 @@ export function useAppController() {
   function confirmPrescricaoCiclo() {
     const confirmation = pendingPrescricaoConfirmation;
     if (!confirmation || prescricaoConfirmationLock.current) return;
-    if (!prescriptionStudents.some(item => item.name === confirmation.studentName && canAccessAluno(currentRole, expectedAdministrativeId, item.id, treinadores))) {
+    const alunoId = confirmation.studentId;
+    if (!prescriptionStudents.some(item => item.id === alunoId && canAccessAluno(currentRole, expectedAdministrativeId, item.id, treinadores))) {
       setPrescricaoConfirmationError("A responsabilidade por este praticante mudou. Revise o vínculo antes de prescrever.");
       return;
     }
@@ -1785,7 +1970,7 @@ export function useAppController() {
     const totalCiclos = confirmation.totalCycles;
     const treinoIds = [...confirmation.workoutIds];
     const updatedAt = new Date().toISOString();
-    const next = { ...planosCiclo, [confirmation.studentName]: {
+    const next = { ...planosCiclo, [alunoId]: {
       totalCycles: totalCiclos,
       workoutIds: treinoIds,
       workoutSnapshots: snapshotTreinosPrescricao(confirmation.workouts, treinoIds) as Record<string, ModeloTreino>,
@@ -1794,20 +1979,20 @@ export function useAppController() {
       updatedAt,
     } };
     const nextSubstituicoes = { ...substituicoesExercicio };
-    delete nextSubstituicoes[confirmation.studentName];
+    delete nextSubstituicoes[alunoId];
     let completed = false;
     try {
-      appStorage.setItem("terra-planos-ciclo", JSON.stringify(next));
-      appStorage.setItem("terra-exercicios-substituicoes", JSON.stringify(nextSubstituicoes));
+      appStorage.setItem("terra-planos-ciclo", textoDocumentoPorAluno(appStorage, "terra-planos-ciclo", next));
+      appStorage.setItem("terra-exercicios-substituicoes", textoDocumentoPorAluno(appStorage, "terra-exercicios-substituicoes", nextSubstituicoes));
       setPlanosCiclo(next);
-      if (substituicoesExercicio[confirmation.studentName]?.length) setSubstituicoesExercicio(nextSubstituicoes);
+      if (propriaDe<SubstituicaoExercicio[]>(substituicoesExercicio, alunoId)?.length) setSubstituicoesExercicio(nextSubstituicoes);
       setDoneBlocos([]);
       setPrescricaoNotice(`${confirmation.studentName} recebeu a sequência ${sequenciaLabel(treinoIds.length)} · ${totalCiclos * treinoIds.length} sessões enviadas para a ficha.`);
-      notifyTreinoSync({ type: "prescription", student: confirmation.studentName, sentAt: Date.now() });
+      notifyTreinoSync({ type: "prescription", student: alunoId, sentAt: Date.now() });
       completed = true;
-      delete prescricaoDrafts.current[confirmation.studentName];
-      delete prescricaoBaselines.current[confirmation.studentName];
-      prescricaoEditedAlunos.current.delete(confirmation.studentName);
+      delete prescricaoDrafts.current[alunoId];
+      delete prescricaoBaselines.current[alunoId];
+      prescricaoEditedAlunos.current.delete(alunoId);
       setPendingPrescricaoConfirmation(null);
     } catch {
       if (previousPlans === null) appStorage.removeItem("terra-planos-ciclo");
@@ -1821,9 +2006,10 @@ export function useAppController() {
     }
   }
 
+  // Rascunhos, linhas de base e "editados" da prescrição são guardados pelo ID do aluno.
   function markPrescricaoEdited() {
     const name = prescricaoCiclo.student;
-    if (!prescriptionStudents.some(item => item.name === name)) return;
+    if (!prescriptionStudents.some(item => item.id === name)) return;
     if (!prescricaoBaselines.current[name]) {
       const base = prescricaoBase(name);
       prescricaoBaselines.current[name] = { ...base, workoutIds: [...base.workoutIds] };
@@ -1832,12 +2018,12 @@ export function useAppController() {
   }
 
   function selectAlunoPrescricao(name: string) {
-    if (!prescriptionStudents.some(item => item.name === name)) {
+    if (!prescriptionStudents.some(item => item.id === name)) {
       setPrescricaoNotice("");
       setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
       return;
     }
-    if (prescricaoCiclo.student && prescriptionStudents.some(item => item.name === prescricaoCiclo.student) && prescricaoEditedAlunos.current.has(prescricaoCiclo.student)) {
+    if (prescricaoCiclo.student && prescriptionStudents.some(item => item.id === prescricaoCiclo.student) && prescricaoEditedAlunos.current.has(prescricaoCiclo.student)) {
       if (prescricaoDirty(prescricaoCiclo)) prescricaoDrafts.current[prescricaoCiclo.student] = { ...prescricaoCiclo, workoutIds: [...prescricaoCiclo.workoutIds] };
       else {
         delete prescricaoDrafts.current[prescricaoCiclo.student];
@@ -1855,7 +2041,7 @@ export function useAppController() {
     }
   }
   function focusAlunoPrescricao(name: string) {
-    if (!prescriptionStudents.some(item => item.name === name)) return;
+    if (!prescriptionStudents.some(item => item.id === name)) return;
     selectAlunoPrescricao(name);
     requestAnimationFrame(() => {
       prescricaoSearchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1888,15 +2074,12 @@ export function useAppController() {
     setPrescricaoCiclo({ ...prescricaoCiclo, workoutIds: treinoIds });
   }
 
-  function toggleAluno(index: number) {
-    setAdminAlunos(adminAlunos.map((item, itemIndex) => itemIndex === index ? { ...item, active: !item.active } : item));
-  }
-
   function requestRemocaoAluno(index: number, action: RemocaoAlunoState["action"]) {
     setRemovingAluno(false);
     setAlunoDeleteConfirmation("");
     setRemocaoAlunoError("");
-    setPendingRemocaoAluno({ index, step: "initial", action });
+    // Guarda o id do aluno ao abrir a janela: se a lista mudar de ordem (sincronização), a remoção não troca de aluno.
+    setPendingRemocaoAluno({ index, alunoId: adminAlunos[index]?.id, step: "initial", action });
   }
 
   function reviewRemocaoAluno() {
@@ -1915,20 +2098,22 @@ export function useAppController() {
   }
 
   async function executarRemocaoAluno(pendingRemocaoAluno: RemocaoAlunoState) {
-    const removedAluno = adminAlunos[pendingRemocaoAluno.index];
+    const removedAluno = alunoDaRemocao(adminAlunos, pendingRemocaoAluno);
     if (!removedAluno) {
       setPendingRemocaoAluno(null);
       return;
     }
 
     setRemovingAluno(true);
-    const name = removedAluno.name;
+    // Remove pelo ID: com dois alunos de mesmo nome, só os dados deste saem. O que está em pendentesPorNome fica.
+    const alunoId = removedAluno.id;
     if (pendingRemocaoAluno.action === "quarantine") {
-      const alunosQuarentenados = adminAlunos.map((item, itemIndex) => itemIndex === pendingRemocaoAluno.index ? { ...item, active: false, quarantined: true } : item);
+      // C11: "Arquivar" guarda tudo, com nome (active=false, quarantined=true).
+      const alunosQuarentenados = arquivarAluno(adminAlunos, alunoId);
       const nextActiveAluno = alunosQuarentenados.find(item => item.active && !item.quarantined);
       setAdminAlunos(alunosQuarentenados);
       appStorage.setItem("terra-alunos", JSON.stringify(alunosQuarentenados));
-      if (prescricaoCiclo.student === name) setPrescricaoCiclo({ ...prescricaoCiclo, student: nextActiveAluno?.name || "" });
+      if (prescricaoCiclo.student === alunoId) setPrescricaoCiclo({ ...prescricaoCiclo, student: nextActiveAluno?.id || "" });
       setPendingRemocaoAluno(null);
       setRemovingAluno(false);
       return;
@@ -1941,7 +2126,10 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
-    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, name) || [];
+    // Histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes;
+    // a versão anônima volta para lá logo abaixo (e, se falhar, na próxima abertura, como "registro que falta").
+    // Na nuvem esta chamada não vai à rede; a anonimização sobe pelo appStorage -> motor de sincronização.
+    const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
     const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`history-delete-${response.status}`);
@@ -1952,33 +2140,35 @@ export function useAppController() {
       return;
     }
 
-    const remainingAlunos = adminAlunos.filter((_, itemIndex) => itemIndex !== pendingRemocaoAluno.index);
+    // C12: "Excluir de vez" não apaga o aluno: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo
+    // com professor, plano e trocas de exercício, e mantém treinos, cargas e frequência pelo id (estatística).
+    // Grava pelo appStorage (documentos primeiro, lista de alunos por último): a nuvem recebe tudo já anônimo,
+    // inclusive practitioner_name de cada linha de workout_history_entries (upsert do motor).
+    const exclusao = excluirAlunoDeVezGuardado(appStorage, alunoId, new Date().toISOString());
+    if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
+      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
+      setRemovingAluno(false);
+      return;
+    }
+    const rotulo = exclusao.rotulo || "";
     const removeAlunoKey = <T,>(registro: Record<string, T>) => {
       const next = { ...registro };
-      delete next[name];
+      delete next[alunoId];
       return next;
     };
-    const nextRegistroFrequencia = removeAlunoKey(registroFrequencia);
-    const nextHistoricoTreinos = removeAlunoKey(historicoTreinos);
-    const nextPlanosCiclo = removeAlunoKey(planosCiclo);
-    const nextHistoricoCargas = removeAlunoKey(historicoCargasExercicios);
-    delete nextHistoricoCargas[practitionerMemoryId(removedAluno)];
-    const nextSubstituicoes = removeAlunoKey(substituicoesExercicio);
-    setAdminAlunos(remainingAlunos);
-    setRegistroFrequencia(nextRegistroFrequencia);
+    const nextHistoricoTreinos = historicoEntries.length
+      ? { ...historicoTreinos, [alunoId]: historicoEntries.map(entry => ({ ...entry, studentId: alunoId, studentName: rotulo })) }
+      : historicoTreinos;
     setHistoricoTreinos(nextHistoricoTreinos);
-    setPlanosCiclo(nextPlanosCiclo);
-    setHistoricoCargasExercicios(nextHistoricoCargas);
-    setSubstituicoesExercicio(nextSubstituicoes);
-    appStorage.setItem("terra-alunos", JSON.stringify(remainingAlunos));
-    appStorage.setItem("terra-registro-frequencia", JSON.stringify(nextRegistroFrequencia));
-    appStorage.setItem("terra-historico-treinos", JSON.stringify(nextHistoricoTreinos));
-    appStorage.setItem("terra-planos-ciclo", JSON.stringify(nextPlanosCiclo));
-    appStorage.setItem("terra-exercicios-cargas", JSON.stringify(nextHistoricoCargas));
-    appStorage.setItem("terra-exercicios-substituicoes", JSON.stringify(nextSubstituicoes));
+    setPlanosCiclo(removeAlunoKey(planosCiclo));
+    setSubstituicoesExercicio(removeAlunoKey(substituicoesExercicio));
+    emitStoredState("terra-alunos");
+    setTreinadores(current => removerVinculoAluno(current, alunoId));
+    if (exclusao.registrosAnonimizados.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
 
-    const nextActiveAluno = remainingAlunos.find(item => item.active) || remainingAlunos[0];
-    if (prescricaoCiclo.student === name) setPrescricaoCiclo({ ...prescricaoCiclo, student: nextActiveAluno?.name || "" });
+    const remainingAlunos = adminAlunos.filter(item => item.id !== alunoId && item.active && !item.quarantined);
+    const nextActiveAluno = remainingAlunos[0];
+    if (prescricaoCiclo.student === alunoId) setPrescricaoCiclo({ ...prescricaoCiclo, student: nextActiveAluno?.id || "" });
     setPendingRemocaoAluno(null);
     setAlunoDeleteConfirmation("");
     setRemocaoAlunoError("");
@@ -1986,12 +2176,17 @@ export function useAppController() {
   }
 
   function restoreAluno(index: number) {
-    setAdminAlunos(adminAlunos.map((item, itemIndex) => itemIndex === index ? { ...item, active: true, quarantined: false } : item));
+    const alunoId = adminAlunos[index]?.id;
+    if (alunoId) setAdminAlunos(current => restaurarAluno(current, alunoId));
   }
 
   function openWorkoutBuilder(workout?: ModeloTreino) {
     if (workout && quarentenaTreinos.some(item => item.workout.id === workout.id)) {
       setBibliotecaTreinosNotice("Restaure o treino antes de editá-lo.");
+      return;
+    }
+    if (workout && !podeEditarTreino(autorTreino, workout)) {
+      setBibliotecaTreinosNotice(MENSAGEM_TREINO_DE_OUTRO_PROFESSOR);
       return;
     }
     setTreinoSaveAttempted(false);
@@ -2007,7 +2202,7 @@ export function useAppController() {
 
   function duplicateTreino(workout: ModeloTreino) {
     setBibliotecaTreinosNotice("");
-    const result = duplicateModeloTreino(bibliotecaTreinos, workout.id, createId);
+    const result = duplicateModeloTreino(bibliotecaTreinos, workout.id, createId, autorTreino);
     if (!result) {
       setBibliotecaTreinosNotice("O treino original não foi encontrado. A Biblioteca não foi alterada.");
       return;
@@ -2085,7 +2280,7 @@ export function useAppController() {
     setSavingTreino(true);
     try {
       const editingExistingTreino = Boolean(treinoDraft.id);
-      const result = saveTreinoToStorage(appStorage, treinoDraft, createId, bibliotecaTreinos);
+      const result = saveTreinoToStorage(appStorage, treinoDraft, createId, bibliotecaTreinos, autorTreino);
       setBibliotecaTreinos(result.library as ModeloTreino[]);
       setTreinoDraft(result.workout as ModeloTreino);
       setTreinoDraftInitial(JSON.stringify(result.workout));
@@ -2105,8 +2300,10 @@ export function useAppController() {
           setShowAdmin(true);
         }
       }
-    } catch {
-      setTreinoSaveNotice("Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
+    } catch (error) {
+      setTreinoSaveNotice(error instanceof Error && error.message === "workout-edit-forbidden"
+        ? MENSAGEM_TREINO_DE_OUTRO_PROFESSOR
+        : "Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
     } finally {
       setSavingTreino(false);
     }
@@ -2214,6 +2411,22 @@ export function useAppController() {
     changeAbaTreinador,
     chooseProjectedTreino,
     chooseAluno,
+    perfilHref,
+    voltarAoAcompanhamento,
+    alunoNaoEncontrado,
+    voltarParaEscolhaDePerfil,
+    avisoSessaoEncerrada,
+    avisoConsultaBloqueada,
+    setAvisoConsultaBloqueada,
+    bloqueioPinAte,
+    bloqueioAssistidoAte,
+    trocaPinAdministradorAberta,
+    trocaPinRascunho,
+    setTrocaPinRascunho,
+    trocaPinErro,
+    setTrocaPinErro,
+    salvarTrocaPinAdministrador,
+    cancelarTrocaPinAdministrador,
     clearSequenciaPrescricao,
     closeNotaExercicio,
     closeHistoricoDeleteModal,
@@ -2281,6 +2494,7 @@ export function useAppController() {
     exercicioSearch,
     exercicioSortMode,
     exitSession,
+    sairParaMenu,
     filteredPickerTreinos,
     finishClosingCriadorTreino,
     focusAlunoPrescricao,
@@ -2474,13 +2688,15 @@ export function useAppController() {
     treinadorView,
     treinadores,
     toggleExercicioFilter,
-    toggleAluno,
     toggleTreinoPrescricao,
     toggleAlunoTreinador,
     totalTreinosCiclo,
     totalTreinos,
     totalXp,
     acompanhamentoDashboards,
+    escopoDoAcompanhamento,
+    situacaoPrescricao,
+    cargasNaoConcluidas,
     treinadorAuthorized,
     treinadorStandalone,
     registroFrequencia,
@@ -2501,6 +2717,7 @@ export function useAppController() {
     treinoEditLoading,
     historicoTreinos,
     treinoInUse,
+    treinoEditavel,
     bibliotecaTreinos,
     bibliotecaTreinosNotice,
     quarentenaTreinos,

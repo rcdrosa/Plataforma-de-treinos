@@ -34,7 +34,7 @@ test("primeira abertura numa máquina vazia carrega tudo da nuvem e não envia n
   assert.equal(result.status, "ok");
   assert.deepEqual(JSON.parse(storage.getItem(ALUNOS)), ana);
   assert.equal(storage.getItem(ADMINISTRADOR), "texto solto, não é JSON", "texto puro volta exatamente igual ({__raw})");
-  assert.deepEqual(JSON.parse(storage.getItem(HISTORICO_KEY)), { Ana: [entry("h1")] });
+  assert.deepEqual(JSON.parse(storage.getItem(HISTORICO_KEY)), { "p-ana": [entry("h1")] }, "registro da nuvem entra pelo id do aluno (Parte B)");
   assert.deepEqual(cloud.writes(), []);
   assert.equal(engine.status().state, "synced");
   assert.ok(notified.some((item) => item.key === ALUNOS));
@@ -73,14 +73,14 @@ test("nuvem vazia e dados neste computador: não envia nada sozinho e não mexe 
 test("primeiro contato com dados diferentes: guarda a cópia local antes de aplicar a nuvem, e a cópia nunca é sobrescrita", async () => {
   const cloud = fakeCloud({ docs: { [ALUNOS]: ana }, history: [row(entry("h1"))] });
   const localOnly = JSON.stringify([{ id: "p-velho", name: "Velho" }]);
-  const storage = memoryStorage({ [ALUNOS]: localOnly, [NOTAS]: JSON.stringify({ supino: "cotovelo" }), [HISTORICO_KEY]: JSON.stringify({ Ana: [entry("h-local", "Ana", "02")] }) });
+  const storage = memoryStorage({ [ALUNOS]: localOnly, [NOTAS]: JSON.stringify({ supino: "cotovelo" }), [HISTORICO_KEY]: JSON.stringify({ "p-ana": [entry("h-local", "Ana", "02")] }) });
   const { engine } = engineFor(storage, cloud);
   assert.equal((await engine.hydrate()).status, "ok");
   const copy = JSON.parse(storage.getItem(LOCAL_BEFORE_CLOUD_KEY));
   assert.equal(copy.documents[ALUNOS], localOnly, "a versão daqui ficou guardada");
   assert.deepEqual(JSON.parse(storage.getItem(ALUNOS)), ana);
   assert.deepEqual(cloud.state.docs.get(NOTAS).value, { supino: "cotovelo" }, "chave que só existia aqui subiu para a nuvem");
-  const merged = JSON.parse(storage.getItem(HISTORICO_KEY)).Ana.map((item) => item.id).sort();
+  const merged = JSON.parse(storage.getItem(HISTORICO_KEY))["p-ana"].map((item) => item.id).sort();
   assert.deepEqual(merged, ["h-local", "h1"], "histórico é somado, nada some");
   assert.ok(cloud.state.history.has("h-local"));
   const savedAt = copy.savedAt;
@@ -196,11 +196,11 @@ test("histórico vai registro a registro; remover vira deleted_at e nada é apag
   const storage = memoryStorage();
   const { engine, notified } = engineFor(storage, cloud);
   await engine.hydrate();
-  storage.setItem(HISTORICO_KEY, JSON.stringify({ Ana: [entry("h1"), entry("h2", "Ana", "02")] }));
+  storage.setItem(HISTORICO_KEY, JSON.stringify({ "p-ana": [entry("h1"), entry("h2", "Ana", "02")] }));
   engine.markDirty(HISTORICO_KEY);
   await engine.flush();
   assert.deepEqual(cloud.writes(), ["upsert:h2"], "só o registro novo sobe");
-  storage.setItem(HISTORICO_KEY, JSON.stringify({ Ana: [entry("h2", "Ana", "02")] }));
+  storage.setItem(HISTORICO_KEY, JSON.stringify({ "p-ana": [entry("h2", "Ana", "02")] }));
   engine.markDirty(HISTORICO_KEY);
   await engine.flush();
   assert.ok(cloud.state.history.get("h1").deleted_at, "h1 ficou marcado como removido");
@@ -209,7 +209,7 @@ test("histórico vai registro a registro; remover vira deleted_at e nada é apag
   cloud.other.deleteHistory("h2");
   cloud.other.putHistory(row(entry("h3", "Ana", "03")));
   await engine.refresh();
-  assert.deepEqual(JSON.parse(storage.getItem(HISTORICO_KEY)).Ana.map((item) => item.id), ["h3"]);
+  assert.deepEqual(JSON.parse(storage.getItem(HISTORICO_KEY))["p-ana"].map((item) => item.id), ["h3"]);
   assert.ok(notified.some((item) => item.key === HISTORICO_KEY));
 });
 

@@ -88,15 +88,25 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
   const b = await novoNavegador(p);
   try {
     await abrir(b, "/", "document.querySelector('.select-screen .student-card')!==null", 120000);
-    const cartao = await b.evaluate(`(()=>{const c=[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes('Ana'));return c&&{tag:c.tagName,aninhados:c.querySelectorAll('button').length}})()`);
-    assert.deepEqual(cartao, { tag: "BUTTON", aninhados: 0 }, "cartão do Hall é um botão inteiro, sem botão dentro");
+    const cartao = await b.evaluate(`(()=>{const c=[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes('Ana'));return c&&{tag:c.tagName,aninhados:c.querySelectorAll('button,a').length,alvo:c.target,rel:c.rel,caminho:new URL(c.href).pathname}})()`);
+    assert.deepEqual(cartao, { tag: "A", aninhados: 0, alvo: "_blank", rel: "noopener", caminho: `/aluno/${p.ana}` }, "E1: cartão do Hall é um link inteiro para ABA NOVA, pelo ID, sem botão dentro");
     // Escolha de perfil: novo título e sem o ranking "Dias treinados em [mês]" (a lista de perfis continua).
     assert.equal(await b.evaluate("document.querySelector('.select-screen h1').textContent.trim()"), "Quem vai treinar hoje?", "título da escolha de perfil");
     assert.equal(await b.evaluate("document.querySelector('.loot-ranking')!==null||document.querySelector('.ranking-list')!==null||document.body.innerText.includes('Dias treinados')||document.body.innerText.includes('zera todo dia 1')"), false, "o ranking do mês não aparece na escolha de perfil");
-    await clicar(b, ".student-card", "Ana");
-    await delay(800);
-    assert.equal(await b.evaluate("location.pathname"), `/aluno/${p.ana}`, "abre pelo ID estável, não pelo nome, na MESMA aba");
-    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open"), [], "nenhuma aba nova");
+    // E1: o clique (gesto do usuário) abre o perfil numa aba nova; o portal fica onde estava, sem window.open.
+    await b.send("Runtime.evaluate", { expression: `[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes(${js(p.anaNome)})).click()`, userGesture: true });
+    const filha = await connectChildPage(b, (url) => new URL(url).pathname === `/aluno/${p.ana}`);
+    try {
+      await filha.waitFor("document.querySelector('.pin-screen .keypad')!==null", 60000);
+      assert.equal(await filha.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"), null, "a aba nova não herda a sessão do portal (noopener)");
+      assert.equal(await filha.evaluate("window.opener"), null, "a aba nova não controla o portal");
+      // sair na aba nova não derruba o portal
+      await filha.evaluate("[...document.querySelectorAll('.topbar .admin-link')].find(x=>x.textContent.includes('Encerrar sessão'))?.click()");
+      await delay(300);
+    } finally { await filha.send("Page.close").catch(() => {}); await filha.close(); }
+    assert.equal(await b.evaluate("location.pathname"), "/", "o portal continua na escolha de perfil");
+    assert.equal(await temSeletor(b, ".select-screen .student-card"), true);
+    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open"), [], "sem window.open: é um link comum");
 
     await abrir(b, `/aluno/${p.ana}`, "document.querySelector('.pin-screen .keypad')!==null");
     assert.deepEqual(await b.evaluate("[...document.querySelectorAll('.pin-fields')].map(g=>g.getAttribute('aria-label')+':'+[...g.querySelectorAll('input')].map(i=>i.type).join(','))"),
@@ -148,8 +158,11 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     assert.doesNotMatch(await b.evaluate("document.body.innerText"), /parte do PIN|dígito correto/i, "erro genérico");
     assert.equal(await temSeletor(b, ".profile-tabs"), false);
     const sessao = await b.evaluate("Object.fromEntries(Object.entries(sessionStorage).filter(([k])=>!k.startsWith('__')))");
-    assert.deepEqual(Object.keys(sessao), ["terra:tentativas-acesso-assistido-v1"]);
-    assert.doesNotMatch(JSON.stringify(sessao), /1234/, "PIN tentado não é guardado");
+    // C3: a contagem de erros fica no localStorage (vale em todas as abas), na chave técnica terra-tentativas-pin-v1
+    assert.deepEqual(Object.keys(sessao), [], "nada da tentativa fica na sessão da aba");
+    const tentativas = await b.evaluate("localStorage.getItem('terra-tentativas-pin-v1')");
+    assert.deepEqual(JSON.parse(tentativas), { administrador: { erros: 1, bloqueadoAte: 0 } });
+    assert.doesNotMatch(tentativas, /1234/, "PIN tentado não é guardado");
 
     await digitarCampos(b, ".assisted-master-entry", "0000"); // o 4º número envia sozinho
     await b.waitFor("document.querySelector('.assisted-master-banner')!==null");
@@ -178,7 +191,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     // Exclusão de registro: duas etapas e a palavra "excluir".
     await b.evaluate("document.querySelector('.profile-tabs button[data-tab=history]').click()");
     await b.waitFor("document.querySelector('.history-delete-button')!==null"); // só o cartão aberto mostra o rodapé
-    const historico = async () => ((await ls(b, "terra-historico-treinos"))?.[p.anaNome] || []).map((item) => item.id).sort();
+    const historico = async () => ((await ls(b, "terra-historico-treinos"))?.[p.ana] || []).map((item) => item.id).sort();
     assert.deepEqual(await historico(), [`h1-${p.ana}`, `h2-${p.ana}`]);
     await b.evaluate("document.querySelectorAll('.history-delete-button')[0].click()"); // o mais recente: h2
     await clicar(b, "button", "Continuar", { exato: true });
@@ -218,7 +231,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     await b.waitFor("document.querySelector('.workout-completion-confirmation')!==null");
     await b.evaluate("document.querySelector('.workout-completion-confirmation button.primary').click()");
     await b.waitFor("document.querySelector('.complete-screen')!==null", 30000);
-    const registros = (await ls(b, "terra-historico-treinos"))[p.anaNome];
+    const registros = (await ls(b, "terra-historico-treinos"))[p.ana];
     assert.equal(registros.length, 2);
     for (const registro of registros) for (const chave of ["performedBy", "completedBy", "authorId", "masterId"]) assert.equal(Object.hasOwn(registro, chave), false, chave);
     assert.doesNotMatch(await b.evaluate("document.body.innerText"), /Realizado pelo Mestre/);
@@ -327,7 +340,6 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
     await b.waitFor("document.querySelector('.practitioner-form')!==null");
     const campo = (rotulo) => `[...document.querySelectorAll('.practitioner-form label')].find(l=>l.innerText.startsWith(${js(rotulo)})).querySelector('input,select')`;
     await b.evaluate(`window.__type(${campo("Nome completo")},${js(`Caio ${RUN}`)})`);
-    await b.evaluate(`window.__type(${campo("Data de nascimento")},'1991-05-04')`);
     await delay(200);
     await b.evaluate("(()=>{const f=document.querySelector('.practitioner-form');f.requestSubmit();f.requestSubmit();})()");
     await delay(800);
@@ -392,6 +404,8 @@ test("F5 — consulta do calendário: abre na aba filha só com a permissão do 
     assert.equal(consulta.pathname, `/treinador/alunos/${p.ana}/consulta`, "abre a CONSULTA, não a rota de PIN do aluno");
     assert.ok(consulta.searchParams.get("chave"));
     assert.doesNotMatch(aberta[0], /pin/i, "a URL não leva PIN");
+    // D4: o espião devolve null, como um navegador que bloqueia pop-up: a tela avisa
+    await b.waitFor("document.querySelector('.aviso-consulta-bloqueada')?.textContent.includes('Permita janelas pop-up para abrir a consulta')", 10000);
 
     await abrir(b, consulta.pathname + consulta.search, "document.body.innerText.includes('Abra novamente pelo Calendário de treinos concluídos')");
     for (const seletor of [".admin-tabs", ".profile-tabs", ".master-readonly-consultation"]) assert.equal(await temSeletor(b, seletor), false, seletor);

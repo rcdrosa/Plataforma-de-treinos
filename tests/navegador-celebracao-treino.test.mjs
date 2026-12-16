@@ -67,7 +67,7 @@ async function runScenario(scenario){
     await browser.waitFor("document.querySelector('.complete-screen')!==null",90000);
     const summary=await browser.evaluate("document.querySelector('.complete-screen .reward')?.textContent");
     const dialogBefore=await browser.evaluate("document.querySelector('.achievement-notification-dialog')?.textContent||null");
-    const historicoCount=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`);
+    const historicoCount=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilId)}].length`);
     const xpBefore=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`);
     assert.match(summary,new RegExp(scenario.total.toLocaleString("pt-BR")));
     assert.equal(dialogBefore,null,"resumo de XP deve aparecer antes da celebração");
@@ -85,6 +85,10 @@ async function runScenario(scenario){
       await click(browser,"document.querySelector('.achievement-notification-dialog footer button.primary')");
     }
     await browser.waitFor("document.querySelector('.select-screen')!==null",60000);
+    // C8: a sessão encerra e a escolha de perfil avisa; o endereço volta limpo (F5 não repete o aviso)
+    await browser.waitFor("document.querySelector('.select-screen [role=status]')?.textContent==='Sessão encerrada'",30000);
+    await browser.waitFor("location.search===''",30000);
+    assert.equal(await browser.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"),null,"a sessão de acesso termina");
     const pending=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-conquistas-notificacoes-v1'))?.profiles.find(item=>item.practitionerId===${JSON.stringify(perfilId)})?.events.filter(item=>item.state==='pending').length||0`);
     assert.equal(pending,scenario.count,"celebração não reconhece notificações do perfil");
     assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`),xpBefore);
@@ -100,7 +104,7 @@ async function runScenario(scenario){
     await browser.navigate(new URL("?perfil="+encodeURIComponent(perfilId),appUrl).href);
     await authenticate(browser);
     assert.equal(await browser.evaluate("document.querySelector('.achievement-notification-dialog')===null"),true,"conquista reconhecida não deve reaparecer");
-    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilNome)}].length`),historicoCount);
+    assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-historico-treinos'))[${JSON.stringify(perfilId)}].length`),historicoCount);
   }finally{await browser.close();}
 }
 

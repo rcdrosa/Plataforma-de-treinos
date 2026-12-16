@@ -9,7 +9,9 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
     administrativeAuthPhase,
     closeTreinadorArea,
     closeCriadorTreino,
-    exitSession,
+    sairParaMenu,
+    assistidoAccessActive,
+    voltarAoAcompanhamento,
     route,
     tela,
     treinadorStandalone,
@@ -17,7 +19,8 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
   } = ctx;
   return (
     <header className="topbar">
-        <button className="brand" onClick={criadorTreinoStandalone ? closeCriadorTreino : exitSession} aria-label={criadorTreinoStandalone ? "Fechar criador de treino" : treinadorStandalone ? "Fechar área do treinador" : "Voltar ao início"}>
+        {/* D1: o ícone Terra e "Encerrar sessão" levam ao menu (o criador de treino continua fechando o criador) */}
+        <button className="brand" onClick={criadorTreinoStandalone ? closeCriadorTreino : sairParaMenu} aria-label={criadorTreinoStandalone ? "Fechar criador de treino" : treinadorStandalone ? "Fechar área do treinador" : "Voltar ao início"}>
           <img className="brand-logo" src={assetUrl("/terra-logo.png")} alt="TERRA" />
         </button>
         {criadorTreinoStandalone ? (
@@ -25,7 +28,10 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
         ) : treinadorStandalone ? (
           <button className="admin-link trainer-close-tab" onClick={closeTreinadorArea}>Fechar aba</button>
         ) : tela !== "select" && (!route.accessRole || administrativeAuthPhase === "authenticated") ? (
-          <button className="admin-link" onClick={exitSession}>Encerrar sessão</button>
+          <span className="topbar-acoes">
+            {voltarAoAcompanhamento && !assistidoAccessActive && <a className="admin-link" href={voltarAoAcompanhamento}>Voltar ao Acompanhamento</a>}
+            <button className="admin-link" onClick={sairParaMenu}>Encerrar sessão</button>
+          </span>
         ) : null}
       </header>
   );

@@ -55,6 +55,13 @@ test("rotas novas abrem direto (F5) e links antigos viram o endereço novo", { t
     await esperar(tela.pin, 30000);
     assert.equal(await endereco(), `/aluno/${aluno}`);
 
+    // C2: aluno inexistente não vira aluno fantasma com PIN 0000: "Aluno não encontrado" e volta à escolha de perfil
+    await abrir("/aluno/practitioner-que-nao-existe");
+    await esperar("document.querySelector('.access-denied')?.innerText.includes('Aluno não encontrado')", 30000);
+    assert.equal(await browser.evaluate("document.querySelector('.pin-screen')"), null, "sem tela de PIN para aluno inexistente");
+    await browser.evaluate("[...document.querySelectorAll('.access-denied button')].find(x=>x.textContent.includes('Voltar à escolha de perfil')).click()");
+    await esperar(tela.selecao, 30000);
+
     // PIN do administrador: endereço novo e link antigo ?papel=guild-master
     await abrir("/entrar/administrador");
     await esperar(tela.pin, 30000);
