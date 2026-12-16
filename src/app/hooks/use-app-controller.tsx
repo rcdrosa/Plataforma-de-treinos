@@ -53,7 +53,8 @@ import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERC
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
-import { MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
+import { criarTravaPorRascunho } from "../../compartilhado/ui/trava-por-rascunho.mjs";
+import { MENSAGEM_REMOVER_TREINO, MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino, podeRemoverTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
@@ -242,6 +243,7 @@ export function useAppController() {
   const [alunoFormErrors, setAlunoFormErrors] = useState<Record<string,string>>({});
   const [alunoSaving, setAlunoSaving] = useState(false);
   const alunoSavingRef = useRef(false);
+  const travaSalvarTreino = useRef(criarTravaPorRascunho()); // F6: trava síncrona do salvar treino
   const alunoModalOpener = useRef<HTMLButtonElement | null>(null);
   const alunoNomeInput = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -2297,6 +2299,7 @@ export function useAppController() {
       setTreinoSaveNotice("Preencha o nome e mantenha ao menos um bloco completo com exercícios.");
       return;
     }
+    if (!travaSalvarTreino.current.pegar(treinoDraft)) return; // F6: trava síncrona (o 2º clique ainda vê o rascunho antigo)
     setSavingTreino(true);
     try {
       const editingExistingTreino = Boolean(treinoDraft.id);
@@ -2321,6 +2324,7 @@ export function useAppController() {
         }
       }
     } catch (error) {
+      travaSalvarTreino.current.soltar();
       setTreinoSaveNotice(error instanceof Error && error.message === "workout-edit-forbidden"
         ? MENSAGEM_TREINO_DE_OUTRO_PROFESSOR
         : "Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
@@ -2334,13 +2338,13 @@ export function useAppController() {
   }
 
   function removeTreino(id: string) {
-    if (currentRole !== "guild-master") return;
+    if (!podeRemoverTreino(currentRole)) { setBibliotecaTreinosNotice(MENSAGEM_REMOVER_TREINO); return; } // F5: diz o motivo em vez de ignorar
     setPendingRemocaoTreino({ workoutId: id, step: "initial" });
     setBibliotecaTreinosNotice("");
   }
 
   function confirmTreinoArchive() {
-    if (currentRole !== "guild-master") return;
+    if (!podeRemoverTreino(currentRole)) { setBibliotecaTreinosNotice(MENSAGEM_REMOVER_TREINO); return; }
     if (!pendingRemocaoTreino) return;
     try {
       const result = archiveTreino(
