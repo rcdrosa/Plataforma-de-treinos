@@ -8,7 +8,7 @@ import { PERFIL_ADMINISTRADOR_STORAGE_KEY, administradorAvatarPath, normalizePer
 import { buildAlunoDashboard } from "../../funcionalidades/alunos/painel-aluno.mjs";
 import { CONCESSAO_CONSULTA_ADMINISTRADOR, CONSULTA_ADMINISTRADOR_READY, authorizeConsultaAdministrador, consultaRequest } from "../../funcionalidades/acompanhamento/consulta-calendario-administrador.mjs";
 import { temporadaAvatarStageForNivel } from "../../funcionalidades/gamificacao/progressao-avatar.mjs";
-import { INITIAL_PERFIL_PIN, isPerfilPinValid, migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
+import { isPerfilPinValid, migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
 import { replaceCargaExercicioNumber, validateCargaExercicioNumber } from "../../funcionalidades/exercicios/carga-exercicio.mjs";
 import { lateralidadeExercicio, formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, prescricaoMode, prescricaoUnit, validatePrescricaoExercicio } from "../../funcionalidades/treinos/prescricao-exercicio.mjs";
 import { canonicalExercicioId, commitExecutedCargas, lastExecutedCarga, latestExecutedCargaFromHistorico, mergeHistoricalExecutedCargas, migrateLegacyCargasExercicio, practitionerMemoryId, registroExecutedCarga, stageExecutedCarga } from "../../funcionalidades/exercicios/memoria-exercicio.mjs";
@@ -60,10 +60,14 @@ import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate,
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
 import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
+import { gravarModulo } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
+// C2: "nenhum aluno aberto" (antes era o primeiro aluno de demonstração, com PIN 0000). Sem nome e sem PIN.
+const ALUNO_NENHUM = { ...alunos[0], name: "", initials: "", level: 1, pin: "", avatarVariant: "a" as const };
 
 export function useAppController() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
@@ -86,15 +90,8 @@ export function useAppController() {
       accessRole,
       masterConsultation: consultaAdministrador,
       accessProfileId: params.get("perfil-admin"),
-      practitioner: practitionerName || practitionerId ? {
-        id: practitionerId || "",
-        name: practitionerName || "",
-        className: params.get("classe") || "Forjador",
-        level: Number(params.get("nivel")) || 1,
-        initials: params.get("iniciais") || (practitionerName || "PR").slice(0, 2).toUpperCase(),
-        color: params.get("cor") || "ember",
-        avatarVariant: "a" as const, // A2 (LGPD): o endereço não carrega mais gênero; o perfil guardado manda.
-      } : null,
+      // C2: o endereço só diz QUAL aluno (id, ou o nome de um link antigo); os dados vêm do perfil guardado.
+      practitioner: practitionerName || practitionerId ? { id: practitionerId || "", name: practitionerName || "" } : null,
     };
   }, [locationSearch]);
   const [telaOverride, setTela] = useState<Tela | null>(null);
@@ -148,9 +145,9 @@ export function useAppController() {
   const routedAdministrativePerfil = route.accessRole === "guild-master"
     ? masterProfile
     : treinadores.find(teacher => teacher.id === route.accessProfileId && teacher.active && !teacher.quarantined) || null;
-  const routedPerfilAluno = route.practitioner
-    ? adminAlunos.find(profile => route.practitioner?.id ? profile.id === route.practitioner.id : profile.name === route.practitioner?.name) || null
-    : null;
+  // C2: só aluno ativo, com PIN guardado; inexistente, arquivado ou removido = "Aluno não encontrado".
+  const rotaAluno = resolverAlunoDaRota(route.practitioner, adminAlunos);
+  const routedPerfilAluno = rotaAluno.aluno;
   const assistidoTargetPerfil=routedPerfilAluno||(route.accessRole==="counselor"?routedAdministrativePerfil:null);
   const assistidoAccessActive=isAssistidoAccessActive(assistidoAccess,{authorizer:guildMasterProfile,target:assistidoTargetPerfil});
   const assistidoAccessInvalid=Boolean(assistidoAccess&&!assistidoAccessActive);
@@ -176,13 +173,9 @@ export function useAppController() {
     panelAuthorized: mountAdministrativePainel && adminAba === "practitioners",
     hasManagementPermission: can(currentRole, "practitioners:manage"),
   };
-  const activeAluno = routedAdministrativePerfil || routedPerfilAluno || (route.practitioner
-    ? {
-        ...route.practitioner,
-        pin: adminAlunos.find((profile) => profile.name === route.practitioner?.name)?.pin
-          || INITIAL_PERFIL_PIN,
-      }
-    : { ...alunos[0], avatarVariant: "a" as const });
+  // C2: sem aluno aberto não há aluno de reserva nem fantasma: ALUNO_NENHUM não tem nome nem PIN (nenhum PIN confere).
+  const activeAluno = routedAdministrativePerfil || routedPerfilAluno || ALUNO_NENHUM;
+  const alunoNaoEncontrado = clientReady && !route.accessRole && rotaAluno.estado === "nao-encontrado";
   const [alunoView, setAlunoView] = useState<"current" | "quarantine">("current");
   const [alunoSearch, setAlunoSearch] = useState("");
   const [pinEditingId, setPinEditingId] = useState<string | null>(null);
@@ -1156,6 +1149,12 @@ export function useAppController() {
       const failed=assistidoRegistroFailure(window.sessionStorage);
       administradorPinSubmittingRef.current=false;setAdministradorPin("");setAdministradorPinSubmitting(false);setAdministradorPinMessage(failed.blocked?"Muitas tentativas. Aguarde alguns instantes e tente novamente.":"Não foi possível autorizar o acesso.");
     },180);
+  }
+
+  // C2: "Aluno não encontrado" volta à escolha de perfil (em Treinos, sem passar pelo menu dos módulos).
+  function voltarParaEscolhaDePerfil(){
+    gravarModulo(window.sessionStorage,"treinos");
+    window.location.assign(escreverRota({}, baseDoSite()));
   }
 
   function changeAdministradorPin(value:string){setAdministradorPin(numericPin(value));setAdministradorPinMessage("");}
@@ -2253,6 +2252,8 @@ export function useAppController() {
     chooseAluno,
     perfilHref,
     voltarAoAcompanhamento,
+    alunoNaoEncontrado,
+    voltarParaEscolhaDePerfil,
     clearSequenciaPrescricao,
     closeNotaExercicio,
     closeHistoricoDeleteModal,
