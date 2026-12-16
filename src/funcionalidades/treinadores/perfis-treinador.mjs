@@ -84,11 +84,14 @@ export function activeTreinadoresForAluno(treinadores, practitionerId) {
   return treinadores.filter(teacher => teacher.active && !teacher.quarantined && teacher.practitionerIds.includes(practitionerId));
 }
 
+// C4 (regra do Ricardo): o professor administrador prescreve para qualquer aluno ativo (antes: só os sem professor).
+// O professor prescreve só para os alunos vinculados a ele (e a mais ninguém).
 export function prescriptionPractitioners(alunos, role, perfilId, treinadores) {
   return alunos.filter(item => {
     if (!item.active || item.quarantined) return false;
+    if (role === "guild-master") return true;
     const owners = activeTreinadoresForAluno(treinadores, item.id);
-    return role === "guild-master" ? owners.length === 0 : role === "counselor" && owners.length === 1 && owners[0].id === perfilId;
+    return role === "counselor" && owners.length === 1 && owners[0].id === perfilId;
   });
 }
 

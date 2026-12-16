@@ -18,6 +18,7 @@ import { assistidoAccessContext, isAssistidoAccessActive, numericPin } from "../
 import { canManageCadastroAluno, civilToday, comparePerfisAluno, filterAlunoEntries, cadastroAlunoDraft, prepareAlunoPinChange, prepareCadastroAluno, prepareCadastroAlunoEdit, sortPerfisAluno } from "../../funcionalidades/alunos/cadastro-aluno.mjs";
 import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
+import { escopoAcompanhamento } from "../../funcionalidades/acompanhamento/escopo-acompanhamento.mjs";
 import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
@@ -406,9 +407,12 @@ export function useAppController() {
   const pendingTreinador = pendingTreinadorAction ? treinadores.find(teacher => teacher.id === pendingTreinadorAction.id) || null : null;
   // Ranking do Hall: mesma fonte do Perfil (histórico de treinos); vazio até o histórico ser lido, para nunca mostrar número errado.
   const ranking = useMemo(() => (historicoTreinosLoaded ? mensalAlunoRanking(adminAlunos, historicoTreinos) : []) as RankedAluno[], [adminAlunos, historicoTreinos, historicoTreinosLoaded]);
+  // C4: o professor administrador acompanha todos os alunos ativos; o professor, só os vinculados a ele.
+  const escopoDoAcompanhamento = useMemo(() => escopoAcompanhamento({ role: currentRole, perfilId: route.accessProfileId, alunos: adminAlunos, treinadores, registros: Object.values(historicoTreinos).flat() }), [adminAlunos, currentRole, route.accessProfileId, treinadores, historicoTreinos]);
   const acompanhamentoDashboards = useMemo(() => {
-    return currentAdminAlunos.filter(({item})=>item.active).map(({item})=>{const inventarioRead=typeof window!=="undefined"?readAutomaticInventarioConquistas(appStorage,item):null;const conquistaDocument=inventarioRead?.compatible?{schemaVersion:1,inventories:[inventarioRead.inventory]}:null;const ativacao=typeof window!=="undefined"?readRealAtivacaoConquista(appStorage,item.id):null;return buildAlunoDashboard({profile:item,history:propriaDe<typeof historicoTreinos[string]>(historicoTreinos,item.id)||[],plan:propriaDe<typeof planosCiclo[string]>(planosCiclo,item.id),workouts:bibliotecaTreinos,teachers: treinadores,catalog:catalogoConquistasAdministrador,evaluationDate:localIsoDate(),achievementDocument: conquistaDocument,activationDate:ativacao?.compatible?ativacao.activation?.activationCivilDate:null});});
-  },[currentAdminAlunos,planosCiclo,catalogoConquistasAdministrador,treinadores,historicoTreinos,bibliotecaTreinos]);
+    const permitidos = new Set(escopoDoAcompanhamento.alunos.map(item => item.id));
+    return currentAdminAlunos.filter(({item})=>item.active&&permitidos.has(item.id)).map(({item})=>{const inventarioRead=typeof window!=="undefined"?readAutomaticInventarioConquistas(appStorage,item):null;const conquistaDocument=inventarioRead?.compatible?{schemaVersion:1,inventories:[inventarioRead.inventory]}:null;const ativacao=typeof window!=="undefined"?readRealAtivacaoConquista(appStorage,item.id):null;return buildAlunoDashboard({profile:item,history:propriaDe<typeof historicoTreinos[string]>(historicoTreinos,item.id)||[],plan:propriaDe<typeof planosCiclo[string]>(planosCiclo,item.id),workouts:bibliotecaTreinos,teachers: treinadores,catalog:catalogoConquistasAdministrador,evaluationDate:localIsoDate(),achievementDocument: conquistaDocument,activationDate:ativacao?.compatible?ativacao.activation?.activationCivilDate:null});});
+  },[currentAdminAlunos,escopoDoAcompanhamento,planosCiclo,catalogoConquistasAdministrador,treinadores,historicoTreinos,bibliotecaTreinos]);
   const visibleAdminExercicios = useMemo(() => filterExerciciosCatalogo(adminExercicios,{search:exercicioSearch,...exercicioFilters})
     .sort((a:AdminExercicio,b:AdminExercicio) => exercicioSortMode === "category" ? String(a.categoryId||a.category).localeCompare(String(b.categoryId||b.category),"pt-BR",{sensitivity:"base"}) || a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"}) : a.name.localeCompare(b.name,"pt-BR",{sensitivity:"base"})) as AdminExercicio[], [adminExercicios,exercicioFilters,exercicioSearch,exercicioSortMode]);
   const legacyExercicioDuplicates = useMemo(() => legacyExercicioDuplicateGroups([...adminExercicios,...quarentenaExercicios.map(entry=>entry.exercise)]),[adminExercicios,quarentenaExercicios]);
@@ -2638,6 +2642,7 @@ export function useAppController() {
     totalTreinos,
     totalXp,
     acompanhamentoDashboards,
+    escopoDoAcompanhamento,
     treinadorAuthorized,
     treinadorStandalone,
     registroFrequencia,
