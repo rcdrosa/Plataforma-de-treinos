@@ -4,6 +4,7 @@ import { GameAvatar } from "../../gamificacao/componentes/GameAvatar";
 import { CURRENT_TEMPORADA } from "../../gamificacao/configuracao-temporada.mjs";
 import { AlunoEarnedEmblemas } from "../../gamificacao/componentes/AlunoEarnedEmblemas";
 import type { AppController } from "../../../app/hooks/use-app-controller";
+import { nomeExibicaoAluno } from "../cadastro-aluno.mjs";
 
 // Painel lateral do personagem: avatar em medalhão, nível, experiência, evolução do avatar, emblemas e "Quase lá".
 // No celular vira um cabeçalho de até 72 px (medalhão, nome, classe e nível, barra de XP e sair).
@@ -32,10 +33,10 @@ export function PainelPersonagemAluno({ ctx }: { ctx: AppController }) {
     ? `Seu avatar muda no nível ${alunoAvatarStage * CURRENT_TEMPORADA.levelsPerAvatarStage + 1}`
     : "Avatar no estágio final";
   return (
-    <aside className="character-panel gr-ficha" aria-label={`Perfil de ${student.name}`}>
+    <aside className="character-panel gr-ficha" aria-label={`Perfil de ${nomeExibicaoAluno(student)}`}>
             <div className="gr-ficha-medal"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} variante={"avatarVariant" in student ? student.avatarVariant : "a"} level={student.level} size="hero" context="profile" /></div>
             <div className="gr-ficha-id">
-              <h2>{student.name}</h2>
+              <h2>{nomeExibicaoAluno(student)}</h2>
               <p className="class-name">{student.className} · Nível {student.level}</p>
             </div>
             <div className="gr-ficha-xp">

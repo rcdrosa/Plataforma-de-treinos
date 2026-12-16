@@ -2,12 +2,13 @@
 
 import { GameAvatar } from "../../gamificacao/componentes/GameAvatar";
 import { AVATAR_VARIANTES, resolveAvatarClass } from "../../gamificacao/catalogo-avatares.mjs";
-import { canManageCadastroAluno, validTreinadores } from "../cadastro-aluno.mjs";
+import { ALUNO_APELIDO_MAX_LENGTH, canManageCadastroAluno, validTreinadores } from "../cadastro-aluno.mjs";
 import { alunoComMesmoNome } from "../chave-aluno.mjs";
 import { treinoClasses } from "../../../compartilhado/armazenamento/dados-iniciais";
 import type { AppController } from "../../../app/hooks/use-app-controller";
 
-// Formulário de cadastro/edição de praticante (nome, classe, Treinador). Sem data de nascimento (A1, LGPD).
+// Formulário de cadastro/edição de praticante (nome, apelido opcional, classe, Avatar 1/2, Treinador).
+// Sem data de nascimento nem gênero (LGPD, A1/A2).
 export function NewAlunoModal({ ctx }: { ctx: AppController }) {
   const {
     addAluno,
@@ -32,6 +33,7 @@ export function NewAlunoModal({ ctx }: { ctx: AppController }) {
             <form className="practitioner-form" onSubmit={addAluno} noValidate>
               <div className="practitioner-form-grid"><div className="practitioner-form-data">
               <label>Nome completo *<input ref={alunoNomeInput} maxLength={120} value={alunoDraft.name} onChange={e => setAlunoDraft({...alunoDraft,name:e.target.value})} aria-invalid={Boolean(alunoFormErrors.name)} />{alunoFormErrors.name && <small className="field-error">{alunoFormErrors.name}</small>}{!alunoFormErrors.name && alunoComMesmoNome(adminAlunos, alunoDraft.name, alunoDraft.id) && <small className="field-note" role="status">Já existe um aluno com este nome.</small>}</label>
+              <label>Apelido (opcional)<input maxLength={ALUNO_APELIDO_MAX_LENGTH} value={alunoDraft.nickname || ""} onChange={e => setAlunoDraft({...alunoDraft,nickname:e.target.value})} aria-invalid={Boolean(alunoFormErrors.nickname)} />{alunoFormErrors.nickname && <small className="field-error">{alunoFormErrors.nickname}</small>}</label>
               <label>PIN *<input inputMode="numeric" autoComplete="off" maxLength={4} value={alunoDraft.pin} onChange={e => setAlunoDraft({...alunoDraft,pin:e.target.value.replace(/\D/g,"").slice(0,4)})} aria-invalid={Boolean(alunoFormErrors.pin)} />{alunoFormErrors.pin && <small className="field-error">{alunoFormErrors.pin}</small>}</label>
               <label>Treinador vinculado<select value={alunoDraft.counselorId} onChange={e => setAlunoDraft({...alunoDraft,counselorId:e.target.value})}><option value="">Sem vínculo</option>{validTreinadores(treinadores).map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{alunoFormErrors.counselorId && <small className="field-error">{alunoFormErrors.counselorId}</small>}</label>
               </div><div className="practitioner-form-identity">

@@ -15,7 +15,34 @@ export function normalizeAlunoSearch(value) {
 
 export function filterAlunoEntries(entries = [], query = "") {
   const term = normalizeAlunoSearch(query);
-  return term ? entries.filter(entry => normalizeAlunoSearch(entry.item?.name ?? entry.name).includes(term)) : entries;
+  // A3: a busca do professor acha pelo nome ou pelo apelido.
+  return term ? entries.filter(entry => {
+    const perfil = entry.item ?? entry;
+    return normalizeAlunoSearch(perfil?.name).includes(term) || normalizeAlunoSearch(perfil?.nickname).includes(term);
+  }) : entries;
+}
+
+// A3 (LGPD): apelido opcional, com o mesmo limite do nome. Vazio = sem apelido (o campo nem é gravado).
+export const ALUNO_APELIDO_MAX_LENGTH = ALUNO_NOME_MAX_LENGTH;
+
+export function normalizeAlunoApelido(value) {
+  return typeof value === "string" ? normalizeAlunoNome(value) : "";
+}
+
+// Nome que o PRÓPRIO aluno vê (painel, PIN, fim do treino): o apelido, se houver; senão o nome.
+export function nomeExibicaoAluno(perfil) {
+  return normalizeAlunoApelido(perfil?.nickname) || String(perfil?.name || "");
+}
+
+// Cartão da escolha de perfil: o apelido, se houver; senão só o primeiro nome (como antes).
+export function nomeCartaoAluno(perfil) {
+  return normalizeAlunoApelido(perfil?.nickname) || alunoFirstName(perfil?.name);
+}
+
+// Telas do professor (cadastro e lista): os dois, "Nome Completo (Apelido)".
+export function nomeCompletoComApelido(perfil) {
+  const apelido = normalizeAlunoApelido(perfil?.nickname);
+  return apelido ? `${perfil?.name || ""} (${apelido})` : String(perfil?.name || "");
 }
 
 export function prepareAlunoPinChange({ access, profiles: perfis = [], practitionerId, pin, confirmation } = {}) {
@@ -66,11 +93,12 @@ export function cadastroAlunoDraft(profile, treinadores = []) {
   return profile ? {
     id: profile.id,
     name: profile.name || "",
+    nickname: normalizeAlunoApelido(profile.nickname),
     className: profile.className || ALUNO_INITIAL_CLASS,
     avatarVariant: normalizarVarianteAvatar(profile),
     pin: profile.pin || ALUNO_INITIAL_PIN,
     counselorId: treinadorLink(treinadores, profile.id),
-  } : { id: "", name: "", className: ALUNO_INITIAL_CLASS, avatarVariant: AVATAR_VARIANTE_PADRAO, pin: ALUNO_INITIAL_PIN, counselorId: "" };
+  } : { id: "", name: "", nickname: "", className: ALUNO_INITIAL_CLASS, avatarVariant: AVATAR_VARIANTE_PADRAO, pin: ALUNO_INITIAL_PIN, counselorId: "" };
 }
 
 // `today` e `profiles` continuam aceitos por compatibilidade com quem chama; nenhuma regra depende deles hoje.
@@ -79,6 +107,8 @@ export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: 
   const name = normalizeAlunoNome(draft?.name);
   if (!name) errors.name = "Informe o nome completo.";
   else if (name.length > ALUNO_NOME_MAX_LENGTH) errors.name = `Use no máximo ${ALUNO_NOME_MAX_LENGTH} caracteres.`;
+  const nickname = normalizeAlunoApelido(draft?.nickname);
+  if (nickname.length > ALUNO_APELIDO_MAX_LENGTH) errors.nickname = `Use no máximo ${ALUNO_APELIDO_MAX_LENGTH} caracteres.`;
   // A2 (LGPD): escolha "Avatar 1" (a) ou "Avatar 2" (b); nada de gênero.
   if (!/^(a|b)$/.test(String(draft?.avatarVariant))) errors.avatarVariant = "Escolha o Avatar 1 ou o Avatar 2.";
   const avatarClass = resolveAvatarClass(draft?.className);
@@ -89,7 +119,7 @@ export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: 
   if (treinadorId && !validTreinadores(treinadores).some(item => item.id === treinadorId)) errors.counselorId = "Escolha um Treinador ativo.";
   // Nomes repetidos são permitidos (Parte B: os dados de cada aluno ficam pelo id). A tela só mostra um aviso
   // leve, calculado por alunoComMesmoNome (chave-aluno.mjs); aqui nada bloqueia por nome.
-  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarVariant: draft?.avatarVariant, pin: String(draft?.pin || ""), counselorId: treinadorId } };
+  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, nickname, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarVariant: draft?.avatarVariant, pin: String(draft?.pin || ""), counselorId: treinadorId } };
 }
 
 function initials(name) {
@@ -109,7 +139,7 @@ export function prepareCadastroAluno({ access, draft, profiles: perfis = [], tea
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
   const id = typeof createId === "function" ? String(createId()) : "";
   if (!id || perfis.some(profile => profile.id === id)) return { ok: false, authorized: true, errors: { form: "Não foi possível gerar um ID único." } };
-  const profile = { id, name: validation.normalized.name, role: "practitioner", classId: validation.normalized.classId, className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_TEMPORADA.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, active: true, quarantined: false, avatarVariant: validation.normalized.avatarVariant, isTestData: false };
+  const profile = { id, name: validation.normalized.name, ...(validation.normalized.nickname ? { nickname: validation.normalized.nickname } : {}), role: "practitioner", classId: validation.normalized.classId, className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_TEMPORADA.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, active: true, quarantined: false, avatarVariant: validation.normalized.avatarVariant, isTestData: false };
   const nextTreinadores = linkTreinador(treinadores, id, validation.normalized.counselorId);
   return { ok: true, authorized: true, profile, profiles: [...perfis, profile], teachers: nextTreinadores, teachersChanged: JSON.stringify(nextTreinadores) !== JSON.stringify(treinadores) };
 }
@@ -124,6 +154,9 @@ export function prepareCadastroAlunoEdit({ access, draft, profiles: perfis = [],
   const semDataNascimento = { ...current };
   delete semDataNascimento.birthDate;
   delete semDataNascimento.avatarGender;
+  // A3: apelido vazio = sem apelido (o campo sai do perfil).
+  if (validation.normalized.nickname) semDataNascimento.nickname = validation.normalized.nickname;
+  else delete semDataNascimento.nickname;
   const profile = { ...semDataNascimento, name: validation.normalized.name, classId: validation.normalized.classId, className: validation.normalized.className, avatarVariant: validation.normalized.avatarVariant, pin: validation.normalized.pin, initials: initials(validation.normalized.name) };
   const nextTreinadores = linkTreinador(treinadores, current.id, validation.normalized.counselorId);
   const changed = JSON.stringify(profile) !== JSON.stringify(current) || JSON.stringify(nextTreinadores) !== JSON.stringify(treinadores);

@@ -242,6 +242,16 @@ test("pluralização de vínculos cobre zero, singular e plural", () => {
   assert.equal(alunoLinkLabel(1, true), "1 vínculo preservado");
   assert.equal(alunoLinkLabel(2, true), "2 vínculos preservados");
 });
+test("A3: busca da escolha de perfil acha o aluno pelo nome e pelo apelido", () => {
+  const perfis = [
+    { id: "p1", name: "Maria Clara Souza", nickname: "Cacau", role: "practitioner", level: 1 },
+    { id: "p2", name: "João Pedro", role: "practitioner", level: 1 },
+  ];
+  assert.deepEqual(filterPerfisSelecao(perfis, "cacau").map(item => item.id), ["p1"]);
+  assert.deepEqual(filterPerfisSelecao(perfis, "souza").map(item => item.id), ["p1"]);
+  assert.deepEqual(filterPerfisSelecao(perfis, "joão").map(item => item.id), ["p2"]);
+});
+
 test("ordena vários professores alfabeticamente antes dos praticantes e busca pelo rótulo neutro", () => {
   const treinadores = [
     createPerfilTreinador({ name: "Zuleica" }, () => "z", "guild-master"),

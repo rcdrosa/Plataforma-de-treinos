@@ -1,6 +1,6 @@
 import type { PerfilAluno } from "../../compartilhado/tipos";
 
-export type AlunoDraft = { id?: string; name: string; className: string; avatarVariant: "a"|"b"; pin: string; counselorId: string };
+export type AlunoDraft = { id?: string; name: string; nickname?: string; className: string; avatarVariant: "a"|"b"; pin: string; counselorId: string };
 export type PerfilTreinador = { id: string; name: string; role: string; active: boolean; quarantined: boolean; practitionerIds: string[]; [key: string]: unknown };
 export type CadastroAccess = { role: string; authenticated: boolean; panelAuthorized: boolean; hasManagementPermission: boolean };
 export type CadastroResult = { ok: boolean; authorized: boolean; errors?: Record<string,string>; changed?: boolean; teachersChanged?: boolean; profile?: PerfilAluno; profiles?: PerfilAluno[]; teachers?: PerfilTreinador[] };
@@ -10,7 +10,12 @@ export const ALUNO_INITIAL_PIN: string;
 export const TREINO_CLASSES: readonly string[];
 export function normalizeAlunoNome(value: unknown): string;
 export function normalizeAlunoSearch(value: unknown): string;
-export function filterAlunoEntries<T extends {item?: {name?: string};name?: string}>(entries:T[],query:string):T[];
+export function filterAlunoEntries<T extends {item?: {name?: string;nickname?: string};name?: string;nickname?: string}>(entries:T[],query:string):T[];
+export const ALUNO_APELIDO_MAX_LENGTH: number;
+export function normalizeAlunoApelido(value: unknown): string;
+export function nomeExibicaoAluno(perfil: {name?: string;nickname?: string}|null|undefined): string;
+export function nomeCartaoAluno(perfil: {name?: string;nickname?: string}|null|undefined): string;
+export function nomeCompletoComApelido(perfil: {name?: string;nickname?: string}|null|undefined): string;
 export function prepareAlunoPinChange(input:{access:CadastroAccess;profiles:PerfilAluno[];practitionerId:string;pin:string;confirmation:string}):{ok:boolean;errors?:Record<string,string>;profiles?:PerfilAluno[]};
 export function alunoFirstName(value: unknown): string;
 export function civilToday(date?: Date): string;

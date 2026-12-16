@@ -39,5 +39,6 @@ export function sortPerfisSelecao(perfis) {
 export function filterPerfisSelecao(perfis, query) {
   const normalized = String(query || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   if (!normalized) return perfis;
-  return perfis.filter(profile => `${profile.name} ${profile.roleLabel || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
+  // A3: o aluno é achado pelo nome e pelo apelido.
+  return perfis.filter(profile => `${profile.name} ${typeof profile.nickname === "string" ? profile.nickname : ""} ${profile.roleLabel || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
 }
