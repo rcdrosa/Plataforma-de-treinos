@@ -103,6 +103,6 @@ export type RegistroTreino = {
   blocks: BlocoHistoricoTreino[];
 };
 export type HistoricoTreinos = Record<string, RegistroTreino[]>;
-export type RemocaoAlunoState = { index: number; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
+export type RemocaoAlunoState = { index: number; alunoId?: string; step: "initial" | "trajectory"; action: "quarantine" | "permanent" };
 export type TreinoSyncMessage = { type: "library" | "prescription"; student?: string; sentAt: number };
 export type RegistroFrequencia = Record<string, string[]>;

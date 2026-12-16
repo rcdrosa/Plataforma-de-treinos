@@ -4,7 +4,7 @@ export const DOCUMENTOS_POR_ALUNO: readonly string[];
 
 export type IndiceAlunos = { ids: Set<string>; porNome: Map<string, string[]>; vazio: boolean };
 export type AlunoComId = { id?: unknown; name?: unknown };
-export type ConflitoAluno = { nome: string; motivo: "nome-repetido" | "sem-aluno"; ids: string[] };
+export type ConflitoAluno = { nome: string; motivo: "nome-repetido" | "sem-aluno" | "id-ja-tem-plano"; ids: string[] };
 type ArmazenamentoTexto = { getItem(chave: string): string | null; setItem(chave: string, valor: string): void };
 
 export function indiceAlunos(alunos: unknown): IndiceAlunos;
@@ -21,6 +21,9 @@ export function lerDocumentoPorAluno<T = unknown>(
   chaveDocumento: string,
   opcoes?: { alunos?: unknown },
 ): { mapa: Record<string, T> | null; conflitos: ConflitoAluno[]; gravou: boolean };
+export function lerHistoricoGuardado(
+  storage: ArmazenamentoTexto,
+): { valor: Record<string, unknown> | unknown[] | null; conflitos: ConflitoAluno[] };
 export function gravarDocumentoPorAluno<T = unknown>(
   storage: ArmazenamentoTexto,
   chaveDocumento: string,

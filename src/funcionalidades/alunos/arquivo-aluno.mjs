@@ -56,6 +56,18 @@ export function restaurarAluno(lista, id) {
   return lista.map((perfil) => (ehObjeto(perfil) && perfil.id === id && alunoArquivado(perfil) ? { ...perfil, active: true, quarantined: false } : perfil));
 }
 
+/**
+ * Aluno da janela de remoção (Arquivar / Excluir de vez): pelo id guardado quando a janela abriu (a lista pode
+ * mudar de ordem com a sincronização). Id que sumiu da lista -> null (nada é removido). Sem id: pela posição.
+ */
+export function alunoDaRemocao(lista, pendente) {
+  if (!pendente || !Array.isArray(lista)) return null;
+  if (typeof pendente.alunoId === "string" && pendente.alunoId) {
+    return lista.find((perfil) => ehObjeto(perfil) && perfil.id === pendente.alunoId) || null;
+  }
+  return lista[pendente.index] || null;
+}
+
 // ---------- C12: excluir de vez (anonimizar) ----------
 export const ROTULO_ALUNO_REMOVIDO = "Aluno removido";
 const PADRAO_ROTULO_REMOVIDO = /^Aluno removido (\d{3,})$/;

@@ -62,11 +62,11 @@ import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMig
 import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
-import { gravarDocumentoPorAluno, lerDocumentoPorAluno, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
+import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -596,7 +596,7 @@ export function useAppController() {
   const currentPlanoPrescricao = propriaDe(planosCiclo, prescricaoCiclo.student) ? normalizePlanoCiclo(planosCiclo[prescricaoCiclo.student]) : null;
   const completedPlanosCiclo = completedCiclosForAlunos(planosCiclo, accessibleAdminAlunos, normalizePlanoCiclo);
   const perfilCompletedPlanosCiclo = completedCiclosForAlunos(planosCiclo, [{ id: studentKey }], normalizePlanoCiclo);
-  const pendingAlunoRemocao = pendingRemocaoAluno ? adminAlunos[pendingRemocaoAluno.index] : null;
+  const pendingAlunoRemocao = alunoDaRemocao(adminAlunos, pendingRemocaoAluno);
   const pendingRemocaoTrajectory = pendingAlunoRemocao ? (() => {
     const alunoId = pendingAlunoRemocao.id;
     const treinoDates = propriaDe<string[]>(registroFrequencia, alunoId) || [];
@@ -945,9 +945,10 @@ export function useAppController() {
       let cachedHistorico: HistoricoTreinos;
       try {
         // Migração (Parte B): chave por nome -> id; cada registro passa a ter studentId = id (nome fica de rótulo).
-        const lido = storedHistorico ? lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos") : null;
+        // Histórico guardado como LISTA (versão antiga aceitava) é lido como lista, nunca trocado pela demonstração.
+        const lido = storedHistorico ? lerHistoricoGuardado(appStorage) : null;
         if (lido?.conflitos.length) console.warn("Histórico guardado por nome sem aluno único: ficou em pendentesPorNome.", lido.conflitos);
-        cachedHistorico = normalizeHistoricoTreinos(lido?.mapa || historicoSeed, bibliotecaForHistorico, cargasForHistorico);
+        cachedHistorico = normalizeHistoricoTreinos(lido?.valor || historicoSeed, bibliotecaForHistorico, cargasForHistorico);
       } catch {
         cachedHistorico = normalizeHistoricoTreinos(historicoSeed, bibliotecaForHistorico, cargasForHistorico);
       }
@@ -2077,7 +2078,8 @@ export function useAppController() {
     setRemovingAluno(false);
     setAlunoDeleteConfirmation("");
     setRemocaoAlunoError("");
-    setPendingRemocaoAluno({ index, step: "initial", action });
+    // Guarda o id do aluno ao abrir a janela: se a lista mudar de ordem (sincronização), a remoção não troca de aluno.
+    setPendingRemocaoAluno({ index, alunoId: adminAlunos[index]?.id, step: "initial", action });
   }
 
   function reviewRemocaoAluno() {
@@ -2096,7 +2098,7 @@ export function useAppController() {
   }
 
   async function executarRemocaoAluno(pendingRemocaoAluno: RemocaoAlunoState) {
-    const removedAluno = adminAlunos[pendingRemocaoAluno.index];
+    const removedAluno = alunoDaRemocao(adminAlunos, pendingRemocaoAluno);
     if (!removedAluno) {
       setPendingRemocaoAluno(null);
       return;

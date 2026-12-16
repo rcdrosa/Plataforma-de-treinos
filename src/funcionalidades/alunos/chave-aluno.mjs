@@ -132,6 +132,15 @@ export function migrarDocumentoPorAluno(chaveDocumento, documento, alunos) {
     if (ids.length === 1) {
       const [id] = ids;
       const ajustado = ajustarRegistros(chaveDocumento, id, valor, chave, indice);
+      // Plano não se junta (um substitui o outro): se o id já tem plano, ele vence e o que veio pelo nome
+      // (ex.: plano padrão gravado por uma aba com a versão antiga do site) fica de lado em pendentesPorNome.
+      if (chaveDocumento === "terra-planos-ciclo" && saida.has(id) && objeto(saida.get(id))) {
+        if (!igual(saida.get(id), ajustado)) {
+          pendentes.set(chave, pendentes.has(chave) ? mesclar(pendentes.get(chave), valor) : valor);
+          conflitos.push({ nome: chave, motivo: "id-ja-tem-plano", ids: [id] });
+        }
+        continue;
+      }
       saida.set(id, saida.has(id) ? mesclar(saida.get(id), ajustado) : ajustado);
       movidas.push({ nome: chave, id });
       continue;
@@ -181,6 +190,18 @@ export function lerDocumentoPorAluno(storage, chaveDocumento, { alunos } = {}) {
   const migrado = migrarDocumentoPorAluno(chaveDocumento, valor, lista);
   if (migrado.mudou) storage.setItem(chaveDocumento, JSON.stringify(migrado.documento));
   return { mapa: semPendentes(migrado.documento), conflitos: migrado.conflitos, gravou: migrado.mudou };
+}
+
+/**
+ * Histórico guardado (terra-historico-treinos), como o app lê na abertura. Objeto: migra pelo id (lerDocumentoPorAluno).
+ * LISTA (formato que versões antigas aceitavam): devolve a lista como está; normalizeHistoricoTreinos agrupa e a
+ * gravação seguinte migra. Ausente ou JSON inválido: valor null (aí o app usa a demonstração, como antes).
+ */
+export function lerHistoricoGuardado(storage) {
+  const { valor } = lerJson(storage, "terra-historico-treinos");
+  if (Array.isArray(valor)) return { valor, conflitos: [] };
+  const lido = lerDocumentoPorAluno(storage, "terra-historico-treinos");
+  return { valor: lido.mapa, conflitos: lido.conflitos };
 }
 
 /**
