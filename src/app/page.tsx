@@ -17,6 +17,7 @@ import { TelaSelecaoPerfil } from "./telas/TelaSelecaoPerfil";
 import { AccessLoadingTela } from "./telas/AccessLoadingTela";
 import { AccessDeniedTela } from "./telas/AccessDeniedTela";
 import { PinTela } from "./telas/PinTela";
+import { TrocaPinAdministrador } from "./telas/TrocaPinAdministrador";
 import { TelaTreinoConcluido } from "../funcionalidades/alunos/componentes/TelaTreinoConcluido";
 import { TreinoEditLoadingTela } from "../funcionalidades/treinos/componentes/TreinoEditLoadingTela";
 import { TelaCriadorTreino } from "../funcionalidades/treinos/componentes/TelaCriadorTreino";
@@ -119,6 +120,8 @@ function AplicacaoTerra() {
       <NewAlunoModal ctx={ctx} />
 
       <AlunoPinModal ctx={ctx} />
+
+      <TrocaPinAdministrador ctx={ctx} />
 
       <CriadorTreinoExitModal ctx={ctx} />
 

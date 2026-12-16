@@ -158,8 +158,11 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     assert.doesNotMatch(await b.evaluate("document.body.innerText"), /parte do PIN|dígito correto/i, "erro genérico");
     assert.equal(await temSeletor(b, ".profile-tabs"), false);
     const sessao = await b.evaluate("Object.fromEntries(Object.entries(sessionStorage).filter(([k])=>!k.startsWith('__')))");
-    assert.deepEqual(Object.keys(sessao), ["terra:tentativas-acesso-assistido-v1"]);
-    assert.doesNotMatch(JSON.stringify(sessao), /1234/, "PIN tentado não é guardado");
+    // C3: a contagem de erros fica no localStorage (vale em todas as abas), na chave técnica terra-tentativas-pin-v1
+    assert.deepEqual(Object.keys(sessao), [], "nada da tentativa fica na sessão da aba");
+    const tentativas = await b.evaluate("localStorage.getItem('terra-tentativas-pin-v1')");
+    assert.deepEqual(JSON.parse(tentativas), { administrador: { erros: 1, bloqueadoAte: 0 } });
+    assert.doesNotMatch(tentativas, /1234/, "PIN tentado não é guardado");
 
     await digitarCampos(b, ".assisted-master-entry", "0000"); // o 4º número envia sozinho
     await b.waitFor("document.querySelector('.assisted-master-banner')!==null");

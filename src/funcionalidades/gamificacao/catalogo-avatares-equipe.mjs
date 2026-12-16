@@ -31,9 +31,19 @@ export function administradorAvatarPath(value) {
   return value?.version === 1 ? equipeAvatar("guild-master", value.avatarId)?.path || DEFAULT_ADMINISTRADOR_AVATAR : DEFAULT_ADMINISTRADOR_AVATAR;
 }
 export function normalizePerfilAdministrador(value) {
-  return value && value.version === 1 && typeof value.avatarId === "string" && /^[a-z0-9-]{1,80}$/.test(value.avatarId)
-    ? { version: 1, avatarId: value.avatarId } : null;
+  if (!(value && value.version === 1 && typeof value.avatarId === "string" && /^[a-z0-9-]{1,80}$/.test(value.avatarId))) return null;
+  // C3: o PIN do professor administrador mora neste documento (sincroniza com a nuvem e entra no backup).
+  return typeof value.pin === "string" && /^\d{4}$/.test(value.pin)
+    ? { version: 1, avatarId: value.avatarId, pin: value.pin }
+    : { version: 1, avatarId: value.avatarId };
 }
-export function chooseAdministradorAvatar(id) {
-  return equipeAvatar("guild-master", id) ? { version: 1, avatarId: id } : null;
+/**
+ * Escolha do avatar do administrador; com o documento atual, mantém o PIN dele (C3).
+ * @param {string} id
+ * @param {unknown} [atual]
+ */
+export function chooseAdministradorAvatar(id, atual = null) {
+  if (!equipeAvatar("guild-master", id)) return null;
+  const pin = normalizePerfilAdministrador(atual)?.pin;
+  return pin ? { version: 1, avatarId: id, pin } : { version: 1, avatarId: id };
 }

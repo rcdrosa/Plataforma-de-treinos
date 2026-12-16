@@ -240,7 +240,13 @@ async function f4Prescricao() {
     // Mestre entra pelo PIN: entrar não conta como edição.
     await b.ir("/entrar/administrador");
     await b.pin();
+    // C3: na primeira entrada o professor administrador troca o PIN inicial 0000 antes de entrar.
+    await b.esperar("document.querySelector('#troca-pin-admin-novo')!==null", 60000);
+    await b.preencher("#troca-pin-admin-novo", "4826");
+    await b.preencher("#troca-pin-admin-confirmacao", "4826");
+    await b.clicar(b.botao("Salvar PIN"));
     await b.esperar("document.querySelector('.admin-tabs')!==null", 120000);
+    assert.equal((await b.lido("terra-perfil-administrador-v1"))?.pin, "4826", "o PIN novo fica no documento do administrador");
     await b.ir("/treinador/treinos?perfil=administrador");
     await b.esperar("document.querySelector('.gr-subtabs')!==null", 60000);
     await b.clicar(b.botao("Prescrever", "document.querySelector('.gr-subtabs')"));

@@ -90,7 +90,7 @@ export function PainelTreinador({ ctx }: { ctx: AppController }) {
               {support && <p className="gr-mute">{support}</p>}
             </header>
             {avatarOpen && <div id="gr-trainer-avatar" className="gr-panel gr-trainer-avatar">
-              {currentRole==="guild-master"&&<EquipeAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{const choice=chooseAdministradorAvatar(id);if(choice)setAdministradorVisual(choice);}}/>}
+              {currentRole==="guild-master"&&<EquipeAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{if(chooseAdministradorAvatar(id))setAdministradorVisual(atual=>chooseAdministradorAvatar(id,atual)??atual);}}/>}
               {currentRole==="counselor"&&routedAdministrativePerfil&&<EquipeAvatarSelector role="counselor" title="Meu avatar de Treinador" currentPath={treinadorAvatarPath(routedAdministrativePerfil.avatarSrc)} onConfirm={(path)=>setTreinadores(current=>updateTreinadorAvatar(current,routedAdministrativePerfil.id,path,"counselor",route.accessProfileId))}/>}
               <button type="button" className="secondary gr-btn-sm" onClick={() => setAvatarOpen(false)}>Fechar</button>
             </div>}

@@ -8,12 +8,13 @@ import { PERFIL_ADMINISTRADOR_STORAGE_KEY, administradorAvatarPath, normalizePer
 import { buildAlunoDashboard } from "../../funcionalidades/alunos/painel-aluno.mjs";
 import { CONCESSAO_CONSULTA_ADMINISTRADOR, CONSULTA_ADMINISTRADOR_READY, authorizeConsultaAdministrador, consultaRequest } from "../../funcionalidades/acompanhamento/consulta-calendario-administrador.mjs";
 import { temporadaAvatarStageForNivel } from "../../funcionalidades/gamificacao/progressao-avatar.mjs";
-import { isPerfilPinValid, migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
+import { migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
+import { chavePerfilPin, gravarPinAdministrador, lerBloqueioPin, tentarPin } from "../../funcionalidades/alunos/conferencia-pin.mjs";
 import { replaceCargaExercicioNumber, validateCargaExercicioNumber } from "../../funcionalidades/exercicios/carga-exercicio.mjs";
 import { lateralidadeExercicio, formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, prescricaoMode, prescricaoUnit, validatePrescricaoExercicio } from "../../funcionalidades/treinos/prescricao-exercicio.mjs";
 import { canonicalExercicioId, commitExecutedCargas, lastExecutedCarga, latestExecutedCargaFromHistorico, mergeHistoricalExecutedCargas, migrateLegacyCargasExercicio, practitionerMemoryId, registroExecutedCarga, stageExecutedCarga } from "../../funcionalidades/exercicios/memoria-exercicio.mjs";
 import { filterPerfisSelecao, guildMasterProfile, perfilRole, sortPerfisSelecao } from "../../funcionalidades/alunos/perfis-selecao.mjs";
-import { assistidoAccessContext, clearAssistidoAttempts, isAssistidoAccessActive, numericPin, readAssistidoAttemptState, assistidoRegistroFailure } from "../../funcionalidades/alunos/acesso-assistido-perfil.mjs";
+import { assistidoAccessContext, isAssistidoAccessActive, numericPin } from "../../funcionalidades/alunos/acesso-assistido-perfil.mjs";
 import { canManageCadastroAluno, civilToday, comparePerfisAluno, filterAlunoEntries, cadastroAlunoDraft, prepareAlunoPinChange, prepareCadastroAluno, prepareCadastroAlunoEdit, sortPerfisAluno } from "../../funcionalidades/alunos/cadastro-aluno.mjs";
 import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
@@ -105,6 +106,12 @@ export function useAppController() {
   const [administradorPinMessage,setAdministradorPinMessage]=useState("");
   const [administradorPinSubmitting,setAdministradorPinSubmitting]=useState(false);
   const administradorPinSubmittingRef=useRef(false);
+  // C3: troca obrigatória do PIN inicial do professor administrador
+  const [trocaPinAdministradorAberta,setTrocaPinAdministradorAberta]=useState(false);
+  const [trocaPinRascunho,setTrocaPinRascunho]=useState({pin:"",confirmacao:""});
+  const [trocaPinErro,setTrocaPinErro]=useState<{campo:"pin"|"confirmacao";erro:string}|null>(null);
+  const trocaPinSalvandoRef=useRef(false);
+  const continuarAposTrocaPin=useRef<(()=>void)|null>(null);
   const [assistidoAccess,setAssistidoAccess]=useState<any>(null);
   const [treinoSession, setTreinoSession] = useState<{
     signature: string;
@@ -132,7 +139,7 @@ export function useAppController() {
     normalizePerfisAluno,
   );
   const perfisConquistaEspeciais = useMemo(() => adminAlunos.filter(profile=>profile.active&& !profile.quarantined), [adminAlunos]);
-  const [administradorVisual, setAdministradorVisual] = useStoredJsonState<{version:number;avatarId:string}|null>(PERFIL_ADMINISTRADOR_STORAGE_KEY, null, normalizePerfilAdministrador);
+  const [administradorVisual, setAdministradorVisual] = useStoredJsonState<{version:number;avatarId:string;pin?:string}|null>(PERFIL_ADMINISTRADOR_STORAGE_KEY, null, normalizePerfilAdministrador);
   const masterProfile = useMemo(()=>({...guildMasterProfile, avatarSrc: administradorAvatarPath(administradorVisual)}),[administradorVisual]);
   // E1 (perfis em abas novas): gravação feita em OUTRA aba (evento "storage") atualiza na hora tudo o que esta aba lê
   // pelo useStoredJsonState (antes só o avatar do administrador e os professores), para esta aba não regravar dado velho.
@@ -285,7 +292,7 @@ export function useAppController() {
   const [editingNotasExercicio, setEditingNotasExercicio] = useState<string[]>([]);
   const [notaExercicioDrafts, setNotaExercicioDrafts] = useState<Record<string, string>>({});
   const [administradorExercicioPin, setAdministradorExercicioPin] = useState("");
-  const [administradorExercicioPinError, setAdministradorExercicioPinError] = useState(false);
+  const [administradorExercicioPinError, setAdministradorExercicioPinError] = useState("");
   const [administradorExercicioAuthorized, setAdministradorExercicioAuthorized] = useState(false);
   const [catalogoConquistasAdministrador,setCatalogoConquistasAdministrador]=useState(() => {
     if(typeof window==="undefined")return structuredClone(INITIAL_CATALOGO_CONQUISTAS);
@@ -336,6 +343,9 @@ export function useAppController() {
     hidratacaoConquistasPronta.current.resolve();
   }, [adminExercicios, adminAlunos, historicoStorage, setAdminAlunos, historicoTreinos]);
   const student = activeAluno;
+  // C3: fim do bloqueio de PIN gravado (0 = livre); a tela de PIN compara com o relógio e mostra a contagem.
+  const bloqueioPinAte = clientReady ? lerBloqueioPin(appStorage, chavePerfilPin(student)) : 0;
+  const bloqueioAssistidoAte = clientReady ? lerBloqueioPin(appStorage, chavePerfilPin(guildMasterProfile)) : 0;
   // Chave dos dados do aluno aberto (plano, frequência, histórico, trocas): o ID dele. O nome é só rótulo.
   // Sem id (aluno só com nome: vindo do endereço ou o aluno de reserva da tela inicial) usa o id do ÚNICO aluno
   // cadastrado com esse nome; nome repetido ou desconhecido fica o próprio nome (não adivinha; a Parte C2 trata).
@@ -1109,24 +1119,73 @@ export function useAppController() {
     if(candidate.length!==4||pinSubmittingRef.current)return;
     pinSubmittingRef.current=true;setPinSubmitting(true);
     setTimeout(() => {
-      if (isPerfilPinValid(candidate, student.pin)) {
+      // C3: conferência única + 5 erros seguidos bloqueiam 1 minuto (src/funcionalidades/alunos/conferencia-pin.mjs)
+      const tentativa = tentarPin({ storage: appStorage, perfil: student, candidato: candidate, agora: Date.now() });
+      if (tentativa.resultado === "ok") {
         setPinError(false);
         if (routedAdministrativePerfil) {
-          writeAccessSession(window.sessionStorage, routedAdministrativePerfil);
-          const params = new URLSearchParams({ area: "treinador", papel: routedAdministrativePerfil.role });
-          if (routedAdministrativePerfil.role === "counselor") {
-            params.set("perfil-admin", routedAdministrativePerfil.id);
-            params.set("aba", "treinos");
-          }
-          window.location.assign(escreverRota(params, baseDoSite()));
+          const perfil = routedAdministrativePerfil;
+          const entrar = () => {
+            writeAccessSession(window.sessionStorage, perfil);
+            const params = new URLSearchParams({ area: "treinador", papel: perfil.role });
+            if (perfil.role === "counselor") {
+              params.set("perfil-admin", perfil.id);
+              params.set("aba", "treinos");
+            }
+            window.location.assign(escreverRota(params, baseDoSite()));
+          };
+          // C3: na primeira entrada o professor administrador troca o PIN inicial 0000 antes de entrar
+          if (tentativa.precisaTrocar) { abrirTrocaPinAdministrador(entrar); return; }
+          entrar();
           return;
         }
         setAbaPerfil(route.practitionerTab ?? "profile");
         setTela("workout");
       } else {
-        pinSubmittingRef.current=false;setPinError(true);setPin("");setPinSubmitting(false);
+        // bloqueado: a tela mostra a contagem regressiva no lugar de "PIN incorreto"
+        pinSubmittingRef.current=false;setPinError(tentativa.resultado==="errado");setPin("");setPinSubmitting(false);
       }
     },180);
+  }
+
+  // C3: troca obrigatória do PIN 0000 do professor administrador (tela TrocaPinAdministrador).
+  function abrirTrocaPinAdministrador(continuar: () => void) {
+    continuarAposTrocaPin.current = continuar;
+    setTrocaPinRascunho({ pin: "", confirmacao: "" });
+    setTrocaPinErro(null);
+    setTrocaPinAdministradorAberta(true);
+  }
+
+  function cancelarTrocaPinAdministrador() {
+    if (trocaPinSalvandoRef.current) return;
+    continuarAposTrocaPin.current = null;
+    setTrocaPinAdministradorAberta(false);
+    setTrocaPinErro(null);
+    pinSubmittingRef.current=false;setPin("");setPinSubmitting(false);
+  }
+
+  function salvarTrocaPinAdministrador(event: React.FormEvent) {
+    event.preventDefault();
+    if (trocaPinSalvandoRef.current) return; // trava síncrona: duplo clique chega antes de a tela redesenhar
+    trocaPinSalvandoRef.current = true;
+    let resultado: ReturnType<typeof gravarPinAdministrador>;
+    try {
+      resultado = gravarPinAdministrador(appStorage, trocaPinRascunho.pin, trocaPinRascunho.confirmacao);
+    } catch {
+      trocaPinSalvandoRef.current = false;
+      setTrocaPinErro({ campo: "pin", erro: "Não foi possível salvar o PIN. Tente novamente." });
+      return;
+    }
+    if (!resultado.ok) {
+      trocaPinSalvandoRef.current = false;
+      setTrocaPinErro({ campo: resultado.campo, erro: resultado.erro });
+      return;
+    }
+    emitStoredState(PERFIL_ADMINISTRADOR_STORAGE_KEY);
+    const continuar = continuarAposTrocaPin.current;
+    continuarAposTrocaPin.current = null;
+    setTrocaPinAdministradorAberta(false);
+    continuar?.(); // segue a entrada (navega); a trava fica presa até a página trocar
   }
 
   function enterDigit(digit:string){
@@ -1137,17 +1196,16 @@ export function useAppController() {
 
   function enterAssistidoMode(candidate=administradorPin){
     if(administradorPinSubmittingRef.current||candidate.length!==4||!assistidoTargetPerfil)return;
-    const attempt=readAssistidoAttemptState(window.sessionStorage);
-    if(attempt.blocked){setAdministradorPin("");setAdministradorPinMessage("Aguarde alguns instantes antes de tentar novamente.");return;}
     administradorPinSubmittingRef.current=true;setAdministradorPinSubmitting(true);
     window.setTimeout(()=>{
-      if(isPerfilPinValid(candidate,guildMasterProfile.pin)){
+      // C3: mesma conferência e mesma contagem do PIN do professor administrador (bloqueio vale em todas as abas)
+      const tentativa=tentarPin({storage:appStorage,perfil:guildMasterProfile,candidato:candidate,agora:Date.now()});
+      if(tentativa.resultado==="ok"){
         const context=assistidoAccessContext({authorizer:guildMasterProfile,target:assistidoTargetPerfil,validated:true});
-        clearAssistidoAttempts(window.sessionStorage);
         setAdministradorPin("");setAdministradorPinMessage("");setAdministradorPinSubmitting(false);setAssistidoAccess(context);setAbaPerfil("profile");setShowAdmin(assistidoTargetPerfil.role==="counselor"?true:null);setTela("workout");return;
       }
-      const failed=assistidoRegistroFailure(window.sessionStorage);
-      administradorPinSubmittingRef.current=false;setAdministradorPin("");setAdministradorPinSubmitting(false);setAdministradorPinMessage(failed.blocked?"Muitas tentativas. Aguarde alguns instantes e tente novamente.":"Não foi possível autorizar o acesso.");
+      // bloqueado: a tela mostra a contagem regressiva (bloqueioAssistidoAte)
+      administradorPinSubmittingRef.current=false;setAdministradorPin("");setAdministradorPinSubmitting(false);setAdministradorPinMessage(tentativa.resultado==="bloqueado"?"":"Não foi possível autorizar o acesso.");
     },180);
   }
 
@@ -1663,7 +1721,7 @@ export function useAppController() {
     setEditingCarga(null);
     setCargaDraft("");
     setAdministradorExercicioPin("");
-    setAdministradorExercicioPinError(false);
+    setAdministradorExercicioPinError("");
     setAdministradorExercicioAuthorized(false);
     setExercicioEdit({
       step: "first-confirmation",
@@ -1712,12 +1770,14 @@ export function useAppController() {
 
   function verifyAdministradorExercicioPin() {
     if (!exercicioEdit) return;
-    if (!isPerfilPinValid(administradorExercicioPin, guildMasterProfile.pin)) {
-      setAdministradorExercicioPinError(true);
+    // C3: mesma conferência e mesmo bloqueio de 1 minuto do PIN do professor administrador
+    const tentativa = tentarPin({ storage: appStorage, perfil: guildMasterProfile, candidato: administradorExercicioPin, agora: Date.now() });
+    if (tentativa.resultado !== "ok") {
+      setAdministradorExercicioPinError(tentativa.resultado === "bloqueado" ? `Muitas tentativas. Tente de novo em ${tentativa.segundosRestantes} s.` : "PIN do Mestre incorreto. Tente novamente.");
       setAdministradorExercicioPin("");
       return;
     }
-    setAdministradorExercicioPinError(false);
+    setAdministradorExercicioPinError("");
     setAdministradorExercicioPin("");
     setAdministradorExercicioAuthorized(true);
     setExercicioEdit({ ...exercicioEdit, step: "selection" });
@@ -2254,6 +2314,15 @@ export function useAppController() {
     voltarAoAcompanhamento,
     alunoNaoEncontrado,
     voltarParaEscolhaDePerfil,
+    bloqueioPinAte,
+    bloqueioAssistidoAte,
+    trocaPinAdministradorAberta,
+    trocaPinRascunho,
+    setTrocaPinRascunho,
+    trocaPinErro,
+    setTrocaPinErro,
+    salvarTrocaPinAdministrador,
+    cancelarTrocaPinAdministrador,
     clearSequenciaPrescricao,
     closeNotaExercicio,
     closeHistoricoDeleteModal,
