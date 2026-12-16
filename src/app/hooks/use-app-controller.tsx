@@ -34,7 +34,7 @@ import type { GaleriaConquistasModel } from "../../funcionalidades/gamificacao/c
 import { buildConquistaAlunoShowcase } from "../../funcionalidades/gamificacao/vitrine-conquistas.mjs";
 import type { ConquistaShowcaseModel } from "../../funcionalidades/gamificacao/componentes/AlunoEarnedEmblemas";
 import { CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT, createConcessaoConquistaEspecialRepository } from "../../funcionalidades/gamificacao/concessoes-conquistas-especiais.mjs";
-import { NOTIFICACOES_CONQUISTA_CHANGED_EVENT, absorbNotificacaoConquistaBaseline, acknowledgeNotificacoesConquista, buildNotificacaoConquistaQueue, buildCelebracaoConquistaTreino, initializeNotificacaoConquistaBaseline, readNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../../funcionalidades/gamificacao/notificacoes-conquista.mjs";
+import { NOTIFICACOES_CONQUISTA_CHANGED_EVENT, absorbNotificacaoConquistaBaseline, acknowledgeNotificacoesConquista, adiarNotificacoesConquista, retomarNotificacoesAdiadas, buildNotificacaoConquistaQueue, buildCelebracaoConquistaTreino, initializeNotificacaoConquistaBaseline, readNotificacaoConquistaBaseline, readAutomaticInventarioConquistas, reconcileNotificacoesConquista } from "../../funcionalidades/gamificacao/notificacoes-conquista.mjs";
 import type { NotificacaoConquistaView } from "../../funcionalidades/gamificacao/componentes/NotificacaoConquistaDialog";
 import { XP_RECOMPENSAS, xpProgressView } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { absorbXpRecompensaBaseline, automaticConquistaXpRecompensaId, initializeXpRecompensaBaseline, reconcileXpRecompensas, reconcileXpRecompensasFromBaseline, conquistaEspecialXpRecompensaId } from "../../funcionalidades/gamificacao/recompensas-xp.mjs";
@@ -1117,8 +1117,19 @@ export function useAppController() {
     openConsultaCalendarioAdministrador(row.profile.id,row.id);
   }
 
+  // C9: o × adia os avisos até o próximo treino e o adiamento fica GRAVADO no documento das notificações
+  // (terra-conquistas-notificacoes-v1, já sincronizado e no backup): recarregar a página não os traz de volta.
+  // Voltam quando o aluno conclui o próximo treino (retomarNotificacoesAdiadas em completeTreino).
   function deferNotificacoesConquista(){
     if(notificacaoConquistaBusyRef.current)return;
+    const presentedItems=notificacaoConquistaItems;
+    const ownPerfil=currentRole==="practitioner"&&isAbaAluno&&routedPerfilAluno?.id===perfilGaleriaConquista?.id&&isEligiblePerfilConquista(perfilGaleriaConquista);
+    if(ownPerfil&&presentedItems.length){
+      notificacaoConquistaBusyRef.current=true;
+      try{adiarNotificacoesConquista({storage:appStorage,profile:perfilGaleriaConquista,eventIds:presentedItems.map(item=>item.eventId)});}
+      catch{/* sem gravar, o aviso só fecha (como antes) */}
+      finally{notificacaoConquistaBusyRef.current=false;}
+    }
     setNotificacaoConquistaItems([]);
   }
 
@@ -1662,6 +1673,8 @@ export function useAppController() {
           if(xpResult.profiles)setAdminAlunos(xpResult.profiles as AdminAluno[]);
           const conquistaXp=xpResult.bySource?.automatic||0,treinoXp=XP_RECOMPENSAS.workout;
           setLastXpRecompensa({workout:treinoXp,achievements:conquistaXp,total:treinoXp+conquistaXp});
+          // C9: treino concluído = "próximo treino" dos avisos adiados pelo ×: voltam a aparecer.
+          retomarNotificacoesAdiadas({storage:appStorage,profile:perfilConquista});
           const reconciled=reconcileNotificacoesConquista({storage:appStorage,profile:perfilConquista,inventory:after.inventory,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const queue=buildNotificacaoConquistaQueue({profile:perfilConquista,events:reconciled.pending,inventory:after.inventory,catalog: catalogo,specialDefinitions:sources.definitions,specialGrants:sources.grants});
           const rewardedPerfil=xpResult.profiles?.find((item:any)=>item.id===perfilConquista!.id)||perfilConquista,recompensaIds=new Set((rewardedPerfil as any).xpRewardIds||[]),activeRecompensaEspecialIds=new Set((rewardedPerfil as any).activeSpecialXpRewardIds||[]);
