@@ -59,6 +59,7 @@ import { gravarDocumentoPorAluno, lerDocumentoPorAluno, textoDocumentoPorAluno }
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
+import { alunosArquivados, arquivarAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
@@ -355,9 +356,10 @@ export function useAppController() {
   }, [adminAlunos]);
   const visibleAdminAlunos = useMemo(() => filterAlunoEntries(currentAdminAlunos, alunoSearch), [currentAdminAlunos, alunoSearch]);
   const pinEditingAluno = pinEditingId ? adminAlunos.find(item => item.id === pinEditingId && item.active && !item.quarantined) : null;
+  // C11: os arquivados (o aluno excluído de vez, já anônimo, não aparece em lista nenhuma).
   const quarentenadoAdminAlunos = useMemo(() => {
     const byId = new Map(adminAlunos.map((item,index)=>[item.id,index]));
-    return sortPerfisAluno(adminAlunos.filter(item=>item.quarantined)).map(item=>({item,index:byId.get(item.id)!}));
+    return sortPerfisAluno(alunosArquivados(adminAlunos)).map(item=>({item,index:byId.get(item.id)!}));
   }, [adminAlunos]);
   const sortedActiveAlunos = useMemo(() => filterPerfisSelecao(sortPerfisSelecao([
     masterProfile,
@@ -1919,10 +1921,6 @@ export function useAppController() {
     setPrescricaoCiclo({ ...prescricaoCiclo, workoutIds: treinoIds });
   }
 
-  function toggleAluno(index: number) {
-    setAdminAlunos(adminAlunos.map((item, itemIndex) => itemIndex === index ? { ...item, active: !item.active } : item));
-  }
-
   function requestRemocaoAluno(index: number, action: RemocaoAlunoState["action"]) {
     setRemovingAluno(false);
     setAlunoDeleteConfirmation("");
@@ -1956,7 +1954,8 @@ export function useAppController() {
     // Remove pelo ID: com dois alunos de mesmo nome, só os dados deste saem. O que está em pendentesPorNome fica.
     const alunoId = removedAluno.id;
     if (pendingRemocaoAluno.action === "quarantine") {
-      const alunosQuarentenados = adminAlunos.map((item, itemIndex) => itemIndex === pendingRemocaoAluno.index ? { ...item, active: false, quarantined: true } : item);
+      // C11: "Arquivar" guarda tudo, com nome (active=false, quarantined=true).
+      const alunosQuarentenados = arquivarAluno(adminAlunos, alunoId);
       const nextActiveAluno = alunosQuarentenados.find(item => item.active && !item.quarantined);
       setAdminAlunos(alunosQuarentenados);
       appStorage.setItem("terra-alunos", JSON.stringify(alunosQuarentenados));
@@ -2018,7 +2017,8 @@ export function useAppController() {
   }
 
   function restoreAluno(index: number) {
-    setAdminAlunos(adminAlunos.map((item, itemIndex) => itemIndex === index ? { ...item, active: true, quarantined: false } : item));
+    const alunoId = adminAlunos[index]?.id;
+    if (alunoId) setAdminAlunos(current => restaurarAluno(current, alunoId));
   }
 
   function openWorkoutBuilder(workout?: ModeloTreino) {
@@ -2506,7 +2506,6 @@ export function useAppController() {
     treinadorView,
     treinadores,
     toggleExercicioFilter,
-    toggleAluno,
     toggleTreinoPrescricao,
     toggleAlunoTreinador,
     totalTreinosCiclo,
