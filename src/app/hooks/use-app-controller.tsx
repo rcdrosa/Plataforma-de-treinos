@@ -42,7 +42,10 @@ import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } 
 import { buildPrescricaoConfirmation } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { prescricaoPickerGroups } from "../../funcionalidades/treinos/seletor-prescricao.mjs";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../../funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
-import { conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
+import { cargasDigitadasEmBlocosNaoConcluidos, cargasParaGuardarNaConclusao, conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
+
+// C7: "Salvar" na pergunta das cargas digitadas em blocos não concluídos.
+type OpcoesConclusaoTreino = { salvarCargasNaoConcluidas?: boolean };
 import { executionCargaSubmissionAllowed, previousExecutionCargas } from "../../funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import { canChooseOwnTreino, prepareFreeTreinoSelection, projectCicloChronology, letraTreinoForId, prescricaoTreinoSignature } from "../../funcionalidades/treinos/selecao-treino-livre.mjs";
 import { closeDialogAndRestoreFocus } from "../../compartilhado/ui/interacoes-modal.mjs";
@@ -270,7 +273,7 @@ export function useAppController() {
   // Conclusão de treino espera a hidratação silenciosa das conquistas antigas (que só roda depois de o histórico carregar);
   // sem isso, com o histórico remoto lento, conquistas antigas entram como novas, com XP e aviso.
   const hidratacaoConquistasPronta = useRef<{ promise: Promise<void>; resolve: () => void }>((() => { let resolve = () => {}; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; })());
-  const completeTreinoRef = useRef<() => Promise<void>>(async () => {});
+  const completeTreinoRef = useRef<(opcoes?: OpcoesConclusaoTreino) => Promise<void>>(async () => {});
   const aguardandoHidratacaoConclusao = useRef(false);
   const [historicoTreinosLoaded, setHistoricoTreinosLoaded] = useState(false);
   const [pendingHistoricoDelete, setPendingHistoricoDelete] = useState<string | null>(null);
@@ -541,6 +544,8 @@ export function useAppController() {
   const currentBlocos = currentTreino.blocks;
   const hasUnsavedNotaExercicio = editingNotasExercicio.some(notaKey => (notaExercicioDrafts[notaKey] ?? notaExercicioFor(notasExercicio, notaKey)) !== notaExercicioFor(notasExercicio, notaKey));
   const conclusaoBloco = conclusaoBlocoTreino(currentBlocos, doneBlocos);
+  // C7: cargas digitadas em blocos não concluídos (a janela de encerrar pergunta se salva).
+  const cargasNaoConcluidas = cargasDigitadasEmBlocosNaoConcluidos(conclusaoBloco, pendingCargas) as Record<string, string>;
   const completedBlocos = conclusaoBloco.completedBlockIds.length;
   const progress = currentBlocos.length ? Math.round((completedBlocos / currentBlocos.length) * 100) : 0;
   // prescricaoCiclo.student guarda o ID do aluno (o nome aparece só na tela).
@@ -1536,7 +1541,9 @@ export function useAppController() {
     }
   }
 
-  async function completeTreino() {
+  // Trava síncrona do clique que grava: completedTreinoSessions (useRef) marca a sessão ANTES de qualquer espera,
+  // então um duplo clique em Confirmar/Salvar/Descartar não registra duas vezes.
+  async function completeTreino(opcoes: OpcoesConclusaoTreino = {}) {
     if (!showConclusaoTreinoConfirmation) return;
     if (conclusaoBloco.kind === "empty") return;
     const executionId = currentTreinoSession.executionId;
@@ -1551,7 +1558,7 @@ export function useAppController() {
         aguardandoHidratacaoConclusao.current = false;
         setConclusaoTreinoSubmitting(false);
       }
-      await completeTreinoRef.current(); // versão mais recente: enxerga o histórico e as conquistas já hidratados
+      await completeTreinoRef.current(opcoes); // versão mais recente: enxerga o histórico e as conquistas já hidratados
       return;
     }
     completedTreinoSessions.current.add(executionId);
@@ -1611,14 +1618,13 @@ export function useAppController() {
             : "Esta conclusão já foi registrada.");
         return;
       }
-      const completedExercicios = conclusaoBloco.completedBlocks.flatMap(bloco => bloco.exercises);
-      const completedExercicioIds = new Set(completedExercicios.map(exercicio => canonicalExercicioId(exercicio)));
-      const completedPendingCargas = Object.fromEntries(Object.entries(pendingCargas).filter(([exercicioId]) => completedExercicioIds.has(exercicioId)));
+      // C7: "Descartar" (padrão, como antes) guarda só as cargas dos blocos concluídos; "Salvar" também as dos não concluídos.
+      const cargasGuardadas = cargasParaGuardarNaConclusao({ conclusaoBloco, pendingCargas, salvarNaoConcluidos: opcoes.salvarCargasNaoConcluidas === true });
       const nextHistoricoCargas = commitExecutedCargas(
         historicoCargasExercicios,
         studentMemoryId,
-        completedPendingCargas,
-        completedExercicios,
+        cargasGuardadas.pending,
+        cargasGuardadas.exercicios,
         today,
       ) as HistoricoCargasExercicios;
       commitConclusaoTreino(appStorage, result, nextHistoricoCargas);
@@ -2651,6 +2657,7 @@ export function useAppController() {
     acompanhamentoDashboards,
     escopoDoAcompanhamento,
     situacaoPrescricao,
+    cargasNaoConcluidas,
     treinadorAuthorized,
     treinadorStandalone,
     registroFrequencia,
