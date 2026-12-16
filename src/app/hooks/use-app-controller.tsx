@@ -64,7 +64,7 @@ import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinc
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
-import { gravarModulo } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
+import { gravarModulo, irAoMenu } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
 import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
@@ -1256,6 +1256,15 @@ export function useAppController() {
     setPin("");setPinError(false);setPinSubmitting(false);setAdministradorPin("");setAdministradorPinMessage("");setAdministradorPinSubmitting(false);setAssistidoAccess(null);setTela("select");
   }
 
+  // D1: os três botões de saída (ícone Terra, "Encerrar sessão" e o ícone do painel do personagem) vão ao menu,
+  // sem PIN. Sem a nuvem não há menu: a raiz mostra a escolha de perfil.
+  function sairParaMenu() {
+    if (adminAba === "workouts" && !confirmPrescricaoExit()) return;
+    setAssistidoAccess(null);setAdministradorPin("");setAdministradorPinMessage("");
+    pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
+    irAoMenu({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
+  }
+
   function exitSession() {
     if (adminAba === "workouts" && !confirmPrescricaoExit()) return;
     setAssistidoAccess(null);
@@ -2429,6 +2438,7 @@ export function useAppController() {
     exercicioSearch,
     exercicioSortMode,
     exitSession,
+    sairParaMenu,
     filteredPickerTreinos,
     finishClosingCriadorTreino,
     focusAlunoPrescricao,

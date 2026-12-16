@@ -13,7 +13,7 @@ export function PainelPersonagemAluno({ ctx }: { ctx: AppController }) {
     galeriaConquistasModel,
     galeriaConquistasVisible,
     conquistaShowcaseModel,
-    exitSession,
+    sairParaMenu,
     nivelXpTarget,
     setAbaPerfil,
     student,
@@ -44,7 +44,7 @@ export function PainelPersonagemAluno({ ctx }: { ctx: AppController }) {
               {!xpView.isMaxLevel&&<div className="gr-bar xp-bar" role="progressbar" aria-label="Experiência no nível atual" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpProgress)}><i style={{width:`${xpProgress}%`}} /></div>}
               <p className="avatar-evolution">{evolution} · avatar {alunoAvatarStage} de {CURRENT_TEMPORADA.avatarStageCount}</p>
             </div>
-            <button type="button" className="gr-ficha-exit" aria-label="Encerrar sessão" onClick={exitSession}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9M15 8l4 4-4 4M19 12H9.5"/></svg></button>
+            <button type="button" className="gr-ficha-exit" aria-label="Encerrar sessão" onClick={sairParaMenu}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9M15 8l4 4-4 4M19 12H9.5"/></svg></button>
             {almost.length > 0 && <section className="gr-almost" aria-labelledby="gr-almost-title">
               <div className="gr-almost-head"><h3 id="gr-almost-title">Quase lá</h3>{galeriaConquistasVisible&&<button type="button" className="gr-link" onClick={()=>setAbaPerfil("achievements")}>Ver galeria</button>}</div>
               {almost.map(card => <div className="gr-almost-row" key={card.id}><div className="gr-almost-line"><span>{card.name}{card.nextLabel ? ` · ${card.nextLabel}` : ""}</span><span className="gr-mute">{card.currentLabel}</span></div><div className="gr-bar" aria-hidden="true"><i style={{width:`${card.progressPercent}%`}} /></div></div>)}
