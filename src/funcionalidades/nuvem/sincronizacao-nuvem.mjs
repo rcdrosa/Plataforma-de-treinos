@@ -225,6 +225,14 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const result = known ? await remote.updateDocument(key, value, known.version) : await remote.insertDocument(key, value);
     if (result.conflict) {
       const current = await remote.getDocument(key).catch(() => null);
+      // Segundo lote (ensaio): outro computador gravou exatamente o mesmo conteúdo (ex.: os dois migraram o documento
+      // ao abrir o site novo). Não é conflito: adota a versão da nuvem e segue. Conteúdo diferente continua conflito.
+      if (current && documentHash(rawFromCloudValue(current.value)) === hash && storage.getItem(key) === raw) {
+        base.docs[key] = { version: current.version, hash };
+        saveBase();
+        log(`${key}: a nuvem já tinha o mesmo conteúdo`);
+        return;
+      }
       archiveConflict(key, raw, known?.version ?? null, current?.version ?? null);
       addNotice("Outra pessoa alterou isto. Recarregue para ver a versão mais nova.");
       log(`conflito em ${key}`);

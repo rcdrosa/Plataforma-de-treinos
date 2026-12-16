@@ -2156,13 +2156,22 @@ export function useAppController() {
     // 4) com a nuvem ligada, confirma que a lista final chegou. Se parar no meio, repetir reaproveita o número.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
     const motorNuvem = appStorageSyncedToCloud() ? cloudSyncEngine() : null;
-    const exclusao = await excluirAlunoDeVezConfirmado({
-      storage: appStorage,
-      alunoId,
-      agora: new Date().toISOString(),
-      confirmar: motorNuvem ? (chave: string) => motorNuvem.confirmarEnvio(chave) : null,
-      antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi)).ok,
-    });
+    let exclusao: Awaited<ReturnType<typeof excluirAlunoDeVezConfirmado>>;
+    try {
+      exclusao = await excluirAlunoDeVezConfirmado({
+        storage: appStorage,
+        alunoId,
+        agora: new Date().toISOString(),
+        confirmar: motorNuvem ? (chave: string) => motorNuvem.confirmarEnvio(chave) : null,
+        antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi)).ok,
+      });
+    } catch {
+      // gravação recusada pelo navegador no meio: repetir termina com o mesmo número (F4); a janela não fica presa
+      emitStoredState("terra-alunos");
+      setRemocaoAlunoError("A exclusão parou no meio. Clique em Excluir de vez de novo para terminar.");
+      setRemovingAluno(false);
+      return;
+    }
     if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
       if (exclusao.gravouReserva) emitStoredState("terra-alunos");
       setRemocaoAlunoError(exclusao.motivo === "conflito"
