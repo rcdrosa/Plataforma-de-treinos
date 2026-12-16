@@ -133,7 +133,7 @@ export function retomarNotificacoesAdiadas(input={}){
   if(!isEligiblePerfilConquista(profile))return{authorized:false,written:false,reason:"profile-not-authorized",resumed:0};
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason,resumed:0};
   const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,resumed:0};
-  let resumed=0;const events=previous.events.map(event=>{if(!event.deferredAt)return event;resumed++;const{deferredAt:_adiado,...semAdiamento}=event;return semAdiamento;});
+  let resumed=0;const events=previous.events.map(event=>{if(!event.deferredAt)return event;resumed++;const semAdiamento={...event};delete semAdiamento.deferredAt;return semAdiamento;});
   if(!resumed)return{authorized:true,compatible:true,written:false,resumed:0};
   const next=replacePerfil(read.document,{...previous,events});try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),resumed};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed",resumed:0};}
 }
@@ -145,7 +145,7 @@ export function acknowledgeNotificacoesConquista(input={}){
   const read=readDocument(storage);if(!read.compatible)return{authorized:true,compatible:false,written:false,reason:read.reason};
   const previous=read.document.profiles.find(item=>item.practitionerId===profile.id);if(!previous)return{authorized:true,compatible:true,written:false,acknowledged:0};
   const selected=new Set(eventIds),timestamp=now();if(!validTimestamp(timestamp))return{authorized:true,compatible:true,written:false,reason:"timestamp-invalid"};
-  let acknowledged=0;const events=previous.events.map(event=>{if(!selected.has(event.eventId)||event.state!=="pending"||!event.available)return event;acknowledged++;const{deferredAt:_adiado,...semAdiamento}=event;return{...semAdiamento,state:"acknowledged",acknowledgedAt:timestamp};});
+  let acknowledged=0;const events=previous.events.map(event=>{if(!selected.has(event.eventId)||event.state!=="pending"||!event.available)return event;acknowledged++;const semAdiamento={...event};delete semAdiamento.deferredAt;return{...semAdiamento,state:"acknowledged",acknowledgedAt:timestamp};});
   if(!acknowledged)return{authorized:true,compatible:true,written:false,acknowledged:0};
   const next=replacePerfil(read.document,{...previous,events});try{return{authorized:true,compatible:true,written:writeChanged(storage,next,read.raw),acknowledged};}catch{return{authorized:true,compatible:true,written:false,reason:"storage-write-failed",acknowledged:0};}
 }

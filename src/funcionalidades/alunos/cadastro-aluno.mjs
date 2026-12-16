@@ -101,8 +101,8 @@ export function cadastroAlunoDraft(profile, treinadores = []) {
   } : { id: "", name: "", nickname: "", className: ALUNO_INITIAL_CLASS, avatarVariant: AVATAR_VARIANTE_PADRAO, pin: ALUNO_INITIAL_PIN, counselorId: "" };
 }
 
-// `today` e `profiles` continuam aceitos por compatibilidade com quem chama; nenhuma regra depende deles hoje.
-export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: treinadores = [], today = civilToday(), editingId = "" } = {}) {
+// `profiles`, `today` e `editingId` continuam aceitos por compatibilidade com quem chama; nenhuma regra depende deles hoje.
+export function validateCadastroAluno({ draft, teachers: treinadores = [] } = {}) {
   const errors = {};
   const name = normalizeAlunoNome(draft?.name);
   if (!name) errors.name = "Informe o nome completo.";
