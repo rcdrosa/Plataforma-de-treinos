@@ -15,10 +15,20 @@ export function baseDoPlanoGuardado(plan, legado = []) {
   return { totalCycles: Math.max(1, Number(plan.totalCycles) || 6), workoutIds };
 }
 
-/** Situação da prescrição vista pelo aluno: "aguardando" (sem treino prescrito) ou "ativa". */
-export function situacaoPrescricaoAluno(plan) {
+// C6: fim da prescrição (todos os treinos prescritos feitos).
+export const MENSAGEM_FIM_PRESCRICAO = "Fale com seu professor para uma nova prescrição";
+
+/**
+ * Situação da prescrição vista pelo aluno: "aguardando" (sem treino prescrito), "encerrada" (todos os treinos
+ * feitos; C6) ou "ativa". `permiteRepetir`: perfil de teste que pode repetir o ciclo concluído continua "ativa".
+ */
+export function situacaoPrescricaoAluno(plan, { permiteRepetir = false } = {}) {
   if (!ehObjeto(plan) || !Array.isArray(plan.workoutIds) || plan.workoutIds.length === 0 || !(Number(plan.totalCycles) > 0)) {
     return { estado: "aguardando", mensagem: MENSAGEM_AGUARDANDO_PRESCRICAO };
+  }
+  const feitos = Array.isArray(plan.completed) ? plan.completed.length : 0;
+  if (!permiteRepetir && feitos >= Number(plan.totalCycles) * plan.workoutIds.length) {
+    return { estado: "encerrada", mensagem: MENSAGEM_FIM_PRESCRICAO };
   }
   return { estado: "ativa", mensagem: "" };
 }

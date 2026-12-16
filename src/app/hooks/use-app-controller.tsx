@@ -492,9 +492,10 @@ export function useAppController() {
   const pendingHistoricoEntry = pendingHistoricoDelete ? historicoTreinosAlunos.find(entry => entry.id === pendingHistoricoDelete) || null : null;
   const recentTreinos = historicoTreinosAlunos.slice(0, 2);
   const cicloAluno = normalizePlanoCiclo(propriaDe(planosCiclo, studentKey));
-  // C5: sem plano gravado o aluno fica "Aguardando a prescrição do seu professor" (nenhum plano padrão).
-  const situacaoPrescricao = situacaoPrescricaoAluno(cicloAluno);
   const treinoSelectionPerfil = "id" in student ? adminAlunos.find(item => item.id === student.id) : undefined;
+  // C5: sem plano gravado o aluno fica "Aguardando a prescrição do seu professor" (nenhum plano padrão).
+  // C6: com todos os treinos feitos, "Fale com seu professor para uma nova prescrição" (perfil de teste segue repetindo).
+  const situacaoPrescricao = situacaoPrescricaoAluno(cicloAluno, { permiteRepetir: isAuthorizedTestPerfilConquista(treinoSelectionPerfil) });
   const prescricaoAlunoSignature = prescricaoTreinoSignature(treinoSelectionPerfil?.id, cicloAluno)
     || `${studentKey}|${cicloAluno.updatedAt}|${cicloAluno.totalCycles}|${cicloAluno.workoutIds.join("|")}`;
   const cicloProjection = projectCicloChronology({ profile:treinoSelectionPerfil, plan:cicloAluno, history:historicoTreinosAlunos });

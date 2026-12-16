@@ -88,7 +88,7 @@ export function AbaPerfilAluno({ ctx }: { ctx: AppController }) {
                       <button type="button" className="primary gr-btn-lg" onClick={()=>setAbaPerfil("training")}>Iniciar treino {nextLetraTreino}</button>
                       {canSelectProjectedTreino && <button type="button" className="secondary" onClick={focusSequencia}>Escolher outro treino</button>}
                     </div>
-                  </> : <div className="gr-next-copy"><h2 id="gr-next-title" className="gr-title">Prescrição concluída</h2><p className="gr-mute gr-next-meta">Não há outro treino disponível neste ciclo.</p></div>}
+                  </> : <div className="gr-next-copy"><h2 id="gr-next-title" className="gr-title">Prescrição concluída</h2><p className="gr-mute gr-next-meta" role="status">{situacaoPrescricao.estado === "encerrada" ? situacaoPrescricao.mensagem : "Não há outro treino disponível neste ciclo."}</p></div>}
                   {!aguardandoPrescricao && <><div className="gr-seq cycle-grid" ref={sequenciaRef} style={{"--cycle-count":treinoAlunoCount} as React.CSSProperties} aria-label={`Sequência ${sequenciaAluno}: ${cicloAluno.completed.length} de ${totalTreinosCiclo} sessões feitas`} role="group">
                     {Array.from({length:cicloAluno.totalCycles},(_,cicloIndex) => <Fragment key={cicloIndex}>{cicloIndex>0&&<span className="gr-sq-gap" aria-hidden="true" />}{cicloProjection.items.slice(cicloIndex*treinoAlunoCount,(cicloIndex+1)*treinoAlunoCount).map((item:any,itemIndex:number) => {
                       const projectionIndex=cicloIndex*treinoAlunoCount+itemIndex;
