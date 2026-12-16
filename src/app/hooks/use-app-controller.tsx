@@ -65,8 +65,17 @@ import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 import { gravarModulo } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
+import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
+// C8: o aviso "Sessão encerrada" vem no endereço (?aviso=sessao-encerrada) e é lido UMA vez por carga da página;
+// depois o endereço é limpo (o F5 não repete o aviso), mas o aviso continua na tela.
+let avisoSessaoDaCarga: boolean | null = null;
+function lerAvisoSessaoDaCarga() {
+  if (avisoSessaoDaCarga === null) avisoSessaoDaCarga = lerAvisoSessaoEncerrada(window.location.search);
+  return avisoSessaoDaCarga;
+}
+const semAssinatura = () => () => {};
 // C2: "nenhum aluno aberto" (antes era o primeiro aluno de demonstração, com PIN 0000). Sem nome e sem PIN.
 const ALUNO_NENHUM = { ...alunos[0], name: "", initials: "", level: 1, pin: "", avatarVariant: "a" as const };
 
@@ -161,6 +170,15 @@ export function useAppController() {
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, treinadores) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
   const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
+  // C8: "Sessão encerrada" na escolha de perfil depois do treino
+  const avisoSessaoDaCarga = useSyncExternalStore(semAssinatura, lerAvisoSessaoDaCarga, () => false);
+  const [avisoSessaoLocal, setAvisoSessaoLocal] = useState(false);
+  const avisoSessaoEncerrada = clientReady && tela === "select" && (avisoSessaoDaCarga || avisoSessaoLocal);
+  useEffect(() => {
+    if (!avisoSessaoDaCarga) return;
+    const limpo = enderecoSemAviso(window.location.pathname, window.location.search, window.location.hash);
+    if (limpo) window.history.replaceState(window.history.state, "", limpo);
+  }, [avisoSessaoDaCarga]);
   // C1 (alterado pelo E1): só quando o professor administrador abriu o aluno direto NESTA aba.
   const voltarAoAcompanhamento = clientReady ? enderecoVoltarAoAcompanhamento({ sessao: accessSession, abaDoAluno: isAbaAluno }, baseDoSite()) : null;
   const normalAdministrativeAuthPhase = resolveAdministrativeAuthPhase({
@@ -1101,14 +1119,25 @@ export function useAppController() {
 
   function advanceConclusaoTreino(){
     if(conquistaConclusaoItems.length){setConclusaoPhase("celebration");return;}
-    exitSession();
+    encerrarAposTreino();
   }
 
   function confirmCelebracaoConquistaTreino(){
     if(conclusaoPhase!=="celebration"||!conquistaConclusaoItems.length)return;
     setConquistaConclusaoItems([]);
     setConclusaoPhase("summary");
-    exitSession();
+    encerrarAposTreino();
+  }
+
+  // C8: depois do treino a sessão encerra e a escolha de perfil mostra "Sessão encerrada" (fim-sessao.mjs).
+  function encerrarAposTreino(){
+    setAssistidoAccess(null);setAdministradorPin("");setAdministradorPinMessage("");
+    pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
+    if (route.accessRole || isAbaAluno || treinadorStandalone) {
+      encerrarSessaoAposTreino({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
+      return;
+    }
+    setPin("");setDoneBlocos([]);setExercicioEdit(null);setAvisoSessaoLocal(true);setTela("select");
   }
 
   function submitPerfilPin(candidate:string) {
@@ -2314,6 +2343,7 @@ export function useAppController() {
     voltarAoAcompanhamento,
     alunoNaoEncontrado,
     voltarParaEscolhaDePerfil,
+    avisoSessaoEncerrada,
     bloqueioPinAte,
     bloqueioAssistidoAte,
     trocaPinAdministradorAberta,

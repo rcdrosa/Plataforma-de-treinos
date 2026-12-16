@@ -85,6 +85,10 @@ async function runScenario(scenario){
       await click(browser,"document.querySelector('.achievement-notification-dialog footer button.primary')");
     }
     await browser.waitFor("document.querySelector('.select-screen')!==null",60000);
+    // C8: a sessão encerra e a escolha de perfil avisa; o endereço volta limpo (F5 não repete o aviso)
+    await browser.waitFor("document.querySelector('.select-screen [role=status]')?.textContent==='Sessão encerrada'",30000);
+    await browser.waitFor("location.search===''",30000);
+    assert.equal(await browser.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"),null,"a sessão de acesso termina");
     const pending=await browser.evaluate(`JSON.parse(localStorage.getItem('terra-conquistas-notificacoes-v1'))?.profiles.find(item=>item.practitionerId===${JSON.stringify(perfilId)})?.events.filter(item=>item.state==='pending').length||0`);
     assert.equal(pending,scenario.count,"celebração não reconhece notificações do perfil");
     assert.equal(await browser.evaluate(`JSON.parse(localStorage.getItem('terra-alunos')).find(item=>item.id===${JSON.stringify(perfilId)}).xpTotal`),xpBefore);

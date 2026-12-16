@@ -11,11 +11,13 @@ import type { AppController } from "../hooks/use-app-controller";
 import { assetUrl } from "../../compartilhado/utilitarios/asset-url";
 import { rotuloCargoExibicao } from "../../compartilhado/utilitarios/rotulos-exibicao.mjs";
 import { ABA_NOVA } from "../navegacao-perfis.mjs";
+import { AVISO_SESSAO_ENCERRADA_TEXTO } from "../../funcionalidades/alunos/fim-sessao.mjs";
 // Escolha de perfil: praticantes, Mestre e treinadores (o ranking do mês deixou de ser exibido aqui).
 // E1: cada cartão é um link que abre o perfil numa aba nova; esta aba (o portal) fica como está.
 export function TelaSelecaoPerfil({ ctx }: { ctx: AppController }) {
   const {
     adminAlunos,
+    avisoSessaoEncerrada,
     perfilHref,
     buscaPerfis,
     perfilCompletedPlanosCiclo,
@@ -26,6 +28,7 @@ export function TelaSelecaoPerfil({ ctx }: { ctx: AppController }) {
     <section className="select-screen gr-hall page-enter">
           <header className="gr-hall-head">
             <div>
+              {avisoSessaoEncerrada && <p className="aviso-sessao-encerrada" role="status">{AVISO_SESSAO_ENCERRADA_TEXTO}</p>}
               <h1>Quem vai treinar hoje?</h1>
               <p className="lead">Escolha seu perfil para entrar.</p>
             </div>

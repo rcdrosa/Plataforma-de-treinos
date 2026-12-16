@@ -779,3 +779,6 @@ body *:not(.gr-chip.state):not(.workout-tier-badge):not(.test-data-badge):not(.a
 a.primary,a.secondary{display:inline-flex;align-items:center;justify-content:center}
 .topbar-acoes{display:inline-flex;align-items:center;gap:8px}
 .assisted-master-banner a.secondary{padding:7px 11px;min-height:42px}
+
+/* C8: aviso depois do treino, no mesmo estilo dos avisos do histórico */
+.gr-hall .aviso-sessao-encerrada{display:inline-block;margin:0 0 10px;padding:6px 12px;border-radius:var(--r-field);background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:var(--fs2)}
