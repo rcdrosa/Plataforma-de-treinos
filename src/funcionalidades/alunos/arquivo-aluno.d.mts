@@ -6,3 +6,30 @@ export function alunosArquivados<T extends PerfilComEstado>(lista: T[]): T[];
 export function arquivarDesativados<T extends PerfilComEstado>(lista: T[]): { lista: T[]; mudou: boolean };
 export function arquivarAluno<T extends PerfilComEstado>(lista: T[], id: string): T[];
 export function restaurarAluno<T extends PerfilComEstado>(lista: T[], id: string): T[];
+
+export const ROTULO_ALUNO_REMOVIDO: "Aluno removido";
+export function rotuloAlunoRemovido(numero: number): string;
+export function proximoNumeroRemovido(alunos: unknown): number;
+export function removerVinculoAluno<T>(treinadores: T[], alunoId: string): T[];
+
+type ArmazenamentoTexto = { getItem(chave: string): string | null; setItem(chave: string, valor: string): void };
+export type DadosExclusaoAluno = {
+  alunos: unknown[];
+  treinadores?: unknown[];
+  historico?: Record<string, unknown>;
+  planos?: Record<string, unknown>;
+  substituicoes?: Record<string, unknown>;
+};
+export type ResultadoExclusaoAluno = {
+  aplicado: boolean;
+  motivo?: "nao-encontrado" | "ja-excluido" | "nao-arquivado" | "sem-alunos";
+  numero: number | null;
+  rotulo: string | null;
+  alunos?: unknown[];
+  treinadores?: unknown[];
+  historico?: Record<string, unknown>;
+  planos?: Record<string, unknown>;
+  substituicoes?: Record<string, unknown>;
+};
+export function excluirAlunoDeVez(dados: DadosExclusaoAluno, alunoId: string, agora: string): ResultadoExclusaoAluno;
+export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };

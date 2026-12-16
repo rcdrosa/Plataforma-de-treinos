@@ -8,8 +8,14 @@
 //   PIN e vínculo com professor. O registro do aluno continua em terra-alunos (anônimo, com removedNumber e
 //   removedAt) para o número ser estável e único e para os treinos, cargas e frequência continuarem ligados
 //   ao mesmo id. Ver excluirAlunoDeVez abaixo.
+import { propriaDe, temPropria } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
+import { ALUNOS_KEY, lerDocumentoPorAluno, textoDocumentoPorAluno } from "./chave-aluno.mjs";
+import { TREINADORES_STORAGE_KEY } from "../treinadores/perfis-treinador.mjs";
 
 const ehObjeto = (valor) => Boolean(valor) && typeof valor === "object" && !Array.isArray(valor);
+const HISTORICO_KEY = "terra-historico-treinos";
+const PLANOS_KEY = "terra-planos-ciclo";
+const SUBSTITUICOES_KEY = "terra-exercicios-substituicoes";
 
 /** Excluído de vez (anônimo): tem o número de "Aluno removido NNN". */
 export function alunoExcluido(perfil) {
@@ -48,4 +54,139 @@ export function arquivarAluno(lista, id) {
 export function restaurarAluno(lista, id) {
   if (!Array.isArray(lista)) return lista;
   return lista.map((perfil) => (ehObjeto(perfil) && perfil.id === id && alunoArquivado(perfil) ? { ...perfil, active: true, quarantined: false } : perfil));
+}
+
+// ---------- C12: excluir de vez (anonimizar) ----------
+export const ROTULO_ALUNO_REMOVIDO = "Aluno removido";
+const PADRAO_ROTULO_REMOVIDO = /^Aluno removido (\d{3,})$/;
+
+/** "Aluno removido 001" (três dígitos; passa de 999 sem cortar). */
+export function rotuloAlunoRemovido(numero) {
+  return `${ROTULO_ALUNO_REMOVIDO} ${String(numero).padStart(3, "0")}`;
+}
+
+/** Próximo NNN: um a mais que o maior já usado (pelo campo removedNumber ou por um nome já nesse formato). */
+export function proximoNumeroRemovido(alunos) {
+  let maior = 0;
+  for (const perfil of Array.isArray(alunos) ? alunos : []) {
+    if (alunoExcluido(perfil)) maior = Math.max(maior, perfil.removedNumber);
+    const achado = ehObjeto(perfil) && typeof perfil.name === "string" ? PADRAO_ROTULO_REMOVIDO.exec(perfil.name) : null;
+    if (achado) maior = Math.max(maior, Number(achado[1]));
+  }
+  return maior + 1;
+}
+
+/**
+ * O que fica do aluno excluído de vez: só o id (que liga treinos, cargas e frequência) e o rótulo anônimo.
+ * Sai: nome, apelido, PIN, XP/recompensas, temporada e a variante de avatar (que vinha do gênero; volta a "a").
+ */
+function perfilAnonimo(perfil, numero, agora) {
+  return {
+    id: perfil.id,
+    name: rotuloAlunoRemovido(numero),
+    role: "practitioner",
+    className: "Aprendiz",
+    level: 1,
+    initials: "AR",
+    color: "iron",
+    pin: "",
+    active: false,
+    quarantined: true,
+    avatarVariant: "a",
+    removedNumber: numero,
+    removedAt: agora,
+    ...(perfil.isTestData === true ? { isTestData: true } : {}),
+  };
+}
+
+/** Tira o aluno dos professores: vínculo atual (practitionerIds) e a lista guardada do professor arquivado (C13). */
+export function removerVinculoAluno(treinadores, alunoId) {
+  if (!Array.isArray(treinadores)) return treinadores;
+  let mudou = false;
+  const saida = treinadores.map((professor) => {
+    if (!ehObjeto(professor)) return professor;
+    const atuais = Array.isArray(professor.practitionerIds) ? professor.practitionerIds : null;
+    const guardados = Array.isArray(professor.practitionerIdsArquivados) ? professor.practitionerIdsArquivados : null;
+    if (!atuais?.includes(alunoId) && !guardados?.includes(alunoId)) return professor;
+    mudou = true;
+    return {
+      ...professor,
+      ...(atuais ? { practitionerIds: atuais.filter((id) => id !== alunoId) } : {}),
+      ...(guardados ? { practitionerIdsArquivados: guardados.filter((id) => id !== alunoId) } : {}),
+    };
+  });
+  return mudou ? saida : treinadores;
+}
+
+function semChave(mapa, chave) {
+  if (!ehObjeto(mapa) || !temPropria(mapa, chave)) return mapa;
+  const copia = { ...mapa };
+  delete copia[chave];
+  return copia;
+}
+
+/** Os registros de treino do aluno ficam (mesmo id, mesmo conteúdo); o rótulo vira "Aluno removido NNN". */
+function anonimizarHistorico(historico, alunoId, rotulo) {
+  const registros = ehObjeto(historico) ? propriaDe(historico, alunoId) : undefined;
+  if (!Array.isArray(registros)) return historico;
+  return { ...historico, [alunoId]: registros.map((registro) => (ehObjeto(registro) ? { ...registro, studentId: alunoId, studentName: rotulo } : registro)) };
+}
+
+/**
+ * C12, pura. dados = { alunos, treinadores, historico, planos, substituicoes } (mapas por id do aluno).
+ * Só exclui aluno ARQUIVADO. Devolve { aplicado, motivo?, numero, rotulo, ...dados novos }.
+ * Frequência e cargas não entram: ficam como estão, pelo id. Plano e trocas de exercício do aluno saem.
+ * Idempotente: aluno já excluído devolve aplicado=false, motivo "ja-excluido", com o número que ele já tem.
+ */
+export function excluirAlunoDeVez(dados, alunoId, agora) {
+  const alunos = Array.isArray(dados?.alunos) ? dados.alunos : [];
+  const igual = (motivo, numero = null) => ({
+    aplicado: false, motivo, numero, rotulo: numero ? rotuloAlunoRemovido(numero) : null,
+    alunos, treinadores: dados?.treinadores, historico: dados?.historico, planos: dados?.planos, substituicoes: dados?.substituicoes,
+  });
+  const alvo = alunos.find((perfil) => ehObjeto(perfil) && perfil.id === alunoId);
+  if (!alvo) return igual("nao-encontrado");
+  if (alunoExcluido(alvo)) return igual("ja-excluido", alvo.removedNumber);
+  if (alvo.quarantined !== true) return igual("nao-arquivado");
+  const numero = proximoNumeroRemovido(alunos);
+  const rotulo = rotuloAlunoRemovido(numero);
+  return {
+    aplicado: true,
+    numero,
+    rotulo,
+    alunos: alunos.map((perfil) => (perfil === alvo ? perfilAnonimo(alvo, numero, agora) : perfil)),
+    treinadores: removerVinculoAluno(dados?.treinadores, alunoId),
+    historico: anonimizarHistorico(dados?.historico, alunoId, rotulo),
+    planos: semChave(dados?.planos, alunoId),
+    substituicoes: semChave(dados?.substituicoes, alunoId),
+  };
+}
+
+function lerLista(storage, chave) {
+  const raw = storage.getItem(chave);
+  if (raw === null || raw === undefined) return null;
+  try { const valor = JSON.parse(raw); return Array.isArray(valor) ? valor : null; } catch { return null; }
+}
+
+/**
+ * C12 pelo armazenamento (no app: appStorage, a porta única que avisa a nuvem). Lê terra-alunos, os professores e os
+ * documentos por aluno, aplica excluirAlunoDeVez e grava só o que mudou: primeiro os documentos, a lista de alunos
+ * por último (se parar no meio, repetir dá o mesmo número e o mesmo resultado). O que está em pendentesPorNome fica.
+ * Devolve o resultado de excluirAlunoDeVez + registrosAnonimizados (para o histórico antigo do servidor).
+ */
+export function excluirAlunoDeVezGuardado(storage, alunoId, agora) {
+  const alunos = lerLista(storage, ALUNOS_KEY);
+  if (!alunos) return { aplicado: false, motivo: "sem-alunos", numero: null, rotulo: null };
+  const treinadores = lerLista(storage, TREINADORES_STORAGE_KEY);
+  const historico = lerDocumentoPorAluno(storage, HISTORICO_KEY, { alunos }).mapa || {};
+  const planos = lerDocumentoPorAluno(storage, PLANOS_KEY, { alunos }).mapa || {};
+  const substituicoes = lerDocumentoPorAluno(storage, SUBSTITUICOES_KEY, { alunos }).mapa || {};
+  const resultado = excluirAlunoDeVez({ alunos, treinadores: treinadores || [], historico, planos, substituicoes }, alunoId, agora);
+  if (!resultado.aplicado) return { ...resultado, registrosAnonimizados: [] };
+  if (resultado.historico !== historico) storage.setItem(HISTORICO_KEY, textoDocumentoPorAluno(storage, HISTORICO_KEY, resultado.historico));
+  if (resultado.planos !== planos) storage.setItem(PLANOS_KEY, textoDocumentoPorAluno(storage, PLANOS_KEY, resultado.planos));
+  if (resultado.substituicoes !== substituicoes) storage.setItem(SUBSTITUICOES_KEY, textoDocumentoPorAluno(storage, SUBSTITUICOES_KEY, resultado.substituicoes));
+  if (treinadores && resultado.treinadores !== treinadores) storage.setItem(TREINADORES_STORAGE_KEY, JSON.stringify(resultado.treinadores));
+  storage.setItem(ALUNOS_KEY, JSON.stringify(resultado.alunos));
+  return { ...resultado, registrosAnonimizados: propriaDe(resultado.historico, alunoId) || [] };
 }

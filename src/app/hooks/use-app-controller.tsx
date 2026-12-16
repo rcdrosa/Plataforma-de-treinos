@@ -59,7 +59,7 @@ import { gravarDocumentoPorAluno, lerDocumentoPorAluno, textoDocumentoPorAluno }
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunosArquivados, arquivarAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
@@ -1972,6 +1972,9 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
+    // Histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes;
+    // a versão anônima volta para lá logo abaixo (e, se falhar, na próxima abertura, como "registro que falta").
+    // Na nuvem esta chamada não vai à rede; a anonimização sobe pelo appStorage -> motor de sincronização.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
     const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
@@ -1983,32 +1986,34 @@ export function useAppController() {
       return;
     }
 
-    const remainingAlunos = adminAlunos.filter((_, itemIndex) => itemIndex !== pendingRemocaoAluno.index);
+    // C12: "Excluir de vez" não apaga o aluno: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo
+    // com professor, plano e trocas de exercício, e mantém treinos, cargas e frequência pelo id (estatística).
+    // Grava pelo appStorage (documentos primeiro, lista de alunos por último): a nuvem recebe tudo já anônimo,
+    // inclusive practitioner_name de cada linha de workout_history_entries (upsert do motor).
+    const exclusao = excluirAlunoDeVezGuardado(appStorage, alunoId, new Date().toISOString());
+    if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
+      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
+      setRemovingAluno(false);
+      return;
+    }
+    const rotulo = exclusao.rotulo || "";
     const removeAlunoKey = <T,>(registro: Record<string, T>) => {
       const next = { ...registro };
       delete next[alunoId];
       return next;
     };
-    const nextRegistroFrequencia = removeAlunoKey(registroFrequencia);
-    const nextHistoricoTreinos = removeAlunoKey(historicoTreinos);
-    const nextPlanosCiclo = removeAlunoKey(planosCiclo);
-    const nextHistoricoCargas = removeAlunoKey(historicoCargasExercicios);
-    delete nextHistoricoCargas[practitionerMemoryId(removedAluno)];
-    const nextSubstituicoes = removeAlunoKey(substituicoesExercicio);
-    setAdminAlunos(remainingAlunos);
-    setRegistroFrequencia(nextRegistroFrequencia);
+    const nextHistoricoTreinos = historicoEntries.length
+      ? { ...historicoTreinos, [alunoId]: historicoEntries.map(entry => ({ ...entry, studentId: alunoId, studentName: rotulo })) }
+      : historicoTreinos;
     setHistoricoTreinos(nextHistoricoTreinos);
-    setPlanosCiclo(nextPlanosCiclo);
-    setHistoricoCargasExercicios(nextHistoricoCargas);
-    setSubstituicoesExercicio(nextSubstituicoes);
-    appStorage.setItem("terra-alunos", JSON.stringify(remainingAlunos));
-    appStorage.setItem("terra-registro-frequencia", textoDocumentoPorAluno(appStorage, "terra-registro-frequencia", nextRegistroFrequencia));
-    appStorage.setItem("terra-historico-treinos", textoDocumentoPorAluno(appStorage, "terra-historico-treinos", nextHistoricoTreinos));
-    appStorage.setItem("terra-planos-ciclo", textoDocumentoPorAluno(appStorage, "terra-planos-ciclo", nextPlanosCiclo));
-    appStorage.setItem("terra-exercicios-cargas", textoDocumentoPorAluno(appStorage, "terra-exercicios-cargas", nextHistoricoCargas));
-    appStorage.setItem("terra-exercicios-substituicoes", textoDocumentoPorAluno(appStorage, "terra-exercicios-substituicoes", nextSubstituicoes));
+    setPlanosCiclo(removeAlunoKey(planosCiclo));
+    setSubstituicoesExercicio(removeAlunoKey(substituicoesExercicio));
+    emitStoredState("terra-alunos");
+    setTreinadores(current => removerVinculoAluno(current, alunoId));
+    if (exclusao.registrosAnonimizados.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
 
-    const nextActiveAluno = remainingAlunos.find(item => item.active) || remainingAlunos[0];
+    const remainingAlunos = adminAlunos.filter(item => item.id !== alunoId && item.active && !item.quarantined);
+    const nextActiveAluno = remainingAlunos[0];
     if (prescricaoCiclo.student === alunoId) setPrescricaoCiclo({ ...prescricaoCiclo, student: nextActiveAluno?.id || "" });
     setPendingRemocaoAluno(null);
     setAlunoDeleteConfirmation("");

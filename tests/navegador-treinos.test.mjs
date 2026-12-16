@@ -361,7 +361,7 @@ async function f6RemocaoAluno() {
     await b.ir("/treinador/alunos?perfil=administrador");
     await b.esperar("document.querySelector('.quarantine-view-button')!==null", 120000);
     await b.clicar("document.querySelector('.quarantine-view-button')");
-    await b.clicar(`document.querySelector('[aria-label="Remover definitivamente ${ana.name}"]')`);
+    await b.clicar(`document.querySelector('[aria-label="Excluir de vez ${ana.name}"]')`);
     await b.esperar("document.querySelector('.removal-review-button')!==null");
     await b.clicar("document.querySelector('.removal-review-button')");
     await b.esperar("document.querySelector('.remove-practitioner-final')!==null");
@@ -382,13 +382,16 @@ async function f6RemocaoAluno() {
     assert.equal(await b.bruto("terra-historico-treinos"), historicoAntes, "falha no histórico remoto: histórico intacto");
     await b.ev("sessionStorage.setItem('__historicoRemoto','ok');window.__deletes=0");
     await b.ev(`(()=>{const x=${final};x.click();x.click();})()`); // duplo clique rápido: os dois cliques chegam antes de a tela redesenhar
-    await b.esperar(`!(JSON.parse(localStorage.getItem('terra-alunos'))||[]).some(x=>x.id===${JSON.stringify(ana.id)})`);
-    const restantes = (await b.lido("terra-alunos")).map(item => item.id);
-    assert.equal(restantes.includes(ana.id), false);
-    assert.ok(restantes.includes(bia.id) && restantes.includes(caio.id), "só a aluna escolhida sai");
-    assert.equal(restantes.length, JSON.parse(alunosAntes).length - 1);
-    assert.equal((await b.lido("terra-historico-treinos"))[ana.id], undefined);
-    assert.equal(await b.ev("window.__deletes"), 1, "duplo clique apaga o histórico remoto uma vez");
+    // C12: excluir de vez anonimiza ("Aluno removido 001") e mantém treinos e frequência pelo id
+    await b.esperar(`(JSON.parse(localStorage.getItem('terra-alunos'))||[]).some(x=>x.id===${JSON.stringify(ana.id)}&&x.name==='Aluno removido 001')`);
+    const restantes = await b.lido("terra-alunos");
+    assert.equal(restantes.length, JSON.parse(alunosAntes).length, "o registro anônimo fica");
+    assert.equal(JSON.stringify(restantes).includes(ana.name), false, "o nome sai");
+    assert.deepEqual(restantes.filter(item => item.id !== ana.id).map(item => item.name).sort(), [bia.name, caio.name].sort(), "só a aluna escolhida muda");
+    const historicoDepois = await b.lido("terra-historico-treinos");
+    assert.deepEqual(historicoDepois[ana.id].map(item => [item.id, item.studentName]), [["hist-rem-1", "Aluno removido 001"]]);
+    assert.deepEqual((await b.lido("terra-registro-frequencia"))[ana.id], ["2026-09-01"]);
+    assert.equal(await b.ev("window.__deletes"), 1, "duplo clique apaga o histórico remoto (com o nome) uma vez");
   } finally { await b.fechar(); }
 }
 
