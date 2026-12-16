@@ -1,7 +1,7 @@
 // Relato de erro da fase de teste: montagem do relato (sem segredo), captura dos últimos erros e texto para copiar.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { instalarCapturaConsole } from "../src/funcionalidades/relatos/captura-console.mjs";
+import { instalarCapturaConsole, removerEmails } from "../src/funcionalidades/relatos/captura-console.mjs";
 import { LIMITE_DESCRICAO, limparEndereco, montarRelato, perfilDaSessao, relatoComoTexto } from "../src/funcionalidades/relatos/montar-relato.mjs";
 
 test("o endereço do relato esconde chave, senha, PIN e tokens", () => {
@@ -49,4 +49,25 @@ test("a captura guarda os últimos erros, não atrapalha o console e só instala
   assert.ok(itens[0].texto.includes("falha") && itens[0].texto.includes("boom"));
   for (let i = 0; i < 30; i++) alvo.console.error(`n${i}`);
   assert.equal(captura.ultimos().length, 10);
+});
+
+test("A5 (LGPD): texto do console com e-mail é guardado com o e-mail trocado por [e-mail removido]", () => {
+  assert.equal(removerEmails("falha ao entrar com ana.souza+teste@exemplo.com.br agora"), "falha ao entrar com [e-mail removido] agora");
+  assert.equal(removerEmails("a@b.co e X_Y@sub.dominio.org"), "[e-mail removido] e [e-mail removido]");
+  assert.equal(removerEmails("sem e-mail aqui @usuario e 10@20"), "sem e-mail aqui @usuario e 10@20");
+  const ouvintes = {};
+  const alvo = { console: { error: () => {}, warn: () => {} }, addEventListener: (nome, fn) => { ouvintes[nome] = fn; } };
+  const captura = instalarCapturaConsole(alvo);
+  alvo.console.error("login falhou para", "ricardo@academia.com", new Error("usuário joao@x.io bloqueado"));
+  alvo.console.warn({ email: "maria@teste.com" });
+  ouvintes.error({ message: "erro com pedro@site.net" });
+  ouvintes.unhandledrejection({ reason: new Error("rejeitou paula@site.net") });
+  const textos = captura.ultimos().map((item) => item.texto);
+  assert.equal(textos.length, 4);
+  for (const texto of textos) {
+    assert.ok(!/@[a-z]/i.test(texto), texto);
+    assert.ok(texto.includes("[e-mail removido]"), texto);
+  }
+  const relato = montarRelato({ descricao: "x", href: "https://x.test/", titulo: "", perfil: null, navegador: null, consoleErros: [{ nivel: "error", texto: "veio de fora: ze@exemplo.com", quando: "t" }], versao: "" });
+  assert.equal(relato.console_erros[0].texto, "veio de fora: [e-mail removido]");
 });

@@ -1,4 +1,6 @@
 // Monta o relato de erro da fase de teste (puro: recebe os dados do navegador, não lê nada sozinho).
+import { removerEmails } from "./captura-console.mjs";
+
 export const LIMITE_DESCRICAO = 4000;
 const PARAMETROS_SENSIVEIS = /^(chave|senha|pin|token|nonce|key|password|access_token|refresh_token)$/i;
 
@@ -33,7 +35,8 @@ export function montarRelato({ descricao, href, titulo, perfil, navegador, conso
     url: limparEndereco(href),
     perfil: perfil ?? null,
     navegador: navegador ?? null,
-    console_erros: Array.isArray(consoleErros) ? consoleErros.slice(-10) : [],
+    // A5 (LGPD): o texto do console já chega sem e-mail da captura; aqui a regra vale de novo para qualquer origem.
+    console_erros: Array.isArray(consoleErros) ? consoleErros.slice(-10).map((item) => (item && typeof item === "object" && "texto" in item ? { ...item, texto: removerEmails(item.texto) } : item)) : [],
     versao_app: String(versao || "").slice(0, 80),
   };
 }
