@@ -23,7 +23,6 @@ export function createDefaultPerfisAluno() {
   return alunos.map((item, index) => ({
     ...item,
     id: `practitioner-${normalizeIdentityForId(item.name)}`,
-    birthDate: "",
     role: "practitioner" as const,
     active: true,
     quarantined: false,

@@ -1,6 +1,6 @@
 import type { PerfilAluno } from "../../compartilhado/tipos";
 
-export type AlunoDraft = { id?: string; name: string; birthDate: string; className: string; avatarGender: "female"|"male"; pin: string; counselorId: string };
+export type AlunoDraft = { id?: string; name: string; className: string; avatarGender: "female"|"male"; pin: string; counselorId: string };
 export type PerfilTreinador = { id: string; name: string; role: string; active: boolean; quarantined: boolean; practitionerIds: string[]; [key: string]: unknown };
 export type CadastroAccess = { role: string; authenticated: boolean; panelAuthorized: boolean; hasManagementPermission: boolean };
 export type CadastroResult = { ok: boolean; authorized: boolean; errors?: Record<string,string>; changed?: boolean; teachersChanged?: boolean; profile?: PerfilAluno; profiles?: PerfilAluno[]; teachers?: PerfilTreinador[] };
@@ -13,10 +13,7 @@ export function normalizeAlunoSearch(value: unknown): string;
 export function filterAlunoEntries<T extends {item?: {name?: string};name?: string}>(entries:T[],query:string):T[];
 export function prepareAlunoPinChange(input:{access:CadastroAccess;profiles:PerfilAluno[];practitionerId:string;pin:string;confirmation:string}):{ok:boolean;errors?:Record<string,string>;profiles?:PerfilAluno[]};
 export function alunoFirstName(value: unknown): string;
-export function parseCivilNascimentoDate(value: unknown): string|null;
-export function formatCivilNascimentoDate(value: unknown): string;
 export function civilToday(date?: Date): string;
-export function alunoAge(nascimentoDate: unknown,today?: string): number|null;
 export function canManageCadastroAluno(access?: Partial<CadastroAccess>): boolean;
 export function validTreinadores<T extends PerfilTreinador>(treinadores?: T[]): T[];
 export function comparePerfisAluno(left:Partial<PerfilAluno>,right:Partial<PerfilAluno>): number;

@@ -327,7 +327,6 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
     await b.waitFor("document.querySelector('.practitioner-form')!==null");
     const campo = (rotulo) => `[...document.querySelectorAll('.practitioner-form label')].find(l=>l.innerText.startsWith(${js(rotulo)})).querySelector('input,select')`;
     await b.evaluate(`window.__type(${campo("Nome completo")},${js(`Caio ${RUN}`)})`);
-    await b.evaluate(`window.__type(${campo("Data de nascimento")},'1991-05-04')`);
     await delay(200);
     await b.evaluate("(()=>{const f=document.querySelector('.practitioner-form');f.requestSubmit();f.requestSubmit();})()");
     await delay(800);

@@ -15,6 +15,7 @@ import {
 import { reconcileXpRecompensasFromBaseline } from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
 
 test("cria exatamente os dois perfis de teste com IDs estáveis",()=>{assert.deepEqual(INITIAL_TEST_PERFIS.map(item=>[item.id,item.name]),[[TEST_PERFIL_IDS.initial,"Teste Inicial"],[TEST_PERFIL_IDS.advanced,"Teste Avançado"]])});
+test("A1: perfis de teste não guardam data de nascimento",()=>{for(const item of [...INITIAL_TEST_PERFIS,...seedTestPerfis([])])assert.equal(Object.hasOwn(item,"birthDate"),false,item.id)});
 test("perfis possuem marcação interna explícita e fluxo normal ativo",()=>assert.equal(INITIAL_TEST_PERFIS.every(item=>item.isTestData===true&&item.active&&!item.quarantined&&item.pin==="0000"),true));
 test("preparação de perfis é idempotente e não duplica na hidratação",()=>{const first=seedTestPerfis([]);const second=seedTestPerfis(first);assert.equal(first.length,2);assert.strictEqual(second,first)});
 test("perfil existente preserva dados acrescentados posteriormente",()=>{const changed={...INITIAL_TEST_PERFIS[0],level:8,pin:"1234",custom:"preservado"};const result=seedTestPerfis([changed]);assert.strictEqual(result[0],changed);assert.equal(result[0].custom,"preservado")});
