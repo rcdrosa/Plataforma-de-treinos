@@ -12,6 +12,7 @@ export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
     adminAlunos,
     allHistoricoTreinos,
     chooseAluno,
+    perfilHref,
     currentRole,
     openRegistroTreinoAcompanhado,
     treinadores,
@@ -24,6 +25,7 @@ export function AbaAcompanhamentoTreinador({ ctx }: { ctx: AppController }) {
               items={acompanhamentoDashboards}
               evaluationDate={localIsoDate()}
               onOpenPerfil={chooseAluno}
+              hrefPerfil={perfilHref}
               onOpenRegistro={openRegistroTreinoAcompanhado}
               registros={allHistoricoTreinos}
               perfis={adminAlunos}

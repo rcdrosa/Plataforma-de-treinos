@@ -61,6 +61,7 @@ import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
 import { alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
+import { enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
 
@@ -136,7 +137,9 @@ export function useAppController() {
   const perfisConquistaEspeciais = useMemo(() => adminAlunos.filter(profile=>profile.active&& !profile.quarantined), [adminAlunos]);
   const [administradorVisual, setAdministradorVisual] = useStoredJsonState<{version:number;avatarId:string}|null>(PERFIL_ADMINISTRADOR_STORAGE_KEY, null, normalizePerfilAdministrador);
   const masterProfile = useMemo(()=>({...guildMasterProfile, avatarSrc: administradorAvatarPath(administradorVisual)}),[administradorVisual]);
-  useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key===PERFIL_ADMINISTRADOR_STORAGE_KEY||event.key===TREINADORES_STORAGE_KEY)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
+  // E1 (perfis em abas novas): gravação feita em OUTRA aba (evento "storage") atualiza na hora tudo o que esta aba lê
+  // pelo useStoredJsonState (antes só o avatar do administrador e os professores), para esta aba não regravar dado velho.
+  useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
   const [treinadores, setTreinadores] = useStoredJsonState(
     TREINADORES_STORAGE_KEY,
     initialPerfisTreinador,
@@ -154,6 +157,8 @@ export function useAppController() {
   const accessSession = typeof window !== "undefined" ? readAccessSession(window.sessionStorage, treinadores) : null;
   const expectedAdministrativeId = currentRole === "guild-master" ? guildMasterProfile.id : route.accessProfileId;
   const clientReady = useSyncExternalStore(() => () => {}, () => true, () => false);
+  // C1 (alterado pelo E1): só quando o professor administrador abriu o aluno direto NESTA aba.
+  const voltarAoAcompanhamento = clientReady ? enderecoVoltarAoAcompanhamento({ sessao: accessSession, abaDoAluno: isAbaAluno }, baseDoSite()) : null;
   const normalAdministrativeAuthPhase = resolveAdministrativeAuthPhase({
     ready: clientReady,
     profile: routedAdministrativePerfil,
@@ -1060,17 +1065,12 @@ export function useAppController() {
     window.addEventListener("message",receive);window.setTimeout(()=>window.removeEventListener("message",receive),5000);
   }
 
-  function chooseAluno(item: typeof sortedActiveAlunos[number],source?:"master-calendar") {
-    if(source==="master-calendar"){openConsultaCalendarioAdministrador(item.id,null);return;}
-    if (perfilRole(item) !== "practitioner") {
-      const params = new URLSearchParams({ papel: perfilRole(item) });
-      if (perfilRole(item) === "counselor") params.set("perfil-admin", item.id);
-      window.location.assign(escreverRota(params, baseDoSite()));
-      return;
-    }
-    const params = new URLSearchParams({ perfil: item.id });
-    window.location.assign(escreverRota(params, baseDoSite()));
+  // E1: abrir um perfil (escolha de perfil e Acompanhamento) é um link para aba nova (perfilHref, src/app/navegacao-perfis.mjs).
+  // Aqui sobra só o botão "Perfil" do Calendário de treinos concluídos, que abre a CONSULTA somente leitura.
+  function chooseAluno(item: { id: string }, source?: "master-calendar") {
+    if (source === "master-calendar") openConsultaCalendarioAdministrador(item.id, null);
   }
+  const perfilHref = (perfil: { id?: unknown; role?: string }) => enderecoDoPerfil(perfil, baseDoSite());
 
   function openRegistroTreinoAcompanhado(row: {profile?:{id?:string};id?:string}) {
     if (!row.profile?.id || !row.id) return;
@@ -2251,6 +2251,8 @@ export function useAppController() {
     changeAbaTreinador,
     chooseProjectedTreino,
     chooseAluno,
+    perfilHref,
+    voltarAoAcompanhamento,
     clearSequenciaPrescricao,
     closeNotaExercicio,
     closeHistoricoDeleteModal,

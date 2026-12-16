@@ -10,6 +10,8 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
     closeTreinadorArea,
     closeCriadorTreino,
     exitSession,
+    assistidoAccessActive,
+    voltarAoAcompanhamento,
     route,
     tela,
     treinadorStandalone,
@@ -25,7 +27,10 @@ export function AppTopBar({ ctx }: { ctx: AppController }) {
         ) : treinadorStandalone ? (
           <button className="admin-link trainer-close-tab" onClick={closeTreinadorArea}>Fechar aba</button>
         ) : tela !== "select" && (!route.accessRole || administrativeAuthPhase === "authenticated") ? (
-          <button className="admin-link" onClick={exitSession}>Encerrar sessão</button>
+          <span className="topbar-acoes">
+            {voltarAoAcompanhamento && !assistidoAccessActive && <a className="admin-link" href={voltarAoAcompanhamento}>Voltar ao Acompanhamento</a>}
+            <button className="admin-link" onClick={exitSession}>Encerrar sessão</button>
+          </span>
         ) : null}
       </header>
   );

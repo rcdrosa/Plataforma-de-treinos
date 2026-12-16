@@ -10,11 +10,13 @@ import type { AppController } from "../hooks/use-app-controller";
 
 import { assetUrl } from "../../compartilhado/utilitarios/asset-url";
 import { rotuloCargoExibicao } from "../../compartilhado/utilitarios/rotulos-exibicao.mjs";
+import { ABA_NOVA } from "../navegacao-perfis.mjs";
 // Escolha de perfil: praticantes, Mestre e treinadores (o ranking do mês deixou de ser exibido aqui).
+// E1: cada cartão é um link que abre o perfil numa aba nova; esta aba (o portal) fica como está.
 export function TelaSelecaoPerfil({ ctx }: { ctx: AppController }) {
   const {
     adminAlunos,
-    chooseAluno,
+    perfilHref,
     buscaPerfis,
     perfilCompletedPlanosCiclo,
     setBuscaPerfis,
@@ -31,11 +33,11 @@ export function TelaSelecaoPerfil({ ctx }: { ctx: AppController }) {
           </header>
           <div className="student-grid">
             {sortedActiveAlunos.map((item, index) => (
-              <button className={`student-card ${perfilRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.name}-${index}`} onClick={() => chooseAluno(item)}>
+              <a className={`student-card ${perfilRole(item) !== "practitioner" ? "administrative-profile" : ""} ${"isTestData" in item && item.isTestData ? "test-profile" : ""}`} key={`${item.id || item.name}-${index}`} href={perfilHref(item) ?? undefined} target={ABA_NOVA.target} rel={ABA_NOVA.rel}>
                 {"isTestData" in item && item.isTestData && <span className="test-profile-badge">Perfil de teste</span>}
                 {"avatarSrc" in item ? <span className="game-avatar card role-avatar"><img src={assetUrl(perfilRole(item)==="counselor"?treinadorAvatarPath(item.avatarSrc):item.avatarSrc)} alt={`Avatar de ${rotuloCargoExibicao(item.roleLabel)}`} onError={event=>{const fallback=perfilRole(item)==="counselor"?DEFAULT_TREINADOR_AVATAR:DEFAULT_ADMINISTRADOR_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar classId={item.classId} className={item.className} variante={item.avatarVariant} level={item.level} context="hall" />}
                 <span className={`student-footer ${perfilRole(item) !== "practitioner" ? "administrative-footer" : ""}`}><span className="student-copy"><strong>{perfilRole(item) === "guild-master" ? "RR" : perfilRole(item) === "practitioner" ? nomeCartaoAluno(item) : item.name}</strong><small>{"roleLabel" in item ? rotuloCargoExibicao(item.roleLabel) : item.className}</small></span>{perfilRole(item) === "practitioner" && <span className="student-stats"><span className="level" aria-label={`Nível ${item.level}`}><b>{item.level}</b></span></span>}{perfilRole(item) !== "practitioner" && <span className="gr-hall-chev" aria-hidden="true">›</span>}</span>
-              </button>
+              </a>
             ))}
             {!sortedActiveAlunos.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
           </div>

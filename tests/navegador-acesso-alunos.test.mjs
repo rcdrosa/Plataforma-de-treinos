@@ -88,15 +88,25 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
   const b = await novoNavegador(p);
   try {
     await abrir(b, "/", "document.querySelector('.select-screen .student-card')!==null", 120000);
-    const cartao = await b.evaluate(`(()=>{const c=[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes('Ana'));return c&&{tag:c.tagName,aninhados:c.querySelectorAll('button').length}})()`);
-    assert.deepEqual(cartao, { tag: "BUTTON", aninhados: 0 }, "cartão do Hall é um botão inteiro, sem botão dentro");
+    const cartao = await b.evaluate(`(()=>{const c=[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes('Ana'));return c&&{tag:c.tagName,aninhados:c.querySelectorAll('button,a').length,alvo:c.target,rel:c.rel,caminho:new URL(c.href).pathname}})()`);
+    assert.deepEqual(cartao, { tag: "A", aninhados: 0, alvo: "_blank", rel: "noopener", caminho: `/aluno/${p.ana}` }, "E1: cartão do Hall é um link inteiro para ABA NOVA, pelo ID, sem botão dentro");
     // Escolha de perfil: novo título e sem o ranking "Dias treinados em [mês]" (a lista de perfis continua).
     assert.equal(await b.evaluate("document.querySelector('.select-screen h1').textContent.trim()"), "Quem vai treinar hoje?", "título da escolha de perfil");
     assert.equal(await b.evaluate("document.querySelector('.loot-ranking')!==null||document.querySelector('.ranking-list')!==null||document.body.innerText.includes('Dias treinados')||document.body.innerText.includes('zera todo dia 1')"), false, "o ranking do mês não aparece na escolha de perfil");
-    await clicar(b, ".student-card", "Ana");
-    await delay(800);
-    assert.equal(await b.evaluate("location.pathname"), `/aluno/${p.ana}`, "abre pelo ID estável, não pelo nome, na MESMA aba");
-    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open"), [], "nenhuma aba nova");
+    // E1: o clique (gesto do usuário) abre o perfil numa aba nova; o portal fica onde estava, sem window.open.
+    await b.send("Runtime.evaluate", { expression: `[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes(${js(p.anaNome)})).click()`, userGesture: true });
+    const filha = await connectChildPage(b, (url) => new URL(url).pathname === `/aluno/${p.ana}`);
+    try {
+      await filha.waitFor("document.querySelector('.pin-screen .keypad')!==null", 60000);
+      assert.equal(await filha.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"), null, "a aba nova não herda a sessão do portal (noopener)");
+      assert.equal(await filha.evaluate("window.opener"), null, "a aba nova não controla o portal");
+      // sair na aba nova não derruba o portal
+      await filha.evaluate("[...document.querySelectorAll('.topbar .admin-link')].find(x=>x.textContent.includes('Encerrar sessão'))?.click()");
+      await delay(300);
+    } finally { await filha.send("Page.close").catch(() => {}); await filha.close(); }
+    assert.equal(await b.evaluate("location.pathname"), "/", "o portal continua na escolha de perfil");
+    assert.equal(await temSeletor(b, ".select-screen .student-card"), true);
+    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "open"), [], "sem window.open: é um link comum");
 
     await abrir(b, `/aluno/${p.ana}`, "document.querySelector('.pin-screen .keypad')!==null");
     assert.deepEqual(await b.evaluate("[...document.querySelectorAll('.pin-fields')].map(g=>g.getAttribute('aria-label')+':'+[...g.querySelectorAll('input')].map(i=>i.type).join(','))"),
