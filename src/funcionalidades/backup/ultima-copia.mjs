@@ -13,6 +13,20 @@ export function registrarUltimaCopia(storage, data) {
   storage.setItem(ULTIMA_COPIA_KEY, JSON.stringify({ version: 1, geradaEm: quando.toISOString() }));
 }
 
+/**
+ * Registra a data de uma cópia que acabou de ser gerada (o resultado de generateEncryptedBackup).
+ * Vale para «Gerar cópia» e, desde o segundo lote (F9a), para a cópia de segurança de «Iniciar restauração segura».
+ * @param {{ setItem(key: string, value: string): void }} storage
+ * @param {{ payloadSummary?: { createdAt?: unknown } } | null | undefined} resultado
+ * @param {Date} [agora] usada quando o resultado não traz data válida
+ */
+export function registrarCopiaGerada(storage, resultado, agora = new Date()) {
+  if (!resultado || typeof resultado !== "object") return;
+  const criadoEm = resultado.payloadSummary?.createdAt;
+  const data = typeof criadoEm === "string" && !Number.isNaN(Date.parse(criadoEm)) ? new Date(criadoEm) : agora;
+  registrarUltimaCopia(storage, data);
+}
+
 /** Data (ISO) da última cópia gerada aqui, ou null (nunca, ou conteúdo estragado). */
 export function lerUltimaCopia(storage) {
   let valor;
