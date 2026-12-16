@@ -516,6 +516,27 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       next.set(name, [...(Array.isArray(next.get(name)) ? next.get(name) : []), row.entry]);
       added.add(name);
     }
+    // F1: registro de pendentesPorNome que a nuvem trocou e que agora diz o id de um aluno conhecido (foi atribuído
+    // em outro computador, "Atribuir a este aluno") sai dos pendentes daqui e vai para esse aluno.
+    if (isObject(next.get(PENDENTES_POR_NOME)) && changes.replace.size) {
+      const idsAlunos = new Set(alunosLocais().map((aluno) => aluno?.id).filter((id) => typeof id === "string" && id));
+      const pendentes = new Map(Object.entries(next.get(PENDENTES_POR_NOME)));
+      let moveu = false;
+      for (const [nome, entries] of [...pendentes]) {
+        if (!Array.isArray(entries)) continue;
+        const ficam = [];
+        for (const entry of entries) {
+          const id = entry && changes.replace.has(entry.id) && typeof entry.studentId === "string" && idsAlunos.has(entry.studentId) ? entry.studentId : null;
+          if (!id || id === PENDENTES_POR_NOME) { ficam.push(entry); continue; }
+          moveu = true;
+          const grupo = Array.isArray(next.get(id)) ? next.get(id) : [];
+          if (!grupo.some((item) => item?.id === entry.id)) next.set(id, sortGroup([...grupo, entry]));
+        }
+        if (ficam.length === entries.length) continue;
+        if (ficam.length) pendentes.set(nome, ficam); else pendentes.delete(nome);
+      }
+      if (moveu) { if (pendentes.size) next.set(PENDENTES_POR_NOME, Object.fromEntries(pendentes)); else next.delete(PENDENTES_POR_NOME); }
+    }
     for (const name of added) next.set(name, sortGroup(next.get(name)));
     const nextRaw = JSON.stringify(Object.fromEntries(next));
     applyingRemote = true;
