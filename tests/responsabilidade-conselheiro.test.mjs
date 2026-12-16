@@ -23,14 +23,15 @@ test("cadastro transfere atomicamente; cancelar o rascunho nao altera a lista",(
  assert.deepEqual(saved.map(x=>x.practitionerIds),[[],["ana"]]);
  assert.deepEqual(existing[0].practitionerIds,["ana"]);
 });
-test("quarentena devolve ao Mestre e restauracao nao retoma alunos",()=>{
+// C13 (regra do Ricardo): a restauração retoma os alunos guardados que continuam sem outro professor.
+test("quarentena devolve ao Mestre e restauracao retoma os alunos guardados sem outro professor",()=>{
  const first=make("first",["ana"]),quarentenado=treinadorQuarentena([first],"first","guild-master","2026-09-20");
  assert.deepEqual(quarentenado[0].practitionerIds,[]);
  assert.equal(quarentenado[0].pin,first.pin);
  assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",quarentenado).map(x=>x.id),["ana","bia"]);
  const restored=restoreTreinador(quarentenado,"first","guild-master");
- assert.deepEqual(restored[0].practitionerIds,[]);
- assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",restored).map(x=>x.id),["ana","bia"]);
+ assert.deepEqual(restored[0].practitionerIds,["ana"]);
+ assert.deepEqual(prescriptionPractitioners(people,"guild-master","guild-master",restored).map(x=>x.id),["bia"]);
 });
 test("duplicidade legada fica visivel e suspende novas prescricoes sem destruir vinculos",()=>{
  const duplicate=normalizePerfisTreinador([make("first",["ana"]),make("second",["ana"])]);

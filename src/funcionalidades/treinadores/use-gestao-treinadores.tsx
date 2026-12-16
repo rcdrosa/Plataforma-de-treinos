@@ -23,6 +23,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
   const [pendingTreinadorAction, setPendingTreinadorAction] = useState<{ id: string; action: "quarantine" | "restore" | "permanent"; step: "initial" | "final" } | null>(null);
   const [treinadorDeleteConfirmation, setTreinadorDeleteConfirmation] = useState("");
   const [treinadorActionBusy, setTreinadorActionBusy] = useState(false);
+  const acaoTreinadorEmAndamento = useRef(false);
 
   function resetTreinadorDraft() {
     setTreinadorDraft({ id: "", name: "", avatarSrc: TREINADOR_AVATARS[0].path, practitionerIds: [] });
@@ -75,13 +76,15 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
   }
 
   function confirmTreinadorAction() {
-    if (!pendingTreinadorAction || treinadorActionBusy || currentRole !== "guild-master" || !treinadorAuthorized) return;
+    if (!pendingTreinadorAction || treinadorActionBusy || acaoTreinadorEmAndamento.current || currentRole !== "guild-master" || !treinadorAuthorized) return;
+    acaoTreinadorEmAndamento.current = true; // trava síncrona: o duplo clique chega antes de a tela redesenhar
     setTreinadorActionBusy(true);
     try {
       if (pendingTreinadorAction.action === "quarantine") {
         setTreinadores(treinadorQuarentena(treinadores, pendingTreinadorAction.id, currentRole, new Date().toISOString()));
       } else if (pendingTreinadorAction.action === "restore") {
-        setTreinadores(restoreTreinador(treinadores, pendingTreinadorAction.id, currentRole));
+        // C13: voltam os alunos guardados que ainda estão sem outro professor (e que não foram excluídos de vez)
+        setTreinadores(restoreTreinador(treinadores, pendingTreinadorAction.id, currentRole, adminAlunos));
       } else {
         setTreinadores(permanentlyDeleteTreinador(treinadores, pendingTreinadorAction.id, treinadorDeleteConfirmation, currentRole));
       }
@@ -89,6 +92,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
       setPendingTreinadorAction(null);
       setTreinadorDeleteConfirmation("");
     } finally {
+      acaoTreinadorEmAndamento.current = false;
       setTreinadorActionBusy(false);
     }
   }

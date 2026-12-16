@@ -33,6 +33,8 @@ export function normalizePerfisTreinador(value) {
   if (!Array.isArray(value)) return initialPerfisTreinador;
   return value.filter(item => item && item.role === "counselor").map((item, index) => {
     const quarentenado = Boolean(item.quarantined || item.archived);
+    // C13: lista de alunos guardada pelo professor arquivado (só existe enquanto ele está arquivado)
+    const guardados = quarentenado && Array.isArray(item.practitionerIdsArquivados) ? [...new Set(item.practitionerIdsArquivados.map(String))] : [];
     return {
       id: String(item.id || `counselor-${index + 1}`),
       name: String(item.name || "Professor"),
@@ -48,6 +50,7 @@ export function normalizePerfisTreinador(value) {
       active: quarentenado ? false : item.active !== false,
       quarantined: quarentenado,
       quarantinedAt: quarentenado ? item.quarantinedAt || item.archivedAt || null : null,
+      ...(guardados.length ? { practitionerIdsArquivados: guardados } : {}),
     };
   });
 }
@@ -127,18 +130,33 @@ export function alunoLinkLabel(count, preserved = false) {
   return preserved ? `${count} vínculos preservados` : `${count} praticantes vinculados`;
 }
 
+/** C13: alunos que o professor arquivado guardou (voltam ao restaurar, se ainda estiverem sem outro professor). */
+export function alunosGuardadosDoProfessor(professor) {
+  return Array.isArray(professor?.practitionerIdsArquivados) ? [...professor.practitionerIdsArquivados] : [];
+}
+
+// C13: arquivar encerra o vínculo ativo (os alunos ficam livres para outro professor) mas GUARDA a lista
+// em practitionerIdsArquivados (campo novo, dentro de terra-treinadores-v1; nenhuma chave nova do navegador).
 export function treinadorQuarentena(treinadores, treinadorId, actorRole, quarentenadoAt) {
   if (actorRole !== "guild-master") return treinadores;
   return normalizePerfisTreinador(treinadores.map(teacher => teacher.id === treinadorId && !teacher.quarantined
-    ? { ...teacher, active: false, quarantined: true, quarantinedAt: quarentenadoAt, practitionerIds: [] }
+    ? { ...teacher, active: false, quarantined: true, quarantinedAt: quarentenadoAt, practitionerIds: [], practitionerIdsArquivados: [...new Set(teacher.practitionerIds || [])] }
     : teacher));
 }
 
-export function restoreTreinador(treinadores, treinadorId, actorRole) {
+const alunoExcluidoDeVez = (aluno) => Number.isInteger(aluno?.removedNumber) && aluno.removedNumber > 0;
+
+// C13: ao restaurar, voltam os alunos guardados que ainda estão sem outro professor ATIVO. Com a lista de alunos,
+// também ficam de fora os que não existem mais ou foram excluídos de vez (C12). Sem a lista, só a regra do professor.
+export function restoreTreinador(treinadores, treinadorId, actorRole, alunos) {
   if (actorRole !== "guild-master") return treinadores;
-  return normalizePerfisTreinador(treinadores.map(teacher => teacher.id === treinadorId && teacher.quarantined
-    ? { ...teacher, active: true, quarantined: false, quarantinedAt: null, practitionerIds: [] }
-    : teacher));
+  const existentes = Array.isArray(alunos) ? new Set(alunos.filter(item => item && !alunoExcluidoDeVez(item)).map(item => item.id)) : null;
+  return normalizePerfisTreinador(treinadores.map(teacher => {
+    if (teacher.id !== treinadorId || !teacher.quarantined) return teacher;
+    const voltam = alunosGuardadosDoProfessor(teacher).filter(id => (!existentes || existentes.has(id))
+      && !treinadores.some(other => other.id !== treinadorId && other.active && !other.quarantined && (other.practitionerIds || []).includes(id)));
+    return { ...teacher, active: true, quarantined: false, quarantinedAt: null, practitionerIds: voltam, practitionerIdsArquivados: [] };
+  }));
 }
 
 export function permanentlyDeleteTreinador(treinadores, treinadorId, confirmation, actorRole) {

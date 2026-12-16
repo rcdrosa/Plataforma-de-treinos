@@ -168,7 +168,8 @@ test("quarentena preserva perfil, encerra vínculos, remove acesso e invalida su
   assert.deepEqual(treinadorQuarentena([teacher], teacher.id, "counselor", "2026-08-19T12:00:00.000Z"), [teacher]);
 });
 
-test("restauração recupera o mesmo professor sem recuperar vínculos", () => {
+// C13 (regra do Ricardo): os alunos guardados voltam, se ainda estiverem sem outro professor.
+test("restauração recupera o mesmo professor com os alunos guardados", () => {
   const teacher = initialPerfisTreinador[0];
   const quarentenado = treinadorQuarentena([teacher], teacher.id, "guild-master", "2026-08-19T12:00:00.000Z");
   const restored = restoreTreinador(quarentenado, teacher.id, "guild-master");
@@ -176,7 +177,7 @@ test("restauração recupera o mesmo professor sem recuperar vínculos", () => {
   assert.equal(restored[0].id, teacher.id);
   assert.equal(restored[0].active, true);
   assert.equal(restored[0].quarantined, false);
-  assert.deepEqual(restored[0].practitionerIds, []);
+  assert.deepEqual(restored[0].practitionerIds, teacher.practitionerIds);
   assert.deepEqual(restoreTreinador(quarentenado, teacher.id, "counselor"), quarentenado);
 });
 
