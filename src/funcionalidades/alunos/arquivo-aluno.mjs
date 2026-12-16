@@ -309,15 +309,16 @@ function reservaDoAluno(storage, alunoId) {
 }
 
 /**
- * F3: apaga os registros do aluno no servidor antigo do histórico (Cloudflare D1). `chamar` é a função de rede (no
- * app: historicoTreinosApi). 404 = este site não tem o servidor antigo (GitHub Pages sem nuvem) ou o registro não
+ * F3: apaga os registros do aluno no servidor antigo do histórico (Cloudflare D1). `apagar(id)` faz o DELETE de um
+ * registro e devolve a resposta (no app: historicoTreinosApi(`/api/workout-history?id=…`), escrita no controlador,
+ * porque o contrato de tests/nuvem-sem-api-d1.test.mjs exige o endereço junto de historicoTreinosApi). 404 = este site não tem o servidor antigo (GitHub Pages sem nuvem) ou o registro não
  * está lá: não há o que apagar, e a exclusão segue. Outro erro, ou sem internet, conta como falha.
  * Devolve { ok, falhas, semServidor }.
  */
-export async function apagarRegistrosNoServidorAntigo(registros, chamar) {
+export async function apagarRegistrosNoServidorAntigo(registros, apagar) {
   const lista = Array.isArray(registros) ? registros : [];
   const resultados = await Promise.allSettled(lista.map(async (registro) => {
-    const resposta = await chamar(`/api/workout-history?id=${encodeURIComponent(registro?.id)}`, { method: "DELETE" });
+    const resposta = await apagar(String(registro?.id ?? ""));
     if (resposta.status === 404) return "sem-servidor";
     if (!resposta.ok) throw new Error(`history-delete-${resposta.status}`);
     return "apagado";

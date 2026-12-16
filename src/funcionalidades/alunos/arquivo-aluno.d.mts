@@ -62,5 +62,5 @@ export function reservarExclusaoGuardada(storage: ArmazenamentoTexto, alunoId: s
 /** F3: 404 do servidor antigo (GitHub Pages sem nuvem) não é falha. */
 export function apagarRegistrosNoServidorAntigo(
   registros: Array<{ id?: string }>,
-  chamar: (url: string, init: RequestInit) => Promise<Response>,
+  apagar: (id: string) => Promise<Response>,
 ): Promise<{ ok: boolean; falhas: number; semServidor: boolean }>;

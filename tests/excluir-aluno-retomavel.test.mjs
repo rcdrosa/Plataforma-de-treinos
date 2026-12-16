@@ -130,10 +130,12 @@ test("dois computadores excluindo ao mesmo tempo: a nuvem aceita uma reserva só
 
 test("F3: servidor antigo ausente (404 do GitHub Pages) não impede a exclusão; erro de verdade impede", async () => {
   const pedidos = [];
-  const pages = async (url, init) => { pedidos.push([url, init?.method]); return new Response("Not Found", { status: 404 }); };
+  // `apagar(id)` é a chamada de rede; no app ela é escrita como historicoTreinosApi(`/api/workout-history?id=…`, DELETE)
+  // no controlador (o contrato de tests/nuvem-sem-api-d1.test.mjs exige o endereço junto de historicoTreinosApi)
+  const pages = async (id) => { pedidos.push(id); return new Response("Not Found", { status: 404 }); };
   const semServidor = await apagarRegistrosNoServidorAntigo([registro("h1", ana), registro("h2", ana)], pages);
   assert.deepEqual(semServidor, { ok: true, falhas: 0, semServidor: true });
-  assert.deepEqual(pedidos, [["/api/workout-history?id=h1", "DELETE"], ["/api/workout-history?id=h2", "DELETE"]]);
+  assert.deepEqual(pedidos, ["h1", "h2"]);
   const comD1 = await apagarRegistrosNoServidorAntigo([registro("h1", ana)], async () => new Response(null, { status: 204 }));
   assert.deepEqual(comD1, { ok: true, falhas: 0, semServidor: false });
   const quebrado = await apagarRegistrosNoServidorAntigo([registro("h1", ana)], async () => new Response("erro", { status: 500 }));

@@ -2163,7 +2163,8 @@ export function useAppController() {
         alunoId,
         agora: new Date().toISOString(),
         confirmar: motorNuvem ? (chave: string) => motorNuvem.confirmarEnvio(chave) : null,
-        antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi)).ok,
+        antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, (id: string) =>
+          historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(id)}`, { method: "DELETE" }))).ok,
       });
     } catch {
       // gravação recusada pelo navegador no meio: repetir termina com o mesmo número (F4); a janela não fica presa
