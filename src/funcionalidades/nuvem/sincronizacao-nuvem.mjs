@@ -31,6 +31,8 @@ export const SYNCED_DOCUMENT_KEYS = Object.freeze(BACKUP_INCLUDED_KEYS.filter((k
 const SYNCED_SET = new Set([...SYNCED_DOCUMENT_KEYS, HISTORICO_KEY]);
 export const isSyncedKey = (key) => SYNCED_SET.has(key);
 const HISTORICO_BATCH = 200;
+/** C17: aviso da carga que traz a nuvem por cima de uma restauração respondida com "Não". */
+export const AVISO_NUVEM_VENCE = "A cópia restaurada não foi enviada para a nuvem: este computador voltou a mostrar os dados da nuvem. A versão restaurada ficou guardada neste navegador.";
 
 // ---------- utilitários puros ----------
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -170,6 +172,11 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   const marks = new Map();
   const mark = (key) => marks.set(key, (marks.get(key) || 0) + 1);
   const notices = [];
+  // C17: durante uma restauração de cópia de segurança (e enquanto a pergunta "Substituir também os dados da
+  // nuvem?" está na tela) o motor não envia nem recebe nada. base.nuvemVence (guardado) faz a próxima carga
+  // trazer a nuvem por cima do que está aqui (o valor daqui vai para a fila de conflitos): é o "Não", e também
+  // o que vale se a aba fechar sem resposta. Só o "Sim" (enviarDadosRestaurados) tira a marca e envia.
+  let pausado = false, envioLiberado = false;
 
   const saveBase = () => writeJson(storage, SYNC_BASE_KEY, base);
   const saveQueue = () => { queue.pending = [...pending]; return writeJson(storage, SYNC_QUEUE_KEY, queue); };
@@ -283,6 +290,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   async function flushNow() {
     if (state === "initial-upload" || !hydrated) return; // a fila fica guardada até a hidratação completa
+    if (pausado && !envioLiberado) return; // C17: restauração em andamento ou pergunta sem resposta
     const keys = [...pending];
     let refused = null;
     try {
@@ -316,7 +324,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   function flush() {
     if (flushing) { rerun = true; return flushing; }
     flushing = (async () => {
-      do { rerun = false; await flushNow(); } while (rerun && pending.size && hydrated && state !== "offline" && state !== "auth" && state !== "error");
+      do { rerun = false; await flushNow(); } while (rerun && pending.size && hydrated && !(pausado && !envioLiberado) && state !== "offline" && state !== "auth" && state !== "error");
     })().finally(() => { flushing = null; });
     return flushing;
   }
@@ -328,12 +336,14 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   /** Chamado pela fachada a cada gravação de uma chave sincronizada. */
   function markDirty(key) {
     if (applyingRemote || !isSyncedKey(key)) return;
+    if (pausado) return; // C17: as gravações da restauração só sobem se a resposta for "Sim"
     mark(key);
     pending.add(key);
     saveQueue();
     if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
   function markEspecialDirty() {
+    if (pausado) return;
     mark(ESPECIAL_SYNC_KEY);
     pending.add(ESPECIAL_SYNC_KEY);
     saveQueue();
@@ -391,7 +401,27 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     } else sessionConflicts.add(key);
   }
 
-  function reconcileHistorico(rows, { full, firstContact }) {
+  /**
+   * C17 ("Não" depois de restaurar): a nuvem vale por cima do que está aqui. O valor daqui, se diferente, vai para
+   * a fila de conflitos antes (sem conseguir guardar, NÃO troca). Documento que a nuvem não tem fica aqui e não é
+   * enviado agora.
+   */
+  function reconcileDocumentNuvemVence(key, doc) {
+    const local = storage.getItem(key);
+    if (!doc) { delete base.docs[key]; return; }
+    if (local !== null && documentHash(local) !== documentHash(rawFromCloudValue(doc.value))) {
+      if (!archiveConflict(key, local, base.docs[key]?.version ?? null, doc.version)) {
+        sessionConflicts.add(key);
+        addNotice("Não foi possível guardar uma cópia local; a versão deste computador foi mantida.");
+        return;
+      }
+      sessionConflicts.delete(key);
+      addNotice(AVISO_NUVEM_VENCE);
+    }
+    applyRemoteDocument(key, doc);
+  }
+
+  function reconcileHistorico(rows, { full, firstContact, nuvemVence = false }) {
     const raw = storage.getItem(HISTORICO_KEY);
     if (raw !== null && parseHistorico(raw) === null) { log("histórico local ilegível: mantido como está"); return; }
     const history = parseHistorico(raw) ?? {};
@@ -404,6 +434,15 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     for (const row of rows) {
       seen.add(row.id);
       const item = local.get(row.id), known = base.history[row.id];
+      if (nuvemVence) {
+        // C17 ("Não"): o histórico daqui fica igual ao da nuvem; nada sobe
+        if (row.deleted_at) { if (item) changes.remove.add(row.id); delete base.history[row.id]; continue; }
+        const remoteHash = valueHash(row.entry);
+        if (!item) changes.add.push(row);
+        else if (item.hash !== remoteHash) changes.replace.set(row.id, row.entry);
+        base.history[row.id] = remoteHash;
+        continue;
+      }
       if (!row.deleted_at) {
         const remoteHash = valueHash(row.entry);
         if (item) {
@@ -419,9 +458,17 @@ export function createCloudSync({ storage, remote, special: especial = null, not
         else { changes.remove.add(row.id); delete base.history[row.id]; }
       } else delete base.history[row.id];
     }
-    if (full) for (const [id] of local) if (!seen.has(id)) uploads = true; // só existe aqui: sobe
+    if (nuvemVence) { for (const [id] of local) if (!seen.has(id)) { changes.remove.add(id); delete base.history[id]; } } // só existe aqui: sai daqui (fica na fila de conflitos)
+    else if (full) for (const [id] of local) if (!seen.has(id)) uploads = true; // só existe aqui: sobe
     if (uploads) pending.add(HISTORICO_KEY);
     if (!changes.add.length && !changes.replace.size && !changes.remove.size) return;
+    if (nuvemVence && raw !== null) {
+      // o histórico restaurado fica guardado neste navegador (fila de conflitos); sem espaço, segue mesmo assim:
+      // ele continua no arquivo de cópia de segurança que acabou de ser restaurado
+      if (archiveConflict(HISTORICO_KEY, raw, null, null)) addNotice(AVISO_NUVEM_VENCE);
+      else log("histórico restaurado não coube na fila de conflitos; continua no arquivo da cópia de segurança");
+      sessionConflicts.delete(HISTORICO_KEY);
+    }
     // Map (e não objeto) porque as chaves vêm de fora: "__proto__" ou "constructor" não podem virar outra coisa
     const sortGroup = (entries) => [...entries].sort((a, b) => completedTime(a) - completedTime(b));
     const applyChanges = (source) => {
@@ -455,12 +502,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     notify(HISTORICO_KEY, raw, nextRaw);
   }
 
-  async function reconcileEspecial(remoteDocs) {
+  async function reconcileEspecial(remoteDocs, nuvemVence = false) {
     if (!especial) return;
     const definitions = remoteDocs.get(ESPECIAL_DEFINITIONS_KEY), concessoes = remoteDocs.get(CONCESSOES_ESPECIAIS_KEY);
     const local = await especial.snapshot();
     const localEmpty = !local.definitions.length && !local.grants.length;
-    if (!definitions || !concessoes) { if (!localEmpty && local.hash !== base.special?.hash) pending.add(ESPECIAL_SYNC_KEY); return; }
+    if (!definitions || !concessoes) { if (!nuvemVence && !localEmpty && local.hash !== base.special?.hash) pending.add(ESPECIAL_SYNC_KEY); return; }
     const remoteHash = valueHash({ definitions: definitions.value, grants: concessoes.value });
     const known = base.special;
     const apply = async () => {
@@ -470,6 +517,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       notify(ESPECIAL_SYNC_KEY, null, null);
     };
     if (local.hash === remoteHash) { base.special = { hash: remoteHash, definitions: definitions.version, grants: concessoes.version }; return; }
+    // C17 ("Não"): as conquistas especiais da nuvem voltam (as restauradas continuam no arquivo da cópia de segurança)
+    if (nuvemVence) { await apply(); return; }
     const remoteNewer = !known || known.definitions !== definitions.version || known.grants !== concessoes.version;
     const localDirty = !known ? !localEmpty : local.hash !== known.hash;
     if (!localDirty) { if (remoteNewer) await apply(); return; }
@@ -506,10 +555,19 @@ export function createCloudSync({ storage, remote, special: especial = null, not
         else log("cópia local antes da nuvem não coube no navegador; valores daqui só são trocados se couberem na fila");
       }
       const remoteDocs = new Map(docs.map((doc) => [doc.key, doc]));
-      for (const key of SYNCED_DOCUMENT_KEYS) reconcileDocument(key, remoteDocs.get(key), firstContact);
-      reconcileHistorico(rows, { full: true, firstContact });
+      const nuvemVence = base.nuvemVence === true; // C17: "Não" depois de restaurar (ou aba fechada sem resposta)
+      for (const key of SYNCED_DOCUMENT_KEYS) {
+        if (nuvemVence) reconcileDocumentNuvemVence(key, remoteDocs.get(key));
+        else reconcileDocument(key, remoteDocs.get(key), firstContact);
+      }
+      reconcileHistorico(rows, { full: true, firstContact, nuvemVence });
       base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
-      try { await reconcileEspecial(remoteDocs); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
+      try { await reconcileEspecial(remoteDocs, nuvemVence); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
+      if (nuvemVence) {
+        // o que estava na fila daqui foi trocado pela nuvem (e guardado na fila de conflitos): nada sobe
+        pending.clear();
+        delete base.nuvemVence;
+      }
       base.initialUploadDone = base.initialUploadDone || !remoteEmpty;
     } catch (error) {
       // quebrou no meio (ex.: navegador sem espaço): guarda o que já foi aplicado e tenta de novo na próxima atualização
@@ -530,6 +588,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   /** Atualização periódica: baixa só o que mudou em outra máquina. */
   async function refresh() {
     if (state === "initial-upload") return;
+    if (pausado) return; // C17: nada chega da nuvem durante a restauração (a verificação final não pode ser atrapalhada)
     if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
@@ -566,5 +625,51 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return hydrate();
   }
 
-  return { hydrate, refresh, flush, markDirty, markSpecialDirty: markEspecialDirty, status, afterInitialUpload, isApplyingRemote: () => applyingRemote };
+  // ---------- C17: restauração de cópia de segurança com a nuvem ligada ----------
+  /**
+   * Antes de restaurar: para de enviar e de receber, e guarda a marca "a nuvem vence na próxima carga"
+   * (é o que vale se ninguém responder à pergunta). Espera um envio que já estava a caminho terminar.
+   */
+  async function pausarParaRestauracao() {
+    pausado = true;
+    envioLiberado = false;
+    if (timer) { timers.clear(timer); timer = null; }
+    base.nuvemVence = true;
+    saveBase();
+    if (flushing) await flushing.catch(() => {});
+  }
+  /** A restauração não chegou a gravar (erro antes) ou voltou ao estado anterior: tudo volta ao normal. */
+  function cancelarPausaDeRestauracao() {
+    pausado = false;
+    envioLiberado = false;
+    delete base.nuvemVence;
+    saveBase();
+  }
+  /** "Não": nada daqui sobe; a próxima carga traz a nuvem por cima (o restaurado vai para a fila de conflitos). */
+  function manterNuvemAposRestauracao() {
+    base.nuvemVence = true;
+    saveBase();
+    pending.clear();
+    saveQueue();
+  }
+  /**
+   * "Sim": envia tudo o que a restauração gravou (documentos, histórico e conquistas especiais). Continua sem
+   * RECEBER nada até a página recarregar. Documento que outra máquina mudou nesse meio-tempo vira conflito (a
+   * versão daqui fica na fila de conflitos), como em qualquer envio.
+   */
+  async function enviarDadosRestaurados() {
+    delete base.nuvemVence;
+    saveBase();
+    for (const key of SYNCED_SET) { mark(key); pending.add(key); }
+    if (especial) { mark(ESPECIAL_SYNC_KEY); pending.add(ESPECIAL_SYNC_KEY); }
+    saveQueue();
+    envioLiberado = true;
+    try { await flush(); } finally { envioLiberado = false; }
+    return status();
+  }
+
+  return {
+    hydrate, refresh, flush, markDirty, markSpecialDirty: markEspecialDirty, status, afterInitialUpload, isApplyingRemote: () => applyingRemote,
+    pausarParaRestauracao, cancelarPausaDeRestauracao, manterNuvemAposRestauracao, enviarDadosRestaurados,
+  };
 }

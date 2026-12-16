@@ -241,6 +241,6 @@ Renomeados pela API do compilador (Etapa 3 da renomeação). A lista completa, c
 | IDs de registros (praticantes, exercícios, treinos, conquistas, avatares) | Regra do projeto: IDs reais não se renomeiam. |
 | Campos e valores dentro dos documentos (JSON) | Nesta entrega o conteúdo é copiado byte a byte. |
 | Tabelas, colunas e views do Supabase (`app_documents`, `workout_history_entries`, `v_*`) | O site no ar usa esses nomes até o merge; mudar quebraria a transição. |
-| `RPG TERRA` (nome do produto na tela, no backup e na frase "RESTAURAR RPG TERRA") | É texto visível; a interface não muda. |
+| `RPG TERRA` (nome do produto na tela e no backup; a frase de restauração era "RESTAURAR RPG TERRA" e passou a "restaurar dados" no C17) | É texto visível; a interface não muda. |
 | Campos dos dados salvos (`tier`, `studentName`, `workoutId`, `catalogExerciseId`, `role`…) e valores fixos (`"guild-master"`, `"counselor"`, `"escudeiro"`…) | São o formato gravado no navegador, no backup e na nuvem (as views do SQL 002 leem `tier`). Renomear exige uma segunda migração em todas as camadas; ficou fora desta entrega (ver RELATORIO). |
 | 23 nomes de código genéricos (`workout`, `student`, `profile`, `tier`, `load`, `history`, `teacher`…) | O nome novo já existia no mesmo arquivo (colisão); renomear à mão um a um ficou fora desta entrega (ver RELATORIO). |

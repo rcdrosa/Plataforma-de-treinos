@@ -21,7 +21,8 @@ const include=["terra-perfil-administrador-v1","terra-alunos","terra-treinadores
 export const BACKUP_RESTORATION_JOURNAL_KEY="terra-pendente-restauracao-dados-v1";
 const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusao-treino-v1","terra-pendente-transferencia-exercicios-v1",BACKUP_RESTORATION_JOURNAL_KEY];
 // terra-tentativas-pin-v1 (C3): erros de PIN e bloqueio de 1 minuto, só deste navegador (fora do backup e da nuvem).
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1"];
+// terra-ultima-copia-v1 (C17): data da última cópia de segurança gerada neste navegador (src/funcionalidades/backup/ultima-copia.mjs).
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);

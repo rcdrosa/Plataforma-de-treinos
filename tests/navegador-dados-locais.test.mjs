@@ -1,6 +1,6 @@
 // Dados locais no navegador de verdade (Chrome sem janela + servidor de desenvolvimento):
 //   F1 abertura do app: restauração pela metade bloqueia antes de montar o app; chaves antigas são migradas antes de o app ler;
-//   F2 Segurança dos dados: só o Mestre vê backup/nuvem; gerar o backup não cria chave, limpa a senha e não a escreve no console;
+//   F2 Segurança dos dados: só o Mestre vê backup/nuvem; gerar o backup só cria a chave da data da última cópia (C17), limpa a senha e não a escreve no console;
 //   F3 "Está demorando…": com restauração ou migração pela metade, não oferece abrir com os dados deste computador;
 //   F4 restauração completa pela tela: volta ao endereço do site, com a mensagem e os dados restaurados;
 //   F5 D-06: o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura.
@@ -104,16 +104,21 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       const chaves = "JSON.stringify({local:Object.keys(localStorage).sort(),sessao:Object.keys(sessionStorage).sort()})";
       const antes = await browser.evaluate(chaves);
       assert.ok(await browser.evaluate(preencher(senhas, "12345678901", 0)) && await browser.evaluate(preencher(senhas, "12345678901", 1)));
-      await clicar(botaoComTexto("Gerar backup seguro"));
+      assert.ok(await browser.evaluate(temTexto("Nenhuma cópia registrada neste computador.")), "C17: sem cópia ainda");
+      await clicar(botaoComTexto("Baixar cópia de segurança"));
       await esperar(temTexto("pelo menos 12"));
       assert.equal(await browser.evaluate(temTexto("Backup gerado com sucesso")), false, "11 caracteres não geram backup");
 
       const senha = "senha-e2e-segura-42";
       assert.ok(await browser.evaluate(preencher(senhas, senha, 0)) && await browser.evaluate(preencher(senhas, senha, 1)));
-      await clicar(botaoComTexto("Gerar backup seguro"));
+      await clicar(botaoComTexto("Baixar cópia de segurança"));
       await esperar(temTexto("Download iniciado"), 60000);
       assert.deepEqual(await browser.evaluate(`[...document.querySelectorAll(${JSON.stringify(senhas)})].map(item=>item.value)`), ["", ""], "os campos de senha ficam vazios depois de gerar");
-      assert.equal(await browser.evaluate(chaves), antes, "tentar e gerar o backup não cria nem apaga chave no navegador");
+      assert.ok(await browser.evaluate(temTexto("Última cópia: hoje")), "C17: a data da cópia aparece");
+      // C17: gerar grava só a data da última cópia (chave terra-ultima-copia-v1, só deste navegador); nada mais muda
+      const esperado = JSON.parse(antes);
+      esperado.local = [...esperado.local, "terra-ultima-copia-v1"].sort();
+      assert.equal(await browser.evaluate(chaves), JSON.stringify(esperado), "tentar e gerar o backup só acrescenta a data da última cópia");
       assert.equal(await browser.evaluate(`window.__consoleE2E.some(item=>item.includes(${JSON.stringify(senha)}))`), false, "a senha não vai para o console");
     });
 
@@ -145,6 +150,9 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await writeFile(arquivo, Buffer.from(await gerado.blob.arrayBuffer()));
 
       await abrirCom("/treinador/seguranca-dados?perfil=administrador", semente({ sessao: { [SESSAO]: JSON.stringify(MESTRE) } }));
+      // C17: Verificar e Restaurar ficam na seção "Avançado"
+      await esperar(`[...document.querySelectorAll('h3')].some(item=>item.textContent==='Avançado')`, 120000);
+      await clicar(`document.querySelector('[aria-controls="data-security-advanced"]')`);
       await esperar(`[...document.querySelectorAll('h3')].some(item=>item.textContent==='Verificar backup')`, 120000);
       const { root } = await browser.send("DOM.getDocument", { depth: 1 });
       const { nodeId } = await browser.send("DOM.querySelector", { nodeId: root.nodeId, selector: ".data-security-file-input" });
@@ -159,6 +167,9 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await browser.evaluate("[...document.querySelectorAll('.restoration-danger input[type=checkbox]')].forEach(item=>{if(!item.checked)item.click()})");
       assert.ok(await browser.evaluate(preencher(".restoration-danger input[type=text]", RESTORATION_CONFIRMATION_PHRASE)));
       await clicar(botaoComTexto("Substituir todos os dados"));
+      // C17: confirmação dupla (frase digitada e "Confirmar restauração")
+      await esperar(`Boolean(${botaoComTexto("Confirmar restauração")})`);
+      await clicar(botaoComTexto("Confirmar restauração"));
       await esperar(temTexto("Restauração concluída e verificada."), 90000);
       assert.equal(await browser.evaluate("location.pathname"), `${prefixo}/`, "volta à raiz do site (no Pages, /Plataforma-de-treinos/)");
       await esperar("document.querySelector('.select-screen')!==null");

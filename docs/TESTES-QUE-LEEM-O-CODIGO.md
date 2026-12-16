@@ -35,7 +35,7 @@ texto: rode a função dentro de `armarNavegador()` (`tests/helpers/armadilha-na
 | `nuvem-sem-api-d1` | `src/` | com a nuvem ligada, nada chama a API do D1 fora da porta única |
 | `login-nuvem`, `envio-inicial-nuvem` | `CloudGate.tsx`, `CloudPainel.tsx` | o portão e o painel da nuvem não citam a chave secreta |
 | `revisao-sincronizacao-nuvem` | `cliente-sincronizacao.ts` | **ordem mantida de propósito**: a fila de envio liga mesmo se a primeira hidratação falhar. O módulo não carrega no Node e testar pela tela exigiria mexer em `src/` |
-| `rotas` | `DataSecurityBackup.tsx` | o retorno depois de restaurar usa o endereço do site; o fluxo completo está em `navegador-dados-locais` (F4) |
+| `rotas` | `DataSecurityBackup.tsx` | o retorno depois de restaurar usa o endereço do site (desde o C17 pela função `home()`, também depois da pergunta da nuvem); o fluxo completo está em `navegador-dados-locais` (F4) |
 | `esquema-supabase`, `terminologia-supabase`, `aluno-por-id-supabase` | `supabase/migrations/*.sql`, `tests/fixtures/` | esquema, RLS e as migrações 002 e 003 (rodados num Postgres em memória) |
 | `mapa-legado`, `migracao-navegador` | `docs/renomeacao/backup-antigo-demo.rpgterra` | leitura do backup do formato antigo |
 | `nomenclatura` | `docs/NOMENCLATURA.md` e as pastas | a página de nomes bate com o mapa legado |
