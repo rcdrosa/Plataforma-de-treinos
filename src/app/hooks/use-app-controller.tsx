@@ -65,10 +65,10 @@ import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-ge
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
-import { appStorage, appStorageSyncedToCloud } from "../../compartilhado/armazenamento/app-storage";
+import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, removerVinculoAluno, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -2153,9 +2153,24 @@ export function useAppController() {
     //    (F3: 404 = GitHub Pages sem servidor antigo, não é falha); a versão anônima volta para lá logo abaixo;
     // 3) C12: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo com professor, plano e trocas de
     //    exercício, e mantém treinos, cargas e frequência pelo id. Documentos primeiro, lista de alunos por último;
-    // 4) com a nuvem ligada, confirma que a lista final chegou. Se parar no meio, repetir reaproveita o número.
+    // 4) com a nuvem ligada, confirma que tudo o que gravou chegou (histórico, plano, trocas, professores, lista).
+    //    Se parar no meio, repetir reaproveita o número.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
-    const motorNuvem = appStorageSyncedToCloud() ? cloudSyncEngine() : null;
+    // Revisão 2: com a nuvem configurada, o motor existe desde a abertura; antes de a carga terminar ele responde
+    // "sem resposta" e nada é anonimizado (antes, nesse intervalo, a exclusão seguia sem confirmar o número).
+    const motorNuvem = cloudSyncEngine();
+    // Revisão 2: a tela passa a mostrar o que ficou gravado (histórico, plano, trocas, professores e lista), também
+    // quando a exclusão para no meio; uma cópia velha na tela poderia gravar o nome de volta depois.
+    const releDadosDaExclusao = () => {
+      const historicoGuardado = lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa;
+      if (historicoGuardado) setHistoricoTreinos(historicoGuardado as HistoricoTreinos);
+      const planosGuardados = lerDocumentoPorAluno<PlanoCiclo>(appStorage, "terra-planos-ciclo").mapa;
+      if (planosGuardados) setPlanosCiclo(planosGuardados as PlanosCiclo);
+      const trocasGuardadas = lerDocumentoPorAluno<SubstituicaoExercicio[]>(appStorage, "terra-exercicios-substituicoes").mapa;
+      if (trocasGuardadas) setSubstituicoesExercicio(trocasGuardadas as SubstituicoesExercicio);
+      emitStoredState(TREINADORES_STORAGE_KEY);
+      emitStoredState("terra-alunos");
+    };
     let exclusao: Awaited<ReturnType<typeof excluirAlunoDeVezConfirmado>>;
     try {
       exclusao = await excluirAlunoDeVezConfirmado({
@@ -2168,7 +2183,7 @@ export function useAppController() {
       });
     } catch {
       // gravação recusada pelo navegador no meio: repetir termina com o mesmo número (F4); a janela não fica presa
-      emitStoredState("terra-alunos");
+      releDadosDaExclusao();
       setRemocaoAlunoError("A exclusão parou no meio. Clique em Excluir de vez de novo para terminar.");
       setRemovingAluno(false);
       return;
@@ -2185,24 +2200,14 @@ export function useAppController() {
       setRemovingAluno(false);
       return;
     }
-    const rotulo = exclusao.rotulo || "";
-    const removeAlunoKey = <T,>(registro: Record<string, T>) => {
-      const next = { ...registro };
-      delete next[alunoId];
-      return next;
-    };
-    const nextHistoricoTreinos = historicoEntries.length
-      ? { ...historicoTreinos, [alunoId]: historicoEntries.map(entry => ({ ...entry, studentId: alunoId, studentName: rotulo })) }
-      : historicoTreinos;
-    setHistoricoTreinos(nextHistoricoTreinos);
-    setPlanosCiclo(removeAlunoKey(planosCiclo));
-    setSubstituicoesExercicio(removeAlunoKey(substituicoesExercicio));
-    emitStoredState("terra-alunos");
-    setTreinadores(current => removerVinculoAluno(current, alunoId));
+    releDadosDaExclusao();
     if (exclusao.registrosAnonimizados?.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
-    if (exclusao.aplicado && !exclusao.confirmado) {
-      // Revisão F4: anonimizado aqui, mas a nuvem não aceitou a lista final; sem repetir, a próxima abertura traria o nome de volta.
-      setRemocaoAlunoError("A exclusão foi feita neste computador, mas a nuvem não aceitou a lista de alunos (outro computador a alterou ao mesmo tempo). Recarregue a página e clique em Excluir de vez de novo para terminar.");
+    if (!exclusao.confirmado) {
+      // Revisão F4: anonimizado aqui (agora ou num clique anterior), mas a nuvem não aceitou tudo; sem repetir, a
+      // próxima abertura traria o nome ou os dados de volta.
+      setRemocaoAlunoError(exclusao.motivoConfirmacao === "conflito"
+        ? "A exclusão foi feita neste computador, mas a nuvem não aceitou (outro computador alterou os mesmos dados ao mesmo tempo). Recarregue a página e clique em Excluir de vez de novo para terminar."
+        : "A exclusão foi feita neste computador, mas ainda não chegou à nuvem (sem resposta). Quando a internet voltar, recarregue a página e clique em Excluir de vez de novo para terminar.");
       setRemovingAluno(false);
       return;
     }

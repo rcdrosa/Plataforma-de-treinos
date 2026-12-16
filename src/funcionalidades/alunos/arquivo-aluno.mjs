@@ -291,16 +291,25 @@ export async function excluirAlunoDeVezConfirmado({ storage, alunoId, agora, con
   }
   if (antesDeAnonimizar && !(await antesDeAnonimizar())) return { aplicado: false, motivo: "servidor-antigo", confirmado: false, gravouReserva };
   const exclusao = excluirAlunoDeVezGuardado(storage, alunoId, agora, numeroConfirmado === null ? {} : { numeroConfirmado });
-  if (!exclusao.aplicado) return { ...exclusao, confirmado: false, gravouReserva };
+  // Revisão 2: "já excluído" também passa pela conferência (um clique anterior pode ter anonimizado aqui sem a nuvem aceitar)
+  const jaExcluido = !exclusao.aplicado && exclusao.motivo === "ja-excluido";
+  if (!exclusao.aplicado && !jaExcluido) return { ...exclusao, confirmado: false, gravouReserva };
   if (confirmar && exclusao.numero !== null) {
-    // Revisão: a lista final (aluno anônimo) também precisa chegar à nuvem; em conflito, a próxima abertura traria
-    // o nome de volta. A tela avisa e repetir termina (a reserva confirmada continua na nuvem).
-    const fim = await confirmar(ALUNOS_KEY);
+    // Revisão: tudo o que a exclusão grava (histórico, plano, trocas, professores e, por último, a lista) precisa
+    // chegar à nuvem; em conflito, a próxima abertura traria o nome ou os dados de volta. A tela avisa e repetir
+    // termina (a reserva confirmada continua na nuvem).
+    for (const chave of CHAVES_EXCLUSAO) {
+      const envio = await confirmar(chave);
+      if (!envio.ok) return { ...exclusao, confirmado: false, motivoConfirmacao: envio.motivo, gravouReserva };
+    }
     const naLista = lerLista(storage, ALUNOS_KEY)?.find((item) => item?.id === alunoId);
-    if (!fim.ok || naLista?.name !== exclusao.rotulo) return { ...exclusao, confirmado: false, motivoConfirmacao: fim.ok ? "conflito" : fim.motivo, gravouReserva };
+    if (naLista?.name !== exclusao.rotulo) return { ...exclusao, confirmado: false, motivoConfirmacao: "conflito", gravouReserva };
   }
   return { ...exclusao, confirmado: true, gravouReserva };
 }
+
+/** Documentos que a exclusão grava, na ordem de gravação (a lista de alunos por último). */
+const CHAVES_EXCLUSAO = [HISTORICO_KEY, PLANOS_KEY, SUBSTITUICOES_KEY, TREINADORES_STORAGE_KEY, ALUNOS_KEY];
 
 /** Número reservado para o aluno na lista guardada (null se não houver). */
 function reservaDoAluno(storage, alunoId) {

@@ -728,6 +728,21 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return status();
   }
 
+  /** O conteúdo daqui é o que a nuvem tem (pela base do último envio/leitura)? Sem valor local: nada a enviar. */
+  function localIgualNuvem(key) {
+    if (key === HISTORICO_KEY) {
+      const history = parseHistorico(storage.getItem(HISTORICO_KEY));
+      if (history === null) return true;
+      const alunos = alunosLocais();
+      for (const [id, item] of historicoIndex(history)) {
+        if (base.history[id] !== item.hash && historicoRow(item.name, item.entry, alunos)) return false;
+      }
+      return true;
+    }
+    const raw = storage.getItem(key);
+    return raw === null || base.docs[key]?.hash === documentHash(raw);
+  }
+
   /**
    * F4: envia agora o que está na fila e diz se ESTA chave chegou à nuvem sem conflito.
    * { ok: true } | { ok: false, motivo: "conflito" (outro computador gravou antes) | "sem-resposta" (sem internet,
@@ -736,9 +751,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
    */
   async function confirmarEnvio(key) {
     if (desatualizado || !hydrated || state === "initial-upload" || (pausado && !envioLiberado)) return { ok: false, motivo: "sem-resposta" };
+    // Revisão 2: não basta a chave estar fora da fila; uma gravação que não passou pela fila (antes de o ouvinte da
+    // fachada ligar) também precisa subir. Conteúdo diferente da nuvem entra na fila antes do envio.
+    if (!sessionConflicts.has(key) && !pending.has(key) && !localIgualNuvem(key)) markDirty(key);
     await flush();
     if (sessionConflicts.has(key)) return { ok: false, motivo: "conflito" };
-    if (pending.has(key) || desatualizado) return { ok: false, motivo: "sem-resposta" };
+    if (pending.has(key) || desatualizado || !localIgualNuvem(key)) return { ok: false, motivo: "sem-resposta" };
     return { ok: true };
   }
 
