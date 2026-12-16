@@ -19,6 +19,7 @@ import { canManageCadastroAluno, civilToday, comparePerfisAluno, filterAlunoEntr
 import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import { escopoAcompanhamento } from "../../funcionalidades/acompanhamento/escopo-acompanhamento.mjs";
+import { situacaoPrescricaoAluno } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
 import { createSubstituicaoPrescricao, substituicoesForPrescricao } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
@@ -286,7 +287,8 @@ export function useAppController() {
   const [hadCha, setHadCha] = useState(false);
   const [conclusaoTreinoSubmitting, setConclusaoTreinoSubmitting] = useState(false);
   const [planosCiclo, setPlanosCiclo] = useState<PlanosCiclo>({});
-  const [prescricaoCiclo, setPrescricaoCiclo] = useState({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 6, workoutIds: defaultSequenciaIds });
+  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão); 6 é só o número inicial do campo de ciclos.
+  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 6, workoutIds: [] });
   const prescricaoDrafts = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoBaselines = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoEditedAlunos = useRef<Set<string>>(new Set());
@@ -490,6 +492,8 @@ export function useAppController() {
   const pendingHistoricoEntry = pendingHistoricoDelete ? historicoTreinosAlunos.find(entry => entry.id === pendingHistoricoDelete) || null : null;
   const recentTreinos = historicoTreinosAlunos.slice(0, 2);
   const cicloAluno = normalizePlanoCiclo(propriaDe(planosCiclo, studentKey));
+  // C5: sem plano gravado o aluno fica "Aguardando a prescrição do seu professor" (nenhum plano padrão).
+  const situacaoPrescricao = situacaoPrescricaoAluno(cicloAluno);
   const treinoSelectionPerfil = "id" in student ? adminAlunos.find(item => item.id === student.id) : undefined;
   const prescricaoAlunoSignature = prescricaoTreinoSignature(treinoSelectionPerfil?.id, cicloAluno)
     || `${studentKey}|${cicloAluno.updatedAt}|${cicloAluno.totalCycles}|${cicloAluno.workoutIds.join("|")}`;
@@ -541,7 +545,7 @@ export function useAppController() {
   // prescricaoCiclo.student guarda o ID do aluno (o nome aparece só na tela).
   const prescricaoBase = useCallback((alunoId: string) => {
     const plan = propriaDe(planosCiclo, alunoId) ? normalizePlanoCiclo(planosCiclo[alunoId]) : undefined;
-    return { student: alunoId, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || defaultSequenciaIds };
+    return { student: alunoId, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || [] };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
     prescricaoDraftChanged(draft, prescricaoBaselines.current[draft.student] || prescricaoBase(draft.student));
@@ -1597,7 +1601,9 @@ export function useAppController() {
       if (!result.applied) {
         completedTreinoSessions.current.delete(executionId);
         setConclusaoTreinoSubmitting(false);
-        setConclusaoNotice(result.reason === "cycle-complete"
+        setConclusaoNotice(result.reason === "no-prescription"
+          ? situacaoPrescricaoAluno(null).mensagem
+          : result.reason === "cycle-complete"
           ? "Este ciclo já foi concluído."
           : result.reason === "stale-workout"
             ? "A prescrição avançou em outra aba. Reabra o treino atual antes de concluir."
@@ -2643,6 +2649,7 @@ export function useAppController() {
     totalXp,
     acompanhamentoDashboards,
     escopoDoAcompanhamento,
+    situacaoPrescricao,
     treinadorAuthorized,
     treinadorStandalone,
     registroFrequencia,

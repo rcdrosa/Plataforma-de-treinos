@@ -8,6 +8,7 @@ import { historicalNivelTreino } from "../../funcionalidades/treinos/niveis-trei
 import { normalizeXpPerfil } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { limparPerfilAluno } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
 import { arquivarDesativados } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { baseDoPlanoGuardado } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, HistoricoCargasExercicios, HistoricoTreinos, BlocoHistoricoTreino, RegistroTreino, LetraTreino, ModeloTreino, NivelTreino } from "../tipos";
 import { defaultAdminExercicios, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos } from "../armazenamento/dados-iniciais";
 import type { AdminAluno } from "../tipos/tipos-estado";
@@ -31,13 +32,13 @@ export function normalizeAdminExercicios(value: unknown): AdminExercicio[] {
   return value.map((item, index) => ({ ...normalizeExercicioCatalogo(item,index), category:String(item?.category||"Força"), movementPattern:item?.movementPattern||"", prescription:String(item?.prescription||"") })) as AdminExercicio[];
 }
 
+// C5 (regra do Ricardo): sem plano gravado NÃO se inventa o plano padrão de 6 ciclos; o aluno fica
+// "aguardando prescrição" (0 ciclos, nenhum treino). Plano gravado mantém o que tem (situacao-prescricao.mjs).
 export function normalizePlanoCiclo(plan?: Partial<PlanoCiclo>): PlanoCiclo {
-  const treinoIds = Array.isArray(plan?.workoutIds) && plan.workoutIds.length
-    ? plan.workoutIds.slice(0, 4)
-    : defaultSequenciaIds;
+  const base = baseDoPlanoGuardado(plan, defaultSequenciaIds);
   return {
-    totalCycles: Math.max(1, Number(plan?.totalCycles) || 6),
-    workoutIds: treinoIds,
+    totalCycles: base.totalCycles,
+    workoutIds: base.workoutIds,
     workoutSnapshots: plan?.workoutSnapshots && typeof plan.workoutSnapshots === "object"
       ? Object.fromEntries(Object.entries(plan.workoutSnapshots).map(([id, workout]) => [id, removeTreinoSourceCargas(workout)]))
       : undefined,

@@ -262,6 +262,10 @@ export function createConclusaoTreino({
   if (existingEntries.some(entry => entry.id === id)) {
     return { applied: false, id, trainingLog: registroFrequencia, workoutHistory: historicoTreinos, cyclePlans: planosCiclo };
   }
+  // C5: sem prescrição não há treino a concluir (não existe mais plano padrão).
+  if (!Array.isArray(plan.workoutIds) || plan.workoutIds.length === 0) {
+    return { applied: false, id, reason: "no-prescription", trainingLog: registroFrequencia, workoutHistory: historicoTreinos, cyclePlans: planosCiclo };
+  }
   if (plan.completed.length >= plan.totalCycles * plan.workoutIds.length && allowCompletedCicloRepeat !== true) {
     return { applied: false, id, reason: "cycle-complete", trainingLog: registroFrequencia, workoutHistory: historicoTreinos, cyclePlans: planosCiclo };
   }

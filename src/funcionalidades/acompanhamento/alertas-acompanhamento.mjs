@@ -1,7 +1,7 @@
 import {civilDate} from "./frequencia-anual.mjs";
 
 const DAY=86400000;
-export const ACOMPANHAMENTO_ALERT_REASONS=Object.freeze({inconsistent:{priority:1,label:"Dados de acompanhamento inconsistentes"},missing:{priority:2,label:"Sem prescrição ativa"},completed:{priority:3,label:"Prescrição encerrada"},nearEnd:{priority:4},previousWeek:{priority:5,label:"Nenhum treino concluído na semana anterior"}});
+export const ACOMPANHAMENTO_ALERT_REASONS=Object.freeze({inconsistent:{priority:1,label:"Dados de acompanhamento inconsistentes"},missing:{priority:2,label:"Aguardando prescrição"},completed:{priority:3,label:"Prescrição encerrada"},nearEnd:{priority:4},previousWeek:{priority:5,label:"Nenhum treino concluído na semana anterior"}});
 const normalized=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
 const civilKey=time=>new Date(time).toISOString().slice(0,10);
 export function previousCompleteCivilWeek(evaluationDate){const current=civilDate(evaluationDate);if(!current)return null;const weekday=(new Date(current.time).getUTCDay()+6)%7,start=current.time-(weekday+7)*DAY;return{start:civilKey(start),end:civilKey(start+6*DAY),startTime:start,endTime:start+6*DAY};}
