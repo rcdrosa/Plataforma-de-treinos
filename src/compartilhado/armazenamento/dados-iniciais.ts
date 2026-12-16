@@ -26,7 +26,7 @@ export function createDefaultPerfisAluno() {
     role: "practitioner" as const,
     active: true,
     quarantined: false,
-    avatarGender: (index % 2 === 0 ? "female" : "male") as "female" | "male",
+    avatarVariant: (index % 2 === 0 ? "a" : "b") as "a" | "b",
     xpBalance: 0,
     xpTotal: 0,
     progressionSeasonId: CURRENT_TEMPORADA.id,

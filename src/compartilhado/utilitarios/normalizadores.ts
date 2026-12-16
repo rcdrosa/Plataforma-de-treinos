@@ -6,6 +6,7 @@ import { resolveHistoricalExercicioTechnicalIdentity } from "../../funcionalidad
 import { removeTreinoSourceCargas } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import { historicalNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
 import { normalizeXpPerfil } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
+import { limparPerfilAluno } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, HistoricoCargasExercicios, HistoricoTreinos, BlocoHistoricoTreino, RegistroTreino, LetraTreino, ModeloTreino, NivelTreino } from "../tipos";
 import { defaultAdminExercicios, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos } from "../armazenamento/dados-iniciais";
 import type { AdminAluno } from "../tipos/tipos-estado";
@@ -13,14 +14,14 @@ import { localIsoDate, normalizeIdentityForId, sequenciaLabel, letrasTreino } fr
 
 export function normalizePerfisAluno(value: unknown): AdminAluno[] {
   if (!Array.isArray(value)) return defaultPerfisAluno;
-  return value.map((item, index) => normalizeXpPerfil({
+  // limparPerfilAluno (LGPD): troca o antigo avatarGender por avatarVariant e descarta o que não guardamos mais.
+  return value.map((item, index) => normalizeXpPerfil(limparPerfilAluno({
     ...item,
     id: item.id || `practitioner-${normalizeIdentityForId(item.name || `legacy-${index}`)}`,
     role: "practitioner",
     quarantined: Boolean(item.quarantined),
-    avatarGender: item.avatarGender || (index % 2 === 0 ? "female" : "male"),
     isTestData: item.isTestData === true,
-  })) as AdminAluno[];
+  }))) as AdminAluno[];
 }
 
 export function normalizeAdminExercicios(value: unknown): AdminExercicio[] {

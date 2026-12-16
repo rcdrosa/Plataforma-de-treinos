@@ -4,8 +4,8 @@ export const TEST_PERFIL_IDS = Object.freeze({ initial:"practitioner-test-initia
 export const TEST_TREINO_IDS = Object.freeze({ initial:"workout-test-initial-evolution",advanced:"workout-test-advanced-evolution" });
 
 export const INITIAL_TEST_PERFIS = Object.freeze([
-  Object.freeze({ id:TEST_PERFIL_IDS.initial,name:"Teste Inicial",role:"practitioner",className:"Aprendiz",level:1,initials:"TI",color:"ember",pin:"0000",active:true,quarantined:false,avatarGender:"female",isTestData:true }),
-  Object.freeze({ id:TEST_PERFIL_IDS.advanced,name:"Teste Avançado",role:"practitioner",className:"Forjador",level:14,initials:"TA",color:"iron",pin:"0000",active:true,quarantined:false,avatarGender:"male",isTestData:true }),
+  Object.freeze({ id:TEST_PERFIL_IDS.initial,name:"Teste Inicial",role:"practitioner",className:"Aprendiz",level:1,initials:"TI",color:"ember",pin:"0000",active:true,quarantined:false,avatarVariant:"a",isTestData:true }),
+  Object.freeze({ id:TEST_PERFIL_IDS.advanced,name:"Teste Avançado",role:"practitioner",className:"Forjador",level:14,initials:"TA",color:"iron",pin:"0000",active:true,quarantined:false,avatarVariant:"b",isTestData:true }),
 ]);
 
 const exactExercicio = (id,name,unit,value) => Object.freeze({ id:`slot-${id}`,catalogExerciseId:id,name,repetitions:`${value} ${unit}`,laterality:"bilateral",prescriptionMode:"exact",prescriptionUnit:unit,exactValue:value });

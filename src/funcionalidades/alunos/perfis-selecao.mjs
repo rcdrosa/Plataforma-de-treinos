@@ -7,7 +7,7 @@ export const guildMasterProfile = {
     level: 1,
     initials: "MG",
     color: "ember",
-    avatarGender: "male",
+    avatarVariant: "b",
     avatarSrc: "/avatars/mestre-ricardo-rr.png",
     pin: "0000",
     active: true,

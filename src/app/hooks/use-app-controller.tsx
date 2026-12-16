@@ -90,7 +90,7 @@ export function useAppController() {
         level: Number(params.get("nivel")) || 1,
         initials: params.get("iniciais") || (practitionerName || "PR").slice(0, 2).toUpperCase(),
         color: params.get("cor") || "ember",
-        avatarGender: params.get("genero") || "female",
+        avatarVariant: "a" as const, // A2 (LGPD): o endereço não carrega mais gênero; o perfil guardado manda.
       } : null,
     };
   }, [locationSearch]);
@@ -175,7 +175,7 @@ export function useAppController() {
         pin: adminAlunos.find((profile) => profile.name === route.practitioner?.name)?.pin
           || INITIAL_PERFIL_PIN,
       }
-    : { ...alunos[0], avatarGender: "female" });
+    : { ...alunos[0], avatarVariant: "a" as const });
   const [alunoView, setAlunoView] = useState<"current" | "quarantine">("current");
   const [alunoSearch, setAlunoSearch] = useState("");
   const [pinEditingId, setPinEditingId] = useState<string | null>(null);

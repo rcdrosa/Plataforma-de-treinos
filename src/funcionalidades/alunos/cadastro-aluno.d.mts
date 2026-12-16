@@ -1,6 +1,6 @@
 import type { PerfilAluno } from "../../compartilhado/tipos";
 
-export type AlunoDraft = { id?: string; name: string; className: string; avatarGender: "female"|"male"; pin: string; counselorId: string };
+export type AlunoDraft = { id?: string; name: string; className: string; avatarVariant: "a"|"b"; pin: string; counselorId: string };
 export type PerfilTreinador = { id: string; name: string; role: string; active: boolean; quarantined: boolean; practitionerIds: string[]; [key: string]: unknown };
 export type CadastroAccess = { role: string; authenticated: boolean; panelAuthorized: boolean; hasManagementPermission: boolean };
 export type CadastroResult = { ok: boolean; authorized: boolean; errors?: Record<string,string>; changed?: boolean; teachersChanged?: boolean; profile?: PerfilAluno; profiles?: PerfilAluno[]; teachers?: PerfilTreinador[] };

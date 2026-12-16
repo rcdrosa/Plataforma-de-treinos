@@ -6,14 +6,16 @@ export const LEGACY_TREINADOR_AVATARS = Object.freeze(["/avatars/counselor.png",
 export const ADMINISTRADOR_AVATARS = Object.freeze([
   Object.freeze({ id: "master-rr", label: "RR", path: "/avatars/mestre-ricardo-rr.png" }),
 ]);
+// A2 (LGPD): o professor escolhe "Avatar 1" ou "Avatar 2" (as mesmas duas imagens de antes; ids e arquivos
+// não mudam). A ordem segue a do aluno: variante "a" = Avatar 1, "b" = Avatar 2.
 export const TREINADOR_AVATARS = Object.freeze([
-  Object.freeze({ id: "counselor-baxo", label: "Baxo", path: "/avatars/conselheiro-alisson-baxo.png" }),
-  Object.freeze({ id: "counselor-pro-dai", label: "Prô Dai", path: "/avatars/conselheira-pro-dai.png" }),
+  Object.freeze({ id: "counselor-pro-dai", variant: "a", label: "Avatar 1", path: "/avatars/conselheira-pro-dai.png" }),
+  Object.freeze({ id: "counselor-baxo", variant: "b", label: "Avatar 2", path: "/avatars/conselheiro-alisson-baxo.png" }),
 ]);
 
 // Padrões atuais (PNG com fundo transparente).
 export const DEFAULT_ADMINISTRADOR_AVATAR = ADMINISTRADOR_AVATARS[0].path;
-export const DEFAULT_TREINADOR_AVATAR = TREINADOR_AVATARS[1].path;
+export const DEFAULT_TREINADOR_AVATAR = TREINADOR_AVATARS[0].path;
 
 export function activeEquipeAvatars(role) {
   return role === "guild-master" ? ADMINISTRADOR_AVATARS : role === "counselor" ? TREINADOR_AVATARS : [];

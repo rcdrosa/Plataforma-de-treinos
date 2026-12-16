@@ -29,7 +29,7 @@ export function PinTela({ ctx }: { ctx: AppController }) {
   } = ctx;
   return (
     <section className="pin-screen gr-pin page-enter" aria-labelledby="pin-title">
-          <div className="gr-pin-medal">{"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={assetUrl(student.role==="counselor"?treinadorAvatarPath(student.avatarSrc):student.avatarSrc)} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_TREINADOR_AVATAR:DEFAULT_ADMINISTRADOR_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} genero={student.avatarGender} level={student.level} size="small" />}</div>
+          <div className="gr-pin-medal">{"avatarSrc" in student && student.avatarSrc ? <span className="game-avatar small pin-role-avatar"><img src={assetUrl(student.role==="counselor"?treinadorAvatarPath(student.avatarSrc):student.avatarSrc)} alt={`Avatar de ${student.name}`} onError={event=>{const fallback=student.role==="counselor"?DEFAULT_TREINADOR_AVATAR:DEFAULT_ADMINISTRADOR_AVATAR;if(!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;}} /></span> : <GameAvatar className={student.className} variante={"avatarVariant" in student ? student.avatarVariant : "a"} level={student.level} size="small" />}</div>
           <h1 id="pin-title">{student.name}</h1>
           <p className="gr-pin-help">Digite seu PIN de 4 números</p>
           <div className={`gr-pin-marks ${pinError ? "gr-shake" : ""}`} key={pinError ? "erro" : "ok"}>

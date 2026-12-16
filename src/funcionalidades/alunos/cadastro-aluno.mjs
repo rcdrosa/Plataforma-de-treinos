@@ -1,5 +1,5 @@
 import {CURRENT_TEMPORADA} from "../gamificacao/configuracao-temporada.mjs";
-import { avatarCombinationIsValid, resolveAvatarClass, TREINO_CLASS_NAMES } from "../gamificacao/catalogo-avatares.mjs";
+import { AVATAR_VARIANTE_PADRAO, avatarCombinationIsValid, normalizarVarianteAvatar, resolveAvatarClass, TREINO_CLASS_NAMES } from "../gamificacao/catalogo-avatares.mjs";
 export const ALUNO_NOME_MAX_LENGTH = 120;
 export const ALUNO_INITIAL_CLASS = "Aprendiz";
 export const ALUNO_INITIAL_PIN = "0000";
@@ -67,10 +67,10 @@ export function cadastroAlunoDraft(profile, treinadores = []) {
     id: profile.id,
     name: profile.name || "",
     className: profile.className || ALUNO_INITIAL_CLASS,
-    avatarGender: profile.avatarGender || "female",
+    avatarVariant: normalizarVarianteAvatar(profile),
     pin: profile.pin || ALUNO_INITIAL_PIN,
     counselorId: treinadorLink(treinadores, profile.id),
-  } : { id: "", name: "", className: ALUNO_INITIAL_CLASS, avatarGender: "female", pin: ALUNO_INITIAL_PIN, counselorId: "" };
+  } : { id: "", name: "", className: ALUNO_INITIAL_CLASS, avatarVariant: AVATAR_VARIANTE_PADRAO, pin: ALUNO_INITIAL_PIN, counselorId: "" };
 }
 
 // `today` e `profiles` continuam aceitos por compatibilidade com quem chama; nenhuma regra depende deles hoje.
@@ -79,16 +79,17 @@ export function validateCadastroAluno({ draft, profiles: perfis = [], teachers: 
   const name = normalizeAlunoNome(draft?.name);
   if (!name) errors.name = "Informe o nome completo.";
   else if (name.length > ALUNO_NOME_MAX_LENGTH) errors.name = `Use no máximo ${ALUNO_NOME_MAX_LENGTH} caracteres.`;
-  if (!/^(female|male)$/.test(String(draft?.avatarGender))) errors.avatarGender = "Escolha um gênero válido.";
+  // A2 (LGPD): escolha "Avatar 1" (a) ou "Avatar 2" (b); nada de gênero.
+  if (!/^(a|b)$/.test(String(draft?.avatarVariant))) errors.avatarVariant = "Escolha o Avatar 1 ou o Avatar 2.";
   const avatarClass = resolveAvatarClass(draft?.className);
   if (!avatarClass) errors.className = "Escolha uma classe válida.";
-  else if (!avatarCombinationIsValid(avatarClass.id, draft?.avatarGender)) errors.avatarGender = avatarClass.id === "cunha" ? "Cunhã está disponível somente com o gênero feminino." : "Esta combinação de classe e gênero não possui avatar oficial.";
+  else if (!errors.avatarVariant && !avatarCombinationIsValid(avatarClass.id, draft?.avatarVariant)) errors.avatarVariant = `${avatarClass.name} está disponível somente no Avatar 1.`;
   if (!/^\d{4}$/.test(String(draft?.pin || ""))) errors.pin = "O PIN deve ter exatamente quatro dígitos.";
   const treinadorId = String(draft?.counselorId || "");
   if (treinadorId && !validTreinadores(treinadores).some(item => item.id === treinadorId)) errors.counselorId = "Escolha um Treinador ativo.";
   // Nomes repetidos são permitidos (Parte B: os dados de cada aluno ficam pelo id). A tela só mostra um aviso
   // leve, calculado por alunoComMesmoNome (chave-aluno.mjs); aqui nada bloqueia por nome.
-  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarGender: draft?.avatarGender, pin: String(draft?.pin || ""), counselorId: treinadorId } };
+  return { valid: Object.keys(errors).length === 0, errors, normalized: { name, classId: avatarClass?.id || "", className: avatarClass?.name || draft?.className, avatarVariant: draft?.avatarVariant, pin: String(draft?.pin || ""), counselorId: treinadorId } };
 }
 
 function initials(name) {
@@ -108,7 +109,7 @@ export function prepareCadastroAluno({ access, draft, profiles: perfis = [], tea
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
   const id = typeof createId === "function" ? String(createId()) : "";
   if (!id || perfis.some(profile => profile.id === id)) return { ok: false, authorized: true, errors: { form: "Não foi possível gerar um ID único." } };
-  const profile = { id, name: validation.normalized.name, role: "practitioner", classId: validation.normalized.classId, className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_TEMPORADA.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, active: true, quarantined: false, avatarGender: validation.normalized.avatarGender, isTestData: false };
+  const profile = { id, name: validation.normalized.name, role: "practitioner", classId: validation.normalized.classId, className: validation.normalized.className, level: 1, xpBalance: 0, xpTotal: 0, progressionSeasonId: CURRENT_TEMPORADA.id, initials: initials(validation.normalized.name), color: "ember", pin: validation.normalized.pin, active: true, quarantined: false, avatarVariant: validation.normalized.avatarVariant, isTestData: false };
   const nextTreinadores = linkTreinador(treinadores, id, validation.normalized.counselorId);
   return { ok: true, authorized: true, profile, profiles: [...perfis, profile], teachers: nextTreinadores, teachersChanged: JSON.stringify(nextTreinadores) !== JSON.stringify(treinadores) };
 }
@@ -119,10 +120,11 @@ export function prepareCadastroAlunoEdit({ access, draft, profiles: perfis = [],
   if (!current) return { ok: false, authorized: true, errors: { form: "Perfil não encontrado." } };
   const validation = validateCadastroAluno({ draft, profiles: perfis, teachers: treinadores, today, editingId: current.id });
   if (!validation.valid) return { ok: false, authorized: true, errors: validation.errors };
-  // A1: editar um perfil antigo também apaga a data de nascimento que ele ainda tinha guardada.
+  // A1/A2: editar um perfil antigo também apaga a data de nascimento e o gênero que ele ainda tinha guardados.
   const semDataNascimento = { ...current };
   delete semDataNascimento.birthDate;
-  const profile = { ...semDataNascimento, name: validation.normalized.name, classId: validation.normalized.classId, className: validation.normalized.className, avatarGender: validation.normalized.avatarGender, pin: validation.normalized.pin, initials: initials(validation.normalized.name) };
+  delete semDataNascimento.avatarGender;
+  const profile = { ...semDataNascimento, name: validation.normalized.name, classId: validation.normalized.classId, className: validation.normalized.className, avatarVariant: validation.normalized.avatarVariant, pin: validation.normalized.pin, initials: initials(validation.normalized.name) };
   const nextTreinadores = linkTreinador(treinadores, current.id, validation.normalized.counselorId);
   const changed = JSON.stringify(profile) !== JSON.stringify(current) || JSON.stringify(nextTreinadores) !== JSON.stringify(treinadores);
   return { ok: true, authorized: true, changed, profile, profiles: changed ? perfis.map(item => item.id === current.id ? profile : item) : perfis, teachers: changed ? nextTreinadores : treinadores, teachersChanged: JSON.stringify(nextTreinadores) !== JSON.stringify(treinadores) };

@@ -33,7 +33,7 @@ export function PainelPersonagemAluno({ ctx }: { ctx: AppController }) {
     : "Avatar no estágio final";
   return (
     <aside className="character-panel gr-ficha" aria-label={`Perfil de ${student.name}`}>
-            <div className="gr-ficha-medal"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} genero={student.avatarGender} level={student.level} size="hero" context="profile" /></div>
+            <div className="gr-ficha-medal"><GameAvatar classId={"classId" in student ? student.classId : undefined} className={student.className} variante={"avatarVariant" in student ? student.avatarVariant : "a"} level={student.level} size="hero" context="profile" /></div>
             <div className="gr-ficha-id">
               <h2>{student.name}</h2>
               <p className="class-name">{student.className} · Nível {student.level}</p>

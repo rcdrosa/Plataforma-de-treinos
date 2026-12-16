@@ -25,7 +25,7 @@ test("assetUrl só acrescenta o subcaminho na hora de exibir, e só no Pages", (
 });
 
 test("os caminhos SALVOS continuam os originais (sem o subcaminho)", () => {
-  const path = avatarAssetPath({ classId: "forjador", gender: "male", stage: 1 });
+  const path = avatarAssetPath({ classId: "forjador", variant: "b", stage: 1 });
   assert.match(path, /^\/avatars\//);
 });
 

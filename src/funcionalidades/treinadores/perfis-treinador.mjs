@@ -9,13 +9,11 @@ export const initialPerfisTreinador = [
     id: "counselor-initial",
     name: "Treinadora",
     role: "counselor",
-    presentation: "Conselheira",
-    roleLabel: "Treinadora",
+    roleLabel: "Professor",
     className: "Treinadora",
     level: 1,
     initials: "CO",
     color: "moss",
-    avatarGender: "female",
     avatarSrc: "/avatars/conselheira-pro-dai.png",
     pin: INITIAL_PERFIL_PIN,
     practitionerIds: ["practitioner-ana", "practitioner-davi"],
@@ -25,6 +23,12 @@ export const initialPerfisTreinador = [
   },
 ];
 
+// A2/A4 (LGPD): o professor tem nome e a escolha Avatar 1/Avatar 2 (avatarSrc, uma das TREINADOR_AVATARS).
+// "presentation" (Conselheira/Conselheiro) e "avatarGender" de dados antigos são descartados aqui; a imagem
+// guardada (avatarSrc) não muda, então cada professor continua com a MESMA imagem de antes.
+// O rótulo do cargo passa a ser neutro: "Professor".
+export const ROTULO_PROFESSOR = "Professor";
+
 export function normalizePerfisTreinador(value) {
   if (!Array.isArray(value)) return initialPerfisTreinador;
   return value.filter(item => item && item.role === "counselor").map((item, index) => {
@@ -33,13 +37,11 @@ export function normalizePerfisTreinador(value) {
       id: String(item.id || `counselor-${index + 1}`),
       name: String(item.name || "Professor"),
       role: "counselor",
-      presentation: item.presentation === "Conselheiro" ? "Conselheiro" : "Conselheira",
-      roleLabel: item.presentation === "Conselheiro" ? "Treinador" : "Treinadora",
+      roleLabel: ROTULO_PROFESSOR,
       className: item.className || "Treinador",
       level: 1,
       initials: item.initials || String(item.name || "PR").slice(0, 2).toUpperCase(),
       color: item.color || "moss",
-      avatarGender: item.presentation === "Conselheiro" ? "male" : "female",
       avatarSrc: item.avatarSrc || "/avatars/conselheira-pro-dai.png",
       pin: typeof item.pin === "string" && /^\d{4}$/.test(item.pin) ? item.pin : INITIAL_PERFIL_PIN,
       practitionerIds: Array.isArray(item.practitionerIds) ? [...new Set(item.practitionerIds.map(String))] : [],
@@ -52,14 +54,12 @@ export function normalizePerfisTreinador(value) {
 
 export function createPerfilTreinador(input, createId = () => `counselor-${Date.now()}`, actorRole) {
   if (actorRole !== "guild-master") return null;
-  const presentation = input.presentation === "Conselheiro" ? "Conselheiro" : "Conselheira";
   const name = String(input.name || "").trim();
   if (!name) return null;
   return normalizePerfisTreinador([{
     id: createId(),
     name,
     role: "counselor",
-    presentation,
     avatarSrc: TREINADOR_AVATARS.some(item=>item.path===input.avatarSrc) ? input.avatarSrc : TREINADOR_AVATARS[0].path,
     practitionerIds: input.practitionerIds || [],
     pin: INITIAL_PERFIL_PIN,

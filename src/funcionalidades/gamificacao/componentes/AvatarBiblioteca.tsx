@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ADMINISTRADOR_AVATARS, TREINADOR_AVATARS } from "../catalogo-avatares-equipe.mjs";
-import { AVATAR_CLASSES, AVATAR_GENEROS, AVATAR_TEMPORADA, AVATAR_STAGES, avatarAssetPath, avatarChromaticVariables } from "../catalogo-avatares.mjs";
+import { AVATAR_CLASSES, AVATAR_VARIANTES, AVATAR_TEMPORADA, AVATAR_STAGES, avatarAssetPath, avatarChromaticVariables } from "../catalogo-avatares.mjs";
 
 import { assetUrl } from "../../../compartilhado/utilitarios/asset-url";
 type SelectedAvatar = { path: string; label: string; classId: string } | null;
@@ -27,16 +27,17 @@ export function AvatarBiblioteca() {
   const [search, setSearch] = useState("");
   // Começa numa classe só (aba), para a página não carregar os 70 avatares de uma vez.
   const [classId, setClassId] = useState<string>(AVATAR_CLASSES[0]?.id || "");
-  const [genero, setGenero] = useState("");
+  // A2 (LGPD): filtro por Avatar 1/Avatar 2 (variante), sem genero.
+  const [variante, setVariante] = useState("");
   const [stage, setStage] = useState("");
   const [selected, setSelected] = useState<SelectedAvatar>(null);
   const closePreview = useCallback(() => setSelected(null), []);
   const classes = useMemo(() => {
     const key = search.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
-    return AVATAR_CLASSES.filter(item => (!classId || item.id === classId) && (!key || item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(key)) && (!genero || item.genders.includes(genero)));
-  }, [classId, genero, search]);
+    return AVATAR_CLASSES.filter(item => (!classId || item.id === classId) && (!key || item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(key)) && (!variante || item.variants.includes(variante)));
+  }, [classId, variante, search]);
   const stages = stage ? AVATAR_STAGES.filter(item => String(item.id) === stage) : AVATAR_STAGES;
-  const clear = () => { setSearch(""); setClassId(""); setGenero(""); setStage(""); };
+  const clear = () => { setSearch(""); setClassId(""); setVariante(""); setStage(""); };
   return <div className="avatar-admin-gallery">
     <section className="team-avatar-gallery" aria-label="Avatares do Mestre"><h3>Avatares do Mestre</h3><p>Imagens fixas, sem mudança por nível.</p><div>{ADMINISTRADOR_AVATARS.map(item=><button type="button" key={item.id} aria-label={`Visualizar avatar ${item.label} do Mestre`} onClick={()=>setSelected({path:item.path,label:`Mestre: ${item.label}`,classId:""})}><img src={assetUrl(item.path)} alt="" loading="lazy" decoding="async"/><strong>{item.label}</strong></button>)}</div></section>
     <section className="team-avatar-gallery" aria-label="Avatares dos Treinadores"><h3>Avatares dos Treinadores</h3><p>Imagens fixas, sem mudança por nível.</p><div>{TREINADOR_AVATARS.map(item=><button type="button" key={item.id} aria-label={`Visualizar avatar ${item.label} dos Treinadores`} onClick={()=>setSelected({path:item.path,label:`Treinador: ${item.label}`,classId:""})}><img src={assetUrl(item.path)} alt="" loading="lazy" decoding="async"/><strong>{item.label}</strong></button>)}</div></section>
@@ -46,12 +47,12 @@ export function AvatarBiblioteca() {
     <div className="avatar-gallery-toolbar">
       <label>Pesquisar<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome da classe" /></label>
       <label>Classe<select value={classId} onChange={event => setClassId(event.target.value)}><option value="">Todas</option>{AVATAR_CLASSES.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <label>Gênero<select value={genero} onChange={event => setGenero(event.target.value)}><option value="">Todos</option>{AVATAR_GENEROS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <label>Avatar<select value={variante} onChange={event => setVariante(event.target.value)}><option value="">Todos</option>{AVATAR_VARIANTES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <label>Estágio<select value={stage} onChange={event => setStage(event.target.value)}><option value="">Todos</option>{AVATAR_STAGES.map(item => <option key={item.id} value={item.id}>Estágio {item.id} · níveis {item.minLevel}–{item.maxLevel}</option>)}</select></label>
       <button type="button" className="secondary" onClick={clear}>Limpar filtros</button>
     </div>
     {!classes.length && <div className="avatar-gallery-empty"><strong>Nenhum avatar encontrado</strong><small>Revise a pesquisa ou limpe os filtros.</small></div>}
-    {classes.map(avatarClass => {const chromaticStyle=avatarChromaticVariables(avatarClass.id) as CSSProperties;return <section className={`avatar-class-gallery ${avatarClass.id}`} key={avatarClass.id}><header><div><h4>{avatarClass.name}</h4><span className="avatar-class-color"><i>{avatarClass.chromaticIdentity.colors.map(color=><b style={{backgroundColor:color}} key={color}/>)}</i>{avatarClass.chromaticIdentity.label}</span></div><span>{avatarClass.genders.map(id => AVATAR_GENEROS.find(item => item.id === id)?.label).join(" e ")} · coleção completa</span></header><div className="avatar-stage-grid">{stages.map(item => <article className="avatar-stage-card" key={item.id}><div className={`avatar-stage-pair genders-${avatarClass.genders.length}`}>{avatarClass.genders.map(generoId => { const generoMeta=AVATAR_GENEROS.find(candidate => candidate.id === generoId)!; const path=avatarAssetPath({classId:avatarClass.id,gender:generoId,stage:item.id})!; const label=`${avatarClass.name}, ${generoMeta.label.toLocaleLowerCase("pt-BR")}, estágio ${item.id}`; return <button type="button" className="avatar-gallery-preview chromatic-library" style={chromaticStyle} key={generoId} onClick={() => setSelected({path,label,classId:avatarClass.id})}><img src={assetUrl(path)} alt={label} loading="lazy" decoding="async" /><small>{generoMeta.label}</small></button>})}</div><footer><b>Estágio {item.id}</b><small>Níveis {item.minLevel}–{item.maxLevel}</small></footer></article>)}</div></section>})}
+    {classes.map(avatarClass => {const chromaticStyle=avatarChromaticVariables(avatarClass.id) as CSSProperties;return <section className={`avatar-class-gallery ${avatarClass.id}`} key={avatarClass.id}><header><div><h4>{avatarClass.name}</h4><span className="avatar-class-color"><i>{avatarClass.chromaticIdentity.colors.map(color=><b style={{backgroundColor:color}} key={color}/>)}</i>{avatarClass.chromaticIdentity.label}</span></div><span>{avatarClass.variants.map(id => AVATAR_VARIANTES.find(item => item.id === id)?.label).join(" e ")} · coleção completa</span></header><div className="avatar-stage-grid">{stages.map(item => <article className="avatar-stage-card" key={item.id}><div className={`avatar-stage-pair genders-${avatarClass.variants.length}`}>{avatarClass.variants.map(varianteId => { const varianteMeta=AVATAR_VARIANTES.find(candidate => candidate.id === varianteId)!; const path=avatarAssetPath({classId:avatarClass.id,variant:varianteId,stage:item.id})!; const label=`${avatarClass.name}, ${varianteMeta.label}, estágio ${item.id}`; return <button type="button" className="avatar-gallery-preview chromatic-library" style={chromaticStyle} key={varianteId} onClick={() => setSelected({path,label,classId:avatarClass.id})}><img src={assetUrl(path)} alt={label} loading="lazy" decoding="async" /><small>{varianteMeta.label}</small></button>})}</div><footer><b>Estágio {item.id}</b><small>Níveis {item.minLevel}–{item.maxLevel}</small></footer></article>)}</div></section>})}
     {selected && <AvatarPreview avatar={selected} onClose={closePreview} />}
   </div>;
 }
