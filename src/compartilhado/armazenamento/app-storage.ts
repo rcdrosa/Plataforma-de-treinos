@@ -3,6 +3,9 @@
 // depois de cada gravação ela avisa quem estiver ouvindo (o motor da nuvem, quando ligado),
 // para que a mudança seja enviada ao Supabase em segundo plano.
 // Regra do projeto: o app não grava em window.localStorage diretamente; usa appStorage.
+// F2 (versão mínima): numa aba com versão do site desatualizada (versao-minima.mjs) nada é gravado nem removido.
+import { versaoDesatualizadaAgora } from "./versao-minima.mjs";
+
 type WriteListener = (key: string) => void;
 
 let writeListener: WriteListener | null = null;
@@ -40,10 +43,12 @@ export const appStorage: Storage = {
     return local().getItem(key);
   },
   setItem(key: string, value: string) {
+    if (versaoDesatualizadaAgora()) return;
     local().setItem(key, value);
     afterWrite(String(key));
   },
   removeItem(key: string) {
+    if (versaoDesatualizadaAgora()) return;
     local().removeItem(key);
     afterWrite(String(key));
   },

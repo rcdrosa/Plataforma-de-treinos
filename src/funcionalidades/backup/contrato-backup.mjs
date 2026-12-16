@@ -22,7 +22,10 @@ export const BACKUP_RESTORATION_JOURNAL_KEY="terra-pendente-restauracao-dados-v1
 const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusao-treino-v1","terra-pendente-transferencia-exercicios-v1",BACKUP_RESTORATION_JOURNAL_KEY];
 // terra-tentativas-pin-v1 (C3): erros de PIN e bloqueio de 1 minuto, só deste navegador (fora do backup e da nuvem).
 // terra-ultima-copia-v1 (C17): data da última cópia de segurança gerada neste navegador (src/funcionalidades/backup/ultima-copia.mjs).
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1"];
+// terra-versao-minima-v1 (F2, segundo lote): versão mínima do site. É a ÚNICA "exclude" que sincroniza com a nuvem
+// (SYNCED_DOCUMENT_KEYS a acrescenta à parte); fica fora do backup de propósito: incluí-la mudaria a lista de 28 chaves
+// e os backups antigos deixariam de passar na verificação, e restaurar uma cópia não deve baixar a versão mínima.
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);
