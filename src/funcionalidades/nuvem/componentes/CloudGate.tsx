@@ -18,7 +18,7 @@ import { SlowLoadingActions } from "./SlowLoadingActions";
 import { RelatarErro } from "../../relatos/componentes/RelatarErro";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import {
-  assinarVersaoDesatualizada, exigeVersaoMaior, garantirVersaoMinima, marcarVersaoDesatualizada, VERSAO_MINIMA_KEY, versaoDesatualizadaAgora,
+  assinarVersaoDesatualizada, conferirVersaoMinimaGuardada, exigeVersaoMaior, garantirVersaoMinima, marcarVersaoDesatualizada, VERSAO_MINIMA_KEY, versaoDesatualizadaAgora,
 } from "../../../compartilhado/armazenamento/versao-minima.mjs";
 
 type Stage = "checking" | "login" | "syncing" | "ready";
@@ -57,9 +57,12 @@ export function CloudGate({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   // F2: sem nuvem, o app novo confere e grava a versão mínima no PRIMEIRO desenho, antes de o app montar (os efeitos
-  // do app rodam antes dos deste portão e já gravam). Com nuvem, o cliente faz isso depois da carga, antes de abrir.
+  // do app rodam antes dos deste portão e já gravam). Com nuvem, o cliente grava depois da carga; aqui só confere a
+  // versão guardada neste navegador, para "Abrir com os dados deste computador" (nuvem lenta) não abrir um app antigo.
   useState(() => {
-    if (!supabase && typeof window !== "undefined") garantirVersaoMinima(appStorage);
+    if (typeof window === "undefined") return null;
+    if (supabase) conferirVersaoMinimaGuardada(appStorage);
+    else garantirVersaoMinima(appStorage);
     return null;
   });
   const desatualizada = useSyncExternalStore(assinarVersaoDesatualizada, versaoDesatualizadaAgora, () => false);

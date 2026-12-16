@@ -30,7 +30,7 @@ export declare function atribuirPendenteGuardado(
   storage: Armazenamento, chaveDocumento: string, chavePendente: string, alunoId: string,
   opcoes?: { escolhaPlano?: "manter" | "trocar"; agora?: string },
 ): ResultadoAtribuicao;
-export declare function descartarPendente(documento: Record<string, unknown>, chavePendente: string): { aplicado: boolean; motivo?: "nao-encontrado"; documento?: Record<string, unknown> };
+export declare function descartarPendente(documento: Record<string, unknown>, chavePendente: string, idsReais?: Set<string>, chaveDocumento?: string):{ aplicado: boolean; motivo?: "nao-encontrado"; documento?: Record<string, unknown> };
 export declare function descartarPendenteGuardado(
   storage: Armazenamento, chaveDocumento: string, chavePendente: string, frase: string,
 ): { aplicado: boolean; motivo?: "frase" | "nao-encontrado" };

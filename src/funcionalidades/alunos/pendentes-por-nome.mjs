@@ -19,6 +19,7 @@ import { alunoExcluido } from "./arquivo-aluno.mjs";
 export const FRASE_DESCARTE_PENDENTE = "descartar dados";
 export const PREFIXO_GUARDADO = "guardado:";
 const PLANOS_KEY = "terra-planos-ciclo";
+const HISTORICO_KEY = "terra-historico-treinos";
 
 /** Nome de cada tipo de dado na tela, na ordem em que aparecem. */
 export const TIPOS_PENDENTES = Object.freeze({
@@ -117,6 +118,25 @@ function chaveLivre(pendentes, em, nome) {
 }
 
 /**
+ * Revisão do segundo lote: no histórico, um registro do grupo que já traz o id de um aluno cadastrado (studentId)
+ * pertence a esse aluno. Ele não vai para o aluno escolhido nem para o descarte: vai para o grupo do próprio id
+ * (sem repetir registro com o mesmo id). Assim a linha na nuvem e o grupo local apontam para o mesmo aluno.
+ * Devolve { valor: os registros que seguem com o grupo, documento: com os de dono já no lugar }.
+ */
+function separarRegistrosComDono(chaveDocumento, valor, documento, idsReais, alunoEscolhido) {
+  if (chaveDocumento !== HISTORICO_KEY || !Array.isArray(valor)) return { valor, documento };
+  const seguem = [];
+  const saida = { ...documento };
+  for (const registro of valor) {
+    const dono = objeto(registro) && typeof registro.studentId === "string" ? registro.studentId : "";
+    if (!dono || dono === alunoEscolhido || !idsReais.has(dono)) { seguem.push(registro); continue; }
+    const atual = Array.isArray(propriaDe(saida, dono)) ? saida[dono] : [];
+    saida[dono] = atual.some((item) => objeto(item) && item.id === registro.id) ? atual : [...atual, registro];
+  }
+  return seguem.length === valor.length ? { valor, documento } : { valor: seguem, documento: saida };
+}
+
+/**
  * Pura. Atribui o grupo `chavePendente` de pendentesPorNome ao aluno `alunoId`, no documento (já no formato por id).
  * opcoes: { escolhaPlano?: "manter" | "trocar", agora?: string (ISO) }.
  * Devolve { aplicado: true, documento } ou { aplicado: false, motivo, planoAtual?, planoGuardado? }:
@@ -131,14 +151,15 @@ export function atribuirPendente(chaveDocumento, documento, chavePendente, aluno
   if (!alvo) return { aplicado: false, motivo: "aluno-invalido" };
   const bruto = pendentesGuardados[chavePendente];
   const guardado = ehGuardado(chavePendente, bruto) ? bruto : null;
-  const valor = guardado ? bruto.valor : bruto;
   const nome = guardado ? String(bruto.nome || "") : chavePendente;
   const indiceReal = indiceAlunos(alunos);
   // a chave do nome volta para o documento só para a migração; ela não pode parecer um id nem ser um id de aluno
   if (!nome || nome === PENDENTES_POR_NOME || /^practitioner-/.test(nome) || indiceReal.ids.has(nome)) return { aplicado: false, motivo: "nome-invalido" };
 
   const restantes = new Map(Object.entries(pendentesGuardados).filter(([chave]) => chave !== chavePendente));
-  const ids = { ...semPendentes(documento) };
+  const separado = separarRegistrosComDono(chaveDocumento, guardado ? bruto.valor : bruto, semPendentes(documento), indiceReal.ids, alunoId);
+  const valor = separado.valor;
+  const ids = { ...separado.documento };
   if (chaveDocumento === PLANOS_KEY && objeto(propriaDe(ids, alunoId)) && !igual(ids[alunoId], valor)) {
     const escolha = opcoes.escolhaPlano;
     if (escolha !== "manter" && escolha !== "trocar") return { aplicado: false, motivo: "conflito-plano", planoAtual: ids[alunoId], planoGuardado: valor };
@@ -174,12 +195,16 @@ export function atribuirPendenteGuardado(storage, chaveDocumento, chavePendente,
   return { aplicado: true };
 }
 
-/** Pura. Tira o grupo de pendentesPorNome (o campo sai se ficar vazio). */
-export function descartarPendente(documento, chavePendente) {
+/**
+ * Pura. Tira o grupo de pendentesPorNome (o campo sai se ficar vazio). Com `idsReais` (Set dos ids cadastrados),
+ * registros de histórico do grupo que já trazem o id de um aluno vão para esse aluno em vez de sair.
+ */
+export function descartarPendente(documento, chavePendente, idsReais = new Set(), chaveDocumento = "") {
   const pendentes = objeto(documento) ? propriaDe(documento, PENDENTES_POR_NOME) : undefined;
   if (!objeto(pendentes) || !temPropria(pendentes, chavePendente)) return { aplicado: false, motivo: "nao-encontrado" };
   const restantes = Object.fromEntries(Object.entries(pendentes).filter(([chave]) => chave !== chavePendente));
-  const saida = semPendentes(documento);
+  const bruto = pendentes[chavePendente];
+  const saida = separarRegistrosComDono(chaveDocumento, ehGuardado(chavePendente, bruto) ? bruto.valor : bruto, semPendentes(documento), idsReais, "").documento;
   return { aplicado: true, documento: Object.keys(restantes).length ? { ...saida, [PENDENTES_POR_NOME]: restantes } : saida };
 }
 
@@ -188,7 +213,7 @@ export function descartarPendenteGuardado(storage, chaveDocumento, chavePendente
   if (frase !== FRASE_DESCARTE_PENDENTE) return { aplicado: false, motivo: "frase" };
   if (!DOCUMENTOS_POR_ALUNO.includes(chaveDocumento)) return { aplicado: false, motivo: "nao-encontrado" };
   const documento = lerDocumento(storage, chaveDocumento);
-  const resultado = descartarPendente(documento, chavePendente);
+  const resultado = descartarPendente(documento, chavePendente, indiceAlunos(alunosGuardados(storage)).ids, chaveDocumento);
   if (!resultado.aplicado) return resultado;
   storage.setItem(chaveDocumento, JSON.stringify(resultado.documento));
   return { aplicado: true };

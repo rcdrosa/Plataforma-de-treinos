@@ -231,7 +231,9 @@ export function reservarExclusaoGuardada(storage, alunoId) {
  * no intervalo não pega o número reservado. O que está em pendentesPorNome fica.
  * Devolve o resultado de excluirAlunoDeVez + registrosAnonimizados (para o histórico antigo do servidor).
  */
-export function excluirAlunoDeVezGuardado(storage, alunoId, agora) {
+export function excluirAlunoDeVezGuardado(storage, alunoId, agora, { numeroConfirmado = null } = {}) {
+  // Revisão: com número confirmado pela nuvem, não reserva outro em silêncio; se a lista mudou, para sem gravar.
+  if (numeroConfirmado !== null && reservaDoAluno(storage, alunoId) !== numeroConfirmado) return { aplicado: false, motivo: "conflito", numero: null, rotulo: null };
   const reserva = reservarExclusaoGuardada(storage, alunoId);
   if (!reserva.aplicado && reserva.motivo === "sem-alunos") return { aplicado: false, motivo: "sem-alunos", numero: null, rotulo: null };
   const alunos = lerLista(storage, ALUNOS_KEY);
@@ -242,12 +244,52 @@ export function excluirAlunoDeVezGuardado(storage, alunoId, agora) {
   const substituicoes = lerDocumentoPorAluno(storage, SUBSTITUICOES_KEY, { alunos }).mapa || {};
   const resultado = excluirAlunoDeVez({ alunos, treinadores: treinadores || [], historico, planos, substituicoes }, alunoId, agora);
   if (!resultado.aplicado) return { ...resultado, registrosAnonimizados: [] };
+  if (numeroConfirmado !== null && resultado.numero !== numeroConfirmado) return { aplicado: false, motivo: "conflito", numero: null, rotulo: null, registrosAnonimizados: [] };
   if (resultado.historico !== historico) storage.setItem(HISTORICO_KEY, textoDocumentoPorAluno(storage, HISTORICO_KEY, resultado.historico));
   if (resultado.planos !== planos) storage.setItem(PLANOS_KEY, textoDocumentoPorAluno(storage, PLANOS_KEY, resultado.planos));
   if (resultado.substituicoes !== substituicoes) storage.setItem(SUBSTITUICOES_KEY, textoDocumentoPorAluno(storage, SUBSTITUICOES_KEY, resultado.substituicoes));
   if (treinadores && resultado.treinadores !== treinadores) storage.setItem(TREINADORES_STORAGE_KEY, JSON.stringify(resultado.treinadores));
   storage.setItem(ALUNOS_KEY, JSON.stringify(resultado.alunos));
   return { ...resultado, registrosAnonimizados: propriaDe(resultado.historico, alunoId) || [] };
+}
+
+/**
+ * F4: a exclusão inteira, na ordem: reservar o número -> (com nuvem) confirmar que a nuvem aceitou a reserva ->
+ * antesDeAnonimizar (no app: apagar no servidor antigo do histórico) -> anonimizar -> (com nuvem) confirmar a lista final.
+ * `confirmar(chave)` é o confirmarEnvio do motor da nuvem, ou null sem nuvem.
+ * Devolve { aplicado, motivo?, confirmado, rotulo, numero, registrosAnonimizados, gravouReserva }.
+ *   aplicado=false: nada foi anonimizado (motivo: sem-alunos | nao-encontrado | conflito | sem-resposta | servidor-antigo ...).
+ *   aplicado=true e confirmado=false: anonimizado neste computador, mas a nuvem não aceitou a lista final; repetir termina.
+ */
+export async function excluirAlunoDeVezConfirmado({ storage, alunoId, agora, confirmar = null, antesDeAnonimizar = null }) {
+  const reserva = reservarExclusaoGuardada(storage, alunoId);
+  const gravouReserva = reserva.gravou;
+  if (!reserva.aplicado && reserva.motivo !== "ja-excluido") return { aplicado: false, motivo: reserva.motivo, confirmado: false, gravouReserva };
+  const numeroConfirmado = reserva.aplicado && confirmar ? reserva.numero : null;
+  if (numeroConfirmado !== null) {
+    const envio = await confirmar(ALUNOS_KEY);
+    if (!envio.ok) return { aplicado: false, motivo: envio.motivo, confirmado: false, gravouReserva };
+    // Revisão: "nada a enviar" também conta como confirmado; se uma leitura da nuvem trocou a lista local pela de
+    // outro computador, a reserva sumiu daqui e a nuvem nunca a recebeu. Conferir o conteúdo, não só o envio.
+    if (reservaDoAluno(storage, alunoId) !== numeroConfirmado) return { aplicado: false, motivo: "conflito", confirmado: false, gravouReserva };
+  }
+  if (antesDeAnonimizar && !(await antesDeAnonimizar())) return { aplicado: false, motivo: "servidor-antigo", confirmado: false, gravouReserva };
+  const exclusao = excluirAlunoDeVezGuardado(storage, alunoId, agora, numeroConfirmado === null ? {} : { numeroConfirmado });
+  if (!exclusao.aplicado) return { ...exclusao, confirmado: false, gravouReserva };
+  if (confirmar && exclusao.numero !== null) {
+    // Revisão: a lista final (aluno anônimo) também precisa chegar à nuvem; em conflito, a próxima abertura traria
+    // o nome de volta. A tela avisa e repetir termina (a reserva confirmada continua na nuvem).
+    const fim = await confirmar(ALUNOS_KEY);
+    const naLista = lerLista(storage, ALUNOS_KEY)?.find((item) => item?.id === alunoId);
+    if (!fim.ok || naLista?.name !== exclusao.rotulo) return { ...exclusao, confirmado: false, motivoConfirmacao: fim.ok ? "conflito" : fim.motivo, gravouReserva };
+  }
+  return { ...exclusao, confirmado: true, gravouReserva };
+}
+
+/** Número reservado para o aluno na lista guardada (null se não houver). */
+function reservaDoAluno(storage, alunoId) {
+  const aluno = lerLista(storage, ALUNOS_KEY)?.find((item) => item?.id === alunoId);
+  return Number.isInteger(aluno?.removedNumberReserved) ? aluno.removedNumberReserved : null;
 }
 
 /**

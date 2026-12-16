@@ -6,6 +6,7 @@ export declare function versaoDesatualizadaAgora(): boolean;
 export declare function marcarVersaoDesatualizada(): void;
 export declare function assinarVersaoDesatualizada(ouvinte: () => void): () => void;
 export declare function esquecerVersaoDesatualizadaParaTeste(): void;
+export declare function conferirVersaoMinimaGuardada(storage: Pick<Storage, "getItem">, versaoApp?: number): "desatualizada" | "ok";
 export declare function garantirVersaoMinima(
   storage: Pick<Storage, "getItem" | "setItem">,
   versaoApp?: number,

@@ -74,7 +74,9 @@ export function PendentesPorNomePainel({ authorized, alunos }: { authorized: boo
         return;
       }
       avisarMudanca(grupo.chaveDocumento);
-      setAviso(`${grupo.tipo} de "${grupo.nome}" atribuído a ${nomeDoAluno(alunoId)}.`);
+      setAviso(escolhaPlano === "manter"
+        ? `O plano de ${nomeDoAluno(alunoId)} foi mantido. O plano guardado de "${grupo.nome}" continua nesta lista, com o motivo.`
+        : `${grupo.tipo} de "${grupo.nome}" atribuído a ${nomeDoAluno(alunoId)}.`);
       fechar();
       setVersao((atual) => atual + 1);
     } finally {

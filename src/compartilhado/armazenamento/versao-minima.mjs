@@ -59,6 +59,17 @@ export function esquecerVersaoDesatualizadaParaTeste() {
 }
 
 /**
+ * Só confere a versão guardada neste navegador, sem gravar (revisão do segundo lote: com a nuvem ligada, o portão
+ * chama isto no primeiro desenho, antes de "Abrir com os dados deste computador" poder montar o app).
+ * Maior que a do app: marca desatualizado e devolve "desatualizada"; senão "ok".
+ */
+export function conferirVersaoMinimaGuardada(storage, versaoApp = VERSAO_DADOS_APP) {
+  if (!exigeVersaoMaior(storage.getItem(VERSAO_MINIMA_KEY), versaoApp)) return "ok";
+  marcarVersaoDesatualizada();
+  return "desatualizada";
+}
+
+/**
  * Ao abrir (e quando outra aba grava o documento): confere o número guardado.
  *   "desatualizada" -> número maior que o deste app: liga a marca e não grava nada;
  *   "gravou"        -> número menor ou ausente: grava o deste app (pelo storage recebido; no app, appStorage);

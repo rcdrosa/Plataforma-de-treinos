@@ -68,7 +68,7 @@ import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate,
 import { appStorage, appStorageSyncedToCloud } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, reservarExclusaoGuardada, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -2129,46 +2129,32 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
-    // F4: primeiro reserva o número de "Aluno removido NNN" na lista de alunos. Com a nuvem ligada, só segue depois
-    // de a nuvem aceitar a reserva: ela aceita uma só por versão da lista, então dois computadores não pegam o mesmo
-    // número. Se parar no meio daqui para baixo, repetir a exclusão reaproveita o número e termina o que faltou.
-    const reserva = reservarExclusaoGuardada(appStorage, alunoId);
-    if (!reserva.aplicado && reserva.motivo !== "ja-excluido") {
-      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
-      setRemovingAluno(false);
-      return;
-    }
-    if (reserva.gravou) emitStoredState("terra-alunos");
-    const motorNuvem = appStorageSyncedToCloud() ? cloudSyncEngine() : null;
-    if (reserva.aplicado && motorNuvem) {
-      const envio = await motorNuvem.confirmarEnvio("terra-alunos");
-      if (!envio.ok) {
-        setRemocaoAlunoError(envio.motivo === "conflito"
-          ? "Outro computador alterou a lista de alunos ao mesmo tempo. Recarregue a página e tente excluir de novo."
-          : "A nuvem não respondeu. Nada foi excluído ainda; tente de novo quando a internet voltar.");
-        setRemovingAluno(false);
-        return;
-      }
-    }
-    // Histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes;
-    // a versão anônima volta para lá logo abaixo (e, se falhar, na próxima abertura, como "registro que falta").
-    // Na nuvem esta chamada não vai à rede; a anonimização sobe pelo appStorage -> motor de sincronização.
-    // F3: 404 (GitHub Pages sem nuvem: não há servidor antigo) não é falha; a exclusão segue.
+    // F4: a sequência inteira fica em excluirAlunoDeVezConfirmado (arquivo-aluno.mjs), testada com dois computadores:
+    // 1) reserva o número de "Aluno removido NNN" na lista de alunos; com a nuvem ligada, só segue depois de a nuvem
+    //    aceitar a reserva E de a reserva ainda estar na lista daqui (uma leitura da nuvem pode ter trocado a lista);
+    // 2) histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes
+    //    (F3: 404 = GitHub Pages sem servidor antigo, não é falha); a versão anônima volta para lá logo abaixo;
+    // 3) C12: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo com professor, plano e trocas de
+    //    exercício, e mantém treinos, cargas e frequência pelo id. Documentos primeiro, lista de alunos por último;
+    // 4) com a nuvem ligada, confirma que a lista final chegou. Se parar no meio, repetir reaproveita o número.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
-    const remoteDeletes = await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi);
-    if (!remoteDeletes.ok) {
-      setRemocaoAlunoError("Não foi possível remover todos os registros relacionados. Tente novamente.");
-      setRemovingAluno(false);
-      return;
-    }
-
-    // C12: "Excluir de vez" não apaga o aluno: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo
-    // com professor, plano e trocas de exercício, e mantém treinos, cargas e frequência pelo id (estatística).
-    // Grava pelo appStorage (documentos primeiro, lista de alunos por último): a nuvem recebe tudo já anônimo,
-    // inclusive practitioner_name de cada linha de workout_history_entries (upsert do motor).
-    const exclusao = excluirAlunoDeVezGuardado(appStorage, alunoId, new Date().toISOString());
+    const motorNuvem = appStorageSyncedToCloud() ? cloudSyncEngine() : null;
+    const exclusao = await excluirAlunoDeVezConfirmado({
+      storage: appStorage,
+      alunoId,
+      agora: new Date().toISOString(),
+      confirmar: motorNuvem ? (chave: string) => motorNuvem.confirmarEnvio(chave) : null,
+      antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, historicoTreinosApi)).ok,
+    });
     if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
-      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
+      if (exclusao.gravouReserva) emitStoredState("terra-alunos");
+      setRemocaoAlunoError(exclusao.motivo === "conflito"
+        ? "Outro computador alterou a lista de alunos ao mesmo tempo. Recarregue a página e tente excluir de novo."
+        : exclusao.motivo === "sem-resposta"
+          ? "A nuvem não respondeu. Nada foi excluído ainda; tente de novo quando a internet voltar."
+          : exclusao.motivo === "servidor-antigo"
+            ? "Não foi possível remover todos os registros relacionados. Tente novamente."
+            : "Não foi possível excluir este aluno. Nenhum dado foi alterado.");
       setRemovingAluno(false);
       return;
     }
@@ -2186,7 +2172,13 @@ export function useAppController() {
     setSubstituicoesExercicio(removeAlunoKey(substituicoesExercicio));
     emitStoredState("terra-alunos");
     setTreinadores(current => removerVinculoAluno(current, alunoId));
-    if (exclusao.registrosAnonimizados.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
+    if (exclusao.registrosAnonimizados?.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
+    if (exclusao.aplicado && !exclusao.confirmado) {
+      // Revisão F4: anonimizado aqui, mas a nuvem não aceitou a lista final; sem repetir, a próxima abertura traria o nome de volta.
+      setRemocaoAlunoError("A exclusão foi feita neste computador, mas a nuvem não aceitou a lista de alunos (outro computador a alterou ao mesmo tempo). Recarregue a página e clique em Excluir de vez de novo para terminar.");
+      setRemovingAluno(false);
+      return;
+    }
 
     const remainingAlunos = adminAlunos.filter(item => item.id !== alunoId && item.active && !item.quarantined);
     const nextActiveAluno = remainingAlunos[0];

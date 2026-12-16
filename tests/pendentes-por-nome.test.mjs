@@ -165,3 +165,24 @@ test("descartar histórico pendente: a nuvem marca as linhas como removidas (nad
   assert.ok(cloud.state.history.get("h1").deleted_at, "linha marcada como removida");
   assert.ok(cloud.state.history.has("h1"), "a linha continua no banco");
 });
+
+// Revisão cega do segundo lote: um registro antigo do grupo que JÁ trazia o id de outro aluno ficava no grupo do
+// aluno escolhido aqui, mas subia para a nuvem com o id do outro; nos outros computadores continuava pendente, e um
+// "Descartar" lá apagava o registro para todos. Agora ele vai para o aluno do próprio id, ao atribuir e ao descartar.
+test("registro do grupo com id de outro aluno: vai para esse aluno, nunca para o escolhido nem para o descarte", () => {
+  const comId = { ...registro("h2", "2026-03-04"), studentId: luiza1.id };
+  const inicial = { [HISTORICO]: JSON.stringify({ [PENDENTES_POR_NOME]: { Luiza: [registro("h1", "2026-03-03"), comId] } }), "terra-alunos": JSON.stringify([luiza1, luiza2]) };
+
+  const s = memoryStorage(inicial);
+  assert.equal(atribuirPendenteGuardado(s, HISTORICO, "Luiza", luiza2.id).aplicado, true);
+  const doc = JSON.parse(s.getItem(HISTORICO));
+  assert.deepEqual(doc[luiza2.id].map((r) => r.id), ["h1"], "só o registro sem id vai para a Luiza escolhida");
+  assert.deepEqual(doc[luiza1.id].map((r) => r.id), ["h2"], "o registro com o id da outra Luiza fica com ela");
+  assert.equal(doc[PENDENTES_POR_NOME], undefined);
+
+  const d = memoryStorage(inicial);
+  assert.equal(descartarPendenteGuardado(d, HISTORICO, "Luiza", FRASE_DESCARTE_PENDENTE).aplicado, true);
+  const depois = JSON.parse(d.getItem(HISTORICO));
+  assert.deepEqual(depois[luiza1.id].map((r) => r.id), ["h2"], "descartar não apaga o registro que tem dono");
+  assert.equal(depois[PENDENTES_POR_NOME], undefined, "o resto do grupo foi descartado");
+});

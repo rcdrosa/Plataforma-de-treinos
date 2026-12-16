@@ -33,7 +33,23 @@ export type ResultadoExclusaoAluno = {
   substituicoes?: Record<string, unknown>;
 };
 export function excluirAlunoDeVez(dados: DadosExclusaoAluno, alunoId: string, agora: string): ResultadoExclusaoAluno;
-export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string, opcoes?: { numeroConfirmado?: number | null }): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+export function excluirAlunoDeVezConfirmado(entrada: {
+  storage: ArmazenamentoTexto;
+  alunoId: string;
+  agora: string;
+  confirmar?: ((chave: string) => Promise<{ ok: true } | { ok: false; motivo: string }>) | null;
+  antesDeAnonimizar?: (() => Promise<boolean>) | null;
+}): Promise<{
+  aplicado: boolean;
+  motivo?: string;
+  confirmado: boolean;
+  motivoConfirmacao?: string;
+  gravouReserva: boolean;
+  numero?: number | null;
+  rotulo?: string | null;
+  registrosAnonimizados?: unknown[];
+}>;
 
 /** F4: reserva do número de "Aluno removido NNN" antes de anonimizar. */
 export function reservarNumeroRemocao<T>(alunos: T[], alunoId: string): {

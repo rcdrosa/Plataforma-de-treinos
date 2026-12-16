@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   VERSAO_MINIMA_KEY, VERSAO_DADOS_APP, versaoExigida, exigeVersaoMaior, garantirVersaoMinima,
   versaoDesatualizadaAgora, marcarVersaoDesatualizada, assinarVersaoDesatualizada, esquecerVersaoDesatualizadaParaTeste,
+  conferirVersaoMinimaGuardada,
 } from "../src/compartilhado/armazenamento/versao-minima.mjs";
 import { createCloudSync, SYNCED_DOCUMENT_KEYS } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
 import { BACKUP_INCLUDED_KEYS, BACKUP_STORAGE_CATALOGO } from "../src/funcionalidades/backup/contrato-backup.mjs";
@@ -134,4 +135,19 @@ test("versões iguais (ou nuvem sem o documento): o app abre e a versão mínima
   await engine.flush();
   assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: 2 });
   assert.equal(engine.status().state, "synced");
+});
+
+// Revisão cega do segundo lote: com a nuvem ligada, "Abrir com os dados deste computador" (nuvem lenta) abria o
+// app antes de qualquer conferência. O portão agora confere a versão guardada neste navegador logo no primeiro
+// desenho, com ou sem nuvem, SEM gravar (com nuvem, quem grava é o cliente, depois da carga).
+test("conferência sem gravar: versão guardada maior marca desatualizado; igual, menor ou ausente não mexe em nada", () => {
+  for (const [guardado, esperado] of [[JSON.stringify({ versao: 3 }), "desatualizada"], [JSON.stringify({ versao: 2 }), "ok"], [JSON.stringify({ versao: 1 }), "ok"], [null, "ok"]]) {
+    esquecerVersaoDesatualizadaParaTeste();
+    const s = memoryStorage(guardado === null ? {} : { [VERSAO_MINIMA_KEY]: guardado });
+    const antes = s.dump();
+    assert.equal(conferirVersaoMinimaGuardada(s, 2), esperado, String(guardado));
+    assert.equal(versaoDesatualizadaAgora(), esperado === "desatualizada");
+    assert.deepEqual(s.dump(), antes, "não grava nada");
+  }
+  esquecerVersaoDesatualizadaParaTeste();
 });
