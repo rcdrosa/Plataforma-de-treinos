@@ -233,7 +233,7 @@ async function f3ConclusaoParcial() {
 }
 
 async function f4Prescricao() {
-  // Ana é do Conselheiro (o Mestre não a vê na prescrição); Bia e Caio são do Mestre.
+  // Ana é do Conselheiro; Bia e Caio são do Mestre. (C4: o Mestre também pode prescrever para a Ana.)
   const ana = aluno("p-ana", "Ana Prescrita"), bia = aluno("p-bia", "Bia Prescrita"), caio = aluno("p-caio", "Caio Prescrito");
   const conselheiro = { id: "prof-1", name: "Prof Um", role: "counselor", presentation: "Prof Um", roleLabel: "Conselheiro", className: "Mentor", level: 1, initials: "PU", color: "moss", avatarGender: "male", pin: "0000", practitionerIds: [ana.id], active: true, quarantined: false, quarantinedAt: null };
   const concluido = plano(["workout-c"], { totalCycles: 1, completed: [{ workout: "A", workoutId: "workout-c", workoutName: "Treino C", date: "2026-09-02" }] });
