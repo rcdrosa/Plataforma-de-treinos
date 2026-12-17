@@ -33,4 +33,34 @@ export type ResultadoExclusaoAluno = {
   substituicoes?: Record<string, unknown>;
 };
 export function excluirAlunoDeVez(dados: DadosExclusaoAluno, alunoId: string, agora: string): ResultadoExclusaoAluno;
-export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+export function excluirAlunoDeVezGuardado(storage: ArmazenamentoTexto, alunoId: string, agora: string, opcoes?: { numeroConfirmado?: number | null }): ResultadoExclusaoAluno & { registrosAnonimizados: unknown[] };
+export function renomearAlunoNoHistorico(storage: ArmazenamentoTexto, alunoId: string, novoNome: unknown): { gravou: boolean; registros: unknown[] };
+export function excluirAlunoDeVezConfirmado(entrada: {
+  storage: ArmazenamentoTexto;
+  alunoId: string;
+  agora: string;
+  confirmar?: ((chave: string) => Promise<{ ok: true } | { ok: false; motivo: string }>) | null;
+  antesDeAnonimizar?: (() => Promise<boolean>) | null;
+}): Promise<{
+  aplicado: boolean;
+  motivo?: string;
+  confirmado: boolean;
+  motivoConfirmacao?: string;
+  gravouReserva: boolean;
+  numero?: number | null;
+  rotulo?: string | null;
+  registrosAnonimizados?: unknown[];
+}>;
+
+/** F4: reserva do número de "Aluno removido NNN" antes de anonimizar. */
+export function reservarNumeroRemocao<T>(alunos: T[], alunoId: string): {
+  aplicado: boolean; motivo?: "nao-encontrado" | "ja-excluido" | "nao-arquivado"; numero: number | null; lista: T[]; mudou: boolean;
+};
+export function reservarExclusaoGuardada(storage: ArmazenamentoTexto, alunoId: string): {
+  aplicado: boolean; motivo?: "nao-encontrado" | "ja-excluido" | "nao-arquivado" | "sem-alunos"; numero: number | null; gravou: boolean;
+};
+/** F3: 404 do servidor antigo (GitHub Pages sem nuvem) não é falha. */
+export function apagarRegistrosNoServidorAntigo(
+  registros: Array<{ id?: string }>,
+  apagar: (id: string) => Promise<Response>,
+): Promise<{ ok: boolean; falhas: number; semServidor: boolean }>;

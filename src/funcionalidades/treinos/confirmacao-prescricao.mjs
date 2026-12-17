@@ -1,3 +1,8 @@
+// F9(c): o campo «Número de ciclos» começa vazio (0 = sem valor) e exige de 1 a 20; com plano, mostra os do plano.
+export const MENSAGEM_CICLOS_PRESCRICAO = "Informe o número de ciclos (de 1 a 20).";
+export function ciclosPrescricaoValidos(valor) { const n = Number(valor); return Number.isInteger(n) && n >= 1 && n <= 20; }
+export function ciclosIniciaisPrescricao(plano) { return ciclosPrescricaoValidos(plano?.totalCycles) ? Number(plano.totalCycles) : 0; }
+
 // studentId: o aluno da prescrição (é por ele que o plano é gravado). studentName: só o nome mostrado.
 export function buildPrescricaoConfirmation({ studentId = "", studentName, totalCycles: totalCiclos, workoutIds: treinoIds, workoutLibrary: bibliotecaTreinos }) {
   const ciclos = Number(totalCiclos);

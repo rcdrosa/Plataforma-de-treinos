@@ -39,7 +39,7 @@ import type { NotificacaoConquistaView } from "../../funcionalidades/gamificacao
 import { XP_RECOMPENSAS, xpProgressView } from "../../funcionalidades/gamificacao/progressao-xp.mjs";
 import { absorbXpRecompensaBaseline, automaticConquistaXpRecompensaId, initializeXpRecompensaBaseline, reconcileXpRecompensas, reconcileXpRecompensasFromBaseline, conquistaEspecialXpRecompensaId } from "../../funcionalidades/gamificacao/recompensas-xp.mjs";
 import { editTreinoInCurrentAba, readCriadorTreinoRoute, treinadorReturnRoute } from "../../funcionalidades/treinos/rota-criador-treino.mjs";
-import { buildPrescricaoConfirmation } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
+import { buildPrescricaoConfirmation, ciclosIniciaisPrescricao, ciclosPrescricaoValidos } from "../../funcionalidades/treinos/confirmacao-prescricao.mjs";
 import { prescricaoPickerGroups } from "../../funcionalidades/treinos/seletor-prescricao.mjs";
 import { prescricaoDraftChanged, prescricaoNeedsExitWarning } from "../../funcionalidades/treinos/protecao-rascunho-prescricao.mjs";
 import { cargasDigitadasEmBlocosNaoConcluidos, cargasParaGuardarNaConclusao, conclusaoBlocoTreino } from "../../funcionalidades/treinos/conclusao-parcial-treino.mjs";
@@ -53,7 +53,8 @@ import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERC
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
-import { MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
+import { criarTravaPorRascunho } from "../../compartilhado/ui/trava-por-rascunho.mjs";
+import { MENSAGEM_REMOVER_TREINO, MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino, podeRemoverTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
@@ -65,8 +66,9 @@ import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.m
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
+import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, arquivarAluno, excluirAlunoDeVezGuardado, removerVinculoAluno, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -241,6 +243,7 @@ export function useAppController() {
   const [alunoFormErrors, setAlunoFormErrors] = useState<Record<string,string>>({});
   const [alunoSaving, setAlunoSaving] = useState(false);
   const alunoSavingRef = useRef(false);
+  const travaSalvarTreino = useRef(criarTravaPorRascunho()); // F6: trava síncrona do salvar treino
   const alunoModalOpener = useRef<HTMLButtonElement | null>(null);
   const alunoNomeInput = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -297,8 +300,8 @@ export function useAppController() {
   const [hadCha, setHadCha] = useState(false);
   const [conclusaoTreinoSubmitting, setConclusaoTreinoSubmitting] = useState(false);
   const [planosCiclo, setPlanosCiclo] = useState<PlanosCiclo>({});
-  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão); 6 é só o número inicial do campo de ciclos.
-  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 6, workoutIds: [] });
+  // C5: o formulário de prescrição começa sem treinos (antes vinha a sequência padrão). F9(c): e sem ciclos (antes, 6).
+  const [prescricaoCiclo, setPrescricaoCiclo] = useState<{ student: string; totalCycles: number; workoutIds: string[] }>({ student: defaultPerfisAluno[0]?.id || "", totalCycles: 0, workoutIds: [] }); // F9(c): 0 = campo de ciclos vazio
   const prescricaoDrafts = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoBaselines = useRef<Record<string, typeof prescricaoCiclo>>({});
   const prescricaoEditedAlunos = useRef<Set<string>>(new Set());
@@ -559,7 +562,7 @@ export function useAppController() {
   // prescricaoCiclo.student guarda o ID do aluno (o nome aparece só na tela).
   const prescricaoBase = useCallback((alunoId: string) => {
     const plan = propriaDe(planosCiclo, alunoId) ? normalizePlanoCiclo(planosCiclo[alunoId]) : undefined;
-    return { student: alunoId, totalCycles: plan?.totalCycles || 6, workoutIds: plan?.workoutIds || [] };
+    return { student: alunoId, totalCycles: ciclosIniciaisPrescricao(plan), workoutIds: plan?.workoutIds || [] };
   }, [planosCiclo]);
   const prescricaoDirty = (draft: typeof prescricaoCiclo) =>
     prescricaoDraftChanged(draft, prescricaoBaselines.current[draft.student] || prescricaoBase(draft.student));
@@ -579,7 +582,7 @@ export function useAppController() {
       ? prescricaoCiclo.student : prescriptionStudents[0]?.id || "";
     if (!selected) {
       if (prescricaoCiclo.student) queueMicrotask(() => {
-        if (!cancelled) setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
+        if (!cancelled) setPrescricaoCiclo({ student: "", totalCycles: 0, workoutIds: [] });
       });
       return () => { cancelled = true; };
     }
@@ -1412,6 +1415,20 @@ export function useAppController() {
       }
       emitStoredState(perfisKey);
       if (result.teachersChanged) emitStoredState(TREINADORES_STORAGE_KEY);
+      // F9(d): renomeou? O rótulo (studentName) dos registros dele no histórico acompanha. O nome já está salvo:
+      // se isto falhar, o perfil continua certo e o rótulo antigo fica (não desfaz a edição).
+      const nomeAntigo = alunoDraft.id ? adminAlunos.find(item => item.id === alunoDraft.id)?.name : undefined;
+      const nomeNovo = alunoDraft.id ? (result.profiles as AdminAluno[] | undefined)?.find(item => item.id === alunoDraft.id)?.name : undefined;
+      if (alunoDraft.id && nomeNovo && nomeNovo !== nomeAntigo) {
+        try {
+          const renomeado = renomearAlunoNoHistorico(appStorage, alunoDraft.id, nomeNovo);
+          if (renomeado.gravou) {
+            const relido = lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa;
+            if (relido) setHistoricoTreinos(relido as HistoricoTreinos);
+            void persistHistoricoTreinos(renomeado.registros as RegistroTreino[]).catch(() => undefined);
+          }
+        } catch { /* o rótulo antigo fica; o perfil já foi salvo */ }
+      }
       setShowNewAluno(false);
       setAlunoFormErrors({});
       window.setTimeout(() => alunoModalOpener.current?.focus(), 0);
@@ -1941,6 +1958,9 @@ export function useAppController() {
       setPrescricaoNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
       return;
     }
+    // F9(c): sem ciclos não prescreve. O campo é obrigatório (o navegador avisa) e a linha de resumo mostra
+    // MENSAGEM_CICLOS_PRESCRICAO; a caixa de aviso daqui é a de "Prescrição sincronizada", então não serve.
+    if (!ciclosPrescricaoValidos(prescricaoCiclo.totalCycles)) return;
     const confirmation = buildPrescricaoConfirmation({ studentId: target.id, studentName: target.name, totalCycles: prescricaoCiclo.totalCycles, workoutIds: prescricaoCiclo.workoutIds, workoutLibrary: bibliotecaTreinos }) as typeof pendingPrescricaoConfirmation;
     if (!confirmation) return;
     setPrescricaoNotice("");
@@ -2020,7 +2040,7 @@ export function useAppController() {
   function selectAlunoPrescricao(name: string) {
     if (!prescriptionStudents.some(item => item.id === name)) {
       setPrescricaoNotice("");
-      setPrescricaoCiclo({ student: "", totalCycles: 6, workoutIds: [] });
+      setPrescricaoCiclo({ student: "", totalCycles: 0, workoutIds: [] });
       return;
     }
     if (prescricaoCiclo.student && prescriptionStudents.some(item => item.id === prescricaoCiclo.student) && prescricaoEditedAlunos.current.has(prescricaoCiclo.student)) {
@@ -2126,45 +2146,71 @@ export function useAppController() {
     }
 
     if (!matchesPermanentDeleteConfirmation(alunoDeleteConfirmation)) return;
-    // Histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes;
-    // a versão anônima volta para lá logo abaixo (e, se falhar, na próxima abertura, como "registro que falta").
-    // Na nuvem esta chamada não vai à rede; a anonimização sobe pelo appStorage -> motor de sincronização.
+    // F4: a sequência inteira fica em excluirAlunoDeVezConfirmado (arquivo-aluno.mjs), testada com dois computadores:
+    // 1) reserva o número de "Aluno removido NNN" na lista de alunos; com a nuvem ligada, só segue depois de a nuvem
+    //    aceitar a reserva E de a reserva ainda estar na lista daqui (uma leitura da nuvem pode ter trocado a lista);
+    // 2) histórico antigo do servidor (Cloudflare D1, só fora da nuvem): os registros com o nome saem de lá antes
+    //    (F3: 404 = GitHub Pages sem servidor antigo, não é falha); a versão anônima volta para lá logo abaixo;
+    // 3) C12: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo com professor, plano e trocas de
+    //    exercício, e mantém treinos, cargas e frequência pelo id. Documentos primeiro, lista de alunos por último;
+    // 4) com a nuvem ligada, confirma que tudo o que gravou chegou (histórico, plano, trocas, professores, lista).
+    //    Se parar no meio, repetir reaproveita o número.
     const historicoEntries = propriaDe<typeof historicoTreinos[string]>(historicoTreinos, alunoId) || [];
-    const remoteDeletes = await Promise.allSettled(historicoEntries.map(async entry => {
-      const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(`history-delete-${response.status}`);
-    }));
-    if (remoteDeletes.some(result => result.status === "rejected")) {
-      setRemocaoAlunoError("Não foi possível remover todos os registros relacionados. Nenhum dado local foi alterado; tente novamente.");
-      setRemovingAluno(false);
-      return;
-    }
-
-    // C12: "Excluir de vez" não apaga o aluno: troca o nome por "Aluno removido NNN", tira apelido, PIN, vínculo
-    // com professor, plano e trocas de exercício, e mantém treinos, cargas e frequência pelo id (estatística).
-    // Grava pelo appStorage (documentos primeiro, lista de alunos por último): a nuvem recebe tudo já anônimo,
-    // inclusive practitioner_name de cada linha de workout_history_entries (upsert do motor).
-    const exclusao = excluirAlunoDeVezGuardado(appStorage, alunoId, new Date().toISOString());
-    if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
-      setRemocaoAlunoError("Não foi possível excluir este aluno. Nenhum dado foi alterado.");
-      setRemovingAluno(false);
-      return;
-    }
-    const rotulo = exclusao.rotulo || "";
-    const removeAlunoKey = <T,>(registro: Record<string, T>) => {
-      const next = { ...registro };
-      delete next[alunoId];
-      return next;
+    // Revisão 2: com a nuvem configurada, o motor existe desde a abertura; antes de a carga terminar ele responde
+    // "sem resposta" e nada é anonimizado (antes, nesse intervalo, a exclusão seguia sem confirmar o número).
+    const motorNuvem = cloudSyncEngine();
+    // Revisão 2: a tela passa a mostrar o que ficou gravado (histórico, plano, trocas, professores e lista), também
+    // quando a exclusão para no meio; uma cópia velha na tela poderia gravar o nome de volta depois.
+    const releDadosDaExclusao = () => {
+      const historicoGuardado = lerDocumentoPorAluno<RegistroTreino[]>(appStorage, "terra-historico-treinos").mapa;
+      if (historicoGuardado) setHistoricoTreinos(historicoGuardado as HistoricoTreinos);
+      const planosGuardados = lerDocumentoPorAluno<PlanoCiclo>(appStorage, "terra-planos-ciclo").mapa;
+      if (planosGuardados) setPlanosCiclo(planosGuardados as PlanosCiclo);
+      const trocasGuardadas = lerDocumentoPorAluno<SubstituicaoExercicio[]>(appStorage, "terra-exercicios-substituicoes").mapa;
+      if (trocasGuardadas) setSubstituicoesExercicio(trocasGuardadas as SubstituicoesExercicio);
+      emitStoredState(TREINADORES_STORAGE_KEY);
+      emitStoredState("terra-alunos");
     };
-    const nextHistoricoTreinos = historicoEntries.length
-      ? { ...historicoTreinos, [alunoId]: historicoEntries.map(entry => ({ ...entry, studentId: alunoId, studentName: rotulo })) }
-      : historicoTreinos;
-    setHistoricoTreinos(nextHistoricoTreinos);
-    setPlanosCiclo(removeAlunoKey(planosCiclo));
-    setSubstituicoesExercicio(removeAlunoKey(substituicoesExercicio));
-    emitStoredState("terra-alunos");
-    setTreinadores(current => removerVinculoAluno(current, alunoId));
-    if (exclusao.registrosAnonimizados.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
+    let exclusao: Awaited<ReturnType<typeof excluirAlunoDeVezConfirmado>>;
+    try {
+      exclusao = await excluirAlunoDeVezConfirmado({
+        storage: appStorage,
+        alunoId,
+        agora: new Date().toISOString(),
+        confirmar: motorNuvem ? (chave: string) => motorNuvem.confirmarEnvio(chave) : null,
+        antesDeAnonimizar: async () => (await apagarRegistrosNoServidorAntigo(historicoEntries, (id: string) =>
+          historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(id)}`, { method: "DELETE" }))).ok,
+      });
+    } catch {
+      // gravação recusada pelo navegador no meio: repetir termina com o mesmo número (F4); a janela não fica presa
+      releDadosDaExclusao();
+      setRemocaoAlunoError("A exclusão parou no meio. Clique em Excluir de vez de novo para terminar.");
+      setRemovingAluno(false);
+      return;
+    }
+    if (!exclusao.aplicado && exclusao.motivo !== "ja-excluido") {
+      if (exclusao.gravouReserva) emitStoredState("terra-alunos");
+      setRemocaoAlunoError(exclusao.motivo === "conflito"
+        ? "Outro computador alterou a lista de alunos ao mesmo tempo. Recarregue a página e tente excluir de novo."
+        : exclusao.motivo === "sem-resposta"
+          ? "A nuvem não respondeu. Nada foi excluído ainda; tente de novo quando a internet voltar."
+          : exclusao.motivo === "servidor-antigo"
+            ? "Não foi possível remover todos os registros relacionados. Tente novamente."
+            : "Não foi possível excluir este aluno. Nenhum dado foi alterado.");
+      setRemovingAluno(false);
+      return;
+    }
+    releDadosDaExclusao();
+    if (exclusao.registrosAnonimizados?.length) void persistHistoricoTreinos(exclusao.registrosAnonimizados as RegistroTreino[]).catch(() => undefined);
+    if (!exclusao.confirmado) {
+      // Revisão F4: anonimizado aqui (agora ou num clique anterior), mas a nuvem não aceitou tudo; sem repetir, a
+      // próxima abertura traria o nome ou os dados de volta.
+      setRemocaoAlunoError(exclusao.motivoConfirmacao === "conflito"
+        ? "A exclusão foi feita neste computador, mas a nuvem não aceitou (outro computador alterou os mesmos dados ao mesmo tempo). Recarregue a página e clique em Excluir de vez de novo para terminar."
+        : "A exclusão foi feita neste computador, mas ainda não chegou à nuvem (sem resposta). Quando a internet voltar, recarregue a página e clique em Excluir de vez de novo para terminar.");
+      setRemovingAluno(false);
+      return;
+    }
 
     const remainingAlunos = adminAlunos.filter(item => item.id !== alunoId && item.active && !item.quarantined);
     const nextActiveAluno = remainingAlunos[0];
@@ -2277,6 +2323,7 @@ export function useAppController() {
       setTreinoSaveNotice("Preencha o nome e mantenha ao menos um bloco completo com exercícios.");
       return;
     }
+    if (!travaSalvarTreino.current.pegar(treinoDraft)) return; // F6: trava síncrona (o 2º clique ainda vê o rascunho antigo)
     setSavingTreino(true);
     try {
       const editingExistingTreino = Boolean(treinoDraft.id);
@@ -2301,6 +2348,7 @@ export function useAppController() {
         }
       }
     } catch (error) {
+      travaSalvarTreino.current.soltar();
       setTreinoSaveNotice(error instanceof Error && error.message === "workout-edit-forbidden"
         ? MENSAGEM_TREINO_DE_OUTRO_PROFESSOR
         : "Não foi possível salvar. O formulário foi preservado para uma nova tentativa.");
@@ -2314,13 +2362,13 @@ export function useAppController() {
   }
 
   function removeTreino(id: string) {
-    if (currentRole !== "guild-master") return;
+    if (!podeRemoverTreino(currentRole)) { setBibliotecaTreinosNotice(MENSAGEM_REMOVER_TREINO); return; } // F5: diz o motivo em vez de ignorar
     setPendingRemocaoTreino({ workoutId: id, step: "initial" });
     setBibliotecaTreinosNotice("");
   }
 
   function confirmTreinoArchive() {
-    if (currentRole !== "guild-master") return;
+    if (!podeRemoverTreino(currentRole)) { setBibliotecaTreinosNotice(MENSAGEM_REMOVER_TREINO); return; }
     if (!pendingRemocaoTreino) return;
     try {
       const result = archiveTreino(

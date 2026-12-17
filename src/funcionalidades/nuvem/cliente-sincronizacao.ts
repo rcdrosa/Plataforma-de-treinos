@@ -10,7 +10,8 @@ import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "./remoto
 import { collectConquistasEspeciais } from "../backup/exportacao-backup.mjs";
 import { createIndexedDbActiveStore } from "../backup/restauracao-backup.mjs";
 import { CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT } from "../gamificacao/concessoes-conquistas-especiais.mjs";
-import { setAppStorageWriteListener } from "../../compartilhado/armazenamento/app-storage";
+import { appStorage, setAppStorageWriteListener } from "../../compartilhado/armazenamento/app-storage";
+import { garantirVersaoMinima, marcarVersaoDesatualizada } from "../../compartilhado/armazenamento/versao-minima.mjs";
 import { emitStoredState } from "../../compartilhado/armazenamento/armazenamento";
 import { CLOUD_STEP_TIMEOUT_MS, hydrateWithLimit, rejectAfter } from "./limite-carga-nuvem.mjs";
 
@@ -52,6 +53,8 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
     },
     onChange(status) {
       current = status;
+      // F2: a nuvem exige uma versão do site mais nova; a aba para de gravar e o portão mostra o aviso
+      if (status.state === "outdated") marcarVersaoDesatualizada();
       listeners.forEach((listener) => listener(status));
     },
     log: (message) => console.info(`[nuvem] ${message}`),
@@ -67,6 +70,8 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
       if (current.state === "idle") { current = { ...current, state: "error" }; listeners.forEach((listener) => listener(current)); }
     }
     setAppStorageWriteListener((key) => created.markDirty(key));
+    // F2: o app novo grava a sua versão mínima (sobe pela fila; o envio confere antes a versão da nuvem)
+    if (result.status !== "outdated") garantirVersaoMinima(appStorage);
     window.addEventListener(CONCESSOES_CONQUISTA_ESPECIAIS_CHANGED_EVENT, () => { if (!applyingEspecial) created.markSpecialDirty(); });
     const refresh = () => { if (document.visibilityState !== "hidden") void created.refresh(); };
     window.setInterval(refresh, CLOUD_REFRESH_MS);

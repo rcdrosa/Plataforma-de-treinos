@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { connectBrowser, delay, startViteApp } from "./helpers/browser.mjs";
-import { ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY } from "../src/funcionalidades/alunos/acesso-assistido-perfil.mjs";
+import { TENTATIVAS_PIN_KEY, chavePerfilPin } from "../src/funcionalidades/alunos/conferencia-pin.mjs";
+import { guildMasterProfile } from "../src/funcionalidades/alunos/perfis-selecao.mjs";
 
 let appUrl = process.env.TERRA_E2E_URL;
 let stopApp = async () => {};
@@ -40,7 +41,10 @@ async function colar(b, grupo, texto, vezes = 1) {
 }
 const temPerfilAberto = b => b.evaluate("document.querySelector('.profile-tabs')!==null");
 const erroPerfil = b => b.evaluate("document.querySelector('.pin-error')!==null");
-const falhasDoMestre = b => b.evaluate(`JSON.parse(sessionStorage.getItem(${js(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY)})||'{"failures":0}').failures`);
+// Segundo lote (F8): a contagem do PIN do professor administrador é a de conferencia-pin.mjs (localStorage, por perfil);
+// a chave antiga de sessionStorage do acesso assistido deixou de ser gravada no lote anterior (C3) e foi apagada.
+const ERROS_DO_MESTRE = `((JSON.parse(localStorage.getItem(${js(TENTATIVAS_PIN_KEY)})||'{}')[${js(chavePerfilPin(guildMasterProfile))}]||{}).erros||0)`;
+const falhasDoMestre = b => b.evaluate(ERROS_DO_MESTRE);
 
 async function abrirTela() {
   const b = await connectBrowser("terra-pin-");
@@ -142,7 +146,7 @@ test("PIN do Mestre: teclado, colar e um único envio por tentativa", { timeout:
 
     await focar(b, 1, 1);
     await digitar(b, "222");
-    await b.waitFor("JSON.parse(sessionStorage.getItem(" + js(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY) + ")||'{\"failures\":0}').failures===1", 10000);
+    await b.waitFor(`${ERROS_DO_MESTRE}===1`, 10000);
     await delay(300);
     assert.equal(await valores(b, 1), "", "tentativa errada limpa os campos");
     assert.equal(await foco(b, 1), 0, "depois do erro o foco volta ao primeiro campo do Mestre");
@@ -155,7 +159,7 @@ test("PIN do Mestre: teclado, colar e um único envio por tentativa", { timeout:
     assert.equal(await falhasDoMestre(b), 1, "colar inválido não conta como tentativa");
 
     await colar(b, 1, "7777", 2); // dois colares no mesmo instante
-    await b.waitFor("JSON.parse(sessionStorage.getItem(" + js(ADMINISTRADOR_ASSISTIDO_ATTEMPT_KEY) + ")||'{\"failures\":0}').failures>=2", 10000);
+    await b.waitFor(`${ERROS_DO_MESTRE}>=2`, 10000);
     await delay(800);
     assert.equal(await falhasDoMestre(b), 2, "colar duas vezes no mesmo instante conta uma tentativa só");
 

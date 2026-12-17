@@ -14,7 +14,7 @@ export declare function rawFromCloudValue(value: unknown): string;
 export declare function isNetworkFailure(error: unknown): boolean;
 export declare function isAuthFailure(error: unknown): boolean;
 
-export type CloudSyncState = "idle" | "synced" | "pending" | "offline" | "auth" | "conflict" | "initial-upload" | "error";
+export type CloudSyncState = "idle" | "synced" | "pending" | "offline" | "auth" | "conflict" | "initial-upload" | "error" | "outdated";
 export type CloudSyncStatus = { state: CloudSyncState; pending: number; conflicts: string[]; savedConflicts: number; notices: string[] };
 export declare const SYNC_MESSAGES: Readonly<Record<"offline" | "auth" | "error" | "initial-upload" | "conflict", string>>;
 export declare function syncStatusMessage(status: CloudSyncStatus | null | undefined): string;
@@ -41,6 +41,7 @@ export type CloudHydrateResult =
   | { status: "ok"; notices: string[] }
   | { status: "needs-initial-upload" }
   | { status: "timeout" }
+  | { status: "outdated" }
   | { status: "offline" | "error"; error: unknown };
 
 export interface CloudSyncEngine {
@@ -57,6 +58,8 @@ export interface CloudSyncEngine {
   cancelarPausaDeRestauracao(): void;
   manterNuvemAposRestauracao(): void;
   enviarDadosRestaurados(): Promise<CloudSyncStatus>;
+  /** F4: envia a fila agora e diz se esta chave chegou à nuvem sem conflito. */
+  confirmarEnvio(key: string): Promise<{ ok: true } | { ok: false; motivo: "conflito" | "sem-resposta" }>;
 }
 export declare const AVISO_NUVEM_VENCE: string;
 export declare function createCloudSync(options: {
@@ -68,4 +71,6 @@ export declare function createCloudSync(options: {
   debounceMs?: number;
   timers?: { set: (callback: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
   log?: (message: string) => void;
+  /** F2: versão do formato dos dados deste app (padrão: VERSAO_DADOS_APP). */
+  versaoApp?: number;
 }): CloudSyncEngine;

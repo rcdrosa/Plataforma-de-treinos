@@ -57,8 +57,27 @@ export const DOCUMENTOS_REFERENCIA_EXERCICIO = Object.freeze([
   ["Memória de cargas", "terra-exercicios-cargas"],
   ["Registros e histórico", "terra-historico-treinos"],
 ]);
+/** F9(b): anotações dos alunos por posição de exercício (chave aluno|prescrição|treino|bloco|posição). */
+export const NOTAS_REFERENCIA_EXERCICIO = Object.freeze(["Anotações de exercício dos alunos", "terra-exercicios-notas"]);
 /** Rótulos dos documentos guardados que citam o id (como texto JSON exato, então "ex-1" não casa com "ex-10"). */
-export function referenciasExercicioGuardadas(storage, id) { const needle=JSON.stringify(String(id)); return DOCUMENTOS_REFERENCIA_EXERCICIO.filter(([,chave])=>{const raw=storage?.getItem?.(chave);return typeof raw==="string"&&raw.includes(needle);}).map(([rotulo])=>rotulo); }
+export function referenciasExercicioGuardadas(storage, id) {
+  const needle=JSON.stringify(String(id));
+  const rotulos=DOCUMENTOS_REFERENCIA_EXERCICIO.filter(([,chave])=>{const raw=storage?.getItem?.(chave);return typeof raw==="string"&&raw.includes(needle);}).map(([rotulo])=>rotulo);
+  return anotacoesCitamExercicio(storage,String(id))?[...rotulos,NOTAS_REFERENCIA_EXERCICIO[0]]:rotulos;
+}
+/** F9(b): alguma anotação é de uma posição cujo exercício do catálogo é `id`? A posição é o próprio id (treinos antigos)
+ * ou uma posição de treino guardado (biblioteca, ocultos, arquivados, prescrições, histórico) com catalogExerciseId = id. */
+function anotacoesCitamExercicio(storage,id) {
+  let notas; try{notas=JSON.parse(storage?.getItem?.(NOTAS_REFERENCIA_EXERCICIO[1])||"null");}catch{return false;}
+  if(!notas||typeof notas!=="object"||Array.isArray(notas))return false;
+  const posicoes=Object.keys(notas).map(chave=>{const partes=chave.split("|");try{return decodeURIComponent(partes[partes.length-1]||"");}catch{return "";}}).filter(Boolean);
+  if(!posicoes.length)return false;
+  if(posicoes.includes(id))return true;
+  const doCatalogo=new Map();
+  const visitar=(valor)=>{if(Array.isArray(valor)){for(const item of valor)visitar(item);return;}if(!valor||typeof valor!=="object")return;if(typeof valor.id==="string"&&typeof valor.catalogExerciseId==="string"&&!doCatalogo.has(valor.id))doCatalogo.set(valor.id,valor.catalogExerciseId);for(const filho of Object.values(valor))if(filho&&typeof filho==="object")visitar(filho);};
+  for(const [,chave] of DOCUMENTOS_REFERENCIA_EXERCICIO){try{visitar(JSON.parse(storage?.getItem?.(chave)||"null"));}catch{/* documento estragado: não resolve posição */}}
+  return posicoes.some(posicao=>doCatalogo.get(posicao)===id);
+}
 /** C15: catálogo para ler registros antigos (conquistas): ativos + aposentados, sem repetir id. */
 export function catalogoComAposentados(active=[],quarentena=[]) { const ids=new Set(active.map(item=>item?.id)); return [...active,...quarentena.map(entry=>entry?.exercise).filter(item=>item&&!ids.has(item.id))]; }
 /** C15: Excluir de vez só com a lista de referências conferida e vazia (sem lista, recusa: não exclui às cegas).

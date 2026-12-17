@@ -18,6 +18,7 @@
 import { BACKUP_INCLUDED_KEYS } from "../backup/contrato-backup.mjs";
 import { civilDate, HISTORICO_KEY, toJsonbValue } from "./importacao-nuvem.mjs";
 import { PENDENTES_POR_NOME, resolverAlunoIdRegistro } from "../alunos/chave-aluno.mjs";
+import { exigeVersaoMaior, VERSAO_DADOS_APP, VERSAO_MINIMA_KEY } from "../../compartilhado/armazenamento/versao-minima.mjs";
 
 export { HISTORICO_KEY };
 export const SYNC_QUEUE_KEY = "terra-nuvem-fila-v1";
@@ -26,8 +27,12 @@ export const LOCAL_BEFORE_CLOUD_KEY = "terra-local-antes-da-nuvem-v1";
 export const ESPECIAL_DEFINITIONS_KEY = "special-achievements/definitions";
 export const CONCESSOES_ESPECIAIS_KEY = "special-achievements/grants";
 export const ESPECIAL_SYNC_KEY = "special-achievements";
-/** Documentos sincronizados: exatamente os dados do usuário que o backup já inclui (menos o histórico, que tem tabela). */
-export const SYNCED_DOCUMENT_KEYS = Object.freeze(BACKUP_INCLUDED_KEYS.filter((key) => key !== HISTORICO_KEY));
+/**
+ * Documentos sincronizados: os dados do usuário que o backup já inclui (menos o histórico, que tem tabela) e,
+ * fora do backup, a versão mínima do site (F2: versao-minima.mjs). Versões antigas do app ignoram documentos que
+ * não estão na lista delas, então o documento novo não as atrapalha.
+ */
+export const SYNCED_DOCUMENT_KEYS = Object.freeze([...BACKUP_INCLUDED_KEYS.filter((key) => key !== HISTORICO_KEY), VERSAO_MINIMA_KEY]);
 const SYNCED_SET = new Set([...SYNCED_DOCUMENT_KEYS, HISTORICO_KEY]);
 export const isSyncedKey = (key) => SYNCED_SET.has(key);
 const HISTORICO_BATCH = 200;
@@ -157,7 +162,11 @@ export function syncStatusMessage(status) {
  * Cria o motor. `storage` é o localStorage CRU (o motor grava nele sem passar pela fachada, para não gerar eco).
  * `remote` é o adaptador da nuvem (supabase-js no app; um falso nos testes). `special` é opcional (IndexedDB).
  */
-export function createCloudSync({ storage, remote, special: especial = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: setTimeout, clear: clearTimeout }, log = () => {} }) {
+export function createCloudSync({ storage, remote, special: especial = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: setTimeout, clear: clearTimeout }, log = () => {}, versaoApp = VERSAO_DADOS_APP }) {
+  // F2: a nuvem exige uma versão do site maior que esta. Daí em diante o motor não envia nem recebe nada
+  // (estado "outdated"); só recarregar a página (com a versão nova) volta ao normal.
+  let desatualizado = false;
+  const exigeMaior = (doc) => Boolean(doc) && exigeVersaoMaior(rawFromCloudValue(doc.value), versaoApp);
   let base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
   let queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
   const pending = new Set(queue.pending.filter((key) => isSyncedKey(key) || key === ESPECIAL_SYNC_KEY));
@@ -216,6 +225,14 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const result = known ? await remote.updateDocument(key, value, known.version) : await remote.insertDocument(key, value);
     if (result.conflict) {
       const current = await remote.getDocument(key).catch(() => null);
+      // Segundo lote (ensaio): outro computador gravou exatamente o mesmo conteúdo (ex.: os dois migraram o documento
+      // ao abrir o site novo). Não é conflito: adota a versão da nuvem e segue. Conteúdo diferente continua conflito.
+      if (current && documentHash(rawFromCloudValue(current.value)) === hash && storage.getItem(key) === raw) {
+        base.docs[key] = { version: current.version, hash };
+        saveBase();
+        log(`${key}: a nuvem já tinha o mesmo conteúdo`);
+        return;
+      }
       archiveConflict(key, raw, known?.version ?? null, current?.version ?? null);
       addNotice("Outra pessoa alterou isto. Recarregue para ver a versão mais nova.");
       log(`conflito em ${key}`);
@@ -288,12 +305,23 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     saveBase();
   }
 
+  function ficarDesatualizado() {
+    desatualizado = true;
+    if (timer) { timers.clear(timer); timer = null; }
+    log("a nuvem exige uma versão do site mais nova: nada mais é enviado nem recebido nesta aba");
+    setState("outdated");
+  }
+
   async function flushNow() {
+    if (desatualizado) return; // F2: aba com versão antiga não envia nada
     if (state === "initial-upload" || !hydrated) return; // a fila fica guardada até a hidratação completa
     if (pausado && !envioLiberado) return; // C17: restauração em andamento ou pergunta sem resposta
     const keys = [...pending];
     let refused = null;
     try {
+      // F2: antes de enviar, confere se outro computador publicou uma versão mínima maior (a aba pode estar aberta
+      // desde antes da publicação, ou voltando sem internet com a fila cheia).
+      if (keys.length && exigeMaior(await remote.getDocument(VERSAO_MINIMA_KEY))) { ficarDesatualizado(); return; }
       for (const key of keys) {
         if (sessionConflicts.has(key)) { pending.delete(key); continue; }
         const marked = marks.get(key) || 0;
@@ -324,7 +352,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   function flush() {
     if (flushing) { rerun = true; return flushing; }
     flushing = (async () => {
-      do { rerun = false; await flushNow(); } while (rerun && pending.size && hydrated && !(pausado && !envioLiberado) && state !== "offline" && state !== "auth" && state !== "error");
+      do { rerun = false; await flushNow(); } while (rerun && pending.size && hydrated && !desatualizado && !(pausado && !envioLiberado) && state !== "offline" && state !== "auth" && state !== "error");
     })().finally(() => { flushing = null; });
     return flushing;
   }
@@ -335,7 +363,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   /** Chamado pela fachada a cada gravação de uma chave sincronizada. */
   function markDirty(key) {
-    if (applyingRemote || !isSyncedKey(key)) return;
+    if (applyingRemote || !isSyncedKey(key) || desatualizado) return;
     if (pausado) return; // C17: as gravações da restauração só sobem se a resposta for "Sim"
     mark(key);
     pending.add(key);
@@ -343,7 +371,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (state !== "initial-upload" && hydrated) { setState("pending"); schedule(); }
   }
   function markEspecialDirty() {
-    if (pausado) return;
+    if (pausado || desatualizado) return;
     mark(ESPECIAL_SYNC_KEY);
     pending.add(ESPECIAL_SYNC_KEY);
     saveQueue();
@@ -352,7 +380,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   // ---------- recebimento ----------
   function localHasData() {
-    if (SYNCED_DOCUMENT_KEYS.some((key) => storage.getItem(key) !== null)) return true;
+    // a versão mínima (F2) não é dado de ninguém: sozinha, não faz este navegador "ter dados"
+    if (SYNCED_DOCUMENT_KEYS.some((key) => key !== VERSAO_MINIMA_KEY && storage.getItem(key) !== null)) return true;
     const history = parseHistorico(storage.getItem(HISTORICO_KEY));
     return !!history && historicoIndex(history).size > 0;
   }
@@ -495,6 +524,27 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       next.set(name, [...(Array.isArray(next.get(name)) ? next.get(name) : []), row.entry]);
       added.add(name);
     }
+    // F1: registro de pendentesPorNome que a nuvem trocou e que agora diz o id de um aluno conhecido (foi atribuído
+    // em outro computador, "Atribuir a este aluno") sai dos pendentes daqui e vai para esse aluno.
+    if (isObject(next.get(PENDENTES_POR_NOME)) && changes.replace.size) {
+      const idsAlunos = new Set(alunosLocais().map((aluno) => aluno?.id).filter((id) => typeof id === "string" && id));
+      const pendentes = new Map(Object.entries(next.get(PENDENTES_POR_NOME)));
+      let moveu = false;
+      for (const [nome, entries] of [...pendentes]) {
+        if (!Array.isArray(entries)) continue;
+        const ficam = [];
+        for (const entry of entries) {
+          const id = entry && changes.replace.has(entry.id) && typeof entry.studentId === "string" && idsAlunos.has(entry.studentId) ? entry.studentId : null;
+          if (!id || id === PENDENTES_POR_NOME) { ficam.push(entry); continue; }
+          moveu = true;
+          const grupo = Array.isArray(next.get(id)) ? next.get(id) : [];
+          if (!grupo.some((item) => item?.id === entry.id)) next.set(id, sortGroup([...grupo, entry]));
+        }
+        if (ficam.length === entries.length) continue;
+        if (ficam.length) pendentes.set(nome, ficam); else pendentes.delete(nome);
+      }
+      if (moveu) { if (pendentes.size) next.set(PENDENTES_POR_NOME, Object.fromEntries(pendentes)); else next.delete(PENDENTES_POR_NOME); }
+    }
     for (const name of added) next.set(name, sortGroup(next.get(name)));
     const nextRaw = JSON.stringify(Object.fromEntries(next));
     applyingRemote = true;
@@ -534,6 +584,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return hydrating;
   }
   async function hydrateOnce() {
+    if (desatualizado) return { status: "outdated" };
     let docs, rows;
     try {
       [docs, rows] = await Promise.all([remote.listDocuments(), remote.listHistory({ since: null })]);
@@ -541,6 +592,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       setState(failureState(error));
       return { status: isNetworkFailure(error) ? "offline" : "error", error };
     }
+    // F2: antes de aplicar ou enviar qualquer coisa. A fila daqui fica guardada, sem subir.
+    if (exigeMaior(docs.find((doc) => doc?.key === VERSAO_MINIMA_KEY))) { ficarDesatualizado(); return { status: "outdated" }; }
     const remoteEmpty = docs.length === 0 && rows.length === 0;
     // nuvem vazia: nada sobe sozinho (nem dados de demonstração de um navegador novo) até o envio confirmado
     if (remoteEmpty && !base.initialUploadDone) {
@@ -587,14 +640,21 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   /** Atualização periódica: baixa só o que mudou em outra máquina. */
   async function refresh() {
-    if (state === "initial-upload") return;
+    if (desatualizado || state === "initial-upload") return;
     if (pausado) return; // C17: nada chega da nuvem durante a restauração (a verificação final não pode ser atrapalhada)
     if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
     try {
+      if (desatualizado) return; // o envio acima encontrou uma versão mínima maior
       const versions = await remote.listVersions();
       const changed = versions.filter(({ key, version }) => SYNCED_SET.has(key) && key !== HISTORICO_KEY && base.docs[key]?.version !== version && !pending.has(key) && !sessionConflicts.has(key));
+      // F2: a versão mínima é conferida antes de aplicar qualquer outro documento que chegou
+      const versaoMudou = changed.find(({ key }) => key === VERSAO_MINIMA_KEY);
+      if (versaoMudou) {
+        const doc = await remote.getDocument(VERSAO_MINIMA_KEY);
+        if (exigeMaior(doc)) { ficarDesatualizado(); return; }
+      }
       for (const { key } of changed) reconcileDocument(key, await remote.getDocument(key), false);
       const especialChanged = versions.some(({ key, version }) => (key === ESPECIAL_DEFINITIONS_KEY && base.special?.definitions !== version) || (key === CONCESSOES_ESPECIAIS_KEY && base.special?.grants !== version));
       if (especialChanged && especial && !pending.has(ESPECIAL_SYNC_KEY) && !sessionConflicts.has(ESPECIAL_SYNC_KEY)) {
@@ -668,8 +728,40 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return status();
   }
 
+  /** O conteúdo daqui é o que a nuvem tem (pela base do último envio/leitura)? Sem valor local: nada a enviar. */
+  function localIgualNuvem(key) {
+    if (key === HISTORICO_KEY) {
+      const history = parseHistorico(storage.getItem(HISTORICO_KEY));
+      if (history === null) return true;
+      const alunos = alunosLocais();
+      for (const [id, item] of historicoIndex(history)) {
+        if (base.history[id] !== item.hash && historicoRow(item.name, item.entry, alunos)) return false;
+      }
+      return true;
+    }
+    const raw = storage.getItem(key);
+    return raw === null || base.docs[key]?.hash === documentHash(raw);
+  }
+
+  /**
+   * F4: envia agora o que está na fila e diz se ESTA chave chegou à nuvem sem conflito.
+   * { ok: true } | { ok: false, motivo: "conflito" (outro computador gravou antes) | "sem-resposta" (sem internet,
+   * sem login, versão desatualizada ou carga ainda não feita: a chave continua na fila) }.
+   * A nuvem confere a versão do documento numa operação só: duas máquinas não passam as duas.
+   */
+  async function confirmarEnvio(key) {
+    if (desatualizado || !hydrated || state === "initial-upload" || (pausado && !envioLiberado)) return { ok: false, motivo: "sem-resposta" };
+    // Revisão 2: não basta a chave estar fora da fila; uma gravação que não passou pela fila (antes de o ouvinte da
+    // fachada ligar) também precisa subir. Conteúdo diferente da nuvem entra na fila antes do envio.
+    if (!sessionConflicts.has(key) && !pending.has(key) && !localIgualNuvem(key)) markDirty(key);
+    await flush();
+    if (sessionConflicts.has(key)) return { ok: false, motivo: "conflito" };
+    if (pending.has(key) || desatualizado || !localIgualNuvem(key)) return { ok: false, motivo: "sem-resposta" };
+    return { ok: true };
+  }
+
   return {
     hydrate, refresh, flush, markDirty, markSpecialDirty: markEspecialDirty, status, afterInitialUpload, isApplyingRemote: () => applyingRemote,
-    pausarParaRestauracao, cancelarPausaDeRestauracao, manterNuvemAposRestauracao, enviarDadosRestaurados,
+    pausarParaRestauracao, cancelarPausaDeRestauracao, manterNuvemAposRestauracao, enviarDadosRestaurados, confirmarEnvio,
   };
 }

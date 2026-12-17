@@ -16,6 +16,10 @@ import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "..
 import { getSupabase } from "../cliente-supabase";
 import { SlowLoadingActions } from "./SlowLoadingActions";
 import { RelatarErro } from "../../relatos/componentes/RelatarErro";
+import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
+import {
+  assinarVersaoDesatualizada, conferirVersaoMinimaGuardada, exigeVersaoMaior, garantirVersaoMinima, marcarVersaoDesatualizada, VERSAO_MINIMA_KEY, versaoDesatualizadaAgora,
+} from "../../../compartilhado/armazenamento/versao-minima.mjs";
 
 type Stage = "checking" | "login" | "syncing" | "ready";
 
@@ -33,6 +37,18 @@ function CloudSyncNotice() {
   return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(text)}>{text}</p>;
 }
 
+// F2: a versão mínima guardada (pela nuvem ou por outra aba com a versão nova) é maior que a deste site.
+// Usa só classes que já existiam (restoration-maintenance, critical, primary).
+function VersaoDesatualizada() {
+  return (
+    <main className="restoration-maintenance critical" role="alert">
+      <h1>RPG TERRA</h1>
+      <p>Esta versão do site está desatualizada. Feche e abra de novo.</p>
+      <button className="primary" type="button" onClick={() => window.location.reload()}>Tentar de novo</button>
+    </main>
+  );
+}
+
 export function CloudGate({ children }: { children: ReactNode }) {
   const supabase = getSupabase();
   const [stage, setStage] = useState<Stage>(supabase ? "checking" : "ready");
@@ -40,6 +56,25 @@ export function CloudGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // F2: sem nuvem, o app novo confere e grava a versão mínima no PRIMEIRO desenho, antes de o app montar (os efeitos
+  // do app rodam antes dos deste portão e já gravam). Com nuvem, o cliente grava depois da carga; aqui só confere a
+  // versão guardada neste navegador, para "Abrir com os dados deste computador" (nuvem lenta) não abrir um app antigo.
+  useState(() => {
+    if (typeof window === "undefined") return null;
+    if (supabase) conferirVersaoMinimaGuardada(appStorage);
+    else garantirVersaoMinima(appStorage);
+    return null;
+  });
+  const desatualizada = useSyncExternalStore(assinarVersaoDesatualizada, versaoDesatualizadaAgora, () => false);
+
+  // Com ou sem nuvem: outra aba deste navegador que gravar uma versão maior desliga esta.
+  useEffect(() => {
+    const outraAba = (event: StorageEvent) => {
+      if (event.key === VERSAO_MINIMA_KEY && exigeVersaoMaior(event.newValue)) marcarVersaoDesatualizada();
+    };
+    window.addEventListener("storage", outraAba);
+    return () => window.removeEventListener("storage", outraAba);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -89,6 +124,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   };
   const retry = () => window.location.reload();
 
+  if (desatualizada) return <VersaoDesatualizada />;
   if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}<RelatarErro /></>;
   if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p><SlowLoadingActions key="checking" onRetry={retry} onLocal={openLocal} /></main>;
   if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p><SlowLoadingActions key="syncing" onRetry={retry} onLocal={openLocal} /></main>;
