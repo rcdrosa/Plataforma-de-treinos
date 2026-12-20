@@ -45,7 +45,11 @@ export default function KidsJogo({ supabase, onMenu }: { supabase: SupabaseClien
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
   const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome)) : null), [biblioteca]);
 
+  // Só grava depois de ler o jogo guardado: antes disso o grupo na memória está vazio, e gravá-lo (relógio de 3 s,
+  // "← Menu" durante a carga, carga que falha) apagaria as crianças em andamento.
+  const restaurado = useRef(false);
   const guardar = useCallback((g: Grupo) => {
+    if (!restaurado.current) return;
     try { appStorage.setItem(CHAVE_JOGO, grupoParaTexto(g, Date.now())); } catch { /* armazenamento cheio: o jogo continua, só não guarda */ }
   }, []);
   const setGrupo = useCallback((mudar: (g: Grupo) => Grupo) => {
@@ -66,7 +70,7 @@ export default function KidsJogo({ supabase, onMenu }: { supabase: SupabaseClien
         // abas guardadas (recarregou a página no meio): voltam pausadas, a da frente retoma
         const guardado = grupoDoTexto(appStorage.getItem(CHAVE_JOGO) || "");
         const g = retomarAtiva(guardado, Date.now());
-        grupoRef.current = g; setGrupoEstado(g);
+        grupoRef.current = g; setGrupoEstado(g); restaurado.current = true;
         setFluxo(g.abas.length ? null : { etapa: "ricardo" });
         setCarga({ estado: "pronto" });
       })
@@ -132,6 +136,8 @@ export default function KidsJogo({ supabase, onMenu }: { supabase: SupabaseClien
   }
   function comecarSessao(praticante: Praticante) {
     if (!fluxo || fluxo.etapa !== "crianca") return;
+    // a mesma criança não ganha duas abas (grupoRef muda na hora, antes de a tela redesenhar)
+    if (grupoRef.current.abas.some((s) => s.praticante.id === praticante.id)) return;
     const sessao = criarSessao({ id: idNovo(), praticante, treino: fluxo.treino, opcoes: fluxo.opcoes, semente: sementeNova() });
     if (fluxo.revelar) revelarMapaInteiro(sessao.mapa);
     setGrupo((g) => adicionarAba(pausarTudo(g, Date.now()), sessao, Date.now()));

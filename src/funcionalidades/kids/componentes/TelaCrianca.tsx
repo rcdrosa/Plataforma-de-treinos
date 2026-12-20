@@ -50,7 +50,13 @@ export function TelaCrianca({ repo, atlasDe, jaJogando, onVoltar, onComecar, nov
     finally { trava.current = false; setCriando(false); }
   }
 
-  const comecar = () => { if (escolhida) onComecar({ id: escolhida.id, nome: escolhida.nome, personagem: escolhida.personagem }); };
+  // trava síncrona (regra 10): o "Sou eu!" abre a aba da criança; um duplo clique não abre duas
+  const travaComecar = useRef(false);
+  const comecar = () => {
+    if (!escolhida || travaComecar.current) return;
+    travaComecar.current = true;
+    onComecar({ id: escolhida.id, nome: escolhida.nome, personagem: escolhida.personagem });
+  };
 
   if (escolhida) {
     return (
@@ -67,7 +73,7 @@ export function TelaCrianca({ repo, atlasDe, jaJogando, onVoltar, onComecar, nov
         ) : !erro && <p>Carregando o resumo…</p>}
         {erro && <p className="kj-erro" role="alert">{erro}</p>}
         <div className="kj-linha">
-          <button type="button" className="secondary" onClick={() => { setEscolhida(null); setResumo(null); }}>Não sou eu</button>
+          <button type="button" className="secondary" onClick={() => { travaComecar.current = false; setEscolhida(null); setResumo(null); }}>Não sou eu</button>
           <button type="button" className="primary" data-kids="sou-eu" onClick={comecar}>Sou eu! Rolar o dado →</button>
         </div>
       </div>

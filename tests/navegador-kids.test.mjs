@@ -204,3 +204,33 @@ test("3. adicionar criança com uma parada aberta: a primeira volta na mesma par
   assert.deepEqual(depois.estados, antes.estados);
   assert.equal(await b.evaluate(`document.querySelector('[data-kids=area-zoom]').dataset.tipo`), pendente.tipo);
 });
+
+test("4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado", async () => {
+  const antes = await jogoGuardado();
+  assert.equal(antes.abas.length, 3);
+  // segura a lista dos arquivos: o jogo fica em "Carregando…" o tempo que o teste quiser
+  const presos = [];
+  const aoPausar = (evento) => { const m = JSON.parse(evento.data); if (m.method === "Fetch.requestPaused") presos.push(m.params.requestId); };
+  b.socket.addEventListener("message", aoPausar);
+  await b.send("Fetch.enable", { patterns: [{ urlPattern: "*__kids-arquivos/lista.json*" }] });
+  try {
+    await b.send("Page.reload");
+    await b.waitFor(existe("[data-kids=baixando]"), 60000);
+    for (const limite = Date.now() + 30000; !presos.length && Date.now() < limite;) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(presos.length > 0, "a lista ficou presa");
+    // o relógio de 3 s passa enquanto carrega: espera a página registrar pelo menos 2 marcas de tempo do jogo
+    await b.evaluate("window.__marcas=0;window.__marcador=setInterval(()=>window.__marcas++,1000)");
+    await b.waitFor("window.__marcas>=4", 15000);
+    assert.equal((await jogoGuardado()).abas.length, 3, "carregando: as 3 crianças continuam guardadas");
+    await clicar("[data-kids=baixando] [data-menu-botao]");
+    await b.waitFor(`!(${existe("[data-kids=baixando]")})`, 30000);
+    assert.equal((await jogoGuardado()).abas.length, 3, "saiu pelo ← Menu durante a carga: continuam guardadas");
+  } finally {
+    for (const id of presos) await b.send("Fetch.continueRequest", { requestId: id }).catch(() => {});
+    await b.send("Fetch.disable");
+    b.socket.removeEventListener("message", aoPausar);
+  }
+  await b.navigate(`${appUrl}?volta=1#kids`);
+  await b.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
+  assert.deepEqual((await jogoGuardado()).abas.map((s) => s.praticante.nome).sort(), ["Ana", "Bia", "Caio"]);
+});

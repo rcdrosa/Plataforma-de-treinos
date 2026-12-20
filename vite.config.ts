@@ -36,13 +36,14 @@ const localBindingConfig = {
 
 export default defineConfig(async ({ mode }) => {
   // Jogo Kids no modo local: pasta dos arquivos do jogo FORA do repositório (TERRA_KIDS_ARQUIVOS no .env.local).
-  // O plugin só age no servidor de desenvolvimento; no build não serve nem copia nada.
+  // O plugin só age no servidor de desenvolvimento (npm run dev); no build não serve nem copia nada, e o build do
+  // Pages fica só com o vinext (contrato em tests/build-pages.test.mjs).
   const pastaKids = loadEnv(mode, process.cwd(), "TERRA_KIDS_").TERRA_KIDS_ARQUIVOS;
 
   // GitHub Pages (npm run build:pages): site estático, sem Worker/D1 (os dados vêm do Supabase).
   // O Worker e o D1 continuam no projeto e no build normal; só não entram neste.
   if (process.env.TERRA_PAGES === "1") {
-    return { plugins: [vinext(), kidsArquivosLocais(pastaKids)] };
+    return { plugins: [vinext()] };
   }
 
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool

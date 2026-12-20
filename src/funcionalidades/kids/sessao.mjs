@@ -2,6 +2,7 @@
 // feitas, placar, relógio ativo e o fim com o Professor Terra. O mapa (posição e névoa) fica em `sessao.mapa` e é
 // mexido pelo motor; aqui só se guarda e se lê.
 import { BIOMAS, CENAS, INICIO } from "./config/temporada-1.mjs";
+import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { criarMissao } from "./missao.mjs";
 import { NEVOA_COLUNAS, NEVOA_LINHAS, criarNevoa, nevoaDoTexto, nevoaParaTexto } from "./nevoa.mjs";
 
@@ -119,7 +120,7 @@ export function calcularPlacar(sessao) {
   const ps = sessao.missao.paradas;
   const conta = (tipo) => ({ feitos: ps.filter((p) => p.tipo === tipo && paradaFeita(sessao, p.id)).length, total: ps.filter((p) => p.tipo === tipo).length });
   const baus = conta("bau"), monstros = conta("monstro"), figurinhas = conta("figurinha");
-  const derrotados = ps.filter((p) => p.tipo === "monstro" && sessao.estados[p.id]?.resultado === "derrotado").length;
+  const derrotados = ps.filter((p) => p.tipo === "monstro" && propriaDe(sessao.estados, p.id)?.resultado === "derrotado").length;
   const achados = sessao.eventos.filter((e) => e.tipo !== "professor").map((e) => ({ tipo: e.tipo, bioma: e.bioma, resultado: e.resultado }));
   const faltando = ps.filter((p) => !paradaFeita(sessao, p.id));
   const ultimo = faltando.length === 1 ? { tipo: faltando[0].tipo, bioma: faltando[0].bioma } : null;

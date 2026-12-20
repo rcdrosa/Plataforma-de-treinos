@@ -12,9 +12,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
-// "Jogo Kids" e "arquivos-do-jogo": pastas de trabalho do Vinicius que podem existir na cópia do Drive; estão no
-// .gitignore (nunca vão para o GitHub nem para o site), por isso não contam aqui.
-const PULAR = new Set(["node_modules", ".git", "dist", ".vinext", ".wrangler", ".next", ".sites-runtime", "Jogo Kids", "arquivos-do-jogo"]);
+const PULAR = new Set(["node_modules", ".git", "dist", ".vinext", ".wrangler", ".next", ".sites-runtime"]);
+// "Jogo Kids" e "arquivos-do-jogo" NA RAIZ: pastas de trabalho do Vinicius que podem existir na cópia do Drive; estão
+// no .gitignore (nunca vão para o GitHub nem para o site). Em qualquer outro lugar (public/Jogo Kids/…) contam.
+const PULAR_NA_RAIZ = new Set(["Jogo Kids", "arquivos-do-jogo"]);
 
 // nomes dos arquivos do jogo (o pacote de hoje e as artes que vão chegar: docs/kids/ARTES.md)
 const ARQUIVO_DO_JOGO = [
@@ -38,12 +39,12 @@ function chavesSecretas(texto) {
   return achadas;
 }
 
-async function arquivos(pasta, pular = PULAR) {
+async function arquivos(pasta, pular = PULAR, pularAqui = pular === PULAR ? PULAR_NA_RAIZ : new Set()) {
   const saida = [];
   for (const e of await readdir(pasta, { withFileTypes: true })) {
-    if (pular.has(e.name)) continue;
+    if (pular.has(e.name) || pularAqui.has(e.name)) continue;
     const caminho = join(pasta, e.name);
-    if (e.isDirectory()) saida.push(...await arquivos(caminho, pular));
+    if (e.isDirectory()) saida.push(...await arquivos(caminho, pular, new Set()));
     else saida.push(caminho);
   }
   return saida;
