@@ -5,6 +5,8 @@ import "@fontsource-variable/figtree";
 import "./globals.css";
 // Telas do Grimório: carregado depois do globals.css para prevalecer sobre as regras antigas.
 import "../tema/grimorio/telas.css";
+// Jogo Kids (tela cheia; classes kj-, não encostam no resto).
+import "../funcionalidades/kids/componentes/kids.css";
 import { assetUrl } from "../compartilhado/utilitarios/asset-url";
 
 // As fontes Geist (next/font) foram retiradas: nenhuma regra do CSS usava --font-geist-*, então nunca

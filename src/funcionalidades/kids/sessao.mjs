@@ -1,0 +1,187 @@
+// Jogo Kids: a sessão de jogo de UMA criança (uma aba). Regras puras: fases da sessão, exercício da vez, paradas
+// feitas, placar, relógio ativo e o fim com o Professor Terra. O mapa (posição e névoa) fica em `sessao.mapa` e é
+// mexido pelo motor; aqui só se guarda e se lê.
+import { BIOMAS, CENAS, INICIO } from "./config/temporada-1.mjs";
+import { criarMissao } from "./missao.mjs";
+import { NEVOA_COLUNAS, NEVOA_LINHAS, criarNevoa, nevoaDoTexto, nevoaParaTexto } from "./nevoa.mjs";
+
+export const NOME_BIOMA = Object.freeze(Object.fromEntries(CENAS.map((c) => [c.id, c.nome])));
+
+/** Sessão nova (fase "dado": falta a criança rolar o dado e dar OK). */
+export function criarSessao({ id, praticante, treino, opcoes, semente }) {
+  const nevoas = {};
+  for (const c of CENAS) nevoas[c.id] = criarNevoa();
+  return {
+    id, praticante, treino,
+    opcoes: { velocidade: opcoes?.velocidade ?? 70, modoTeste: Boolean(opcoes?.modoTeste) },
+    missao: criarMissao(treino, semente),
+    fase: "dado",
+    estados: {},
+    proximoExercicio: 0,
+    encontro: null,
+    eventos: [],
+    inicio: null, fim: null,
+    tempoAtivoMs: 0, ativoDesde: null,
+    mapa: { cena: INICIO.cena, x: INICIO.x, y: INICIO.y, direcao: 0, nevoas, visitadas: { [INICIO.cena]: true } },
+    salva: false,
+  };
+}
+
+/** OK do dado: começa o relógio e o jogo (na Vila). */
+export function confirmarDado(sessao, agora) {
+  if (sessao.fase !== "dado") return sessao;
+  return { ...sessao, fase: "jogo", inicio: new Date(agora).toISOString(), ativoDesde: agora };
+}
+
+/** Relógio ativo: só corre com a aba da criança na frente e a sessão em jogo. */
+export function pausarRelogio(sessao, agora) {
+  if (sessao.ativoDesde === null || sessao.ativoDesde === undefined) return sessao;
+  return { ...sessao, tempoAtivoMs: sessao.tempoAtivoMs + Math.max(0, agora - sessao.ativoDesde), ativoDesde: null };
+}
+export function retomarRelogio(sessao, agora) {
+  if (sessao.fase !== "jogo" || (sessao.ativoDesde !== null && sessao.ativoDesde !== undefined)) return sessao;
+  return { ...sessao, ativoDesde: agora };
+}
+export function tempoAtivoMs(sessao, agora) {
+  const correndo = sessao.ativoDesde === null || sessao.ativoDesde === undefined ? 0 : Math.max(0, agora - sessao.ativoDesde);
+  return sessao.tempoAtivoMs + correndo;
+}
+
+export function parada(sessao, id) {
+  return sessao.missao.paradas.find((p) => p.id === id) || null;
+}
+export function paradaFeita(sessao, id) {
+  return Object.prototype.hasOwnProperty.call(sessao.estados, id) && sessao.estados[id].feita === true;
+}
+/** Paradas que ainda faltam numa cena (para o motor desenhar e conferir a chegada). */
+export function paradasPendentes(sessao, cena) {
+  return sessao.missao.paradas.filter((p) => p.bioma === cena && !paradaFeita(sessao, p.id));
+}
+
+/** Entra numa parada (abre a área de zoom). Não reserva exercício: isso só acontece ao mostrar o exercício. */
+export function entrarParada(sessao, id) {
+  const p = parada(sessao, id);
+  if (!p || paradaFeita(sessao, id) || sessao.fase !== "jogo") return sessao;
+  if (sessao.encontro && sessao.encontro.paradaId === id) return sessao;
+  return { ...sessao, encontro: { paradaId: id, exercicio: null, etapa: p.tipo === "bau" ? "charada" : p.tipo === "monstro" ? "exercicio" : "figurinha", monstro: null } };
+}
+
+/** Sai da parada sem terminar (só o baú, antes da senha certa): ela continua pendente. */
+export function sairDaParada(sessao) {
+  if (!sessao.encontro || sessao.encontro.exercicio !== null) return sessao;
+  return { ...sessao, encontro: null };
+}
+
+/**
+ * Mostra o exercício da vez (baú depois da senha certa; monstro logo na chegada): a k-ésima parada de exercício
+ * recebe o k-ésimo item da prescrição. Chamar de novo na mesma parada não gasta outro exercício.
+ */
+export function reservarExercicio(sessao) {
+  const enc = sessao.encontro;
+  if (!enc || enc.exercicio !== null) return sessao;
+  const p = parada(sessao, enc.paradaId);
+  if (!p || p.tipo === "figurinha") return sessao;
+  const k = Math.min(sessao.proximoExercicio, sessao.treino.itens.length - 1);
+  return { ...sessao, proximoExercicio: sessao.proximoExercicio + 1, encontro: { ...enc, exercicio: k } };
+}
+
+/** Atualiza a etapa/estado da parada aberta (para trocar de aba e voltar sem perder nada). */
+export function atualizarEncontro(sessao, mudanca) {
+  if (!sessao.encontro) return sessao;
+  return { ...sessao, encontro: { ...sessao.encontro, ...mudanca } };
+}
+
+/**
+ * Termina a parada aberta com o resultado ("aberto" | "derrotado" | "foi-embora" | "achada").
+ * Uma vez só por parada (repetir não muda nada).
+ */
+export function terminarParada(sessao, resultado, agora) {
+  const enc = sessao.encontro;
+  if (!enc) return sessao;
+  const p = parada(sessao, enc.paradaId);
+  if (!p || paradaFeita(sessao, p.id)) return { ...sessao, encontro: null };
+  const t = sessao.inicio ? Math.max(0, agora - Date.parse(sessao.inicio)) : 0;
+  const evento = { t, tipo: p.tipo, bioma: p.bioma, lugar: p.n, resultado };
+  if (enc.exercicio !== null) evento.exercicio = enc.exercicio;
+  return {
+    ...sessao,
+    encontro: null,
+    estados: { ...sessao.estados, [p.id]: { feita: true, resultado, exercicio: enc.exercicio } },
+    eventos: [...sessao.eventos, evento],
+  };
+}
+
+/**
+ * Placar: baús x de y, monstros x de y, figurinha; o que foi achado e onde; o ÚLTIMO que falta mostra o bioma;
+ * com tudo feito, manda voltar à Vila e falar com o Professor Terra.
+ */
+export function calcularPlacar(sessao) {
+  const ps = sessao.missao.paradas;
+  const conta = (tipo) => ({ feitos: ps.filter((p) => p.tipo === tipo && paradaFeita(sessao, p.id)).length, total: ps.filter((p) => p.tipo === tipo).length });
+  const baus = conta("bau"), monstros = conta("monstro"), figurinhas = conta("figurinha");
+  const derrotados = ps.filter((p) => p.tipo === "monstro" && sessao.estados[p.id]?.resultado === "derrotado").length;
+  const achados = sessao.eventos.filter((e) => e.tipo !== "professor").map((e) => ({ tipo: e.tipo, bioma: e.bioma, resultado: e.resultado }));
+  const faltando = ps.filter((p) => !paradaFeita(sessao, p.id));
+  const ultimo = faltando.length === 1 ? { tipo: faltando[0].tipo, bioma: faltando[0].bioma } : null;
+  return { baus, monstros: { ...monstros, derrotados }, figurinha: figurinhas, achados, faltam: faltando.length, ultimoFaltando: ultimo, tudoFeito: faltando.length === 0 };
+}
+
+/** Professor Terra só aparece com tudo feito. */
+export function professorVisivel(sessao) {
+  return sessao.fase === "jogo" && calcularPlacar(sessao).tudoFeito;
+}
+
+/** Falou com o Professor Terra: fim da sessão (relógio para; tempo total = do OK do dado até agora). */
+export function concluirSessao(sessao, agora) {
+  if (sessao.fase !== "jogo" || !calcularPlacar(sessao).tudoFeito) return sessao;
+  const pausada = pausarRelogio(sessao, agora);
+  const t = sessao.inicio ? Math.max(0, agora - Date.parse(sessao.inicio)) : 0;
+  return { ...pausada, fase: "fim", fim: new Date(agora).toISOString(), eventos: [...pausada.eventos, { t, tipo: "professor", bioma: "vila" }] };
+}
+
+/** Números da tela de conclusão. */
+export function resumoConclusao(sessao) {
+  const pl = calcularPlacar(sessao);
+  const totalMs = sessao.inicio && sessao.fim ? Math.max(0, Date.parse(sessao.fim) - Date.parse(sessao.inicio)) : 0;
+  const exercicios = sessao.eventos.filter((e) => e.exercicio !== undefined).length;
+  return {
+    porcentagemTreino: sessao.treino.itens.length ? Math.round(100 * Math.min(exercicios, sessao.treino.itens.length) / sessao.treino.itens.length) : 0,
+    bausAbertos: pl.baus.feitos, bausTotal: pl.baus.total,
+    monstrosDerrotados: pl.monstros.derrotados, monstrosTotal: pl.monstros.total,
+    figurinha: pl.figurinha.feitos > 0,
+    tempoTotalMs: totalMs,
+  };
+}
+
+/** "1 h 05 min", "12 min 30 s", "45 s". */
+export function textoDuracao(ms) {
+  const s = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), seg = s % 60;
+  if (h) return `${h} h ${String(m).padStart(2, "0")} min`;
+  if (m) return `${m} min ${String(seg).padStart(2, "0")} s`;
+  return `${seg} s`;
+}
+
+/** Biomas na ordem do jogo (para o placar). */
+export const ORDEM_BIOMAS = BIOMAS;
+
+// ---- guardar e ler (appStorage, chave terra-kids-jogo-v1)
+
+/** Sessão -> objeto JSON (a névoa vira texto curto). */
+export function sessaoParaJson(sessao) {
+  const nevoas = {};
+  for (const [c, n] of Object.entries(sessao.mapa.nevoas)) nevoas[c] = nevoaParaTexto(n);
+  return { ...sessao, mapa: { ...sessao.mapa, nevoas } };
+}
+
+/** Objeto JSON -> sessão (ou null se não for uma sessão válida). */
+export function sessaoDoJson(obj) {
+  if (!obj || typeof obj !== "object" || typeof obj.id !== "string" || !obj.missao || !Array.isArray(obj.missao.paradas) || !obj.treino || !Array.isArray(obj.treino.itens) || !obj.mapa) return null;
+  const nevoas = {};
+  for (const c of CENAS) {
+    const texto = obj.mapa.nevoas && Object.prototype.hasOwnProperty.call(obj.mapa.nevoas, c.id) ? obj.mapa.nevoas[c.id] : null;
+    const n = typeof texto === "string" ? nevoaDoTexto(texto) : criarNevoa();
+    nevoas[c.id] = n.length === NEVOA_COLUNAS * NEVOA_LINHAS ? n : criarNevoa();
+  }
+  return { ...obj, estados: obj.estados && typeof obj.estados === "object" ? obj.estados : {}, eventos: Array.isArray(obj.eventos) ? obj.eventos : [], mapa: { ...obj.mapa, nevoas, visitadas: obj.mapa.visitadas || { vila: true } } };
+}

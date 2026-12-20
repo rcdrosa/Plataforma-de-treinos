@@ -1,0 +1,25 @@
+export type IdCena = "vila" | "gelo" | "floresta" | "deserto" | "pantano";
+export type Saida = { s: "N" | "S" | "E" | "W"; c: number; to: string; ex: number; ey: number };
+export type LugarParada = { n: number; x: number; y: number; nome: string; cena?: { caminho: number[][]; evento: number[] } };
+export type Personagem = { id: string; nome: string; provisorio: { de: string; matiz: number } };
+export type LugarReal = { id: string; lugar: string; charada: string; senha: string };
+
+export const TEMPORADA: number;
+export const CENAS: ReadonlyArray<{ id: string; nome: string; musica?: string; musicaMonstro?: string }>;
+export const BIOMAS: readonly string[];
+export const INICIO: Readonly<{ cena: string; x: number; y: number }>;
+export const SAIDAS: Readonly<Record<string, readonly Saida[]>>;
+export const MINIMAPA: Readonly<Record<string, readonly [number, number]>>;
+export const PROFESSOR_TERRA: Readonly<{ cena: string; x: number; y: number; raioConversa: number }>;
+export const LUGARES_PARADA: Readonly<Record<"gelo" | "floresta" | "deserto" | "pantano", readonly LugarParada[]>>;
+export const RAIO_PARADA: number;
+export const TIPOS_EXERCICIO: Readonly<Record<"Força" | "Agilidade" | "Coordenação", readonly string[]>>;
+export const MAX_EXERCICIOS: number;
+export const PERSONAGENS: readonly Personagem[];
+export const LUGARES_REAIS: readonly LugarReal[];
+export const TAREFINHAS: readonly string[];
+export const SEQUENCIAS_MONSTRO: readonly string[];
+export const NEVOA: Readonly<{ min: number; max: number; padrao: number }>;
+export const NEVOA_GENTIL_LIMIAR: number;
+export const VELOCIDADE: Readonly<{ padrao: number; maxTeste: number }>;
+export const ARQUIVOS_OBRIGATORIOS: readonly string[];

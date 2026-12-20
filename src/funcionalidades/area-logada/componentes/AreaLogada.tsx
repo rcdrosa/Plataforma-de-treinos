@@ -4,12 +4,15 @@
 // - Endereços de dentro do app (/aluno/…, /treinador/…, ?perfil=…) abrem direto em Treinos, como sempre.
 // - "← Menu" (em todas as telas de Treinos, em Educacional e Kids) volta ao menu SEM PIN (D1; antes pedia o PIN do
 //   administrador). Dado não salvo continua protegido pelo aviso do navegador ao sair da página (beforeunload).
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { getSupabase } from "../../nuvem/cliente-supabase";
 import { baseDoSite } from "../../../app/rotas.mjs";
 import { enderecoDaRaiz, gravarModulo, irAoMenu, lerModulo } from "../modulo-ativo.mjs";
 
-type Modulo = "treinos" | "educacional" | null;
+type Modulo = "treinos" | "educacional" | "kids" | null;
+
+// O jogo Kids só é baixado quando alguém abre o cartão (não pesa no carregamento de Treinos).
+const KidsJogo = lazy(() => import("../../kids/componentes/KidsJogo"));
 
 function Cartao({ icone, titulo, texto, selo, onAbrir, desativado, destaque }: { icone: string; titulo: string; texto: string; selo?: string; onAbrir?: () => void; desativado?: boolean; destaque?: boolean }) {
   return (
@@ -27,6 +30,7 @@ export function AreaLogada({ children }: { children: ReactNode }) {
   const supabase = getSupabase();
   const [pronto, setPronto] = useState(false);
   const [modulo, setModulo] = useState<Modulo>(null);
+  const [kidsLocal, setKidsLocal] = useState(false);
 
   // lê o endereço e a sessão só no navegador (a página é gerada estática); por isso o estado nasce vazio e é preenchido aqui
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -35,14 +39,22 @@ export function AreaLogada({ children }: { children: ReactNode }) {
     // endereço de dentro do app: entra direto em Treinos
     const guardado = lerModulo(window.sessionStorage) as Modulo;
     setModulo(raiz ? guardado : "treinos");
+    // modo local (sem nuvem): o jogo Kids abre pelo endereço da raiz com #kids
+    setKidsLocal(window.location.hash === "#kids");
     setPronto(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  if (!supabase) return <>{children}</>;
+  if (!supabase) {
+    if (pronto && kidsLocal) {
+      const sair = () => { window.location.hash = ""; setKidsLocal(false); };
+      return <Suspense fallback={null}><KidsJogo supabase={null} onMenu={sair} /></Suspense>;
+    }
+    return <>{children}</>;
+  }
   if (!pronto) return null;
 
-  function abrir(m: "treinos" | "educacional") { gravarModulo(window.sessionStorage, m); setModulo(m); }
+  function abrir(m: "treinos" | "educacional" | "kids") { gravarModulo(window.sessionStorage, m); setModulo(m); }
   function voltarAoMenu() {
     irAoMenu({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
   }
@@ -50,6 +62,10 @@ export function AreaLogada({ children }: { children: ReactNode }) {
 
   // D1: o "← Menu" aparece em todas as telas de Treinos (antes só quando o endereço era a raiz)
   if (modulo === "treinos") return <>{children}{botaoMenu}</>;
+
+  if (modulo === "kids") {
+    return <Suspense fallback={<main className="al-pagina"><p className="al-conteudo">Abrindo o jogo…</p></main>}><KidsJogo supabase={supabase} onMenu={voltarAoMenu} /></Suspense>;
+  }
 
   if (modulo === "educacional") {
     return (
@@ -75,7 +91,7 @@ export function AreaLogada({ children }: { children: ReactNode }) {
         <div className="al-cards">
           <Cartao icone="🏋️" titulo="Treinos" texto="Plataforma de treinos: alunos, treinos, histórico e acompanhamento." destaque onAbrir={() => abrir("treinos")} />
           <Cartao icone="📖" titulo="Educacional" texto="Animações e materiais para entender o treino, a alimentação e a saúde." selo="Em preparação" onAbrir={() => abrir("educacional")} />
-          <Cartao icone="🎈" titulo="Kids" texto="Espaço para as crianças. Ainda estamos definindo como vai ser." selo="Em breve" desativado />
+          <Cartao icone="🎈" titulo="Kids" texto="Jogo da Vila Terra para as crianças." onAbrir={() => abrir("kids")} />
         </div>
       </section>
     </main>

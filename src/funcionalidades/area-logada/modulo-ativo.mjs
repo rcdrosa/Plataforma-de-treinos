@@ -8,11 +8,11 @@ export const MODULOS = Object.freeze(["treinos", "educacional", "kids"]);
 export function lerModulo(storage) {
   try {
     const valor = storage?.getItem?.(MODULO_KEY);
-    return MODULOS.includes(valor) && valor !== "kids" ? valor : null;
+    return MODULOS.includes(valor) ? valor : null;
   } catch { return null; }
 }
 export function gravarModulo(storage, modulo) {
-  try { if (MODULOS.includes(modulo) && modulo !== "kids") storage?.setItem?.(MODULO_KEY, modulo); } catch { /* sem armazenamento: o menu aparece de novo */ }
+  try { if (MODULOS.includes(modulo)) storage?.setItem?.(MODULO_KEY, modulo); } catch { /* sem armazenamento: o menu aparece de novo */ }
 }
 export function limparModulo(storage) {
   try { storage?.removeItem?.(MODULO_KEY); } catch { /* nada a limpar */ }

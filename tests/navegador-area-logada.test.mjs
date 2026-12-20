@@ -29,7 +29,8 @@ test("com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); 
   await b.navigate(appUrl);
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 90000);
   assert.equal(await b.evaluate("document.querySelector('.select-screen')"), null, "o menu vem antes da escolha de perfil");
-  assert.equal(await b.evaluate("document.querySelector('[data-modulo=kids] button').disabled"), true, "Kids em breve");
+  assert.equal(await b.evaluate("document.querySelector('[data-modulo=kids] button').disabled"), false, "Kids abre o jogo");
+  assert.match(await b.evaluate("document.querySelector('[data-modulo=kids]').innerText"), /Jogo da Vila Terra para as crianças/);
   assert.ok(await clicarTexto(".al-card button", "Abrir Treinos"));
   await b.waitFor("document.querySelector('.select-screen')!==null", 60000);
   assert.ok(await clicarTexto("[data-menu-botao]", "← Menu"));
@@ -51,4 +52,22 @@ test("endereço de dentro do app entra direto em Treinos, sem passar pelo menu, 
   await b.evaluate("document.querySelector('.topbar .brand').click()");
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 60000);
   assert.equal(await b.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"), null);
+});
+
+test("Kids: abre o jogo com a sessão da equipe (depósito privado); sem arquivos, explica, tem Tentar de novo e ← Menu volta", async () => {
+  await b.navigate(appUrl);
+  await b.waitFor("document.querySelectorAll('.al-card').length===3", 90000);
+  assert.ok(await clicarTexto(".al-card button", "Abrir Kids"));
+  await b.waitFor("document.querySelector('[data-kids=erro-carga]')!==null", 60000);
+  assert.match(await b.evaluate("document.querySelector('[data-kids=erro-carga]').innerText"), /Faltam arquivos do jogo no depósito/);
+  assert.ok(b.__supabaseFalso.estado.requisicoes.some((r) => r.includes("/storage/v1/object/list/kids")), "pede a lista ao depósito kids");
+  const pedidos = b.__supabaseFalso.estado.requisicoes.filter((r) => r.includes("/storage/v1/object/list/kids")).length;
+  assert.ok(await clicarTexto("[data-kids=tentar-de-novo]", "Tentar de novo"));
+  // as requisições ficam do lado do Node (Supabase falso): espera a contagem crescer, sem pausa fixa
+  const contar = () => b.__supabaseFalso.estado.requisicoes.filter((r) => r.includes("/storage/v1/object/list/kids")).length;
+  for (const limite = Date.now() + 60000; contar() <= pedidos && Date.now() < limite;) await new Promise((r) => setImmediate(r));
+  assert.ok(contar() > pedidos, "Tentar de novo pede a lista de novo");
+  await b.waitFor("document.querySelector('[data-kids=erro-carga]')!==null", 60000);
+  assert.ok(await clicarTexto("[data-kids=erro-carga] [data-menu-botao]", "← Menu"));
+  await b.waitFor("document.querySelectorAll('.al-card').length===3", 60000);
 });

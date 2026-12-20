@@ -25,7 +25,9 @@ const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusa
 // terra-versao-minima-v1 (F2, segundo lote): versão mínima do site. É a ÚNICA "exclude" que sincroniza com a nuvem
 // (SYNCED_DOCUMENT_KEYS a acrescenta à parte); fica fora do backup de propósito: incluí-la mudaria a lista de 28 chaves
 // e os backups antigos deixariam de passar na verificação, e restaurar uma cópia não deve baixar a versão mínima.
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1"];
+// terra-kids-* (Jogo Kids): o jogo em andamento (abas, sorteios, névoa) e, no modo local, as crianças, os treinos e
+// as sessões. Só deste navegador: com a nuvem ligada as crianças e as sessões vão para as tabelas kids_* do Supabase.
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);

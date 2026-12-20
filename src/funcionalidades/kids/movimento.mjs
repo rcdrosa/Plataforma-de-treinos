@@ -1,0 +1,68 @@
+// Jogo Kids: andar pelo mapa (setas ou W A S D), colisão com a máscara de caminho e troca de cena pela borda.
+// Regras puras portadas do protótipo (prototipo-referencia.html: frame0 e tickTravel).
+import { andavel, ALTURA_CENA, LARGURA_CENA } from "./mascara.mjs";
+
+/** Direções do atlas do personagem (linhas do uni.png): 0 S, 1 N, 2 E, 3 W, 4 SE, 5 SW, 6 NE, 7 NW. */
+export function direcaoDoMovimento(dx, dy, atual = 0) {
+  if (!dx && !dy) return atual;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  const h = ax > 0.35 ? (dx > 0 ? 1 : -1) : 0, v = ay > 0.35 ? (dy > 0 ? 1 : -1) : 0;
+  if (h && v) return v > 0 ? (h > 0 ? 4 : 5) : (h > 0 ? 6 : 7);
+  if (h) return h > 0 ? 2 : 3;
+  return v > 0 ? 0 : 1;
+}
+
+/** Teclas apertadas (conjunto de nomes em minúsculas) -> vetor de direção (diagonal normalizada). */
+export function vetorDasTeclas(teclas) {
+  let dx = 0, dy = 0;
+  if (teclas.has("arrowleft") || teclas.has("a")) dx -= 1;
+  if (teclas.has("arrowright") || teclas.has("d")) dx += 1;
+  if (teclas.has("arrowup") || teclas.has("w")) dy -= 1;
+  if (teclas.has("arrowdown") || teclas.has("s")) dy += 1;
+  if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+  return { dx, dy };
+}
+
+/**
+ * Um passo: tenta andar; se bater, desliza pelo eixo que dá (como no protótipo). Fica sempre dentro do cenário.
+ * Devolve { x, y, moveu, direcao }.
+ */
+export function passoMovimento({ x, y, direcao = 0 }, { dx, dy }, dt, velocidade, mascara) {
+  const nx = Math.max(8, Math.min(LARGURA_CENA - 8, x + dx * velocidade * dt));
+  const ny = Math.max(24, Math.min(ALTURA_CENA - 4, y + dy * velocidade * dt));
+  let px = x, py = y;
+  if (!mascara) { px = nx; py = ny; }
+  else if (andavel(mascara, nx, ny)) { px = nx; py = ny; }
+  else if (andavel(mascara, nx, y)) px = nx;
+  else if (andavel(mascara, x, ny)) py = ny;
+  const moveu = Math.abs(px - x) + Math.abs(py - y) > 0.01;
+  return { x: px, y: py, moveu, direcao: direcaoDoMovimento(dx, dy, direcao) };
+}
+
+/** Distância até a borda (para rearmar a troca de cena: só depois de se afastar 50 px). */
+export function distanciaDaBorda(x, y) {
+  return Math.min(x - 8, LARGURA_CENA - 8 - x, y - 24, ALTURA_CENA - 4 - y);
+}
+
+/** A saída que o personagem está atravessando nesta cena, ou null. `saidas` = config SAIDAS[cena]. */
+export function saidaAtingida(saidas, x, y) {
+  for (const e of saidas || []) {
+    const W = LARGURA_CENA, H = ALTURA_CENA;
+    const atinge = (e.s === "N" && y <= 27 && Math.abs(x - e.c) < 80)
+      || (e.s === "S" && y >= H - 8 && Math.abs(x - e.c) < 80)
+      || (e.s === "W" && x <= 11 && Math.abs(y - e.c) < 80)
+      || (e.s === "E" && x >= W - 11 && Math.abs(y - e.c) < 80);
+    if (atinge) return e;
+  }
+  return null;
+}
+
+/**
+ * Controle da travessia: depois de chegar numa cena nova, a borda fica "desarmada" até o personagem se afastar
+ * 50 px (senão ele voltaria na hora). Devolve { armado, saida }.
+ */
+export function conferirTravessia({ armado, saidas, x, y }) {
+  if (!armado) return { armado: distanciaDaBorda(x, y) > 50, saida: null };
+  const saida = saidaAtingida(saidas, x, y);
+  return { armado: !saida, saida };
+}
