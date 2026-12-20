@@ -38,6 +38,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+
+# Jogo Kids: arte e músicas NUNCA entram no repositório (ele é público); ficam no depósito privado "kids" do Supabase.
+Jogo Kids/
+arquivos-do-jogo/
 # só os NOMES das variáveis (sem valores) são versionados
 !.env.example
 

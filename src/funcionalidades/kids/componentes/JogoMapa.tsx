@@ -1,0 +1,101 @@
+"use client";
+// Jogo Kids: o mapa de uma criança (o motor no canvas), o placar no canto, o botão da música e, ao chegar numa
+// parada, a área de zoom por cima (o mapa pausa). Falar com o Professor Terra encerra a sessão.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CENAS } from "../config/temporada-1.mjs";
+import type { Biblioteca } from "../arquivos-kids.mjs";
+import { criarMotorMapa, revelarMapaInteiro, type MotorMapa } from "../motor/motor-mapa.mjs";
+import type { Musica } from "../motor/musica.mjs";
+import { calcularPlacar, concluirSessao, entrarParada, NOME_BIOMA, parada as paradaDe, paradasPendentes, professorVisivel, reservarExercicio, type Sessao } from "../sessao.mjs";
+import { AreaZoom } from "./AreaZoom";
+
+const ROTULO = { bau: "Baú", monstro: "Monstro", figurinha: "Figurinha" } as const;
+const musicaDa = (cena: string) => CENAS.find((c) => c.id === cena)?.musica ?? null;
+
+export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const motorRef = useRef<MotorMapa | null>(null);
+  const sessaoRef = useRef(sessao);
+  const atlasRef = useRef(atlas);
+  const profRef = useRef<HTMLImageElement | null>(null);
+  const [cena, setCena] = useState(sessao.mapa.cena);
+  const [erro, setErro] = useState("");
+  const [somLigado, setSomLigado] = useState(Boolean(musica?.ligada));
+  useEffect(() => { sessaoRef.current = sessao; }, [sessao]);
+  useEffect(() => { atlasRef.current = atlas; }, [atlas]);
+  useEffect(() => { void biblioteca.imagem("professor_terra.png").then((im) => { profRef.current = im; }); }, [biblioteca]);
+
+  const aoEvento = useCallback((ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => {
+    if (ev.tipo === "cena" && ev.cena) setCena(ev.cena);
+    if (ev.tipo === "erro") setErro(ev.mensagem || "erro");
+    if (ev.tipo === "parada" && ev.id) {
+      motorRef.current?.pausar();
+      const id = ev.id;
+      aoAtualizar((s) => {
+        const s2 = entrarParada(s, id);
+        return paradaDe(s2, id)?.tipo === "monstro" ? reservarExercicio(s2) : s2;
+      });
+    }
+    if (ev.tipo === "professor") {
+      motorRef.current?.pausar();
+      aoAtualizar((s) => concluirSessao(s, Date.now()));
+    }
+  }, [aoAtualizar]);
+
+  // o motor vive enquanto a aba está na frente; o estado do mapa é da sessão (fica guardado na aba)
+  useEffect(() => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    let vivo = true;
+    const motor = criarMotorMapa({
+      canvas, mapa: sessaoRef.current.mapa,
+      arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
+      atlas: () => atlasRef.current,
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current }),
+      paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
+      professorVisivel: () => professorVisivel(sessaoRef.current),
+      aoEvento,
+    });
+    motorRef.current = motor;
+    motor.iniciar().then(() => { if (vivo && sessaoRef.current.encontro) motor.pausar(); }, (e: Error) => { if (vivo) setErro(e.message); });
+    // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
+    if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = { irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; } };
+    return () => { vivo = false; motor.destruir(); motorRef.current = null; };
+  }, [biblioteca, aoEvento]);
+
+  // fechou a parada (terminou ou saiu do baú): o mapa volta a andar
+  const aberta = sessao.encontro;
+  useEffect(() => { if (!aberta) motorRef.current?.continuar(); }, [aberta]);
+
+  // música do lugar (dentro da parada, a área de zoom escolhe)
+  useEffect(() => { if (!aberta) musica?.tocar(musicaDa(cena)); }, [cena, aberta, musica]);
+
+  const pl = calcularPlacar(sessao);
+  const p = aberta ? paradaDe(sessao, aberta.paradaId) : null;
+  return (
+    <div className="kj-mapa" data-kids="mapa" data-cena={cena}>
+      <canvas ref={canvasRef} className="kj-canvas" />
+      <aside className="kj-placar" data-kids="placar" aria-live="polite">
+        <div className="kj-placar-linha"><span>🧰 Baús</span><strong data-kids="placar-baus">{pl.baus.feitos} de {pl.baus.total}</strong></div>
+        <div className="kj-placar-linha"><span>👾 Monstros</span><strong data-kids="placar-monstros">{pl.monstros.feitos} de {pl.monstros.total}</strong></div>
+        <div className="kj-placar-linha"><span>⭐ Figurinha</span><strong data-kids="placar-figurinha">{pl.figurinha.feitos ? "achada!" : "falta"}</strong></div>
+        {pl.achados.length > 0 && (
+          <ul className="kj-achados">
+            {pl.achados.map((a, i) => <li key={i}>{ROTULO[a.tipo as keyof typeof ROTULO]}{a.tipo === "monstro" && a.resultado === "foi-embora" ? " (foi embora)" : ""} — {NOME_BIOMA[a.bioma]}</li>)}
+          </ul>
+        )}
+        {pl.ultimoFaltando && <p className="kj-dica" data-kids="ultimo">Falta 1: {ROTULO[pl.ultimoFaltando.tipo as keyof typeof ROTULO]} no {NOME_BIOMA[pl.ultimoFaltando.bioma]}</p>}
+        {pl.tudoFeito && <p className="kj-dica" data-kids="volte-vila">Volte à Vila e fale com o Professor Terra!</p>}
+        {sessao.opcoes.modoTeste && <button type="button" className="secondary kj-pequeno" onClick={() => { revelarMapaInteiro(sessao.mapa); motorRef.current?.nevoaMudou(); }}>Revelar o mapa (teste)</button>}
+      </aside>
+      {musica && (
+        <button type="button" className="kj-som" data-kids="musica" onClick={() => { if (musica.ligada) musica.desligar(); else musica.ligar(); setSomLigado(musica.ligada); }}>
+          {somLigado ? "🔊 Música" : "🔇 Música"}
+        </button>
+      )}
+      {erro && <div className="kj-aviso" role="alert">{erro}</div>}
+      {aberta && p && (
+        <AreaZoom key={p.id} sessao={sessao} parada={p} biblioteca={biblioteca} atlas={atlas} musica={musica} aoAtualizar={aoAtualizar} />
+      )}
+    </div>
+  );
+}

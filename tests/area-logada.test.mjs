@@ -4,12 +4,12 @@ import { MODULO_KEY, enderecoDaRaiz, gravarModulo, irAoMenu, lerModulo, limparMo
 
 const memoria = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
-test("módulo ativo: grava, lê e limpa; valores estranhos e Kids não abrem", () => {
+test("módulo ativo: grava, lê e limpa; valores estranhos não abrem; Kids abre (jogo da Temporada 1)", () => {
   const s = memoria();
   assert.equal(lerModulo(s), null);
   gravarModulo(s, "treinos"); assert.equal(lerModulo(s), "treinos");
   gravarModulo(s, "educacional"); assert.equal(lerModulo(s), "educacional");
-  gravarModulo(s, "kids"); assert.equal(lerModulo(s), "educacional", "kids ainda não existe: não grava nem abre");
+  gravarModulo(s, "kids"); assert.equal(lerModulo(s), "kids", "o cartão Kids agora abre o jogo");
   s.setItem(MODULO_KEY, "<script>"); assert.equal(lerModulo(s), null);
   limparModulo(s); assert.equal(lerModulo(s), null);
   assert.equal(lerModulo(null), null);

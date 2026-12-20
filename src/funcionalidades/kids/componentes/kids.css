@@ -1,0 +1,82 @@
+/* Jogo Kids: tela cheia por cima de tudo. Prefixo kj- para não encostar no estilo da plataforma. */
+.kj-tela{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#101214;color:#f4f1e8;font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+.kj-tela button{font:inherit;cursor:pointer}
+.kj-tela button:disabled{cursor:default;opacity:.55}
+.kj-tela .primary{background:#f0b84a;color:#2b1d08;border:0;border-radius:999px;padding:10px 20px;font-weight:700}
+.kj-tela .secondary{background:#23282d;color:#eee;border:1px solid #555;border-radius:999px;padding:8px 16px}
+.kj-abas{display:flex;align-items:center;gap:10px;padding:6px 10px;background:#0b0d0f;border-bottom:1px solid #2a2f35;min-height:52px}
+.kj-menu{background:#23282d;color:#eee;border:1px solid #555;border-radius:999px;padding:6px 14px}
+.kj-lista-abas{display:flex;gap:6px;flex:1;overflow-x:auto}
+.kj-aba{display:flex;align-items:center;gap:6px;background:#1b1f23;color:#ddd;border:1px solid #333;border-radius:12px;padding:4px 10px;white-space:nowrap}
+.kj-aba small{color:#9ab}
+.kj-aba-on{background:#3b7a57;border-color:#5fb88a;color:#fff}
+.kj-aba-on small{color:#e6ffe9}
+.kj-total{color:#cfe;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kj-adicionar{background:#f0b84a;color:#2b1d08;border:0;border-radius:999px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.kj-palco{position:relative;flex:1;min-height:0;overflow:auto}
+.kj-mini{display:block;image-rendering:auto}
+.kj-cartao{max-width:980px;margin:24px auto;background:#1a1e22;border:1px solid #333;border-radius:16px;padding:20px 24px;box-shadow:0 10px 40px #0008}
+.kj-centro{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.kj-cartao h1{margin:0;font-size:28px}
+.kj-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kj-entre{justify-content:space-between;width:100%}
+.kj-fim{justify-content:flex-end;margin-top:12px}
+.kj-erro{color:#ffb4a8;margin:0}
+.kj-campo{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-weight:600}
+.kj-campo input,.kj-campo select,.kj-item select,.kj-item input{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #555;background:#0f1215;color:#eee}
+.kj-check{display:flex;gap:8px;align-items:center;margin:10px 0}
+.kj-colunas{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+@media (max-width:900px){.kj-colunas{grid-template-columns:1fr}}
+.kj-itens{padding-left:22px;margin:8px 0}
+.kj-item{display:flex;gap:6px;align-items:center;margin:6px 0}
+.kj-item input{width:76px}
+.kj-previa{width:100%;max-width:560px;aspect-ratio:16/9;border-radius:10px;border:1px solid #444}
+.kj-teste{border:1px dashed #666;border-radius:10px;padding:6px 12px}
+.kj-grade{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:12px 0}
+.kj-escolha{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:10px;border-radius:14px;border:2px solid #333;background:#22272c;color:#eee}
+.kj-escolha-on{border-color:#f0b84a;background:#3a3020}
+.kj-mais{font-size:48px;line-height:72px}
+.kj-resumo{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(2,minmax(170px,1fr));gap:10px}
+.kj-resumo li{background:#0f1215;border-radius:12px;padding:10px 14px}
+.kj-resumo strong{display:block;font-size:26px;color:#f0b84a}
+.kj-dado .kj-face{font-size:140px;line-height:1;background:none;border:0;color:#fff;padding:0 20px}
+.kj-girando{animation:kj-gira .25s linear infinite}
+@keyframes kj-gira{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.kj-missao{font-size:22px}
+.kj-grande{font-size:22px;padding:14px 30px}
+.kj-mapa{position:absolute;inset:0;overflow:hidden}
+.kj-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kj-placar{position:absolute;left:12px;top:12px;max-width:300px;background:rgba(10,12,14,.82);border:1px solid #333;border-radius:12px;padding:10px 12px;backdrop-filter:blur(4px)}
+.kj-placar-linha{display:flex;justify-content:space-between;gap:14px}
+.kj-achados{margin:6px 0 0;padding-left:18px;color:#cde;font-size:14px}
+.kj-dica{margin:8px 0 0;color:#ffe07a;font-weight:700}
+.kj-pequeno{margin-top:8px;font-size:13px}
+.kj-som{position:absolute;right:14px;bottom:14px;z-index:3;font-size:20px;padding:10px 14px;border-radius:14px;border:0;background:rgba(0,0,0,.55);color:#fff}
+.kj-aviso{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:#3a1010;border:1px solid #a33;border-radius:12px;padding:12px 18px}
+.kj-zoom{position:absolute;inset:0;z-index:2;background:#0b1409;display:flex;align-items:center;justify-content:center}
+.kj-zoom-canvas{width:100%;height:100%;object-fit:contain}
+.kj-zoom-titulo{position:absolute;left:14px;top:12px;background:#000a;border-radius:999px;padding:4px 12px}
+.kj-painel{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(640px,92%);background:#fff8e8;color:#3a2a10;border:4px solid #6b4a1e;border-radius:16px;padding:14px 18px;box-shadow:0 8px 30px #0008;text-align:center}
+.kj-painel h2{margin:0 0 6px}
+.kj-painel-monstro{background:#f1e8ff;border-color:#4a2a8a;color:#24123f}
+.kj-charada{font-size:22px;font-weight:700}
+.kj-exercicio{font-size:30px;font-weight:800;margin:8px 0 14px}
+.kj-visor{font:700 40px/1 ui-monospace,Consolas,monospace;letter-spacing:12px;margin:6px 0}
+.kj-teclado{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:8px 0}
+.kj-teclado button{font-size:24px;padding:10px 0;border-radius:12px;border:2px solid #6b4a1e;background:#fff;color:#3a2a10}
+.kj-tela .kj-painel .secondary{background:#fff;color:#3a2a10;border-color:#6b4a1e}
+.kj-figurinha{padding-top:24px}
+.kj-x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;color:#3a2a10}
+.kj-maos{display:flex;justify-content:center;gap:60px;margin:6px 0}
+.kj-mao-lado{display:flex;flex-direction:column;align-items:center}
+.kj-mao{font-size:64px;line-height:1.1;display:inline-block}
+.kj-balanca{animation:kj-balanca .3s ease-in-out 3}
+@keyframes kj-balanca{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+.kj-escolhas{display:flex;gap:10px;justify-content:center}
+.kj-escolha-ppt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px;border-radius:14px;border:2px solid #4a2a8a;background:#fff;color:#24123f}
+.kj-escolha-ppt.kj-escolha-on{background:#ffe07a}
+.kj-resultado{font-size:24px;font-weight:800}
+.kj-ajuda{font-size:13px;opacity:.75;margin:6px 0 0}
+.kj-conclusao .kj-professor{font-size:18px}
+.kj-salvo-salvo{color:#9fe8a8}
+.kj-salvo-erro{color:#ffb4a8}

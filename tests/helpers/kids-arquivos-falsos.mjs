@@ -1,0 +1,35 @@
+// Arquivos FALSOS do Jogo Kids para os testes de navegador: imagens PNG de uma cor só, geradas numa pasta
+// temporária FORA do repositório (o repositório é público; a arte de verdade só existe no depósito privado).
+// Os cenários levam o nome .webp com conteúdo PNG: o Chrome reconhece a imagem pelo conteúdo.
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import zlib from "node:zlib";
+
+function bloco(tipo, dados) {
+  const tamanho = Buffer.alloc(4); tamanho.writeUInt32BE(dados.length);
+  const corpo = Buffer.concat([Buffer.from(tipo, "ascii"), dados]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(corpo) >>> 0);
+  return Buffer.concat([tamanho, corpo, crc]);
+}
+
+/** PNG RGBA de uma cor só (largura × altura). */
+export function pngDeUmaCor(largura, altura, [r, g, b, a = 255]) {
+  const cab = Buffer.alloc(13);
+  cab.writeUInt32BE(largura, 0); cab.writeUInt32BE(altura, 4);
+  cab[8] = 8; cab[9] = 6; cab[10] = 0; cab[11] = 0; cab[12] = 0;
+  const linha = Buffer.alloc(1 + largura * 4);
+  for (let x = 0; x < largura; x += 1) linha.set([r, g, b, a], 1 + x * 4);
+  const cru = Buffer.concat(Array.from({ length: altura }, () => linha));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloco("IHDR", cab), bloco("IDAT", zlib.deflateSync(cru)), bloco("IEND", Buffer.alloc(0))]);
+}
+
+/** Cria a pasta com os 6 arquivos obrigatórios (sem músicas nem zooms: o jogo usa os provisórios). Devolve o caminho. */
+export async function criarPastaKidsFalsa() {
+  const pasta = await mkdtemp(join(tmpdir(), "terra-kids-falso-"));
+  const cenarios = { vila: [96, 160, 90], gelo: [200, 220, 240], floresta: [40, 110, 50], deserto: [220, 190, 120], pantano: [70, 90, 60] };
+  for (const [cena, cor] of Object.entries(cenarios)) await writeFile(join(pasta, `${cena}_ia.webp`), pngDeUmaCor(836, 470, cor));
+  // atlas do personagem: 6 colunas × 8 linhas de quadros de 160 px
+  await writeFile(join(pasta, "uni.png"), pngDeUmaCor(960, 1280, [250, 250, 255]));
+  return pasta;
+}

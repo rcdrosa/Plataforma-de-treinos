@@ -1,0 +1,10 @@
+export type Mascara = { largura: number; altura: number; dados: Uint8Array };
+export const LARGURA_CENA: number;
+export const ALTURA_CENA: number;
+export function decodificarPng(bytes: Uint8Array): Promise<{ largura: number; altura: number; canais: number; pixels: Uint8Array }>;
+export function decodificarMascara(dataUri: string): Promise<Mascara>;
+export function unirMascaras(a: Mascara, b: Mascara | null): Mascara;
+export function andavel(mascara: Mascara, x: number, y: number): boolean;
+export function pontoAndavelProximo(mascara: Mascara, x: number, y: number, raio?: number): [number, number] | null;
+export function regiaoAlcancavel(mascara: Mascara, x: number, y: number): Uint8Array;
+export function pontoNaRegiao(mascara: Mascara, regiao: Uint8Array, x: number, y: number, tolerancia?: number): boolean;

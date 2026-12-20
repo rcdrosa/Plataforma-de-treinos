@@ -72,3 +72,82 @@ export function fakeCloud({ docs = {}, history = [] } = {}) {
   return { state, remote, other, writes };
 }
 
+/**
+ * Supabase FALSO do Jogo Kids, com a mesma cara do cliente supabase-js (from().select/eq/order/upsert e storage), em
+ * memória e sem rede. Regras do banco real (supabase/migrations/005_kids.sql): só quem está logado (equipe) lê e
+ * grava; upsert com ignoreDuplicates não sobrescreve um id que já existe; não há DELETE.
+ */
+export function fakeSupabaseKids({ autenticado = true } = {}) {
+  const state = { autenticado, offline: false, tabelas: { kids_praticantes: new Map(), kids_treinos: new Map(), kids_sessoes: new Map() }, objetos: new Map(), chamadas: [] };
+  const erroDeAcesso = () => {
+    if (state.offline) return { message: "TypeError: Failed to fetch" };
+    if (!state.autenticado) return { message: "JWT expired", code: "PGRST301", status: 401 };
+    return null;
+  };
+  const resposta = (dados, extra = {}) => Promise.resolve({ data: dados, error: null, ...extra });
+  function consulta(tabela) {
+    const filtros = []; let ordem = null;
+    const executar = () => {
+      state.chamadas.push(`select:${tabela}`);
+      const erro = erroDeAcesso(); if (erro) return Promise.resolve({ data: null, error: erro });
+      let linhas = [...state.tabelas[tabela].values()].map(clone);
+      for (const [c, v] of filtros) linhas = linhas.filter((l) => l[c] === v);
+      if (ordem) linhas.sort((a, b) => String(a[ordem]).localeCompare(String(b[ordem])));
+      return resposta(linhas);
+    };
+    const q = {
+      eq(c, v) { filtros.push([c, v]); return q; },
+      order(c) { ordem = c; return q; },
+      limit() { return q; },
+      then(ok, falha) { return executar().then(ok, falha); },
+    };
+    return q;
+  }
+  const from = (tabela) => {
+    if (!state.tabelas[tabela]) throw new Error(`tabela desconhecida: ${tabela}`);
+    return {
+      select() { return consulta(tabela); },
+      upsert(linhas, opcoes = {}) {
+        state.chamadas.push(`upsert:${tabela}:${(Array.isArray(linhas) ? linhas : [linhas]).map((l) => l.id).join(",")}:${opcoes.onConflict || ""}:${opcoes.ignoreDuplicates ? "ignora" : "sobrescreve"}`);
+        const erro = erroDeAcesso(); if (erro) return Promise.resolve({ data: null, error: erro });
+        for (const l of Array.isArray(linhas) ? linhas : [linhas]) {
+          if (!l.id) return Promise.resolve({ data: null, error: { message: "null value in column id" } });
+          if (state.tabelas[tabela].has(l.id) && opcoes.ignoreDuplicates) continue;
+          state.tabelas[tabela].set(l.id, clone(l));
+        }
+        return resposta(null);
+      },
+    };
+  };
+  const storage = {
+    from(deposito) {
+      return {
+        async upload(caminho, corpo, opcoes = {}) {
+          state.chamadas.push(`upload:${deposito}/${caminho}:${opcoes.contentType || ""}:${opcoes.upsert ? "upsert" : ""}`);
+          const erro = erroDeAcesso(); if (erro) return { data: null, error: erro };
+          const chave = `${deposito}/${caminho}`;
+          if (state.objetos.has(chave) && !opcoes.upsert) return { data: null, error: { message: "The resource already exists" } };
+          const bytes = Buffer.from(corpo instanceof Uint8Array ? corpo : await new Response(corpo).arrayBuffer());
+          state.objetos.set(chave, { bytes, tipo: opcoes.contentType || "application/octet-stream" });
+          return { data: { path: caminho }, error: null };
+        },
+        async list(pasta) {
+          state.chamadas.push(`list:${deposito}/${pasta}`);
+          const erro = erroDeAcesso(); if (erro) return { data: null, error: erro };
+          const prefixo = `${deposito}/${pasta}/`;
+          return { data: [...state.objetos.entries()].filter(([k]) => k.startsWith(prefixo)).map(([k, o]) => ({ name: k.slice(prefixo.length), id: k, metadata: { size: o.bytes.length, mimetype: o.tipo } })), error: null };
+        },
+        async download(caminho) {
+          state.chamadas.push(`download:${deposito}/${caminho}`);
+          const erro = erroDeAcesso(); if (erro) return { data: null, error: erro };
+          const o = state.objetos.get(`${deposito}/${caminho}`);
+          if (!o) return { data: null, error: { message: "Object not found", status: 400 } };
+          return { data: new Blob([o.bytes], { type: o.tipo }), error: null };
+        },
+      };
+    },
+  };
+  const gravacoes = (tabela) => state.chamadas.filter((c) => c.startsWith(`upsert:${tabela}:`));
+  return { state, supabase: { from, storage }, gravacoes };
+}
+

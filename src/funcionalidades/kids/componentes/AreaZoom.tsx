@@ -1,0 +1,166 @@
+"use client";
+// Jogo Kids: a área de zoom de uma parada (por cima do mapa, que fica pausado).
+//   Baú: charada -> teclado numérico (senha de 2 dígitos; errou: "Quase! Procure de novo", sem limite) -> exercício
+//        -> "Acabei o exercício". Sem gemas. Dá para sair antes da senha ("Volto depois").
+//   Monstro: a cena fica amaldiçoada e a música troca para a do monstro do bioma; exercício -> "Acabei o exercício"
+//        -> pedra, papel e tesoura (no máximo 2 partidas; perdeu a 1ª: tarefinha e "Fiz!").
+//   Figurinha: "Você encontrou uma figurinha!" com X.
+// Arte: zoom_<bioma>_<n>.jpg e zoom_<bioma>_<n>_maldito.jpg; sem elas, um recorte ampliado do cenário.
+import { useEffect, useRef, useState } from "react";
+import { CENAS, LUGARES_PARADA } from "../config/temporada-1.mjs";
+import type { Biblioteca } from "../arquivos-kids.mjs";
+import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, lugarReal, novoEncontroMonstro, textoTarefinha, type EstadoMonstro } from "../encontros.mjs";
+import { criarCenaZoom, recorteDoCenario, versaoMaldita, type CenaZoom } from "../motor/cena-zoom.mjs";
+import type { Musica } from "../motor/musica.mjs";
+import { atualizarEncontro, NOME_BIOMA, reservarExercicio, sairDaParada, terminarParada, type Parada, type Sessao } from "../sessao.mjs";
+import { PedraPapelTesoura } from "./PedraPapelTesoura";
+
+type Fundo = { fundo: CanvasImageSource; maldito: CanvasImageSource | null };
+
+export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; parada: Parada; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cenaRef = useRef<CenaZoom | null>(null);
+  const trava = useRef(false);
+  const enc = sessao.encontro!;
+  const [fundo, setFundo] = useState<Fundo | null>(null);
+  const [pronto, setPronto] = useState(Boolean(enc.chegou));
+  const [digitado, setDigitado] = useState("");
+  const [aviso, setAviso] = useState("");
+  const jaChegou = useRef(Boolean(enc.chegou));
+  const monstro: EstadoMonstro | null = parada.tipo === "monstro" ? (enc.monstro || novoEncontroMonstro(parada.sequencia ?? 0)) : null;
+  const amaldicoado = parada.tipo === "monstro" && monstro?.fase !== "fim";
+  const bioma = CENAS.find((c) => c.id === parada.bioma);
+  const item = enc.exercicio !== null && enc.exercicio !== undefined ? sessao.treino.itens[enc.exercicio] : null;
+  const textoExercicio = item ? `${item.repeticoes} × ${item.exercicio}` : "";
+
+  // 1) a arte do lugar (ou o recorte do cenário)
+  useEffect(() => {
+    let vivo = true;
+    const nome = `zoom_${parada.bioma}_${parada.n}`;
+    (async () => {
+      const base = await biblioteca.imagem(`${nome}.jpg`);
+      if (base) {
+        const mal = await biblioteca.imagem(`${nome}_maldito.jpg`);
+        return { fundo: base, maldito: mal || versaoMaldita(base) };
+      }
+      const cenario = await biblioteca.imagem(`${parada.bioma}_ia.webp`);
+      if (!cenario) throw new Error("cenário não carregou");
+      return { fundo: recorteDoCenario(cenario, parada.x, parada.y), maldito: recorteDoCenario(cenario, parada.x, parada.y, true) };
+    })().then((f) => { if (vivo) setFundo(f); }, () => { if (vivo) setPronto(true); });
+    return () => { vivo = false; };
+  }, [biblioteca, parada]);
+
+  // 2) a cena animada
+  useEffect(() => {
+    const canvas = canvasRef.current; if (!canvas || !fundo) return;
+    let vivo = true;
+    const artes = { bau: null as HTMLImageElement | null, bauAberto: null as HTMLImageElement | null, monstro: null as HTMLImageElement | null, figurinha: null as HTMLImageElement | null };
+    void Promise.all([biblioteca.imagem("bau.png"), biblioteca.imagem("bau_aberto.png"), biblioteca.imagem(`monstro_${parada.bioma}.png`), biblioteca.imagem("figurinha.png")])
+      .then(([a, b, c, d]) => { artes.bau = a; artes.bauAberto = b; artes.monstro = c; artes.figurinha = d; });
+    const lugar = (LUGARES_PARADA[parada.bioma as keyof typeof LUGARES_PARADA] || []).find((l) => l.n === parada.n) as { cena?: { caminho: number[][]; evento: number[] } } | undefined;
+    const cena = criarCenaZoom({
+      canvas, fundo: fundo.fundo, fundoMaldito: fundo.maldito, parada, cena: lugar?.cena, atlas, artes, jaChegou: jaChegou.current,
+      aoPronto: () => { if (!vivo) return; setPronto(true); aoAtualizar((s) => atualizarEncontro(s, { chegou: true })); },
+    });
+    cenaRef.current = cena;
+    return () => { vivo = false; cena.destruir(); cenaRef.current = null; };
+  }, [fundo, biblioteca, parada, atlas, aoAtualizar]);
+
+  // 3) maldição, baú aberto, monstro saindo — e a música
+  const bauAberto = parada.tipo === "bau" && enc.etapa === "exercicio";
+  const fimMonstro = monstro?.fase === "fim" ? monstro.resultado : null;
+  useEffect(() => { cenaRef.current?.definir({ amaldicoado, bauAberto, monstro: fimMonstro || "presente" }); }, [amaldicoado, bauAberto, fimMonstro, fundo]);
+  useEffect(() => { musica?.tocar((amaldicoado ? bioma?.musicaMonstro : bioma?.musica) ?? null, amaldicoado); }, [amaldicoado, bioma, musica]);
+
+  function uma(acao: () => void) {
+    if (trava.current) return;
+    trava.current = true;
+    acao();
+    window.setTimeout(() => { trava.current = false; }, 400);
+  }
+  const mudarMonstro = (m: EstadoMonstro) => aoAtualizar((s) => atualizarEncontro(s, { monstro: m }));
+
+  function tentarSenha() {
+    if (digitado.length !== 2) return;
+    if (conferirSenha(parada.lugarReal ?? "", digitado)) {
+      setAviso("");
+      aoAtualizar((s) => atualizarEncontro(reservarExercicio(s), { etapa: "exercicio" }));
+    } else { setAviso("Quase! Procure de novo."); setDigitado(""); }
+  }
+  // teclado: números digitam a senha; Enter confirma
+  useEffect(() => {
+    if (!pronto || parada.tipo !== "bau" || enc.etapa !== "charada") return;
+    const tecla = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) { setAviso(""); setDigitado((d) => (d.length >= 2 ? d : d + e.key)); }
+      else if (e.key === "Backspace") setDigitado((d) => d.slice(0, -1));
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [pronto, parada.tipo, enc.etapa]);
+
+  return (
+    <div className="kj-zoom" data-kids="area-zoom" data-tipo={parada.tipo} data-amaldicoado={amaldicoado ? "sim" : "nao"}>
+      <canvas ref={canvasRef} className="kj-zoom-canvas" />
+      <div className="kj-zoom-titulo">{NOME_BIOMA[parada.bioma]}</div>
+      {pronto && parada.tipo === "bau" && enc.etapa === "charada" && (
+        <div className="kj-painel" data-kids="painel-bau">
+          <h2>Um baú trancado!</h2>
+          <p className="kj-charada" data-kids="charada">{lugarReal(parada.lugarReal ?? "").charada}</p>
+          <p>Ache o número de 2 dígitos e digite aqui:</p>
+          <div className="kj-visor" data-kids="visor">{digitado.padEnd(2, "_")}</div>
+          <div className="kj-teclado">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map((t) => (
+              <button key={t} type="button" data-tecla={t} onClick={() => {
+                if (t === "⌫") setDigitado((d) => d.slice(0, -1));
+                else if (t === "OK") tentarSenha();
+                else { setAviso(""); setDigitado((d) => (d.length >= 2 ? d : d + t)); }
+              }}>{t}</button>
+            ))}
+          </div>
+          {aviso && <p className="kj-erro" role="alert" data-kids="quase">{aviso}</p>}
+          <button type="button" className="secondary" data-kids="volto-depois" onClick={() => uma(() => aoAtualizar((s) => sairDaParada(s)))}>Volto depois</button>
+        </div>
+      )}
+      {pronto && parada.tipo === "bau" && enc.etapa === "exercicio" && (
+        <div className="kj-painel" data-kids="exercicio">
+          <h2>O baú abriu! 🧰</h2>
+          <p className="kj-exercicio" data-kids="texto-exercicio">{textoExercicio}</p>
+          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, "aberto", Date.now())))}>Acabei o exercício</button>
+        </div>
+      )}
+      {pronto && monstro && monstro.fase === "exercicio" && (
+        <div className="kj-painel kj-painel-monstro" data-kids="exercicio">
+          <h2>Um monstro apareceu! 👾</h2>
+          <p>O monstro desafia você:</p>
+          <p className="kj-exercicio" data-kids="texto-exercicio">{textoExercicio}</p>
+          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => uma(() => mudarMonstro(concluirExercicioMonstro(monstro)))}>Acabei o exercício</button>
+        </div>
+      )}
+      {pronto && monstro && monstro.fase === "jogar" && (
+        <PedraPapelTesoura estado={monstro} onTerminar={mudarMonstro} />
+      )}
+      {pronto && monstro && monstro.fase === "tarefinha" && (
+        <div className="kj-painel kj-painel-monstro" data-kids="tarefinha">
+          <h2>O monstro ganhou esta!</h2>
+          <p>Tarefinha para a revanche:</p>
+          <p className="kj-exercicio">{textoTarefinha(parada.tarefinha ?? 0)}</p>
+          <button type="button" className="primary kj-grande" data-kids="fiz" onClick={() => uma(() => mudarMonstro(concluirTarefinha(monstro)))}>Fiz!</button>
+        </div>
+      )}
+      {pronto && monstro && monstro.fase === "fim" && (
+        <div className="kj-painel" data-kids="fim-monstro" data-resultado={monstro.resultado ?? ""}>
+          <h2>{monstro.resultado === "derrotado" ? "Você derrotou o monstro! ⭐" : "O monstro diz: Siga sua jornada!"}</h2>
+          {monstro.resultado !== "derrotado" && <p>Ele foi embora. A maldição passou.</p>}
+          <button type="button" className="primary kj-grande" data-kids="continuar" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, monstro.resultado === "derrotado" ? "derrotado" : "foi-embora", Date.now())))}>Continuar</button>
+        </div>
+      )}
+      {pronto && parada.tipo === "figurinha" && (
+        <div className="kj-painel kj-figurinha" role="dialog" aria-label="Figurinha" data-kids="figurinha">
+          <button type="button" className="kj-x" aria-label="Fechar" data-kids="fechar-figurinha" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, "achada", Date.now())))}>✕</button>
+          <h2>Você encontrou uma figurinha! ⭐</h2>
+          <p>Peça a sua figurinha ao professor.</p>
+        </div>
+      )}
+    </div>
+  );
+}
