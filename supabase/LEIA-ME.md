@@ -56,3 +56,20 @@ aplicado em 12/12/2026 (`tests/fixtures/supabase-001-aplicado-2026-12-12.sql`).
 
 O espelho de transição (gatilho `espelhar_chave_legado_trg`) pode ficar ligado: depois que nenhuma aba antiga estiver
 aberta ele não tem o que fazer. Desligá-lo é uma decisão futura, com SQL próprio.
+
+## Jogo Kids: `migrations/005_kids.sql` — AINDA NÃO APLICADO
+
+Criado em 21/12/2026 para o Jogo Kids (Temporada 1). **Ainda não está no Supabase real.** Quem aplica é o Claude
+do projeto, pelo conector do Supabase, quando o Vinicius pedir ("aplique a migração 005_kids.sql"). Depois de
+aplicar, os arquivos do jogo são enviados com `npm.cmd run kids:enviar -- "<pasta arquivos-do-jogo>"`.
+
+| Parte | Para que serve | Quem pode |
+|---|---|---|
+| bucket `kids` (privado, 20 MB por arquivo, png/webp/jpeg/mp3) | Arte e músicas do jogo, na pasta `v1/` | A equipe lê, envia e substitui. Ninguém apaga pelo app. Quem não fez login não vê nada. |
+| `kids_praticantes` | As crianças: só nome ou apelido e o bichinho (LGPD) | A equipe lê e cadastra. Não edita nem apaga. |
+| `kids_treinos` | Os treinos do Ricardo (itens, névoa) | A equipe lê, cria e edita. Não apaga. |
+| `kids_sessoes` | Cada jogo terminado (missão, tempos, baús, monstros, figurinha, eventos) | A equipe lê e grava uma vez. Não edita nem apaga. O resumo da criança é somado daqui. |
+
+Sem DROP e idempotente: pode rodar de novo sem mudar nada. Testado só em Postgres em memória
+(`tests/kids-supabase.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004.
+Para conferir depois de aplicar: as consultas comentadas no fim do arquivo.

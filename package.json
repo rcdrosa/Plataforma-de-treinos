@@ -11,6 +11,7 @@
     "dev": "node scripts/run-tool.mjs vite",
     "dev:nuvem": "node scripts/run-tool.mjs vite --mode cloud",
     "smoke:nuvem": "node scripts/smoke-cloud.mjs",
+    "kids:enviar": "node scripts/enviar-kids.mjs",
     "build": "node scripts/build-verified.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "start": "node scripts/run-tool.mjs vinext start",

@@ -19,6 +19,7 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 | Praticante | Hall → escolhe o nome → PIN (`/aluno/:id`) | Hall, PIN, Praticante (4 abas), Treino concluído |
 | Mestre / Conselheiro | `/entrar/administrador` ou `/entrar/treinador/:id` (+ PIN administrativo) → `/treinador/...` | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
 | Mestre em consulta | Calendário do Mestre → "consulta" (`/treinador/alunos/:id/consulta`) | Consulta somente leitura |
+| Crianças (Jogo Kids) | Área logada → cartão **Kids** (modo local: endereço da raiz com `#kids`) | Tela do Ricardo, criança, dado, mapa, área de zoom, conclusão (seção 6) |
 
 ## Endereços (rotas)
 
@@ -167,7 +168,7 @@ Resumo por tela; o detalhe e os motivos estão em `docs/lote-regras-ricardo/RELA
 | `/aluno/:id` com id inexistente | Mostra "Aluno não encontrado" (não abre outro aluno). | `src/funcionalidades/alunos/rota-aluno.mjs` |
 | Tela de PIN | Depois de tentativas erradas o PIN fica bloqueado por um tempo, com contagem regressiva (vale entre abas); o professor administrador com o PIN inicial troca o PIN ao entrar por `/entrar/administrador`. | `src/funcionalidades/alunos/conferencia-pin.mjs`, `src/app/telas/TrocaPinAdministrador.tsx`, `src/compartilhado/ui/use-segundos-restantes.ts` |
 | Fim do treino | Encerra a sessão e volta para `/?aviso=sessao-encerrada`; a escolha de perfil mostra "Sessão encerrada". | `src/funcionalidades/alunos/fim-sessao.mjs` |
-| Menu (área logada) | "← Menu" sem PIN em todas as áreas, inclusive Treinos; ícone Terra e "Encerrar sessão" levam ao menu de 3 cartões; Kids com "Em breve". | `src/funcionalidades/area-logada/componentes/AreaLogada.tsx`, `modulo-ativo.mjs` |
+| Menu (área logada) | "← Menu" sem PIN em todas as áreas, inclusive Treinos; ícone Terra e "Encerrar sessão" levam ao menu de 3 cartões; Kids com "Em breve" (desde 21/12/2026 o cartão Kids abre o jogo: seção 6). | `src/funcionalidades/area-logada/componentes/AreaLogada.tsx`, `modulo-ativo.mjs` |
 | Aluno (Perfil e Treino de hoje) | Sem prescrição: "Aguardando a prescrição do seu professor". Prescrição encerrada: "Fale com seu professor para uma nova prescrição". Apelido no cartão. | `src/funcionalidades/treinos/situacao-prescricao.mjs`, `AbaPerfilAluno.tsx`, `AbaTreinoAluno.tsx`, `PainelPersonagemAluno.tsx` |
 | Encerrar treino | Cargas digitadas em blocos não concluídos: pergunta Salvar / Descartar. Abandonar limpa o endereço do treino. | `ConclusaoTreinoConfirmationModal.tsx`, `src/funcionalidades/treinos/conclusao-parcial-treino.mjs` |
 | Aviso de conquista | O "×" (e Esc / clique fora) adia o aviso até o próximo treino concluído. | `src/funcionalidades/gamificacao/notificacoes-conquista.mjs` |
@@ -179,3 +180,24 @@ Resumo por tela; o detalhe e os motivos estão em `docs/lote-regras-ricardo/RELA
 | Painel › Segurança dos Dados | "Baixar cópia de segurança" e "Última cópia: há N dias" (aviso depois de 30 dias); Verificar e Restaurar na seção "Avançado", frase "restaurar dados" e "Confirmar restauração"; com a nuvem ligada, pergunta "Substituir também os dados da nuvem?". | `DataSecurityBackup.tsx`, `src/funcionalidades/backup/ultima-copia.mjs`, `src/funcionalidades/nuvem/sincronizacao-nuvem.mjs` |
 | Painel › Segurança dos Dados › Dados guardados pelo nome | Só o professor administrador. Lista o que ficou guardado pelo nome (`pendentesPorNome`, alunos de nome repetido), por documento e nome: "Atribuir a este aluno" (com plano já existente: "Manter o plano do aluno" ou "Trocar pelo plano guardado") ou "Descartar" com a frase "descartar dados". | `src/funcionalidades/alunos/componentes/PendentesPorNomePainel.tsx`, `src/funcionalidades/alunos/pendentes-por-nome.mjs` |
 | Portão da nuvem › versão desatualizada | Quando a nuvem exige uma versão do site mais nova: "Esta versão do site está desatualizada. Feche e abra de novo." e "Tentar de novo"; a aba para de gravar. | `src/funcionalidades/nuvem/componentes/CloudGate.tsx`, `src/compartilhado/armazenamento/versao-minima.mjs` |
+
+## 6. Jogo Kids (Temporada 1, 21/12/2026)
+
+Tudo em `src/funcionalidades/kids/`. Regras do jogo: o `REGRAS-DO-JOGO.md` do pacote. Relatório: `docs/kids/RELATORIO.md`.
+Tela cheia por cima do site; "← Menu" (sem PIN) volta ao menu dos 3 cartões. A arte e as músicas vêm do depósito
+privado `kids` do Supabase (com a sessão da equipe); no modo local, de uma pasta fora do repositório
+(`TERRA_KIDS_ARQUIVOS` no `.env.local`).
+
+| Tela | O que aparece | Arquivos |
+| --- | --- | --- |
+| Carregando | "Carregando o jogo… N de M"; falta de arquivo ou sessão caída com "Tentar de novo" e "← Menu" | `componentes/CarregandoKids.tsx`, `arquivos-kids.mjs` |
+| Abas no topo | Uma aba por criança (bichinho, nome, tempo ativo), "Tempo total", "+ Adicionar praticante" | `componentes/KidsJogo.tsx`, `abas.mjs` |
+| Tela do Ricardo | PIN do administrador; treinos guardados; tipo → exercício → repetições; névoa com prévia na foto da Vila; modo teste (velocidade, revelar o mapa) | `componentes/TelaRicardo.tsx`, `repositorio-kids.mjs` |
+| Criança | Lista das crianças ou "Sou novo(a)!" (nome ou apelido + bichinho); resumo (monstros, baús, figurinhas, horas) | `componentes/TelaCrianca.tsx`, `registro-sessao.mjs` |
+| Dado da missão | Dado animado; "Sua missão: x baús, y monstros e 1 figurinha"; "OK, vamos!" | `componentes/TelaDado.tsx`, `missao.mjs` |
+| Mapa | Vila e 4 biomas, setas/WASD, névoa, setas "🏠 Vila", minimapa, placar, Professor Terra na fonte | `componentes/JogoMapa.tsx`, `motor/motor-mapa.mjs`, `nevoa.mjs`, `mapa.mjs`, `config/temporada-1.mjs` |
+| Área de zoom | Baú (charada, teclado, "Quase! Procure de novo", exercício), monstro (exercício, pedra-papel-tesoura, tarefinha), figurinha | `componentes/AreaZoom.tsx`, `componentes/PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `encontros.mjs`, `sessao.mjs` |
+| Conclusão | 100% do treino, baús, monstros x de y, figurinha, tempo total; grava a sessão uma vez; "Fechar esta aba" | `componentes/TelaConclusao.tsx`, `registro-sessao.mjs`, `repositorio-kids.mjs` |
+
+Onde trocar: lugares das paradas, senhas, exercícios, bichinhos e arquivos obrigatórios em `config/temporada-1.mjs`;
+artes que faltam em `docs/kids/ARTES.md`. Testes: `tests/kids-*.test.mjs` e `tests/navegador-kids.test.mjs`.
