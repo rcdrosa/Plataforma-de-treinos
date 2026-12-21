@@ -13,6 +13,7 @@ import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, lugarReal, 
 import { criarCenaZoom, recorteDoCenario, versaoMaldita, type CenaZoom } from "../motor/cena-zoom.mjs";
 import type { Musica } from "../motor/musica.mjs";
 import { atualizarEncontro, NOME_BIOMA, reservarExercicio, sairDaParada, terminarParada, type Parada, type Sessao } from "../sessao.mjs";
+import { textoQuantidade } from "../itens-treino.mjs";
 import { Iris } from "./Iris";
 import { PedraPapelTesoura } from "./PedraPapelTesoura";
 
@@ -35,7 +36,7 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   const amaldicoado = parada.tipo === "monstro" && monstro?.fase !== "fim";
   const bioma = CENAS.find((c) => c.id === parada.bioma);
   const item = enc.exercicio !== null && enc.exercicio !== undefined ? sessao.treino.itens[enc.exercicio] : null;
-  const textoExercicio = item ? `${item.repeticoes} × ${item.exercicio}` : "";
+  const textoExercicio = item ? textoQuantidade(item) : "";
 
   // 1) a arte do lugar (ou o recorte do cenário)
   useEffect(() => {

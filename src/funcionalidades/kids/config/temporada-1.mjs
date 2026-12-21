@@ -102,6 +102,19 @@ export const TIPOS_EXERCICIO = Object.freeze({
 });
 export const MAX_EXERCICIOS = 20;
 
+// ---- Planeta Terrinha (21/12/2026): padrões propostos; o Vinicius pode trocar qualquer um destes números.
+
+/** Dado da missão: sempre um D20; as faces mostram 1..N+2 repetidos e o dado cai sempre em N (REGRAS v3, seção 7). */
+export const DADO_FACES = 20;
+/** Padrão proposto, o Vinicius pode trocar: baús = arredondar para cima (N x fracaoBaus), monstros = o resto, +1 figurinha. */
+export const DIVISAO_MISSAO = Object.freeze({ fracaoBaus: 0.5 });
+/** Padrão proposto, o Vinicius pode trocar: o cenário volta ao normal também quando o monstro vai embora ("Siga sua jornada"). */
+export const AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA = true;
+/** Padrão proposto, o Vinicius pode trocar: força do véu roxo sobre o bioma no mapa enquanto tiver monstro não enfrentado (0 a 1). */
+export const VEU_ROXO_NO_MAPA = 0.15;
+/** Padrão proposto, o Vinicius pode trocar: o Professor Terrinha na fonte faz estes exercícios em ciclo (voltas de cada um, quadros por segundo). */
+export const CICLO_TERRINHA = Object.freeze({ exercicios: Object.freeze(["flexao", "polichinelo", "barra", "agua"]), voltas: 2, quadrosPorSegundo: 8 });
+
 /**
  * Personagens da temporada. Arquivo final: personagem_<id>.png (atlas 8 direções x 6 quadros de 160 px, igual ao
  * uni.png). Enquanto o arquivo não existe, usa `provisorio`: o uni.png com a cor girada (`matiz`, em graus).

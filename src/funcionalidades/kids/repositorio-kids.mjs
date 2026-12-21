@@ -1,12 +1,26 @@
-// Jogo Kids: onde ficam as crianças, os treinos e as sessões.
-//   - com a nuvem: tabelas kids_praticantes, kids_treinos e kids_sessoes do Supabase (supabase/migrations/005_kids.sql),
-//     com a sessão da equipe e só a chave publicável;
-//   - no modo local: appStorage, chaves terra-kids-praticantes-v1, terra-kids-treinos-v1, terra-kids-sessoes-v1.
+// Planeta Terrinha (o jogo Kids): onde ficam as crianças, os exercícios e treinos Kids, as filas, as sessões e as
+// partidas salvas.
+//   - com a nuvem: tabelas kids_* do Supabase (supabase/migrations/005_kids.sql e 006_kids_admin.sql), com a sessão
+//     da equipe e só a chave publicável;
+//   - no modo local: appStorage, chaves terra-kids-* (CHAVES_LOCAIS; todas "exclude" no catálogo do backup).
+// Ninguém apaga linha: "aposentar", "arquivar", "tirar da fila" e "descartar a partida" são marcações ou atualizações.
 // Gravar sessão é idempotente: o id da sessão é a chave; o banco ignora um id repetido (ignoreDuplicates).
-import { TEMPORADA } from "./config/temporada-1.mjs";
-import { registroDaSessao, resumoDasSessoes } from "./registro-sessao.mjs";
+//
+// Sem o 006 aplicado (D5): o repositório detecta a falta da tabela ou da coluna (42P01, 42703, PGRST204, PGRST205),
+// as operações novas recusam com { tipo: "falta006" } e o resto funciona como antes (a sessão concluída grava sem
+// resultado e sem fila_item_id; o abandono não grava, porque a coluna nasceria 'concluida' e a fila andaria).
+import { MAX_EXERCICIOS, TEMPORADA } from "./config/temporada-1.mjs";
+import { filasComTreinoPendente } from "./fila.mjs";
+import { chaveDoNome, itensLidos, MEDIDAS } from "./itens-treino.mjs";
+import { PARTIDA_VERSAO, partidaDoJson, partidaParaJson } from "./partida-salva.mjs";
+import { registroDaSessao, registroDoAbandono, resumoDasSessoes } from "./registro-sessao.mjs";
 
-export const CHAVES_LOCAIS = Object.freeze({ praticantes: "terra-kids-praticantes-v1", treinos: "terra-kids-treinos-v1", sessoes: "terra-kids-sessoes-v1" });
+export const CHAVES_LOCAIS = Object.freeze({
+  praticantes: "terra-kids-praticantes-v1", treinos: "terra-kids-treinos-v1", sessoes: "terra-kids-sessoes-v1",
+  exercicios: "terra-kids-exercicios-v1", filas: "terra-kids-filas-v1", partidas: "terra-kids-partidas-v1",
+});
+
+export const MENSAGEM_FALTA_006 = "Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.";
 
 /** LGPD: só nome ou apelido (letras, espaço, hífen, apóstrofo; até 30). Devolve o nome limpo ou lança erro. */
 export function validarNomePraticante(nome) {
@@ -17,13 +31,25 @@ export function validarNomePraticante(nome) {
   return limpo;
 }
 
+/** O erro do banco quer dizer "falta o 006" (tabela ou coluna nova que não existe)? Na dúvida entre esses, sim. */
+export function faltaO006(erro) {
+  if (!erro) return false;
+  if (["42P01", "42703", "PGRST204", "PGRST205"].includes(erro.code)) return true;
+  return /could not find the (table|'[^']*' column)|relation .* does not exist|column .* does not exist/i.test(String(erro.message || ""));
+}
+
+const erroTipado = (mensagem, tipo) => Object.assign(new Error(mensagem), { tipo });
+const falta006 = () => erroTipado(MENSAGEM_FALTA_006, "falta006");
+
 function erroDe(error) {
   const msg = String(error?.message || error || "");
   const status = Number(error?.status) || 0;
+  if (faltaO006(error)) return falta006();
+  if (error?.code === "23505") return erroTipado("Já existe com esse nome (ou foi gravado em outro aparelho).", "repetido");
   if (status === 401 || status === 403 || /JWT|token|not authenticated|permission denied|row-level security/i.test(msg) || error?.code === "PGRST301" || error?.code === "42501") {
-    return Object.assign(new Error("A sessão da equipe caiu. Entre de novo para salvar."), { tipo: "sessao" });
+    return erroTipado("A sessão da equipe caiu. Entre de novo para salvar.", "sessao");
   }
-  return Object.assign(new Error(`Não consegui falar com a nuvem: ${msg.slice(0, 160)}`), { tipo: "rede" });
+  return erroTipado(`Não consegui falar com a nuvem: ${msg.slice(0, 160)}`, "rede");
 }
 
 /** Adaptador do supabase-js (o mesmo cliente do site, com a sessão da equipe). */
@@ -31,64 +57,242 @@ export function remotoKidsSupabase(supabase) {
   const ok = async (promessa) => { const { data, error } = await promessa; if (error) throw erroDe(error); return data; };
   const tentar = async (fn) => { try { return await fn(); } catch (e) { throw e?.tipo ? e : erroDe(e); } };
   return {
+    async tem006() {
+      try { await ok(supabase.from("kids_filas").select("crianca_id").limit(1)); return true; }
+      catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
+    },
     listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("id,nome,personagem,temporada,criado_em").order("nome"))),
     inserirPraticante: (linha) => tentar(() => ok(supabase.from("kids_praticantes").upsert(linha, { onConflict: "id", ignoreDuplicates: true }))),
-    listarTreinos: () => tentar(() => ok(supabase.from("kids_treinos").select("id,nome,itens,nevoa,criado_em").order("nome"))),
+    listarExercicios: () => tentar(() => ok(supabase.from("kids_exercicios").select("id,nome,medida,aposentado,criado_em").order("nome"))),
+    inserirExercicio: (linha) => tentar(() => ok(supabase.from("kids_exercicios").insert(linha))),
+    atualizarExercicio: (id, mudanca) => tentar(() => ok(supabase.from("kids_exercicios").update(mudanca).eq("id", id))),
+    // "*": funciona com e sem a coluna arquivado (o 006)
+    listarTreinos: () => tentar(() => ok(supabase.from("kids_treinos").select("*").order("nome"))),
     gravarTreino: (linha) => tentar(() => ok(supabase.from("kids_treinos").upsert(linha, { onConflict: "id" }))),
-    listarSessoes: (praticanteId) => tentar(() => ok(supabase.from("kids_sessoes").select("id,praticante_id,tempo_ativo_s,baus_abertos,monstros_derrotados,monstros_total,figurinha").eq("praticante_id", praticanteId))),
+    atualizarTreino: (id, mudanca) => tentar(() => ok(supabase.from("kids_treinos").update(mudanca).eq("id", id))),
+    listarFilas: () => tentar(() => ok(supabase.from("kids_filas").select("crianca_id,itens,versao,atualizado_em"))),
+    inserirFila: (linha) => tentar(() => ok(supabase.from("kids_filas").insert(linha))),
+    /** update ... where crianca_id = $1 and versao = $2; devolve quantas linhas mudaram (0 = a versão mudou). */
+    async atualizarFila(criancaId, versaoLida, mudanca) {
+      const linhas = await tentar(() => ok(supabase.from("kids_filas").update(mudanca).eq("crianca_id", criancaId).eq("versao", versaoLida).select("crianca_id,versao")));
+      return Array.isArray(linhas) ? linhas.length : 0;
+    },
+    listarSessoes: (praticanteId) => tentar(() => {
+      const q = supabase.from("kids_sessoes").select("*");
+      return ok(praticanteId ? q.eq("praticante_id", praticanteId) : q);
+    }),
     inserirSessao: (linha) => tentar(() => ok(supabase.from("kids_sessoes").upsert(linha, { onConflict: "id", ignoreDuplicates: true }))),
+    async lerPartida(criancaId) {
+      const linhas = await tentar(() => ok(supabase.from("kids_partidas_salvas").select("crianca_id,estado,fila_item_id,versao,atualizado_em").eq("crianca_id", criancaId)));
+      return Array.isArray(linhas) && linhas.length ? linhas[0] : null;
+    },
+    gravarPartida: (linha) => tentar(() => ok(supabase.from("kids_partidas_salvas").upsert(linha, { onConflict: "crianca_id" }))),
+    atualizarPartida: (criancaId, mudanca) => tentar(() => ok(supabase.from("kids_partidas_salvas").update(mudanca).eq("crianca_id", criancaId))),
   };
 }
 
-/** Adaptador local: appStorage (porta única de gravação do navegador). */
+/** Adaptador local: appStorage (porta única de gravação do navegador). Tem sempre "o 006". */
 export function remotoKidsLocal(storage) {
   const ler = (chave) => { try { const v = JSON.parse(storage.getItem(chave) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
   const gravar = (chave, lista) => storage.setItem(chave, JSON.stringify(lista));
   const inserirSeNovo = (chave, linha) => { const l = ler(chave); if (!l.some((x) => x.id === linha.id)) gravar(chave, [...l, linha]); };
+  const porNome = (a, b) => String(a.nome).localeCompare(String(b.nome));
+  const atualizar = (chave, campo, valor, mudanca, condicao = () => true) => {
+    let n = 0;
+    gravar(chave, ler(chave).map((x) => { if (x[campo] !== valor || !condicao(x)) return x; n += 1; return { ...x, ...mudanca }; }));
+    return n;
+  };
   return {
-    async listarPraticantes() { return ler(CHAVES_LOCAIS.praticantes).sort((a, b) => a.nome.localeCompare(b.nome)); },
+    async tem006() { return true; },
+    async listarPraticantes() { return ler(CHAVES_LOCAIS.praticantes).sort(porNome); },
     async inserirPraticante(linha) { inserirSeNovo(CHAVES_LOCAIS.praticantes, linha); },
-    async listarTreinos() { return ler(CHAVES_LOCAIS.treinos).sort((a, b) => a.nome.localeCompare(b.nome)); },
-    async gravarTreino(linha) { gravar(CHAVES_LOCAIS.treinos, [...ler(CHAVES_LOCAIS.treinos).filter((t) => t.id !== linha.id), linha]); },
-    async listarSessoes(praticanteId) { return ler(CHAVES_LOCAIS.sessoes).filter((s) => s.praticante_id === praticanteId); },
+    async listarExercicios() { return ler(CHAVES_LOCAIS.exercicios).sort(porNome); },
+    async inserirExercicio(linha) {
+      const l = ler(CHAVES_LOCAIS.exercicios);
+      if (l.some((x) => x.id === linha.id || chaveDoNome(x.nome) === chaveDoNome(linha.nome))) throw erroDe({ code: "23505" });
+      gravar(CHAVES_LOCAIS.exercicios, [...l, linha]);
+    },
+    async atualizarExercicio(id, mudanca) { atualizar(CHAVES_LOCAIS.exercicios, "id", id, mudanca); },
+    async listarTreinos() { return ler(CHAVES_LOCAIS.treinos).sort(porNome); },
+    async gravarTreino(linha) {
+      const antes = ler(CHAVES_LOCAIS.treinos).find((t) => t.id === linha.id);
+      gravar(CHAVES_LOCAIS.treinos, [...ler(CHAVES_LOCAIS.treinos).filter((t) => t.id !== linha.id), { ...(antes || {}), ...linha }]);
+    },
+    async atualizarTreino(id, mudanca) { atualizar(CHAVES_LOCAIS.treinos, "id", id, mudanca); },
+    async listarFilas() { return ler(CHAVES_LOCAIS.filas); },
+    async inserirFila(linha) {
+      const l = ler(CHAVES_LOCAIS.filas);
+      if (l.some((x) => x.crianca_id === linha.crianca_id)) throw erroDe({ code: "23505" });
+      gravar(CHAVES_LOCAIS.filas, [...l, linha]);
+    },
+    async atualizarFila(criancaId, versaoLida, mudanca) { return atualizar(CHAVES_LOCAIS.filas, "crianca_id", criancaId, mudanca, (x) => x.versao === versaoLida); },
+    async listarSessoes(praticanteId) { const l = ler(CHAVES_LOCAIS.sessoes); return praticanteId ? l.filter((s) => s.praticante_id === praticanteId) : l; },
     async inserirSessao(linha) { inserirSeNovo(CHAVES_LOCAIS.sessoes, linha); },
+    async lerPartida(criancaId) { return ler(CHAVES_LOCAIS.partidas).find((p) => p.crianca_id === criancaId) ?? null; },
+    async gravarPartida(linha) { gravar(CHAVES_LOCAIS.partidas, [...ler(CHAVES_LOCAIS.partidas).filter((p) => p.crianca_id !== linha.crianca_id), linha]); },
+    async atualizarPartida(criancaId, mudanca) { atualizar(CHAVES_LOCAIS.partidas, "crianca_id", criancaId, mudanca); },
   };
 }
 
-/** Repositório do jogo sobre um dos adaptadores. */
+const SEM_006 = ["resultado", "fila_item_id"];
+/** A linha da sessão como o banco SEM o 006 aceita (sem as colunas novas). */
+export function linhaSem006(linha) {
+  const copia = { ...linha };
+  for (const c of SEM_006) delete copia[c];
+  return copia;
+}
+
+/** Repositório do jogo e da administração sobre um dos adaptadores. */
 export function criarRepositorioKids(remoto) {
+  let tem006 = null;
+  async function estado006({ recarregar = false } = {}) {
+    if (tem006 === null || recarregar) tem006 = await remoto.tem006();
+    return tem006;
+  }
+  async function exige006() { if (!(await estado006())) throw falta006(); }
+
   // Trava por id de sessão: quem chega junto (duplo clique) recebe a MESMA gravação; depois de salva, não grava de novo.
-  // Falhou: a trava sai, para "Tentar de novo" funcionar.
+  // Falhou: a trava sai, para "Tentar de novo" funcionar. Vale para a concluída e para o abandono.
   const gravando = new Map();
   const salvas = new Set();
+  function gravarUmaVez(linha) {
+    if (salvas.has(linha.id)) return Promise.resolve({ ok: true, jaSalva: true });
+    if (gravando.has(linha.id)) return gravando.get(linha.id);
+    const promessa = remoto.inserirSessao(linha).then(
+      () => { salvas.add(linha.id); gravando.delete(linha.id); return { ok: true }; },
+      (e) => { gravando.delete(linha.id); throw e; },
+    );
+    gravando.set(linha.id, promessa);
+    return promessa;
+  }
+
+  // Partida salva: as gravações de uma criança vão em ordem (a automática e o "Continuar mais tarde" não se atropelam,
+  // e o "descartar" nunca chega antes de uma gravação que saiu antes dele).
+  const filaDaPartida = new Map();
+  function emOrdem(criancaId, fn) {
+    const anterior = filaDaPartida.get(criancaId) || Promise.resolve();
+    const proxima = anterior.catch(() => {}).then(fn);
+    filaDaPartida.set(criancaId, proxima);
+    return proxima;
+  }
+
+  const listarExercicios = async () => {
+    await exige006();
+    return (await remoto.listarExercicios()).map((e) => ({ id: e.id, nome: e.nome, medida: e.medida, aposentado: Boolean(e.aposentado) }));
+  };
+  const listarFilas = async () => {
+    await exige006();
+    return (await remoto.listarFilas()).map((f) => ({ crianca_id: f.crianca_id, itens: Array.isArray(f.itens) ? f.itens : [], versao: Number(f.versao) || 1 }));
+  };
+  const listarSessoes = (praticanteId) => remoto.listarSessoes(praticanteId);
+
   return {
+    estado006,
     listarPraticantes: () => remoto.listarPraticantes(),
     async criarPraticante({ id, nome, personagem }) {
       const linha = { id, nome: validarNomePraticante(nome), personagem, temporada: TEMPORADA };
       await remoto.inserirPraticante(linha);
       return linha;
     },
-    listarTreinos: () => remoto.listarTreinos(),
-    async salvarTreino(treino) {
-      if (!treino || !Array.isArray(treino.itens) || !treino.itens.length) throw new Error("O treino precisa de pelo menos 1 exercício.");
-      const nome = String(treino.nome || "").trim();
-      if (!nome) throw new Error("Dê um nome ao treino.");
-      const linha = { id: treino.id, nome: nome.slice(0, 60), itens: treino.itens, nevoa: treino.nevoa };
-      await remoto.gravarTreino(linha);
+
+    // ---- exercícios Kids
+    listarExercicios,
+    async criarExercicio({ id, nome, medida }) {
+      const limpo = String(nome ?? "").replace(/\s+/g, " ").trim();
+      if (!limpo) throw erroTipado("Escreva o nome do exercício.", "invalido");
+      if (limpo.length > 40) throw erroTipado("Nome do exercício muito longo (até 40 letras).", "invalido");
+      if (!MEDIDAS.includes(medida)) throw erroTipado("Escolha como se mede: repetições ou segundos.", "invalido");
+      const existentes = await listarExercicios();
+      if (existentes.some((e) => chaveDoNome(e.nome) === chaveDoNome(limpo))) throw erroTipado(`Já existe um exercício chamado "${limpo}".`, "repetido");
+      const linha = { id, nome: limpo, medida, aposentado: false };
+      try { await remoto.inserirExercicio(linha); }
+      catch (e) { if (e?.tipo === "repetido") throw erroTipado(`Já existe um exercício chamado "${limpo}".`, "repetido"); throw e; }
       return linha;
     },
-    async resumoDe(praticanteId) { return resumoDasSessoes(await remoto.listarSessoes(praticanteId)); },
-    salvarSessao(sessao) {
+    async aposentarExercicio(id) { await exige006(); await remoto.atualizarExercicio(id, { aposentado: true }); },
+    async reativarExercicio(id) { await exige006(); await remoto.atualizarExercicio(id, { aposentado: false }); },
+
+    // ---- treinos Kids
+    async listarTreinos() {
+      const com006 = await estado006();
+      const exercicios = com006 ? await listarExercicios() : [];
+      return (await remoto.listarTreinos()).map((t) => ({ id: t.id, nome: t.nome, nevoa: t.nevoa, arquivado: Boolean(t.arquivado), itens: itensLidos(t.itens, exercicios) }));
+    },
+    async salvarTreino(treino) {
+      const com006 = await estado006();
+      const itens = itensLidos(treino?.itens, com006 ? await listarExercicios() : []);
+      if (!treino || !itens.length) throw erroTipado("O treino precisa de pelo menos 1 exercício.", "invalido");
+      if (itens.length > MAX_EXERCICIOS) throw erroTipado(`O treino tem no máximo ${MAX_EXERCICIOS} exercícios.`, "invalido");
+      const nome = String(treino.nome || "").trim();
+      if (!nome) throw erroTipado("Dê um nome ao treino.", "invalido");
+      const linha = { id: treino.id, nome: nome.slice(0, 60), itens, nevoa: treino.nevoa };
+      if (com006) linha.arquivado = Boolean(treino.arquivado);
+      await remoto.gravarTreino(linha);
+      return { ...linha, arquivado: Boolean(linha.arquivado) };
+    },
+    /** "Excluir" = arquivar; recusado se o treino estiver em alguma fila pendente (diz em qual criança). */
+    async arquivarTreino(id) {
+      await exige006();
+      const [filas, sessoes, criancas] = await Promise.all([listarFilas(), listarSessoes(), remoto.listarPraticantes()]);
+      const nomes = filasComTreinoPendente(id, filas, sessoes, criancas);
+      if (nomes.length) throw erroTipado(`Não dá para excluir: está na fila de ${nomes.join(", ")}. Tire da fila antes.`, "em-fila");
+      await remoto.atualizarTreino(id, { arquivado: true });
+    },
+
+    // ---- filas
+    listarFilas,
+    /**
+     * Grava a fila da criança. versao null = a fila ainda não existe (cria com versão 1); senão grava só se a versão
+     * no banco ainda for a lida (e sobe). Mudou no meio: { tipo: "conflito" } (recarregue e avise).
+     */
+    async gravarFila({ crianca_id, itens, versao }) {
+      await exige006();
+      const limpos = (Array.isArray(itens) ? itens : []).map((i) => ({ id: String(i.id), treino_id: String(i.treino_id) }));
+      const conflito = () => erroTipado("A fila mudou em outro aparelho. Recarreguei a fila: confira e tente de novo.", "conflito");
+      const agora = new Date().toISOString();
+      if (versao === null || versao === undefined) {
+        try { await remoto.inserirFila({ crianca_id, itens: limpos, versao: 1, atualizado_em: agora }); }
+        catch (e) { if (e?.tipo === "repetido") throw conflito(); throw e; }
+        return { crianca_id, itens: limpos, versao: 1 };
+      }
+      const mudou = await remoto.atualizarFila(crianca_id, versao, { itens: limpos, versao: versao + 1, atualizado_em: agora });
+      if (!mudou) throw conflito();
+      return { crianca_id, itens: limpos, versao: versao + 1 };
+    },
+
+    // ---- sessões
+    listarSessoes,
+    async resumoDe(praticanteId) { return resumoDasSessoes(await listarSessoes(praticanteId)); },
+    async salvarSessao(sessao) {
       let linha;
-      try { linha = registroDaSessao(sessao); } catch (e) { return Promise.reject(e); }
-      if (salvas.has(linha.id)) return Promise.resolve({ ok: true, jaSalva: true });
-      if (gravando.has(linha.id)) return gravando.get(linha.id);
-      const promessa = remoto.inserirSessao(linha).then(
-        () => { salvas.add(linha.id); gravando.delete(linha.id); return { ok: true }; },
-        (e) => { gravando.delete(linha.id); throw e; },
-      );
-      gravando.set(linha.id, promessa);
-      return promessa;
+      try { linha = registroDaSessao(sessao); } catch (e) { throw e; }
+      if (!(await estado006())) linha = linhaSem006(linha);
+      return gravarUmaVez(linha);
+    },
+    /** Encerrar partida / Começar nova: grava a sessão como 'abandonada' (nada antes do OK do dado; nada sem o 006). */
+    async abandonarSessao(sessao, agora) {
+      const linha = registroDoAbandono(sessao, agora);
+      if (!linha || !(await estado006())) return { ok: true, nadaAGravar: true };
+      return gravarUmaVez(linha);
+    },
+
+    // ---- partida salva (uma por criança)
+    async lerPartida(criancaId) {
+      await exige006();
+      const linha = await remoto.lerPartida(criancaId);
+      if (!linha || !linha.estado) return null;
+      const sessao = partidaDoJson(linha.estado);
+      if (!sessao) return null;
+      return { sessao, filaItemId: typeof linha.fila_item_id === "string" ? linha.fila_item_id : sessao.filaItemId, atualizadoEm: linha.atualizado_em ?? null };
+    },
+    async salvarPartida(sessao, agora) {
+      await exige006();
+      const linha = { crianca_id: sessao.praticante.id, estado: partidaParaJson(sessao, agora), fila_item_id: sessao.filaItemId ?? null, versao: PARTIDA_VERSAO, atualizado_em: new Date(agora).toISOString() };
+      return emOrdem(linha.crianca_id, () => remoto.gravarPartida(linha));
+    },
+    async descartarPartida(criancaId) {
+      await exige006();
+      return emOrdem(criancaId, () => remoto.atualizarPartida(criancaId, { estado: null, atualizado_em: new Date().toISOString() }));
     },
   };
 }

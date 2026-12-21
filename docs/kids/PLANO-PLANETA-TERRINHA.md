@@ -32,13 +32,13 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | Fase | Item | O que é | Arquivos | Teste que prova | Estado |
 |---|---|---|---|---|---|
 | 0 | — | ramo, inventário, plano | este arquivo | — | feito |
-| 1 | 1a | fila deduzida das sessões (D2) | `kids/fila.mjs` (+ `.d.mts`) | `tests/kids-fila.test.mjs` | pendente |
-| 1 | 1b | dado forçado D20 e divisão (D8) | `kids/missao.mjs`, `config/temporada-1.mjs` | `tests/kids-regras.test.mjs` (dado), `tests/kids-fila.test.mjs` | pendente |
-| 1 | 1c | `registroDoAbandono` e sessão com `resultado` e `fila_item_id` | `kids/registro-sessao.mjs` | `tests/kids-gravacao.test.mjs` | pendente |
-| 1 | 1d | partida salva: `partidaParaJson` e `partidaDoJson` | `kids/partida-salva.mjs` | `tests/kids-partida-salva.test.mjs` | pendente |
-| 1 | 1e | repositório: operações novas nos 2 adaptadores e "falta o 006" (D5) | `kids/repositorio-kids.mjs`, `kids/itens-treino.mjs` (D3), `tests/helpers/fake-cloud.mjs` | `tests/kids-repositorio-admin.test.mjs` | pendente |
-| 1 | 1f | `006_kids_admin.sql` (só arquivo) e teste PGlite | `supabase/migrations/006_kids_admin.sql` | `tests/kids-supabase-006.test.mjs` | pendente |
-| 1 | 1g | mutação manual das 2 regras críticas | `kids/fila.mjs` | saída anotada abaixo | pendente |
+| 1 | 1a | fila deduzida das sessões (D2) | `kids/fila.mjs` (+ `.d.mts`) | `tests/kids-fila.test.mjs` | feito |
+| 1 | 1b | dado forçado D20 e divisão (D8) | `kids/missao.mjs`, `config/temporada-1.mjs` | `tests/kids-regras.test.mjs` (dado), `tests/kids-fila.test.mjs` | feito |
+| 1 | 1c | `registroDoAbandono` e sessão com `resultado` e `fila_item_id` | `kids/registro-sessao.mjs` | `tests/kids-gravacao.test.mjs` | feito |
+| 1 | 1d | partida salva: `partidaParaJson` e `partidaDoJson` | `kids/partida-salva.mjs` | `tests/kids-partida-salva.test.mjs` | feito |
+| 1 | 1e | repositório: operações novas nos 2 adaptadores e "falta o 006" (D5) | `kids/repositorio-kids.mjs`, `kids/itens-treino.mjs` (D3), `tests/helpers/fake-cloud.mjs` | `tests/kids-repositorio-admin.test.mjs` | feito |
+| 1 | 1f | `006_kids_admin.sql` (só arquivo) e teste PGlite | `supabase/migrations/006_kids_admin.sql` | `tests/kids-supabase-006.test.mjs` | feito |
+| 1 | 1g | mutação manual das 2 regras críticas | `kids/fila.mjs` | saída anotada abaixo | feito |
 | 2 | A1/A2 | nome "Planeta Terrinha"; «praticante» → «criança» nos textos visíveis | componentes do Kids, cartão do menu | teste de navegador | pendente |
 | 2 | 2b | administração com 4 abas (substitui a TelaRicardo) | `componentes/admin/*` | `tests/navegador-kids-admin.test.mjs` | pendente |
 | 2 | 2c | "▶ Começar o jogo", "Quem vai jogar agora?" e carregamento | `componentes/admin/JanelaQuemJoga.tsx`, `CarregandoKids.tsx` | idem | pendente |
@@ -74,4 +74,60 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 
 ## Saídas das provas (preenchidas a cada fase)
 
-(vazio)
+### Fase 1 (22/12, 05:40 → 06:35)
+
+**Antes do código**, os 6 arquivos de teste falharam ao carregar, porque o código não existia:
+
+```
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '...\kids\fila.mjs' imported from ...\tests\kids-fila.test.mjs
+SyntaxError: The requested module '../src/funcionalidades/kids/registro-sessao.mjs' does not provide an export named 'registroDoAbandono'
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '...\kids\partida-salva.mjs'
+SyntaxError: The requested module '../src/funcionalidades/kids/missao.mjs' does not provide an export named 'faceDoResultado'
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '...\kids\itens-treino.mjs'
+```
+
+**Primeira rodada com o código:** 4 falhas.
+- Backup: `unknown-storage-key`. As chaves novas ainda não estavam no catálogo; agora estão.
+- `salvarTreino` gravava o item antigo sem o `exercicio_id`, que ele deveria achar na biblioteca. Conserto: o item é
+  procurado pelo nome ao salvar.
+- 2 erros meus nos testes:
+  - o teste montava uma sessão "terminada" que não terminava;
+  - a mensagem passada ao `assert.throws` ficou ambígua.
+
+**Depois:** os 10 arquivos (os novos e os `kids-*` antigos do 005, das regras, da gravação, dos ajustes, do mapa e
+do envio) passaram:
+
+```
+ℹ tests 95
+ℹ pass 95
+ℹ fail 0
+```
+
+O teste PGlite roda o 006 duas vezes no mesmo banco, e o teste da semente roda quatro vezes. Tudo passa.
+
+**Mutação manual (1g), em `fila.mjs`:**
+- M1 tirou a regra "abandono não conclui": qualquer sessão com `fila_item_id` passava a concluir. Resultado: 4 de 29
+  falharam:
+  - "abandonar não anda";
+  - "sessão sem item de fila e resultado desconhecido";
+  - "ponta a ponta da fila", nos dois adaptadores.
+- M2 tirou a regra "concluído = sessão concluída COM AQUELE item": a fila passava a andar pela contagem de sessões
+  concluídas. Resultado: 8 de 29 falharam, entre eles:
+  - "a mesma sessão gravada duas vezes";
+  - "duas crianças com o mesmo treino";
+  - "estado da fila";
+  - "avisos";
+  - "treino em fila pendente";
+  - "ponta a ponta", nos dois adaptadores.
+- Depois de desfazer, os 29 voltaram a passar. As duas linhas da regra foram conferidas por `grep`. O `git diff`
+  não serve porque `fila.mjs` é arquivo novo, ainda sem commit.
+
+`typecheck`: saída 0. `lint`: saída 0.
+
+Ressalvas da Fase 1:
+- A `TelaRicardo` antiga ganhou um tipo local do formato antigo só para compilar. Ela sai na Fase 2.
+- Os 2 testes antigos do dado de 1 a 6 foram trocados por 2 de força igual (detalhe no comentário em
+  `tests/kids-regras.test.mjs`).
+- O teste de treinos de `kids-gravacao` passou a conferir o formato novo, gravado e lido.
+- O teste do 005 (`kids-supabase`) passou a gravar a sessão sem as colunas do 006, como o app faz sem o 006.
+- A constante `TIPOS_EXERCICIO` continua no config e é usada só pela `TelaRicardo` antiga.

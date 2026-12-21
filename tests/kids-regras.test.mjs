@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
 import { BIOMAS, LUGARES_PARADA, LUGARES_REAIS, SEQUENCIAS_MONSTRO } from "../src/funcionalidades/kids/config/temporada-1.mjs";
-import { criarAleatorio, criarMissao, dividirMissao, sortearParadas } from "../src/funcionalidades/kids/missao.mjs";
+import { criarAleatorio, criarMissao, dividirMissao, faceDoResultado, facesDoDado, sortearParadas } from "../src/funcionalidades/kids/missao.mjs";
 import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, jogar, novoEncontroMonstro, resultadoJogada } from "../src/funcionalidades/kids/encontros.mjs";
 import { calcularPlacar, concluirSessao, confirmarDado, criarSessao, entrarParada, paradasPendentes, professorVisivel, reservarExercicio, resumoConclusao, sairDaParada, terminarParada, textoDuracao } from "../src/funcionalidades/kids/sessao.mjs";
 import { abaAtiva, adicionarAba, ativarAba, atualizarAba, criarGrupo, grupoDoTexto, grupoParaTexto, tempos } from "../src/funcionalidades/kids/abas.mjs";
@@ -14,26 +14,42 @@ import { revelarEmVolta } from "../src/funcionalidades/kids/nevoa.mjs";
 const treinoDe = (n) => ({ id: "t1", nome: "Treino", nevoa: 15, itens: Array.from({ length: n }, (_, i) => ({ tipo: "Força", exercicio: `Ex ${i + 1}`, repeticoes: 10 + i })) });
 const praticante = { id: "p1", nome: "Lia", personagem: "unicornio" };
 
-test("dado: para N de 1 a 20 e cada face, baús + monstros = N, com pelo menos 1 de cada quando N >= 2, e sempre 1 figurinha", () => {
+// Planeta Terrinha (21/12): o dado é um D20 com as faces 1..N+2 repetidas, e cai SEMPRE em N. A divisão saiu do dado:
+// baús = arredondar para cima (N/2), monstros = o resto, +1 figurinha (DIVISAO_MISSAO). Estes dois testes substituem os
+// dois do dado de 1 a 6 ("cada face fecha N" e "a face muda a divisão"), com a mesma força: cada N de 1 a 20 é
+// conferido por inteiro, e o sorteio das paradas continua variando com a semente e repetindo com a mesma.
+test("dado D20: para N de 1 a 20, 20 faces com 1..N+2 repetidos (até 20), o N aparece e o resultado é sempre N", () => {
   for (let n = 1; n <= 20; n += 1) {
-    for (let face = 1; face <= 6; face += 1) {
-      const d = dividirMissao(n, face);
-      assert.equal(d.baus + d.monstros, n, `N=${n} face=${face}`);
-      assert.equal(d.figurinha, 1);
-      if (n >= 2) { assert.ok(d.baus >= 1 && d.monstros >= 1, `N=${n} face=${face}: ${JSON.stringify(d)}`); }
-    }
+    const faces = facesDoDado(n);
+    const maior = Math.min(n + 2, 20);
+    assert.equal(faces.length, 20, `N=${n}`);
+    assert.deepEqual([...new Set(faces)].sort((a, b) => a - b), Array.from({ length: maior }, (_, i) => i + 1), `N=${n}: todos de 1 a ${maior}`);
+    assert.ok(faces.every((f) => Number.isInteger(f) && f >= 1 && f <= maior), `N=${n}`);
+    const contagem = Array.from({ length: maior }, (_, i) => faces.filter((f) => f === i + 1).length);
+    assert.ok(Math.max(...contagem) - Math.min(...contagem) <= 1, `N=${n}: repetidos por igual ${contagem}`);
+    assert.ok(faces.includes(n), `N=${n} aparece`);
+    const face = faceDoResultado(faces, n);
+    assert.equal(faces[face], n, `N=${n}: o dado para na face que mostra N`);
+    for (let semente = 1; semente <= 15; semente += 1) assert.equal(criarMissao(treinoDe(n), semente).dado, n, `N=${n} semente=${semente}`);
   }
-  assert.deepEqual(dividirMissao(1, 3), { baus: 1, monstros: 0, figurinha: 1 });
-  assert.deepEqual(dividirMissao(1, 4), { baus: 0, monstros: 1, figurinha: 1 });
-  assert.throws(() => dividirMissao(0, 1));
+  assert.throws(() => facesDoDado(0));
+  assert.throws(() => facesDoDado(21), /no máximo 20/, "o treino tem no máximo 20 exercícios");
 });
 
-test("dado: a face muda a divisão (não é sempre igual) e a mesma semente repete o sorteio", () => {
-  const divisoes = new Set([1, 2, 3, 4, 5, 6].map((f) => dividirMissao(5, f).baus));
-  assert.ok(divisoes.size >= 3, `divisões diferentes: ${[...divisoes]}`);
+test("divisão: baús = arredondar para cima (N/2), monstros = o resto, sempre 1 figurinha; a semente repete e muda as paradas", () => {
+  for (let n = 1; n <= 20; n += 1) {
+    const d = dividirMissao(n);
+    assert.deepEqual(d, { baus: Math.ceil(n / 2), monstros: n - Math.ceil(n / 2), figurinha: 1 }, `N=${n}`);
+    const m = criarMissao(treinoDe(n), 99);
+    assert.deepEqual([m.baus, m.monstros, m.figurinha], [d.baus, d.monstros, 1], `N=${n}: a missão usa a divisão`);
+  }
+  assert.deepEqual(dividirMissao(1), { baus: 1, monstros: 0, figurinha: 1 });
+  assert.deepEqual(dividirMissao(2), { baus: 1, monstros: 1, figurinha: 1 });
+  assert.deepEqual(dividirMissao(5), { baus: 3, monstros: 2, figurinha: 1 });
+  assert.throws(() => dividirMissao(0));
   assert.deepEqual(criarMissao(treinoDe(6), 1234), criarMissao(treinoDe(6), 1234));
-  const faces = new Set(Array.from({ length: 60 }, (_, i) => criarMissao(treinoDe(4), i + 1).dado));
-  assert.ok(faces.size === 6, `as 6 faces aparecem: ${[...faces]}`);
+  const arranjos = new Set(Array.from({ length: 30 }, (_, i) => criarMissao(treinoDe(4), i + 1).paradas.map((p) => `${p.tipo}@${p.id}`).join(",")));
+  assert.ok(arranjos.size >= 20, `sementes diferentes mudam as paradas: ${arranjos.size} de 30`);
 });
 
 test("paradas: lugares marcados sem repetir, espalhadas pelos biomas (diferença máxima de 1), baús com charada e monstros com sequência", () => {

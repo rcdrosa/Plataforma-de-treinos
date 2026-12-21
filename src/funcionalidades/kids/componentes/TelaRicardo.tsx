@@ -12,11 +12,15 @@ import { MAX_EXERCICIOS, NEVOA, TIPOS_EXERCICIO, VELOCIDADE } from "../config/te
 import type { Biblioteca } from "../arquivos-kids.mjs";
 import { ABERTO_ATE } from "../nevoa.mjs";
 import type { RepositorioKids } from "../repositorio-kids.mjs";
-import type { ItemTreino, Opcoes, Treino } from "../sessao.mjs";
+import type { Opcoes, Treino } from "../sessao.mjs";
+
+// Formato antigo do item (esta tela sai na Fase 2 do Planeta Terrinha; o repositório converte para o novo ao salvar).
+type ItemTreino = { tipo: string; exercicio: string; repeticoes: number };
+type TreinoAntigo = Omit<Treino, "itens"> & { itens: ItemTreino[] };
 
 const TIPOS = Object.keys(TIPOS_EXERCICIO) as Array<keyof typeof TIPOS_EXERCICIO>;
 const itemNovo = (): ItemTreino => ({ tipo: TIPOS[0], exercicio: TIPOS_EXERCICIO[TIPOS[0]][0], repeticoes: 10 });
-const treinoNovo = (): Treino => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [itemNovo()], nevoa: NEVOA.padrao });
+const treinoNovo = (): TreinoAntigo => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [itemNovo()], nevoa: NEVOA.padrao });
 
 /** A Vila com a névoa do tamanho escolhido (o buraco em volta do personagem, no ponto de partida). */
 function PreviaNevoa({ biblioteca, raio }: { biblioteca: Biblioteca; raio: number }) {
@@ -49,9 +53,9 @@ export function TelaRicardo({ repo, biblioteca, onConfirmar, onCancelar }: { rep
   const [pin, setPin] = useState("");
   const [erroPin, setErroPin] = useState("");
   const [liberado, setLiberado] = useState(false);
-  const [treinos, setTreinos] = useState<Treino[] | null>(null);
+  const [treinos, setTreinos] = useState<TreinoAntigo[] | null>(null);
   const [erroLista, setErroLista] = useState("");
-  const [rascunho, setRascunho] = useState<Treino>(treinoNovo);
+  const [rascunho, setRascunho] = useState<TreinoAntigo>(treinoNovo);
   const [modoTeste, setModoTeste] = useState(false);
   const [velocidade, setVelocidade] = useState(VELOCIDADE.padrao);
   const [revelar, setRevelar] = useState(false);
@@ -69,7 +73,7 @@ export function TelaRicardo({ repo, biblioteca, onConfirmar, onCancelar }: { rep
   useEffect(() => {
     if (!liberado) return;
     let vivo = true;
-    repo.listarTreinos().then((l) => { if (vivo) { setTreinos(l); if (l.length) setRascunho(l[0]); } }, (e: Error) => { if (vivo) { setTreinos([]); setErroLista(e.message); } });
+    repo.listarTreinos().then((lidos) => { const l = lidos.map((t) => ({ ...t, itens: t.itens.map((i) => ({ tipo: TIPOS[0], exercicio: i.nome, repeticoes: i.quantidade })) })); if (vivo) { setTreinos(l); if (l.length) setRascunho(l[0]); } }, (e: Error) => { if (vivo) { setTreinos([]); setErroLista(e.message); } });
     return () => { vivo = false; };
   }, [liberado, repo]);
 
@@ -96,8 +100,8 @@ export function TelaRicardo({ repo, biblioteca, onConfirmar, onCancelar }: { rep
     if (trava.current) return;
     trava.current = true; setSalvando(true); setErro("");
     try {
-      const salvo = await repo.salvarTreino(rascunho);
-      onConfirmar({ ...rascunho, ...salvo }, { velocidade: modoTeste ? velocidade : VELOCIDADE.padrao, modoTeste }, modoTeste && revelar);
+      const salvo = await repo.salvarTreino(rascunho as unknown as Treino);
+      onConfirmar(salvo, { velocidade: modoTeste ? velocidade : VELOCIDADE.padrao, modoTeste }, modoTeste && revelar);
     } catch (e) {
       setErro((e as Error).message);
       trava.current = false; setSalvando(false);

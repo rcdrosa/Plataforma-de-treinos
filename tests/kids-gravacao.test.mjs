@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fakeSupabaseKids, memoryStorage } from "./helpers/fake-cloud.mjs";
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase, validarNomePraticante } from "../src/funcionalidades/kids/repositorio-kids.mjs";
-import { registroDaSessao, resumoDasSessoes } from "../src/funcionalidades/kids/registro-sessao.mjs";
+import { registroDaSessao, registroDoAbandono, resumoDasSessoes } from "../src/funcionalidades/kids/registro-sessao.mjs";
 import { concluirSessao, confirmarDado, criarSessao, entrarParada, reservarExercicio, terminarParada } from "../src/funcionalidades/kids/sessao.mjs";
 
 const T0 = Date.UTC(2026, 11, 21, 14, 0, 0);
@@ -142,7 +142,9 @@ test("treinos: salvar e listar (reutilizáveis); editar o mesmo id troca o conte
   const lista = await repo.listarTreinos();
   assert.equal(lista.length, 1);
   assert.equal(lista[0].nome, "Treino de sábado (novo)");
-  assert.deepEqual(lista[0].itens, treino.itens);
+  // Planeta Terrinha (D3): o treino antigo { tipo, exercicio, repeticoes } é gravado e lido no formato novo
+  assert.deepEqual(lista[0].itens, treino.itens.map((it) => ({ exercicio_id: null, nome: it.exercicio, medida: "repeticoes", quantidade: it.repeticoes })));
+  assert.deepEqual(nuvem.state.tabelas.kids_treinos.get(treino.id).itens, lista[0].itens, "no banco, só o formato novo");
   assert.equal(lista[0].nevoa, 15);
   await assert.rejects(repo.salvarTreino({ ...treino, id: "t2", itens: [] }), /exercício/);
 });
@@ -169,4 +171,74 @@ test("backup: as chaves do jogo (terra-kids-*) estão classificadas; o backup n�
   const storage = memoryStorage();
   for (const chave of [...Object.values(CHAVES_LOCAIS), CHAVE_JOGO]) storage.setItem(chave, "[]");
   assert.doesNotThrow(() => auditLocalStorage(storage));
+});
+
+// ---- Planeta Terrinha (Fase 1c): resultado da sessão, item da fila e abandono
+
+/** Termina as paradas que faltam (para ter uma sessão que pode falar com o Professor). */
+function jogarTudo(s) {
+  for (const p of s.missao.paradas) {
+    if (s.estados[p.id]?.feita) continue;
+    s = entrarParada(s, p.id);
+    if (p.tipo !== "figurinha") s = reservarExercicio(s);
+    s = terminarParada(s, p.tipo === "bau" ? "aberto" : p.tipo === "monstro" ? "derrotado" : "achada", T0 + 8 * 60_000);
+  }
+  return s;
+}
+
+test("sessão concluída leva resultado 'concluida' e o item da fila (fila_item_id); sem fila, fila_item_id null", () => {
+  const s = sessaoTerminada("cccccccc-cccc-4ccc-8ccc-cccccccccccc", lia, 42);
+  const semFila = registroDaSessao(s);
+  assert.equal(semFila.resultado, "concluida");
+  assert.equal(semFila.fila_item_id, null);
+  const comFila = registroDaSessao({ ...s, filaItemId: "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1" });
+  assert.equal(comFila.fila_item_id, "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1");
+  assert.equal(comFila.resultado, "concluida");
+});
+
+test("abandono: antes do OK do dado não grava nada; depois, a linha é 'abandonada', com o fim na hora do abandono e o que foi feito até ali", () => {
+  const nova = criarSessao({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", praticante: lia, treino, semente: 42 });
+  assert.equal(registroDoAbandono(nova, T0 + 60_000), null, "antes do OK do dado: nada");
+  let s = { ...confirmarDado(nova, T0), filaItemId: "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1" };
+  const [p1, p2] = s.missao.paradas.filter((p) => p.tipo !== "figurinha");
+  for (const [i, p] of [p1, p2].entries()) {
+    s = entrarParada(s, p.id); s = reservarExercicio(s);
+    s = terminarParada(s, p.tipo === "bau" ? "aberto" : "derrotado", T0 + (i + 1) * 60_000);
+  }
+  const agora = T0 + 7 * 60_000;
+  const r = registroDoAbandono(s, agora);
+  assert.equal(r.resultado, "abandonada");
+  assert.equal(r.id, s.id, "o id da sessão: abandonar duas vezes não duplica");
+  assert.equal(r.fila_item_id, "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1");
+  assert.equal(r.praticante_id, lia.id);
+  assert.equal(r.inicio, new Date(T0).toISOString());
+  assert.equal(r.fim, new Date(agora).toISOString());
+  assert.equal(r.tempo_total_s, 7 * 60);
+  assert.equal(r.tempo_ativo_s, 7 * 60, "o relógio que estava correndo entra no tempo ativo");
+  assert.equal(r.baus_abertos, [p1, p2].filter((p) => p.tipo === "bau").length);
+  assert.equal(r.monstros_derrotados, [p1, p2].filter((p) => p.tipo === "monstro").length);
+  assert.equal(r.monstros_total, s.missao.monstros);
+  assert.equal(r.figurinha, false);
+  assert.equal(r.eventos.length, 2);
+  assert.equal(r.missao.treino.nome, treino.nome);
+  // relógio pausado (aba de trás): conta só o tempo ativo
+  const pausada = { ...s, tempoAtivoMs: 120_000, ativoDesde: null };
+  assert.equal(registroDoAbandono(pausada, agora).tempo_ativo_s, 120);
+  // sessão terminada não é abandono (ela grava como concluída)
+  const terminada = concluirSessao(jogarTudo(s), agora);
+  assert.equal(terminada.fase, "fim");
+  assert.equal(registroDoAbandono(terminada, agora + 1000), null);
+});
+
+test("abandono gravado pelo repositório: uma linha só (duplo clique), e não marca nada como concluído", async () => {
+  const nuvem = fakeSupabaseKids();
+  const repo = criarRepositorioKids(remotoKidsSupabase(nuvem.supabase));
+  const s = { ...confirmarDado(criarSessao({ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", praticante: lia, treino, semente: 42 }), T0), filaItemId: "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1" };
+  const [a, b] = await Promise.all([repo.abandonarSessao(s, T0 + 60_000), repo.abandonarSessao(s, T0 + 61_000)]);
+  assert.deepEqual([a.ok, b.ok], [true, true]);
+  assert.equal(nuvem.state.tabelas.kids_sessoes.size, 1);
+  assert.equal(nuvem.state.tabelas.kids_sessoes.get(s.id).resultado, "abandonada");
+  const antes = criarSessao({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", praticante: lia, treino, semente: 1 });
+  assert.deepEqual(await repo.abandonarSessao(antes, T0), { ok: true, nadaAGravar: true });
+  assert.equal(nuvem.state.tabelas.kids_sessoes.size, 1);
 });
