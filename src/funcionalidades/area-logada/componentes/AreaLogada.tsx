@@ -14,9 +14,9 @@ type Modulo = "treinos" | "educacional" | "kids" | null;
 // O jogo Kids só é baixado quando alguém abre o cartão (não pesa no carregamento de Treinos).
 const KidsJogo = lazy(() => import("../../kids/componentes/KidsJogo"));
 
-function Cartao({ icone, titulo, texto, selo, onAbrir, desativado, destaque }: { icone: string; titulo: string; texto: string; selo?: string; onAbrir?: () => void; desativado?: boolean; destaque?: boolean }) {
+function Cartao({ icone, titulo, texto, selo, onAbrir, desativado, destaque, modulo }: { icone: string; titulo: string; texto: string; selo?: string; onAbrir?: () => void; desativado?: boolean; destaque?: boolean; modulo?: string }) {
   return (
-    <section className={`al-card${destaque ? " al-card-on" : ""}${desativado ? " al-card-off" : ""}`} data-modulo={titulo.toLowerCase()}>
+    <section className={`al-card${destaque ? " al-card-on" : ""}${desativado ? " al-card-off" : ""}`} data-modulo={modulo ?? titulo.toLowerCase()}>
       <div className="al-ico" aria-hidden="true">{icone}</div>
       <h2>{titulo}</h2>
       <p>{texto}</p>
@@ -91,7 +91,7 @@ export function AreaLogada({ children }: { children: ReactNode }) {
         <div className="al-cards">
           <Cartao icone="🏋️" titulo="Treinos" texto="Plataforma de treinos: alunos, treinos, histórico e acompanhamento." destaque onAbrir={() => abrir("treinos")} />
           <Cartao icone="📖" titulo="Educacional" texto="Animações e materiais para entender o treino, a alimentação e a saúde." selo="Em preparação" onAbrir={() => abrir("educacional")} />
-          <Cartao icone="🎈" titulo="Kids" texto="Jogo da Vila Terra para as crianças." onAbrir={() => abrir("kids")} />
+          <Cartao icone="🪐" titulo="Planeta Terrinha" modulo="kids" texto="O jogo das crianças: treino que vira aventura." onAbrir={() => abrir("kids")} />
         </div>
       </section>
     </main>

@@ -19,7 +19,7 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 | Aluno | Hall → escolhe o nome → PIN (`/aluno/:id`) | Hall, PIN, tela do aluno (4 abas), Treino concluído |
 | Administrador / treinador | `/entrar/administrador` ou `/entrar/treinador/:id` (+ PIN administrativo) → `/treinador/...` | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
 | Administrador em consulta | Calendário de treinos concluídos → "consulta" (`/treinador/alunos/:id/consulta`) | Consulta somente leitura |
-| Crianças (Jogo Kids) | Área logada → cartão **Kids** (modo local: endereço da raiz com `#kids`) | Tela do Ricardo, criança, dado, mapa, área de zoom, conclusão (seção 6) |
+| Crianças (Planeta Terrinha) | Área logada → cartão **Planeta Terrinha** (modo local: endereço da raiz com `#kids`) | PIN, administração (4 abas), "Quem vai jogar agora?", bichinho, dado, mapa, área de zoom, conclusão (seção 6) |
 
 ## Endereços (rotas)
 
@@ -187,23 +187,31 @@ Resumo por tela; o detalhe e os motivos estão em `docs/lote-regras-ricardo/RELA
 | Painel › Segurança dos Dados › Dados guardados pelo nome | Só o administrador. Lista o que ficou guardado pelo nome (`pendentesPorNome`, alunos de nome repetido), por documento e nome: "Atribuir a este aluno" (com plano já existente: "Manter o plano do aluno" ou "Trocar pelo plano guardado") ou "Descartar" com a frase "descartar dados". | `src/funcionalidades/alunos/componentes/PendentesPorNomePainel.tsx`, `src/funcionalidades/alunos/pendentes-por-nome.mjs` |
 | Portão da nuvem › versão desatualizada | Quando a nuvem exige uma versão do site mais nova: "Esta versão do site está desatualizada. Feche e abra de novo." e "Tentar de novo"; a aba para de gravar. | `src/funcionalidades/nuvem/componentes/CloudGate.tsx`, `src/compartilhado/armazenamento/versao-minima.mjs` |
 
-## 6. Jogo Kids (Temporada 1, 21/12/2026)
+## 6. Planeta Terrinha (Jogo Kids, Temporada 1; administração nova em 22/12/2026)
 
-Tudo em `src/funcionalidades/kids/`. Regras do jogo: o `REGRAS-DO-JOGO.md` do pacote. Relatório: `docs/kids/RELATORIO.md`.
-Tela cheia por cima do site; "← Menu" (sem PIN) volta ao menu dos 3 cartões. A arte e as músicas vêm do depósito
-privado `kids` do Supabase (com a sessão da equipe); no modo local, de uma pasta fora do repositório
-(`TERRA_KIDS_ARQUIVOS` no `.env.local`).
+Tudo em `src/funcionalidades/kids/`. Regras do jogo: o `REGRAS-DO-JOGO-v3.md` do pacote. Relatórios:
+`docs/kids/RELATORIO.md` e `docs/kids/RELATORIO-PLANETA-TERRINHA.md`. Tela cheia por cima do site; "← Menu" (sem
+PIN) volta ao menu dos 3 cartões. A arte e as músicas vêm do depósito privado `kids` do Supabase (com a sessão da
+equipe); no modo local, de uma pasta fora do repositório (`TERRA_KIDS_ARQUIVOS` no `.env.local`). Ordem: PIN →
+administração (não baixa o jogo) → "▶ Começar o jogo" → "Quem vai jogar agora?" → carregando → bichinho → dado → jogo.
+Sem a atualização 006 do banco: faixa amarela e o que é novo (fila, exercícios, editar treinos) desligado.
 
 | Tela | O que aparece | Arquivos |
 | --- | --- | --- |
-| Carregando | "Carregando o jogo… N de M"; falta de arquivo ou sessão caída com "Tentar de novo" e "← Menu" | `componentes/CarregandoKids.tsx`, `arquivos-kids.mjs` |
-| Abas no topo | Uma aba por criança (bichinho, nome, tempo ativo), "Tempo total", "+ Adicionar praticante" | `componentes/KidsJogo.tsx`, `abas.mjs` |
-| Tela do Ricardo | PIN do administrador; treinos guardados; tipo → exercício → repetições; névoa com prévia na foto da Vila; modo teste (velocidade, revelar o mapa) | `componentes/TelaRicardo.tsx`, `repositorio-kids.mjs` |
-| Criança | Lista das crianças ou "Sou novo(a)!" (nome ou apelido + bichinho); resumo (monstros, baús, figurinhas, horas) | `componentes/TelaCrianca.tsx`, `registro-sessao.mjs` |
+| PIN | PIN do Professor (o do administrador); também para voltar do jogo à administração | `componentes/TelaPinKids.tsx` |
+| Administração › Início | Faixa do 006 (quando falta), avisos com "Montar fila", números, um cartão por criança com a fila | `componentes/admin/AdminKids.tsx`, `admin/AbaInicio.tsx`, `fila.mjs` |
+| Administração › Crianças | Cadastro (nome ou apelido), fila (pôr, ↑, ↓, ✕ só nos não jogados), frase do dado, histórico | `admin/AbaCriancas.tsx`, `fila.mjs`, `repositorio-kids.mjs` |
+| Administração › Treinos Kids | Lista e editor (exercícios da biblioteca, quantidade em repetições ou segundos, ordem, névoa com prévia), Salvar, Excluir (= arquivar; recusado se está numa fila) | `admin/AbaTreinos.tsx` |
+| Administração › Exercícios Kids | Nome e medida; nome repetido recusado; "Aposentar" (sai das escolhas, fica nos treinos antigos) | `admin/AbaExercicios.tsx`, `itens-treino.mjs` |
+| Quem vai jogar agora? | Marca uma ou mais crianças (sem treino: apagada); próximo treino; "partida salva" com Continuar ou Começar nova | `admin/JanelaQuemJoga.tsx`, `partida-salva.mjs` |
+| Carregando | Planeta girando, barra com o progresso real e frases; falta de arquivo ou sessão caída com "Tentar de novo" e "← Menu" | `componentes/CarregandoKids.tsx`, `arquivos-kids.mjs` |
+| Bichinho | Cada criança escolhe o bichinho (vem marcado o da última vez) | `componentes/TelaPersonagem.tsx` |
+| Abas no topo | Uma aba por criança (bichinho, nome, tempo ativo), "Tempo total", "+ Adicionar criança" (pede o PIN) | `componentes/KidsJogo.tsx`, `abas.mjs` |
 | Dado da missão | Dado animado; "Sua missão: x baús, y monstros e 1 figurinha"; "OK, vamos!" | `componentes/TelaDado.tsx`, `missao.mjs` |
-| Mapa | Vila e 4 biomas, setas/WASD, névoa, setas "🏠 Vila", minimapa, placar, Professor Terra na fonte | `componentes/JogoMapa.tsx`, `motor/motor-mapa.mjs`, `nevoa.mjs`, `mapa.mjs`, `config/temporada-1.mjs` |
+| Mapa | Vila e 4 biomas, setas/WASD, névoa, setas "🏠 Vila", minimapa, placar, Professor Terrinha na fonte | `componentes/JogoMapa.tsx`, `motor/motor-mapa.mjs`, `nevoa.mjs`, `mapa.mjs`, `config/temporada-1.mjs` |
 | Área de zoom | Baú (charada, teclado, "Quase! Procure de novo", exercício), monstro (exercício, pedra-papel-tesoura, tarefinha), figurinha | `componentes/AreaZoom.tsx`, `componentes/PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `encontros.mjs`, `sessao.mjs` |
 | Conclusão | 100% do treino, baús, monstros x de y, figurinha, tempo total; grava a sessão uma vez; "Fechar esta aba" | `componentes/TelaConclusao.tsx`, `registro-sessao.mjs`, `repositorio-kids.mjs` |
 
 Onde trocar: lugares das paradas, senhas, exercícios, bichinhos e arquivos obrigatórios em `config/temporada-1.mjs`;
-artes que faltam em `docs/kids/ARTES.md`. Testes: `tests/kids-*.test.mjs` e `tests/navegador-kids.test.mjs`.
+artes que faltam em `docs/kids/ARTES.md`. Testes: `tests/kids-*.test.mjs`, `tests/navegador-kids.test.mjs` e
+`tests/navegador-kids-admin.test.mjs` (administração com o Supabase falso, com e sem o 006).

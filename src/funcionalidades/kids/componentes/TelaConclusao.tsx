@@ -1,5 +1,5 @@
 "use client";
-// Jogo Kids: conclusão (depois de falar com o Professor Terra). 100% do treino, baús abertos, monstros derrotados
+// Jogo Kids: conclusão (depois de falar com o Professor Terrinha). 100% do treino, baús abertos, monstros derrotados
 // x de y, figurinha e o TEMPO TOTAL (do OK do dado até falar com ele). A sessão é gravada no histórico da criança
 // uma vez só: trava síncrona aqui (useRef) e trava por id no repositório; o banco ignora id repetido.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ export function TelaConclusao({ sessao, repo, aoAtualizar, onFechar }: { sessao:
   return (
     <div className="kj-cartao kj-centro kj-conclusao" data-kids="conclusao">
       <h1>Missão cumprida, {sessao.praticante.nome}! 🎉</h1>
-      <p className="kj-professor">O Professor Terra diz: <em>“Muito bem! Você fez o treino inteiro.”</em></p>
+      <p className="kj-professor">O Professor Terrinha diz: <em>“Muito bem! Você fez o treino inteiro.”</em></p>
       <ul className="kj-resumo">
         <li><strong data-kids="porcentagem">{r.porcentagemTreino}%</strong> do treino</li>
         <li><strong data-kids="baus-abertos">{r.bausAbertos} de {r.bausTotal}</strong> baús abertos</li>

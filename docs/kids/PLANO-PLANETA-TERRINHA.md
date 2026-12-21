@@ -39,13 +39,13 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 1 | 1e | repositório: operações novas nos 2 adaptadores e "falta o 006" (D5) | `kids/repositorio-kids.mjs`, `kids/itens-treino.mjs` (D3), `tests/helpers/fake-cloud.mjs` | `tests/kids-repositorio-admin.test.mjs` | feito |
 | 1 | 1f | `006_kids_admin.sql` (só arquivo) e teste PGlite | `supabase/migrations/006_kids_admin.sql` | `tests/kids-supabase-006.test.mjs` | feito |
 | 1 | 1g | mutação manual das 2 regras críticas | `kids/fila.mjs` | saída anotada abaixo | feito |
-| 2 | A1/A2 | nome "Planeta Terrinha"; «praticante» → «criança» nos textos visíveis | componentes do Kids, cartão do menu | teste de navegador | pendente |
-| 2 | 2b | administração com 4 abas (substitui a TelaRicardo) | `componentes/admin/*` | `tests/navegador-kids-admin.test.mjs` | pendente |
-| 2 | 2c | "▶ Começar o jogo", "Quem vai jogar agora?" e carregamento | `componentes/admin/JanelaQuemJoga.tsx`, `CarregandoKids.tsx` | idem | pendente |
-| 2 | 2d | travas síncronas e "Salvando… / Salvo" | idem | idem | pendente |
-| 3 | 3a | fila no jogo | `KidsJogo.tsx`, `sessao.mjs` | `tests/navegador-kids-fila.test.mjs` | pendente |
+| 2 | A1/A2 | nome "Planeta Terrinha"; «praticante» → «criança» nos textos visíveis | componentes do Kids, cartão do menu (`AreaLogada.tsx`, `data-modulo` continua `kids`), título da aba | `tests/navegador-kids-admin.test.mjs`, `tests/navegador-area-logada.test.mjs` | feito |
+| 2 | 2b | administração com 4 abas (substitui a TelaRicardo e a TelaCrianca, apagadas) | `componentes/admin/*`, `TelaPinKids.tsx`, `TelaPersonagem.tsx`, `kids.css` | `tests/navegador-kids-admin.test.mjs` | feito |
+| 2 | 2c | "▶ Começar o jogo", "Quem vai jogar agora?" e carregamento | `componentes/admin/JanelaQuemJoga.tsx`, `CarregandoKids.tsx`, `KidsJogo.tsx` | idem e `tests/navegador-kids.test.mjs` (8 casos no fluxo novo) | feito |
+| 2 | 2d | travas síncronas e "Salvando… / Salvo" | `componentes/admin/comum.tsx` (`useGravacao`) | duplo clique no Salvar grava 1 vez (`navegador-kids-admin`) | feito |
+| 3 | 3a | fila no jogo | `KidsJogo.tsx`, `sessao.mjs` | `tests/navegador-kids-fila.test.mjs` | em parte (Fase 2: a sessão já nasce do `proximoItem` com o `fila_item_id`; falta o teste) |
 | 3 | 3b | botão Sair: Continuar mais tarde e Encerrar | `componentes/JanelaSair.tsx` | idem | pendente |
-| 3 | 3c | Continuar partida e Começar nova | `JanelaQuemJoga.tsx` | idem | pendente |
+| 3 | 3c | Continuar partida e Começar nova | `JanelaQuemJoga.tsx`, `KidsJogo.tsx` | idem | em parte (Fase 2: a janela já oferece; falta salvar a partida e o teste) |
 | 3 | 3d | testes de navegador da fila e da partida salva | `tests/navegador-kids-fila.test.mjs` | — | pendente |
 | 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.mjs` | captura com N = 3 e N = 7 e tamanho do pacote | pendente |
 | 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | pendente |
@@ -131,3 +131,13 @@ Ressalvas da Fase 1:
 - O teste de treinos de `kids-gravacao` passou a conferir o formato novo, gravado e lido.
 - O teste do 005 (`kids-supabase`) passou a gravar a sessão sem as colunas do 006, como o app faz sem o 006.
 - A constante `TIPOS_EXERCICIO` continua no config e é usada só pela `TelaRicardo` antiga.
+
+## Provas da Fase 2 (22/12/2026)
+
+- `node --test tests/navegador-kids-admin.test.mjs`: `✔ 1. com o 006 …` e `✔ 2. sem o 006 …` (ℹ pass 2, ℹ fail 0).
+- `node --test tests/navegador-area-logada.test.mjs`: ℹ pass 4, ℹ fail 0 (cartão "Planeta Terrinha"; a administração não pede a lista do depósito; ao começar sem arquivos, "Faltam arquivos…").
+- `node --test tests/navegador-kids.test.mjs`: ℹ pass 8, ℹ fail 0 (os 8 casos antigos no fluxo novo: PIN → administração → quem joga → bichinho → dado).
+- testes rápidos do Kids + área logada: ℹ tests 106, ℹ pass 106, ℹ fail 0.
+- typecheck: saída 0; lint: 0 erros, 0 avisos.
+- Capturas (dados de teste do Supabase falso, sem arte): `docs/kids/capturas-planeta-terrinha/admin-inicio.png`, `admin-criancas.png`, `admin-treinos.png`, `admin-exercicios.png`, `admin-quem-joga.png`, `admin-sem-006.png`.
+- Decisões da Fase 2: (6) o PIN pede o do administrador da Terra (`tentarPin`, o mesmo da TelaRicardo); (7) o cartão do menu mudou de título mas o `data-modulo` continua `kids`; (8) a prévia da névoa na administração baixa só `thumb_vila.jpg` (sem ela, fundo liso); (9) "+ Adicionar criança" no jogo pede o PIN e abre a administração já com a janela "Quem vai jogar agora?"; (10) fechar a última aba volta ao PIN.

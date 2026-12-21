@@ -1,6 +1,6 @@
 "use client";
 // Jogo Kids: o mapa de uma criança (o motor no canvas), o placar no canto, o botão da música e, ao chegar numa
-// parada, a área de zoom por cima (o mapa pausa). Falar com o Professor Terra encerra a sessão.
+// parada, a área de zoom por cima (o mapa pausa). Falar com o Professor Terrinha encerra a sessão.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CENAS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
@@ -90,7 +90,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
           </ul>
         )}
         {pl.ultimoFaltando && <p className="kj-dica" data-kids="ultimo">Falta 1: {ROTULO[pl.ultimoFaltando.tipo as keyof typeof ROTULO]} no {NOME_BIOMA[pl.ultimoFaltando.bioma]}</p>}
-        {pl.tudoFeito && <p className="kj-dica" data-kids="volte-vila">Volte à Vila e fale com o Professor Terra!</p>}
+        {pl.tudoFeito && <p className="kj-dica" data-kids="volte-vila">Volte à Vila e fale com o Professor Terrinha!</p>}
         {sessao.opcoes.modoTeste && <button type="button" className="secondary kj-pequeno" onClick={() => { revelarMapaInteiro(sessao.mapa); motorRef.current?.nevoaMudou(); }}>Revelar o mapa (teste)</button>}
       </aside>
       {musica && (

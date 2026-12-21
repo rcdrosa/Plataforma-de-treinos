@@ -1,6 +1,7 @@
 // Jogo Kids no navegador de verdade (modo local, endereço da raiz com #kids), com arquivos FALSOS gerados numa pasta
 // temporária fora do repositório (tests/helpers/kids-arquivos-falsos.mjs). Três caminhos:
-//   1. uma criança, do treino do Ricardo até a conversa com o Professor Terra (sessão guardada uma vez);
+//   1. uma criança, da administração (PIN, exercícios, treino, fila) até a conversa com o Professor Terrinha (sessão
+//      guardada uma vez);
 //   2. duas abas com sorteios diferentes: trocar de aba e voltar não perde nada;
 //   3. adicionar uma criança no meio de uma parada aberta: a primeira volta exatamente onde estava.
 // O personagem é levado às paradas pelo atalho de teste do servidor de desenvolvimento (window.__terraKids).
@@ -9,6 +10,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
+import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
 import { LUGARES_REAIS, PROFESSOR_TERRA } from "../src/funcionalidades/kids/config/temporada-1.mjs";
 
 const pastaFalsa = await criarPastaKidsFalsa();
@@ -26,7 +28,6 @@ after(async () => { await b?.close(); await stopApp(); await removeTempDir(pasta
 const js = (v) => JSON.stringify(v);
 const existe = (sel) => `document.querySelector(${js(sel)})!==null`;
 const clicar = (sel) => b.evaluate(`(()=>{const el=document.querySelector(${js(sel)});if(!el||el.disabled)return false;el.click();return true})()`);
-const digitar = (sel, valor) => b.evaluate(`(()=>{const el=document.querySelector(${js(sel)});const d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value');d.set.call(el,${js(valor)});el.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
 const tecla = (k) => b.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown',{key:${js(k)},bubbles:true}))`);
 /** Clica até a condição valer (os botões das paradas ignoram um segundo clique por 400 ms). */
 async function clicarAte(sel, condicao, tentativas = 20) {
@@ -40,37 +41,12 @@ async function clicarAte(sel, condicao, tentativas = 20) {
 const jogoGuardado = () => b.evaluate("JSON.parse(localStorage.getItem('terra-kids-jogo-v1')||'null')");
 const sessaoDe = async (nome) => (await jogoGuardado()).abas.find((s) => s.praticante.nome === nome);
 
-async function pinDoRicardo() {
-  await b.waitFor(existe("[data-kids=pin-ricardo] input"), 90000);
-  for (let i = 0; i < 4; i += 1) {
-    await b.evaluate(`(()=>{const el=document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}];const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,'0');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
-    if (i < 3) await b.waitFor(`document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}].value==='0'`);
-  }
-  await b.waitFor(existe("[data-kids=tela-ricardo]"), 30000);
-}
-
-/** Na tela do Ricardo: treino novo de 3 exercícios (ou o já guardado), e "para quem?". */
-async function montarTreino({ novo }) {
-  if (novo) {
-    await digitar("[data-kids=nome-treino]", "Treino de teste");
-    for (let n = 2; n <= 3; n += 1) { await clicar("[data-kids=mais-exercicio]"); await b.waitFor(`document.querySelectorAll('[data-kids=item-treino]').length===${n}`); }
-  } else {
-    await b.waitFor("[...document.querySelectorAll('[data-kids=treinos-guardados] option')].some(o=>o.textContent==='Treino de teste')", 30000);
-    await b.waitFor("document.querySelector('[data-kids=nome-treino]').value==='Treino de teste'");
-  }
-  await clicar("[data-kids=usar-treino]");
-  await b.waitFor(existe("[data-kids=tela-crianca]"), 30000);
-}
-
+// Planeta Terrinha: PIN -> administração (exercícios, treino, criança e fila) -> "Quem vai jogar agora?" -> bichinho
+const planeta = ajudasDoPlaneta({ evaluate: (e) => b.evaluate(e), waitFor: (e, t) => b.waitFor(e, t) });
+/** Criança nova com o "Treino de teste" na fila, e já no dado (a partir da administração). */
 async function novaCrianca(nome, personagem) {
-  await b.waitFor(`${existe("[data-kids=cadastro]")}||${existe("[data-kids=sou-novo]")}`, 30000);
-  if (await b.evaluate(existe("[data-kids=sou-novo]"))) { await clicar("[data-kids=sou-novo]"); await b.waitFor(existe("[data-kids=cadastro]")); }
-  await digitar("[data-kids=nome-crianca]", nome);
-  await clicar(`[data-personagem=${js(personagem)}]`);
-  await b.waitFor(`document.querySelector('[data-personagem=${js(personagem)}]').getAttribute('aria-checked')==='true'`);
-  await clicar("[data-kids=pronto-cadastro]");
-  await b.waitFor(existe("[data-kids=sou-eu]"), 30000);
-  await clicar("[data-kids=sou-eu]");
+  await planeta.criancaComTreino(nome);
+  await planeta.jogar([[nome, personagem]]);
 }
 
 /** Rola o dado e confirma; devolve a missão mostrada. */
@@ -121,11 +97,9 @@ async function resolverParada(p) {
   }
 }
 
-test("1. uma criança: treino do Ricardo → cadastro → dado → baús, monstros e figurinha → Professor Terra; guardada uma vez", async () => {
+test("1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez", async () => {
   await b.navigate(`${appUrl}#kids`);
-  await b.waitFor(existe("[data-kids=carregando],[data-kids=jogo]"), 90000);
-  await pinDoRicardo();
-  await montarTreino({ novo: true });
+  await planeta.pin();
   await novaCrianca("Lia", "unicornio-azul");
   const missao = await rolarDado();
   assert.equal(missao.baus + missao.monstros, 3, "o dado divide os 3 exercícios entre baús e monstros");
@@ -136,7 +110,7 @@ test("1. uma criança: treino do Ricardo → cadastro → dado → baús, monstr
   assert.equal(sessao.missao.paradas.length, 4, "3 exercícios + 1 figurinha");
   for (const p of sessao.missao.paradas) await resolverParada(p);
   await b.waitFor(existe("[data-kids=volte-vila]"));
-  assert.match(await b.evaluate("document.querySelector('[data-kids=volte-vila]').textContent"), /Professor Terra/);
+  assert.match(await b.evaluate("document.querySelector('[data-kids=volte-vila]').textContent"), /Professor Terrinha/);
   await irPara(PROFESSOR_TERRA.cena, PROFESSOR_TERRA.x, PROFESSOR_TERRA.y);
   await b.waitFor(existe("[data-kids=conclusao]"), 30000);
   await b.waitFor(existe("[data-kids=fechar-aba]"), 30000);
@@ -147,13 +121,12 @@ test("1. uma criança: treino do Ricardo → cadastro → dado → baús, monstr
   assert.equal(guardadas[0].baus_abertos, missao.baus);
   assert.ok(guardadas[0].tempo_total_s >= 1);
   await clicar("[data-kids=fechar-aba]");
-  await b.waitFor("document.querySelectorAll('[data-aba]').length===0");
+  // a última aba fechou: volta para a administração pelo PIN
+  await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
 });
 
 test("2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada", async () => {
-  await clicar("[data-kids=adicionar]");
-  await pinDoRicardo();
-  await montarTreino({ novo: false });
+  await planeta.pin();
   await novaCrianca("Ana", "unicornio-verde");
   await rolarDado();
   const ana = await sessaoDe("Ana");
@@ -163,8 +136,7 @@ test("2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a d
   const anaComUmaFeita = await sessaoDe("Ana");
 
   await clicar("[data-kids=adicionar]");
-  await pinDoRicardo();
-  await montarTreino({ novo: false });
+  await planeta.pin();
   await novaCrianca("Bia", "unicornio-dourado");
   await rolarDado();
   const bia = await sessaoDe("Bia");
@@ -193,8 +165,7 @@ test("3. adicionar criança com uma parada aberta: a primeira volta na mesma par
   assert.equal(antes.encontro.paradaId, pendente.id);
 
   await clicar("[data-kids=adicionar]");
-  await pinDoRicardo();
-  await montarTreino({ novo: false });
+  await planeta.pin();
   await novaCrianca("Caio", "unicornio");
   await rolarDado();
   assert.equal((await jogoGuardado()).abas.length, 3);
