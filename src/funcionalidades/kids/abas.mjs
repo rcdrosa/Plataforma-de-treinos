@@ -57,6 +57,15 @@ export function fecharAba(grupo, id, agora) {
   return retomarAtiva({ ...grupo, abas, ativa, inicio: abas.length ? grupo.inicio : null }, agora);
 }
 
+/** Tira a aba de qualquer jeito: só para o "Encerrar partida", DEPOIS de o abandono estar gravado (a sessão abandonada
+ *  não pode voltar a ser jogada: a conclusão dela não teria onde ser gravada). */
+export function tirarAba(grupo, id, agora) {
+  if (!grupo.abas.some((x) => x.id === id)) return grupo;
+  const abas = grupo.abas.filter((x) => x.id !== id);
+  const ativa = grupo.ativa === id ? (abas.at(-1)?.id ?? null) : grupo.ativa;
+  return retomarAtiva({ ...grupo, abas, ativa, inicio: abas.length ? grupo.inicio : null }, agora);
+}
+
 /** Pausa o relógio de todas (página escondida ou saindo do jogo). */
 export function pausarTudo(grupo, agora) {
   return { ...grupo, abas: grupo.abas.map((s) => pausarRelogio(s, agora)) };

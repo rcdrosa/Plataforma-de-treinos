@@ -1,0 +1,7 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 lint
+> eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern .sites-runtime --ignore-pattern .wrangler
+
+lint exit 0

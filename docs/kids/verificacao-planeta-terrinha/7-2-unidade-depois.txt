@@ -1,0 +1,47 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-regras.test.mjs tests/kids-repositorio-admin.test.mjs
+
+✔ dado D20: para N de 1 a 20, 20 faces com 1..N+2 repetidos (até 20), o N aparece e o resultado é sempre N (4.8609ms)
+✔ divisão: baús = arredondar para cima (N/2), monstros = o resto, sempre 1 figurinha; a semente repete e muda as paradas (0.5838ms)
+✔ paradas: lugares marcados sem repetir, espalhadas pelos biomas (diferença máxima de 1), baús com charada e monstros com sequência (0.982ms)
+✔ baú: só a senha certa abre (tentativas ilimitadas) (0.0946ms)
+✔ pedra, papel e tesoura: regras de quem ganha (0.0951ms)
+✔ monstro: exercício primeiro; empate repete sem contar; vitória derrota o monstro (0.1582ms)
+✔ monstro: perdeu a 1ª = tarefinha e 2ª partida; perdeu a 2ª = vai embora sem ser derrotado; máximo 2 partidas (0.089ms)
+✔ monstro: há pelo menos 30 sequências gravadas, todas válidas (0.1434ms)
+✔ sessão: exercícios na ordem da prescrição, pela ordem em que a criança encontra as paradas; sair do baú antes da senha não gasta exercício (3.6877ms)
+✔ placar: conta baús e monstros, diz onde achou, mostra o bioma do último que falta e chama o Professor Terra no fim (0.5673ms)
+✔ placar: monstro que vai embora conta como encontrado, mas não como derrotado; o treino continua 100% (0.2314ms)
+✔ abas: cada criança com seu sorteio; trocar de aba pausa a outra e guarda tudo (névoa, parada aberta, relógio) (7.7846ms)
+✔ abas: tirarAba (Encerrar) tira a aba ainda em jogo, a da frente passa para a outra; fecharAba continua só para a terminada e salva (0.5668ms)
+✔ arquivos: nomes estranhos ficam de fora, obrigatórios que faltam aparecem, cenários originais não são baixados (5.3513ms)
+✔ as regras do jogo não tocam o navegador (0.6869ms)
+✔ Supabase falso: o 006 está lá (local: sempre) (1.0265ms)
+✔ Supabase falso: exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (7.2431ms)
+✔ Supabase falso: treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (4.5152ms)
+✔ Supabase falso: filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.4026ms)
+✔ Supabase falso: ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (1.2422ms)
+✔ Supabase falso: partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (2.051ms)
+✔ Supabase falso: partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (1.1001ms)
+✔ local (appStorage): o 006 está lá (local: sempre) (0.1683ms)
+✔ local (appStorage): exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (0.3175ms)
+✔ local (appStorage): treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (0.3833ms)
+✔ local (appStorage): filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.1765ms)
+✔ local (appStorage): ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (0.4466ms)
+✔ local (appStorage): partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (0.9673ms)
+✔ local (appStorage): partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (0.8654ms)
+✔ falta o 006 (site no ar antes do banco novo): detecta, as partes novas avisam, e o resto funciona como hoje (0.5841ms)
+✔ faltaO006: tabela ou coluna que falta (42P01, 42703, PGRST204, PGRST205) e mensagens desses casos; o resto não (0.0797ms)
+✔ texto da quantidade (tela do exercício): repetições ou segundos, com o singular (0.0744ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 199.9537
+exit 0

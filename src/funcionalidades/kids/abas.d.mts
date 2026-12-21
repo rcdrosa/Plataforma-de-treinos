@@ -10,6 +10,7 @@ export function abaAtiva(grupo: Grupo): Sessao | null;
 export function tempos(grupo: Grupo, agora: number): { porAba: Record<string, number>; total: number };
 export function retomarAtiva(grupo: Grupo, agora: number): Grupo;
 export function fecharAba(grupo: Grupo, id: string, agora: number): Grupo;
+export function tirarAba(grupo: Grupo, id: string, agora: number): Grupo;
 export function pausarTudo(grupo: Grupo, agora: number): Grupo;
 export function grupoParaTexto(grupo: Grupo, agora: number): string;
 export function grupoDoTexto(texto: string): Grupo;

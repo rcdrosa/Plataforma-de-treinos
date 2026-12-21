@@ -1,0 +1,42 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-fila.test.mjs
+
+✔ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (34923.1474ms)
+✔ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (9954.9637ms)
+✔ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (12570.5028ms)
+✔ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (42.1369ms)
+✔ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (11381.703ms)
+✔ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (175.3196ms)
+✖ 7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada) (20008.5785ms)
+✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (90030.7848ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 180275.1843
+
+✖ failing tests:
+
+test at tests\navegador-kids-fila.test.mjs:211:1
+✖ 7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada) (20008.5785ms)
+  Error: Timed out waiting for (JSON.parse(localStorage.getItem('terra-kids-jogo-v1')||'null')?.abas||[]).every(s=>s.praticante.nome!=='Lia')
+      at Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:226:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-fila.test.mjs:235:1
+✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (90030.7848ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=pin-ricardo] input")!==null
+      at Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async Object.pin (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:15:5)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:236:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+exit 1

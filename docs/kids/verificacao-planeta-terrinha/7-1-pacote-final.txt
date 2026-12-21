@@ -1,0 +1,8 @@
+principal  layout-segment-context-B5wGMKWY.js  288 bytes  three:não
+principal  rolldown-runtime-BLXQ4ufn.js  779 bytes  three:não
+principal  index-DDm97uQV.js  81450 bytes  three:não
+principal  framework-DhyxJLrK.js  189091 bytes  three:não
+principal  page-DAhrK12v.js  955431 bytes  three:não
+TOTAL do pacote principal: 1227039 bytes
+sob demanda dado-3d-B5RdCwUF.js  488902 bytes  three:SIM
+sob demanda KidsJogo-BO34Nx9W.js  295744 bytes  three:não

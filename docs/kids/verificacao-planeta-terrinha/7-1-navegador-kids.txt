@@ -1,0 +1,41 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids.test.mjs tests/navegador-kids-fila.test.mjs tests/navegador-kids-dado.test.mjs tests/navegador-kids-monstro.test.mjs tests/navegador-kids-comemoracao.test.mjs tests/navegador-kids-admin.test.mjs tests/navegador-area-logada.test.mjs
+
+✔ sem login: só o formulário de entrada, nenhum cartão nem módulo (17238.029ms)
+✔ com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); Educacional tem Menu (2433.8487ms)
+✔ endereço de dentro do app entra direto em Treinos, sem passar pelo menu, e tem ← Menu (D1) (1227.8296ms)
+✔ Planeta Terrinha: PIN e administração sem baixar o jogo; ao começar, sem arquivos no depósito, explica, tem Tentar de novo e ← Menu volta (1572.0849ms)
+✔ 1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir recusado, aposentar, histórico e quem joga (18911.9493ms)
+✔ 2. sem o 006: a faixa avisa, o novo fica desligado e o resto funciona (treino antigo, escolher quem joga) (1053.9023ms)
+✔ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (56657.6401ms)
+✔ 1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro (19430.8157ms)
+✔ 2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros (4843.0047ms)
+✔ 3. sem WebGL: o dado 2D mostra o mesmo N e o jogo segue (3131.9451ms)
+✔ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (34780.4501ms)
+✔ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (9573.9366ms)
+✔ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (12869.929ms)
+✔ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (33.9588ms)
+✔ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (11705.1401ms)
+✔ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (392.4462ms)
+✔ encontro completo: véu, rugido, maldição, jokenpô animado (perde e ganha), derrota, maldição sai, véu sai (37818.1442ms)
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (57868.0767ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (28862.5217ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (9437.798ms)
+✔ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (5864.6505ms)
+✔ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (1256.1463ms)
+✔ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (4284.4544ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (1233.0672ms)
+✔ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (1333.6457ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (6087.2497ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 358201.3663
+exit 0

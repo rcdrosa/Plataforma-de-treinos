@@ -7,7 +7,7 @@ import { BIOMAS, LUGARES_PARADA, LUGARES_REAIS, SEQUENCIAS_MONSTRO } from "../sr
 import { criarAleatorio, criarMissao, dividirMissao, faceDoResultado, facesDoDado, sortearParadas } from "../src/funcionalidades/kids/missao.mjs";
 import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, jogar, novoEncontroMonstro, resultadoJogada } from "../src/funcionalidades/kids/encontros.mjs";
 import { calcularPlacar, concluirSessao, confirmarDado, criarSessao, entrarParada, paradasPendentes, professorVisivel, reservarExercicio, resumoConclusao, sairDaParada, terminarParada, textoDuracao } from "../src/funcionalidades/kids/sessao.mjs";
-import { abaAtiva, adicionarAba, ativarAba, atualizarAba, criarGrupo, grupoDoTexto, grupoParaTexto, tempos } from "../src/funcionalidades/kids/abas.mjs";
+import { abaAtiva, adicionarAba, ativarAba, atualizarAba, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, tempos, tirarAba } from "../src/funcionalidades/kids/abas.mjs";
 import { planoDeCarga, nomeDeArquivoValido } from "../src/funcionalidades/kids/arquivos-kids.mjs";
 import { revelarEmVolta } from "../src/funcionalidades/kids/nevoa.mjs";
 
@@ -236,6 +236,23 @@ test("abas: cada criança com seu sorteio; trocar de aba pausa a outra e guarda 
   assert.deepEqual(grupoDoTexto("{estragado"), criarGrupo());
   tp = tempos(lido, t0 + 960_000);
   assert.equal(tp.porAba.b, 300_000);
+});
+
+test("abas: tirarAba (Encerrar) tira a aba ainda em jogo, a da frente passa para a outra; fecharAba continua só para a terminada e salva", () => {
+  const t0 = Date.UTC(2026, 11, 22, 9);
+  let g = criarGrupo();
+  g = adicionarAba(g, criarSessao({ id: "a", praticante, treino: treinoDe(6), semente: 11 }), t0);
+  g = atualizarAba(g, confirmarDado(abaAtiva(g), t0));
+  g = adicionarAba(g, criarSessao({ id: "b", praticante: { id: "p2", nome: "Téo", personagem: "unicornio-azul" }, treino: treinoDe(6), semente: 22 }), t0 + 1000);
+  g = atualizarAba(g, confirmarDado(abaAtiva(g), t0 + 1000));
+  assert.equal(g.ativa, "b");
+  assert.equal(fecharAba(g, "b", t0 + 2000), g, "em jogo: fecharAba não fecha");
+  const sem = tirarAba(g, "b", t0 + 2000);
+  assert.deepEqual(sem.abas.map((s) => s.id), ["a"]);
+  assert.equal(sem.ativa, "a", "a outra vai para a frente");
+  assert.equal(tirarAba(sem, "nao-existe", t0), sem, "id que não está: nada muda");
+  const vazio = tirarAba(sem, "a", t0 + 3000);
+  assert.deepEqual([vazio.abas, vazio.ativa, vazio.inicio], [[], null, null]);
 });
 
 test("arquivos: nomes estranhos ficam de fora, obrigatórios que faltam aparecem, cenários originais não são baixados", () => {

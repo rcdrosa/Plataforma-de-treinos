@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import { baseDoSite } from "../../../app/rotas.mjs";
 import { PERSONAGENS } from "../config/temporada-1.mjs";
-import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, type Grupo } from "../abas.mjs";
+import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, tirarAba, type Grupo } from "../abas.mjs";
 import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblioteca } from "../arquivos-kids.mjs";
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
@@ -174,12 +174,38 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     setTela({ t: "jogo" });
   }, [setGrupo]);
 
+  // Reabriu a página com o jogo guardado: a sessão de alguma aba já tem linha (encerrada ou começada de novo em outro
+  // aparelho)? Confere enquanto os arquivos baixam; essa aba não volta para o jogo. Sem resposta da nuvem, a aba fica.
+  const conferencia = useRef<Promise<string[]> | null>(null);
+  useEffect(() => {
+    if (!inicial.abas.length || conferencia.current) return;
+    conferencia.current = (async () => {
+      const encerradas: string[] = [];
+      for (const s of inicial.abas) {
+        if (s.fase === "fim") continue;
+        try { if ((await repo.listarSessoes(s.praticante.id)).some((r) => r.id === s.id)) encerradas.push(s.id); } catch { /* fica */ }
+      }
+      return encerradas;
+    })();
+  }, [inicial, repo]);
+  const voltarAoJogoGuardado = useCallback(async () => {
+    const encerradas = (await conferencia.current) ?? [];
+    if (encerradas.length) {
+      const nomes = grupoRef.current.abas.filter((s) => encerradas.includes(s.id)).map((s) => s.praticante.nome);
+      setGrupo((g) => encerradas.reduce((x, id) => tirarAba(x, id, Date.now()), g));
+      if (nomes.length) setAvisoAdmin(`A partida de ${nomes.join(" e ")} já foi encerrada em outro aparelho.`);
+    }
+    if (!grupoRef.current.abas.length) { setTela({ t: "pin", depois: "admin" }); return; }
+    setGrupo((g) => retomarAtiva(g, Date.now()));
+    setTela({ t: "jogo" });
+  }, [setGrupo]);
+
   /** Depois da carga: crianças novas escolhem o bichinho; senão, direto para o jogo. */
   const seguirDepoisDaCarga = useCallback((p: Pendente | null) => {
     if (p && p.novas.length) { setTela({ t: "personagens", pendente: p, indice: 0 }); return; }
     if (p) entrarNoJogo(p);
-    else { setGrupo((g) => retomarAtiva(g, Date.now())); setTela({ t: "jogo" }); }
-  }, [entrarNoJogo, setGrupo]);
+    else void voltarAoJogoGuardado();
+  }, [entrarNoJogo, voltarAoJogoGuardado]);
 
   // 1) baixar os arquivos do jogo (depósito privado com a sessão da equipe, ou a pasta local do .env.local), só quando
   //    alguém vai jogar; uma vez baixados, ficam na memória até sair do Planeta Terrinha.
@@ -317,9 +343,11 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     const agoraSair = Date.now();
     const g = pausarTudo(grupoRef.current, agoraSair);
     const com006 = await repo.estado006();
+    // cada aba sai do grupo LOGO que a sua sessão está gravada: se algo falhar depois (a próxima criança, o descartar),
+    // o "Voltar ao jogo" não deixa jogar uma sessão já abandonada (a partida salva que sobrar não volta: lerPartida)
     for (const s of g.abas) {
-      if (s.fase === "jogo") { await repo.abandonarSessao(s, agoraSair); if (com006) await repo.descartarPartida(s.praticante.id); }
-      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); if (com006) await repo.descartarPartida(s.praticante.id); }
+      if (s.fase === "jogo") { await repo.abandonarSessao(s, agoraSair); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
+      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
     }
     setGrupo(() => criarGrupo());
     setSair(false); setTela({ t: "pin", depois: "admin" });

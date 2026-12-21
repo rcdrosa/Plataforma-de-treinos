@@ -111,6 +111,24 @@ for (const [nome, criar] of adaptadores()) {
     assert.deepEqual(historico.map((l) => [l.id, l.resultado, l.fila_item_id]).sort(), [[uuid(51), "abandonada", uuid(31)], [uuid(52), "concluida", uuid(31)]]);
   });
 
+  test(`${nome}: partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta`, async () => {
+    const { repo, novoRepo } = criar();
+    await repo.criarPraticante(joao);
+    await repo.criarPraticante(maria);
+    const treino = { id: uuid(21), nome: "Treino 1", nevoa: 15, itens: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 10 }] };
+    const s = { ...confirmarDado(criarSessao({ id: uuid(51), praticante: joao, treino, semente: 3 }), T0), filaItemId: uuid(31) };
+    await repo.salvarPartida(s, T0 + 60_000);
+    // o abandono foi gravado, mas o "descartar" não chegou (a rede caiu entre os dois)
+    await novoRepo().abandonarSessao(s, T0 + 90_000);
+    assert.equal((await repo.lerPartida(joao.id))?.sessao.id ?? null, null, "a sessão abandonada não volta como partida salva");
+    // a da Maria (sem linha) continua
+    const m = { ...confirmarDado(criarSessao({ id: uuid(52), praticante: maria, treino, semente: 4 }), T0), filaItemId: uuid(41) };
+    await repo.salvarPartida(m, T0 + 60_000);
+    assert.equal((await repo.lerPartida(maria.id)).sessao.id, uuid(52));
+    await novoRepo().salvarSessao(jogar(m));
+    assert.equal((await repo.lerPartida(maria.id))?.sessao.id ?? null, null, "nem a concluída");
+  });
+
   test(`${nome}: partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha)`, async () => {
     const { repo, nuvem, storage } = criar();
     await repo.criarPraticante(joao);
@@ -162,6 +180,20 @@ test("falta o 006 (site no ar antes do banco novo): detecta, as partes novas avi
   await repo.salvarTreino({ id: uuid(23), nome: "Treino 2", nevoa: 15, itens: [{ exercicio_id: null, nome: "Prancha", medida: "segundos", quantidade: 20 }] });
   assert.ok(!("arquivado" in nuvem.state.tabelas.kids_treinos.get(uuid(23))));
   assert.equal((await repo.listarSessoes(joao.id)).length, 1, "o histórico lê sem as colunas novas");
+});
+
+test("006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_sessoes ainda não): a sessão concluída grava sem elas", async () => {
+  const nuvem = fakeSupabaseKids({ com006: false });
+  const remoto = remotoKidsSupabase(nuvem.supabase);
+  remoto.tem006 = async () => true; // a checagem olha kids_filas, que o passo 7 já criou
+  const repo = criarRepositorioKids(remoto);
+  await repo.criarPraticante(joao);
+  const treino = { id: uuid(22), nome: "Treino velho", nevoa: 20, itens: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 8 }] };
+  const s = { ...jogar(criarSessao({ id: uuid(53), praticante: joao, treino, semente: 3 })), filaItemId: uuid(31) };
+  assert.deepEqual(await repo.salvarSessao(s), { ok: true }, "a conclusão não se perde nem prende a criança na tela");
+  const linha = nuvem.state.tabelas.kids_sessoes.get(uuid(53));
+  assert.ok(linha, "a linha foi gravada");
+  assert.equal("resultado" in linha, false);
 });
 
 test("faltaO006: tabela ou coluna que falta (42P01, 42703, PGRST204, PGRST205) e mensagens desses casos; o resto não", () => {

@@ -1,0 +1,44 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-fila.test.mjs
+
+✔ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (39330.084ms)
+✔ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (9772.7002ms)
+✔ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (13707.8958ms)
+✔ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (54.9431ms)
+✔ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (11753.8096ms)
+✔ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (171.7151ms)
+✔ 7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada) (9974.8167ms)
+✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (23.0954ms)
+✖ 9. a leitura das partidas salvas falha: ▶ Começar fica desligado (começar apagaria a partida salva) e 'Tentar de novo' lê outra vez (30070.1559ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116055.0629
+
+✖ failing tests:
+
+test at tests\navegador-kids-fila.test.mjs:237:1
+✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (23.0954ms)
+  Error: Uncaught
+      at evaluate (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:141:185)
+      at async Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:131)
+      at async comecarLia (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:67:111)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:239:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-fila.test.mjs:256:1
+✖ 9. a leitura das partidas salvas falha: ▶ Começar fica desligado (começar apagaria a partida salva) e 'Tentar de novo' lê outra vez (30070.1559ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=falhou-ler-partidas]")!==null
+      at Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:261:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+exit 1

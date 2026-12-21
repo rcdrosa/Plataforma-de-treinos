@@ -25,6 +25,9 @@ type Linha = { crianca: Praticante; treino: Treino | null; filaItemId: string | 
 export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }: { dados: DadosAdmin; repo: RepositorioKids; jaJogando: string[]; onCancelar: () => void; onComecar: (e: EscolhaJogo[]) => void }) {
   const [partidas, setPartidas] = useState<Map<string, PartidaLida | null> | null>(dados.com006 ? null : new Map());
   const [erro, setErro] = useState("");
+  // a leitura das partidas salvas falhou: "▶ Começar" fica desligado (começar sem saber apagaria a partida salva)
+  const [falhouLer, setFalhouLer] = useState("");
+  const [leitura, setLeitura] = useState(0);
   const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set());
   const [novaPara, setNovaPara] = useState<Set<string>>(() => new Set());
   const [treinoSem006, setTreinoSem006] = useState<Record<string, string>>({});
@@ -36,9 +39,9 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
     if (!dados.com006) return;
     let vivo = true;
     Promise.all(dados.criancas.map(async (c) => [c.id, await repo.lerPartida(c.id)] as const))
-      .then((pares) => { if (vivo) setPartidas(new Map(pares)); }, (e: Error) => { if (vivo) { setPartidas(new Map()); setErro(`Não consegui ler as partidas salvas: ${e.message}`); } });
+      .then((pares) => { if (vivo) setPartidas(new Map(pares)); }, (e: Error) => { if (vivo) setFalhouLer(`Não consegui ler as partidas salvas: ${e.message}`); });
     return () => { vivo = false; };
-  }, [dados, repo]);
+  }, [dados, repo, leitura]);
 
   const linhas: Linha[] = dados.criancas.map((c) => {
     if (!dados.com006) {
@@ -78,7 +81,12 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
       <div className="kj-ad-caixa">
         <h2 id="kj-quem-joga">Quem vai jogar agora?</h2>
         <p className="kj-ad-prox">Marque uma ou mais crianças. Cada uma joga o próximo treino da fila dela; no jogo, as abas trocam de uma para outra.</p>
-        {partidas === null ? <p className="kj-ad-vazio">Procurando partidas salvas…</p> : (
+        {partidas === null ? (falhouLer ? (
+          <div data-kids="falhou-ler-partidas">
+            <p className="kj-ad-gravacao kj-ad-gravacao-erro" role="alert">{falhouLer} Nada foi apagado.</p>
+            <button type="button" className="kj-ad-btn" onClick={() => { setFalhouLer(""); setLeitura((n) => n + 1); }} data-kids="ler-partidas-de-novo">Tentar de novo</button>
+          </div>
+        ) : <p className="kj-ad-vazio">Procurando partidas salvas…</p>) : (
           <div className="kj-ad-esc">
             {linhas.map((l) => {
               const pode = podeMarcar(l);

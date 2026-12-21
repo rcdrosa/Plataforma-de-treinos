@@ -4,6 +4,7 @@
 // DELETE é recusado (no banco real ninguém apaga linha do Kids).
 // com006: false imita o banco SEM a atualização 006: as tabelas novas não existem (PGRST205), ler coluna nova dá
 // 42703 e gravar coluna nova dá PGRST204, como o Supabase de verdade responde.
+// `kids.falhar` (Set de "MÉTODO tabela", ex.: "GET kids_partidas_salvas"): esses pedidos respondem 503 (a rede caiu).
 const CHAVE = { kids_praticantes: "id", kids_exercicios: "id", kids_treinos: "id", kids_filas: "crianca_id", kids_sessoes: "id", kids_partidas_salvas: "crianca_id" };
 const TABELAS_006 = new Set(["kids_exercicios", "kids_filas", "kids_partidas_salvas"]);
 const COLUNAS_006 = { kids_treinos: ["arquivado"], kids_sessoes: ["resultado", "fila_item_id"] };
@@ -11,7 +12,7 @@ const PADRAO_006 = { kids_treinos: { arquivado: false }, kids_sessoes: { resulta
 
 export function criarKidsFalso({ com006 = true, linhas = {} } = {}) {
   const tabelas = Object.fromEntries(Object.keys(CHAVE).map((t) => [t, (linhas[t] || []).map((l) => ({ ...l }))]));
-  return { com006, tabelas, pedidos: [] };
+  return { com006, tabelas, pedidos: [], falhar: new Set() };
 }
 
 const texto = (v) => (v === null || v === undefined ? "" : String(v));
@@ -34,6 +35,7 @@ export function responderKids(kids, metodo, url, corpoTexto, cabecalhos = {}) {
   if (!m || !(m[1] in CHAVE)) return null;
   const tabela = m[1];
   kids.pedidos.push(`${metodo} ${tabela}${url.search}`);
+  if (kids.falhar?.has(`${metodo} ${tabela}`)) return { status: 503, corpo: { message: "a rede caiu (teste)" } };
   if (!kids.com006 && TABELAS_006.has(tabela)) return { status: 404, corpo: { code: "PGRST205", message: `Could not find the table 'public.${tabela}' in the schema cache` } };
   const novas = kids.com006 ? [] : COLUNAS_006[tabela] || [];
   const linhas = kids.tabelas[tabela];

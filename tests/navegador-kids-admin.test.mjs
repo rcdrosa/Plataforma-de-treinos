@@ -4,6 +4,7 @@
 //      avisos certos, excluir treino que está numa fila é recusado (diz de quem), exercício usado é aposentado (sai das
 //      escolhas e continua no treino), o histórico e a fila riscada, a trava do duplo clique e "Quem vai jogar agora?";
 //   2. sem o 006: a faixa amarela, o resto funciona (treino antigo aparece e dá para escolher quem joga).
+//   3. a leitura das partidas salvas falha: ▶ Começar desligado até ler de novo (achado 3 do revisor, Fase 7.2).
 // Com TERRA_CAPTURAS=<pasta> grava as capturas das 4 abas e da janela "Quem vai jogar agora?".
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -266,4 +267,32 @@ test("2. sem o 006: a faixa avisa, o novo fica desligado e o resto funciona (tre
   await b.waitFor(existe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=treino-sem-fila]"), 30000);
   assert.equal(await b.evaluate("document.querySelector('[data-kids=escolha-crianca][data-crianca=Lia]').dataset.pode"), "sim");
   assert.ok(!kids.pedidos.some((p) => /^(POST|PATCH) kids_(exercicios|filas|partidas_salvas)/.test(p)), "não tentou gravar nas tabelas do 006");
+});
+
+test("3. a leitura das partidas salvas falha (achado 3 do revisor): ▶ Começar fica desligado e 'Tentar de novo' lê outra vez", async () => {
+  const lia = "00000000-0000-4000-8000-0000000000c1";
+  const treino = "00000000-0000-4000-8000-0000000000d2";
+  const kids = criarKidsFalso({
+    com006: true,
+    linhas: {
+      kids_praticantes: [{ id: lia, nome: "Lia", personagem: "unicornio", temporada: 1 }],
+      kids_exercicios: [{ id: "00000000-0000-4000-8000-0000000000e1", nome: "Agachamento", medida: "repeticoes", aposentado: false }],
+      kids_treinos: [{ id: treino, nome: "Treino Um", nevoa: 15, arquivado: false, itens: [{ exercicio_id: "00000000-0000-4000-8000-0000000000e1", nome: "Agachamento", medida: "repeticoes", quantidade: 10 }] }],
+      kids_filas: [{ crianca_id: lia, itens: [{ id: "00000000-0000-4000-8000-0000000000f1", treino_id: treino }], versao: 1 }],
+    },
+  });
+  await ligarSupabaseFalso(b, { kids });
+  await abrirAdmin();
+  assert.equal(await b.evaluate("document.querySelector('[data-kids=admin]').dataset.com006"), "sim");
+  kids.falhar.add("GET kids_partidas_salvas");
+  await clicar("[data-kids=comecar-jogo]");
+  await b.waitFor(existe("[data-kids=falhou-ler-partidas]"), 30000);
+  assert.match(await textoDe("[data-kids=falhou-ler-partidas]"), /Não consegui ler as partidas salvas/);
+  assert.equal(await b.evaluate("document.querySelector('[data-kids=comecar]').disabled"), true, "sem saber das partidas salvas, não começa (começar gravaria por cima)");
+  assert.equal(await b.evaluate(existe("[data-kids=escolha-crianca]")), false);
+  kids.falhar.clear();
+  await clicar("[data-kids=ler-partidas-de-novo]");
+  await b.waitFor(existe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=marcar]"), 30000);
+  assert.equal(await b.evaluate("document.querySelector('[data-kids=comecar]').disabled"), false);
+  assert.match(await textoDe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=proximo]"), /Treino Um/);
 });

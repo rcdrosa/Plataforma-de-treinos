@@ -266,8 +266,11 @@ export function criarRepositorioKids(remoto) {
     async salvarSessao(sessao) {
       let linha;
       try { linha = registroDaSessao(sessao); } catch (e) { throw e; }
-      if (!(await estado006())) linha = linhaSem006(linha);
-      return gravarUmaVez(linha);
+      if (!(await estado006())) return gravarUmaVez(linhaSem006(linha));
+      // 006 aplicado pela metade (kids_filas já existe, as colunas de kids_sessoes ainda não): grava sem elas, para a
+      // conclusão não se perder nem prender a criança na tela (a fila só anda quando a coluna existir)
+      try { return await gravarUmaVez(linha); }
+      catch (e) { if (e?.tipo === "falta006") return gravarUmaVez(linhaSem006(linha)); throw e; }
     },
     /** Encerrar partida / Começar nova: grava a sessão como 'abandonada' (nada antes do OK do dado; nada sem o 006). */
     async abandonarSessao(sessao, agora) {
@@ -283,6 +286,9 @@ export function criarRepositorioKids(remoto) {
       if (!linha || !linha.estado) return null;
       const sessao = partidaDoJson(linha.estado);
       if (!sessao) return null;
+      // a sessão desta partida já tem linha (abandonada ou concluída: o "descartar" falhou depois do abandono, ou outro
+      // aparelho encerrou): ela não volta; a linha da partida fica como está e a próxima gravação a troca
+      if ((await listarSessoes(criancaId)).some((r) => r.id === sessao.id)) return null;
       return { sessao, filaItemId: typeof linha.fila_item_id === "string" ? linha.fila_item_id : sessao.filaItemId, atualizadoEm: linha.atualizado_em ?? null };
     },
     async salvarPartida(sessao, agora) {

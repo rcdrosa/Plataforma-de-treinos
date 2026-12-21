@@ -7,6 +7,8 @@
 //   4. Começar nova -> a partida salva vira abandonada e o treino continua o mesmo;
 //   5. fechar a página no meio (sem Sair) -> a partida ficou salva até a última parada feita;
 //   6. o Professor tira da fila o treino da partida salva -> só "Começar nova".
+// E os achados do revisor (7.2): 7. Encerrar que falha no meio; 8. partida encerrada em outro aparelho (a leitura das
+// partidas salvas que falha está em navegador-kids-admin, teste 3: no modo local a leitura não falha).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
@@ -205,4 +207,53 @@ test("6. o Professor tira da fila o treino da partida salva: a janela avisa e s�
   await comecarLia("nova");
   assert.equal((await sessoesGravadas()).find((l) => l.id === id)?.resultado, "abandonada");
   assert.equal((await jogo.sessaoDe("Lia")).treino.nome, "Treino Três");
+});
+
+// Achados do revisor novo (Fase 7.2), testes escritos ANTES da correção:
+test("7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada)", async () => {
+  await jogo.rolarDado();
+  await jogo.resolverParada(await primeiraParada());
+  const id = (await jogo.sessaoDe("Lia")).id;
+  await b.waitFor(`Boolean((JSON.parse(localStorage.getItem('terra-kids-partidas-v1')||'[]').find(p=>p.crianca_id===${js(lia)})||{}).estado)`, 30000);
+  // a gravação da partida salva passa a falhar (como a rede caindo no meio do Encerrar)
+  await b.evaluate("(()=>{const o=Storage.prototype.setItem;window.__setItemOriginal=o;Storage.prototype.setItem=function(k,v){if(k==='terra-kids-partidas-v1')throw new Error('rede caiu');return o.call(this,k,v)}})()");
+  try {
+    await clicar("[data-kids=sair]");
+    await b.waitFor(existe("[data-kids=janela-sair]"));
+    await clicar("[data-kids=encerrar]");
+    await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+    await clicar("[data-kids=confirmar-encerrar]");
+    await b.waitFor(existe("[data-kids=erro-sair]"), 30000);
+    assert.equal((await sessoesGravadas()).find((l) => l.id === id)?.resultado, "abandonada", "o abandono foi gravado antes da falha");
+    await b.waitFor("(JSON.parse(localStorage.getItem('terra-kids-jogo-v1')||'null')?.abas||[]).every(s=>s.praticante.nome!=='Lia')", 10000);
+  } finally {
+    await b.evaluate("Storage.prototype.setItem=window.__setItemOriginal");
+  }
+  // tentar de novo termina a saída
+  await clicar("[data-kids=confirmar-encerrar]");
+  await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
+});
+
+test("8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo", async () => {
+  await planeta.pin();
+  // (do 7) o "descartar" falhou depois do abandono: a partida salva ficou gravada, mas não volta para a Lia
+  await clicar("[data-kids=comecar-jogo]");
+  await b.waitFor(existe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=marcar]"), 30000);
+  assert.ok((await partidaDaLia())?.estado, "a linha da partida salva continua com o estado (o descartar falhou)");
+  assert.equal(await b.evaluate(existe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=partida-salva]")), false, "a sessão abandonada não volta como partida salva");
+  await comecarLia("nova");
+  await jogo.rolarDado();
+  await jogo.resolverParada(await primeiraParada());
+  const s = await jogo.sessaoDe("Lia");
+  await b.waitFor(`JSON.parse(localStorage.getItem('terra-kids-jogo-v1')||'null')?.abas?.some(a=>a.id===${js(s.id)}&&a.fase==='jogo')`, 15000);
+  // "outro aparelho": escolheu Começar nova para a Lia (a sessão deste navegador virou abandonada e a partida salva foi descartada)
+  await b.evaluate(`(()=>{const k='terra-kids-sessoes-v1';const l=JSON.parse(localStorage.getItem(k)||'[]');const base=l.find(r=>r.praticante_id===${js(lia)});if(!base)throw new Error('sem linha da Lia');l.push({...base,id:${js(s.id)},praticante_id:${js(lia)},resultado:'abandonada',fila_item_id:${js(s.filaItemId)}});localStorage.setItem(k,JSON.stringify(l));
+    const kp='terra-kids-partidas-v1';const p=JSON.parse(localStorage.getItem(kp)||'[]').map(x=>x.crianca_id===${js(lia)}?{...x,estado:null}:x);localStorage.setItem(kp,JSON.stringify(p));})()`);
+  await b.navigate(`${appUrl}?outro=1#kids`);
+  await b.waitFor(`${existe("[data-kids=pin-ricardo]")}||${existe("[data-kids=mapa]")}`, 90000);
+  assert.ok(await b.evaluate(existe("[data-kids=pin-ricardo]")), "não reabre o jogo com a sessão já encerrada");
+  assert.equal((await jogo.jogoGuardado())?.abas.length ?? 0, 0);
+  await planeta.pin();
+  assert.match(await b.evaluate("document.querySelector('[data-kids=aviso-comecar]')?.innerText||''"), /A partida de Lia já foi encerrada em outro aparelho/);
+  assert.equal((await partidaDaLia())?.estado ?? null, null, "a partida salva não volta");
 });
