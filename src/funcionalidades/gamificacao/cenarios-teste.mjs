@@ -30,6 +30,9 @@ export const INITIAL_TEST_TREINOS = Object.freeze([
 const normalizedName = value => String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 // Perfil sem `role` não recebe XP (reconcileXpRecompensas só aceita role "practitioner"): completa o que veio salvo sem perder campos.
 const comRolePraticante = perfis => perfis.some(item=>item?.role===undefined) ? perfis.map(item=>item?.role===undefined ? { ...item,role:"practitioner" } : item) : perfis;
+// Usado pelo app ao abrir: completa o papel de aluno em dados antigos. As funções seedTest* abaixo NÃO são mais chamadas pelo app
+// (base zerada: nada de teste ou demonstração é criado ao abrir); ficam só como funções puras com testes.
+export const completarRolePraticante = comRolePraticante;
 export function seedTestPerfis(entrada) { const perfis=comRolePraticante(entrada);const ids=new Set(perfis.map(item=>item.id));const names=new Set(perfis.map(item=>normalizedName(item.name)));const missing=INITIAL_TEST_PERFIS.filter(item=>!ids.has(item.id)&&!names.has(normalizedName(item.name))).map(item=>structuredClone(item));return missing.length?[...perfis,...missing]:perfis; }
 export function seedTestTreinos(active,quarentena=[]) { const occupied=[...active,...quarentena.map(entry=>entry.workout||entry)];const ids=new Set(occupied.map(item=>item.id));const names=new Set(occupied.map(item=>normalizedName(item.name)));const missing=INITIAL_TEST_TREINOS.filter(item=>!ids.has(item.id)&&!names.has(normalizedName(item.name))).map(item=>structuredClone(item));return missing.length?[...active,...missing]:active; }
 // Planos por ID do aluno (Parte B): o plano antigo guardado como "Teste Inicial" é convertido pela migração comum.

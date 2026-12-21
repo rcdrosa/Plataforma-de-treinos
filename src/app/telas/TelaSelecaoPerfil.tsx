@@ -43,6 +43,7 @@ export function TelaSelecaoPerfil({ ctx }: { ctx: AppController }) {
               </a>
             ))}
             {!sortedActiveAlunos.length && <p className="hall-empty">Nenhum perfil encontrado.</p>}
+            {!buscaPerfis && !sortedActiveAlunos.some(item => perfilRole(item) === "practitioner") && <p className="hall-empty" role="status">Nenhum aluno cadastrado. O administrador cadastra os alunos na aba Alunos, em Novo aluno.</p>}
           </div>
           {perfilCompletedPlanosCiclo.length > 0 && <section className="completion-notices gr-panel" aria-label="Notificações de tarefas concluídas"><h2 className="gr-pt">Tarefas concluídas</h2><div className="completion-balloon-list">{perfilCompletedPlanosCiclo.map(([id,rawPlan]) => { const practitioner=adminAlunos.find(item=>item.id===id); const plan=normalizePlanoCiclo(rawPlan); return <article className="completion-balloon" key={id}>{practitioner && <GameAvatar className={practitioner.className} variante={practitioner.avatarVariant} level={practitioner.level} size="tiny" />}<span className="completion-mark" aria-hidden="true">✓</span><div><small>Tarefa concluída</small><strong>{practitioner ? nomeExibicaoAluno(practitioner) : ""}</strong><p>{plan.totalCycles} {plan.totalCycles === 1 ? "ciclo" : "ciclos"} {sequenciaLabel(plan.workoutIds.length)} {plan.totalCycles === 1 ? "finalizado" : "finalizados"}</p></div></article> })}</div></section>}
         </section>

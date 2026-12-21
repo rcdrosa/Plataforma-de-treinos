@@ -8,7 +8,6 @@ import { PERFIL_ADMINISTRADOR_STORAGE_KEY, administradorAvatarPath, normalizePer
 import { buildAlunoDashboard } from "../../funcionalidades/alunos/painel-aluno.mjs";
 import { CONCESSAO_CONSULTA_ADMINISTRADOR, CONSULTA_ADMINISTRADOR_READY, authorizeConsultaAdministrador, consultaRequest } from "../../funcionalidades/acompanhamento/consulta-calendario-administrador.mjs";
 import { temporadaAvatarStageForNivel } from "../../funcionalidades/gamificacao/progressao-avatar.mjs";
-import { migrateDemoPerfilPins } from "../../funcionalidades/alunos/pin-perfil.mjs";
 import { chavePerfilPin, gravarPinAdministrador, lerBloqueioPin, tentarPin } from "../../funcionalidades/alunos/conferencia-pin.mjs";
 import { replaceCargaExercicioNumber, validateCargaExercicioNumber } from "../../funcionalidades/exercicios/carga-exercicio.mjs";
 import { lateralidadeExercicio, formatPrescricaoExercicio, normalizeStructuredPrescricao, prescricaoFieldsFromCatalogo, prescricaoMode, prescricaoUnit, validatePrescricaoExercicio } from "../../funcionalidades/treinos/prescricao-exercicio.mjs";
@@ -23,7 +22,7 @@ import { situacaoPrescricaoAluno } from "../../funcionalidades/treinos/situacao-
 import { createSubstituicaoPrescricao, registrarSubstituicaoDoAluno, substituicoesDoAluno } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
-import { seedTestPlanosCiclo, seedTestPerfis, seedTestTreinos } from "../../funcionalidades/gamificacao/cenarios-teste.mjs";
+import { completarRolePraticante } from "../../funcionalidades/gamificacao/cenarios-teste.mjs";
 import { INITIAL_CATALOGO_CONQUISTAS } from "../../funcionalidades/gamificacao/catalogo-conquistas.mjs";
 import { persistCatalogoConquistasChange, prepareCatalogoConquistasChange, readCatalogoConquistasForBiblioteca } from "../../funcionalidades/gamificacao/biblioteca-conquistas.mjs";
 import { hydrateTestConquistaPersistence, isAuthorizedTestPerfilConquista, processTestConclusaoConquista } from "../../funcionalidades/gamificacao/persistencia-conquistas-teste.mjs";
@@ -49,8 +48,8 @@ type OpcoesConclusaoTreino = { salvarCargasNaoConcluidas?: boolean };
 import { executionCargaSubmissionAllowed, previousExecutionCargas } from "../../funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import { canChooseOwnTreino, prepareFreeTreinoSelection, projectCicloChronology, letraTreinoForId, prescricaoTreinoSignature } from "../../funcionalidades/treinos/selecao-treino-livre.mjs";
 import { closeDialogAndRestoreFocus } from "../../compartilhado/ui/interacoes-modal.mjs";
-import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, hydrateAndSeedCatalogoExercicios, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
-import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, initialPerfisTreinador, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
+import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, recoverCatalogoExerciciosTransfer, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
 import { criarTravaPorRascunho } from "../../compartilhado/ui/trava-por-rascunho.mjs";
@@ -59,8 +58,8 @@ import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, co
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
 import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJson, treinoSyncChannelName, useStoredJsonState, historicoTreinosApi } from "../../compartilhado/armazenamento/armazenamento";
-import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPinMigrationKey, defaultPerfisAluno, defaultSequenciaIds, defaultBibliotecaTreinos, demoActivityMigrationKey, demoCicloMigrationKey, demoAlunoMigrationKey, demoPorId, demoSequenciaLengths, demoSequenciaMigrationKey, alunos } from "../../compartilhado/armazenamento/dados-iniciais";
-import type { AdminAluno, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
+import { blankAdminExercicio, blankTreino, defaultAdminExercicios, defaultPerfisAluno, defaultBibliotecaTreinos, TREINO_NENHUM } from "../../compartilhado/armazenamento/dados-iniciais";
+import type { AdminAluno, PerfilTreinador, ExercicioFilterOption, ExercicioFilterOptions, ExercicioFilterType, PerfilSelecao, ExercicioQuarentenado, RankedAluno, StoredStateUpdate } from "../../compartilhado/tipos/tipos-estado";
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
@@ -85,7 +84,7 @@ function lerAvisoSessaoDaCarga() {
 }
 const semAssinatura = () => () => {};
 // C2: "nenhum aluno aberto" (antes era o primeiro aluno de demonstração, com PIN 0000). Sem nome e sem PIN.
-const ALUNO_NENHUM = { ...alunos[0], name: "", initials: "", level: 1, pin: "", avatarVariant: "a" as const };
+const ALUNO_NENHUM = { name: "", className: "Forjador", initials: "", color: "ember", level: 1, pin: "", avatarVariant: "a" as const };
 
 export function useAppController() {
   const locationSearch = useSyncExternalStore(subscribeLocation, getLocationSearch, () => "");
@@ -166,7 +165,7 @@ export function useAppController() {
   useEffect(()=>{const sync=(event:StorageEvent)=>{if(event.key)emitStoredState(event.key);};window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
   const [treinadores, setTreinadores] = useStoredJsonState(
     TREINADORES_STORAGE_KEY,
-    initialPerfisTreinador,
+    [] as PerfilTreinador[], // base zerada: nenhum treinador de fábrica (o "counselor-initial" não é mais criado)
     normalizePerfisTreinador,
   );
   const routedAdministrativePerfil = route.accessRole === "guild-master"
@@ -344,7 +343,7 @@ export function useAppController() {
     resetTreinadorDraft, toggleAlunoTreinador, saveTreinador, editTreinador, requestTreinadorAction, confirmTreinadorAction,
   } = useTreinadorManagement({ teachers: treinadores, setTeachers: setTreinadores, adminStudents: adminAlunos, currentRole, trainerAuthorized: treinadorAuthorized });
   useEffect(() => {
-    hydrateAndSeedCatalogoExercicios(appStorage, defaultAdminExercicios);
+    recoverCatalogoExerciciosTransfer(appStorage); // base zerada: só conclui uma transferência pendente; não semeia exercícios
     emitStoredState(CATALOGO_EXERCICIOS_KEY);
     emitStoredState(QUARENTENA_EXERCICIOS_KEY);
   }, []);
@@ -546,7 +545,7 @@ export function useAppController() {
   const nextLetraTreino = letraTreinoForId(cicloAluno, treinoPrescritoId);
   const archivedCurrentTreino = quarentenaTreinos.find(item => item.workout.id === treinoPrescritoId)?.workout || treinoArchiveSnapshots[treinoPrescritoId];
   const prescritoSnapshot = cicloAluno.workoutSnapshots?.[treinoPrescritoId];
-  const baseCurrentTreino = removeTreinoSourceCargas(prescritoSnapshot || bibliotecaTreinos.find(workout => workout.id === treinoPrescritoId) || archivedCurrentTreino || bibliotecaTreinos[0] || defaultBibliotecaTreinos[0]);
+  const baseCurrentTreino = removeTreinoSourceCargas(prescritoSnapshot || bibliotecaTreinos.find(workout => workout.id === treinoPrescritoId) || archivedCurrentTreino || bibliotecaTreinos[0] || TREINO_NENHUM);
   const currentTreinoArchived = Boolean(archivedCurrentTreino && !bibliotecaTreinos.some(workout => workout.id === treinoPrescritoId));
   // C16: trocas de exercício só do aluno aberto (chave = id dele) e da prescrição atual dele.
   const currentTreinoChanges = substituicoesDoAluno(substituicoesExercicio, studentKey, baseCurrentTreino.id, prescricaoAlunoSignature) as SubstituicaoExercicio[];
@@ -621,21 +620,14 @@ export function useAppController() {
     // A4 (LGPD): limpa nascimento, gênero e forma de apresentação guardados (local, nuvem ou backup antigo)
     // pelo appStorage, para a versão limpa chegar também à nuvem.
     if (migrarDadosPessoaisGuardados(appStorage).includes(TREINADORES_STORAGE_KEY)) emitStoredState(TREINADORES_STORAGE_KEY);
-    let nextPerfis = readStoredJson(
+    // Base zerada: só regrava a lista que já existe guardada (completando o papel de aluno de dados antigos);
+    // sem lista guardada, nada é criado ao abrir.
+    if (!appStorage.getItem("terra-alunos")) return;
+    const nextPerfis = completarRolePraticante(readStoredJson(
       appStorage.getItem("terra-alunos"),
       defaultPerfisAluno,
       normalizePerfisAluno,
-    );
-    if (!appStorage.getItem(demoAlunoMigrationKey)) {
-      const additions = defaultPerfisAluno.filter((item) => ["Beatriz", "Davi"].includes(item.name) && !nextPerfis.some((profile) => profile.name === item.name));
-      nextPerfis = [...nextPerfis, ...additions];
-      appStorage.setItem(demoAlunoMigrationKey, "1");
-    }
-    if (!appStorage.getItem(defaultPinMigrationKey)) {
-      nextPerfis = migrateDemoPerfilPins(nextPerfis, alunos.map((profile) => profile.name));
-      appStorage.setItem(defaultPinMigrationKey, "1");
-    }
-    nextPerfis = seedTestPerfis(nextPerfis) as AdminAluno[];
+    )) as AdminAluno[];
     appStorage.setItem("terra-alunos", JSON.stringify(nextPerfis));
     emitStoredState("terra-alunos");
   }, []);
@@ -693,9 +685,8 @@ export function useAppController() {
               ...removeTreinoSourceCargas(workout),
               tier: normalizeNivelTreino(workout.tier, defaultBibliotecaTreinos.find(item => item.id === workout.id)?.tier || "escudeiro"),
             }));
-            const seededBiblioteca = seedTestTreinos(normalized, normalizedQuarentena) as ModeloTreino[];
-            setBibliotecaTreinos(seededBiblioteca);
-            appStorage.setItem("terra-biblioteca-treinos", JSON.stringify(seededBiblioteca));
+            setBibliotecaTreinos(normalized);
+            appStorage.setItem("terra-biblioteca-treinos", JSON.stringify(normalized));
           }
           setQuarentenaTreinos(normalizedQuarentena);
           const storedSnapshots = appStorage.getItem(TREINO_ARCHIVE_SNAPSHOTS_KEY);
@@ -706,11 +697,8 @@ export function useAppController() {
           appStorage.removeItem("terra-biblioteca-treinos");
         }
       }
-      const seededBiblioteca = seedTestTreinos(defaultBibliotecaTreinos, normalizedQuarentena) as ModeloTreino[];
-      appStorage.setItem("terra-biblioteca-treinos", JSON.stringify(seededBiblioteca));
-      appStorage.setItem(QUARENTENA_TREINOS_KEY, JSON.stringify(normalizedQuarentena));
-      appStorage.setItem(TREINO_ARCHIVE_SNAPSHOTS_KEY, "{}");
-      setBibliotecaTreinos(seededBiblioteca);
+      // Base zerada: sem biblioteca guardada, nada é criado nem gravado ao abrir (a biblioteca começa vazia).
+      setBibliotecaTreinos([]);
       setQuarentenaTreinos(normalizedQuarentena);
       setTreinoArchiveSnapshots({});
     }
@@ -756,31 +744,6 @@ export function useAppController() {
       const withPrescricaoSnapshots = (plan: PlanoCiclo): PlanoCiclo => plan.workoutSnapshots
         ? plan
         : { ...plan, workoutSnapshots: snapshotTreinosPrescricao(prescricaoSource, plan.workoutIds) as Record<string, ModeloTreino> };
-      // Demonstração escrita por nome e guardada pelo id fixo do aluno de demonstração (demoPorId).
-      const demoPlans: PlanosCiclo = demoPorId({
-        Beatriz: {
-          totalCycles: 3,
-          workoutIds: defaultBibliotecaTreinos.slice(0, 4).map((workout) => workout.id),
-          completed: [
-            { workout: "A", workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, date: localIsoDate(new Date(Date.now() - 8 * 86400000)) },
-            { workout: "B", workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, date: localIsoDate(new Date(Date.now() - 6 * 86400000)) },
-            { workout: "C", workoutId: defaultBibliotecaTreinos[2].id, workoutName: defaultBibliotecaTreinos[2].name, date: localIsoDate(new Date(Date.now() - 3 * 86400000)) },
-          ],
-          assignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)),
-          updatedAt: new Date(Date.now() - 12 * 86400000).toISOString(),
-        },
-        Davi: {
-          totalCycles: 1,
-          workoutIds: defaultBibliotecaTreinos.slice(0, 2).map((workout) => workout.id),
-          completed: [
-            { workout: "A", workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, date: localIsoDate(new Date(Date.now() - 5 * 86400000)) },
-            { workout: "B", workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, date: localIsoDate(new Date(Date.now() - 1 * 86400000)) },
-          ],
-          assignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)),
-          updatedAt: new Date(Date.now() - 9 * 86400000).toISOString(),
-        },
-      });
-      const sequenciaDemoPorId = demoPorId(demoSequenciaLengths);
       const storedPlans = appStorage.getItem("terra-planos-ciclo");
       if (storedPlans) {
         try {
@@ -790,48 +753,15 @@ export function useAppController() {
           if (lido.conflitos.length) console.warn("Planos guardados por nome sem aluno único: ficaram em pendentesPorNome.", lido.conflitos);
           const parsed = lido.mapa;
           let normalized = Object.fromEntries(Object.entries(parsed).map(([alunoId, plan]) => [alunoId, withPrescricaoSnapshots(normalizePlanoCiclo(plan))])) as PlanosCiclo;
-          if (!appStorage.getItem(demoSequenciaMigrationKey)) {
-            normalized = Object.fromEntries(Object.entries(normalized).map(([name,plan]) => {
-              const sequenciaLength = propriaDe<number>(sequenciaDemoPorId, name);
-              if (!sequenciaLength) return [name,plan];
-              const treinoIds = defaultBibliotecaTreinos.slice(0,sequenciaLength).map(workout => workout.id);
-              const sequenciaChanged = plan.workoutIds.length !== treinoIds.length || plan.workoutIds.some((id,index) => id !== treinoIds[index]);
-              return [name,{...plan,workoutIds: treinoIds,workoutSnapshots:sequenciaChanged ? undefined : plan.workoutSnapshots,completed:sequenciaChanged ? [] : plan.completed,assignedAt:sequenciaChanged ? localIsoDate() : plan.assignedAt}];
-            })) as PlanosCiclo;
-            appStorage.setItem(demoSequenciaMigrationKey,"1");
-          }
-          if (!appStorage.getItem(demoCicloMigrationKey)) {
-            normalized = {
-              ...normalized,
-              ...Object.fromEntries(Object.entries(demoPlans).filter(([alunoId]) => !propriaDe(normalized, alunoId))),
-            };
-            appStorage.setItem(demoCicloMigrationKey, "1");
-          }
           normalized = Object.fromEntries(Object.entries(normalized).map(([name, plan]) => [name, withPrescricaoSnapshots(plan)])) as PlanosCiclo;
-          normalized = seedTestPlanosCiclo(normalized, prescricaoSource) as PlanosCiclo;
           setPlanosCiclo(normalized);
           appStorage.setItem("terra-planos-ciclo", textoDocumentoPorAluno(appStorage, "terra-planos-ciclo", normalized));
         } catch {
           appStorage.removeItem("terra-planos-ciclo");
         }
       } else {
-        const seeded: PlanosCiclo = {
-          ...demoPorId<PlanoCiclo>({
-            Ana: { totalCycles: 6, workoutIds: defaultSequenciaIds, completed: [{workout:"A",workoutId:defaultSequenciaIds[0],workoutName:defaultBibliotecaTreinos[0].name,date:localIsoDate(new Date(Date.now()-4*86400000))},{workout:"B",workoutId:defaultSequenciaIds[1],workoutName:defaultBibliotecaTreinos[1].name,date:localIsoDate(new Date(Date.now()-2*86400000))}], assignedAt: localIsoDate() },
-            Carlos: { totalCycles: 4, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
-            Luiza: { totalCycles: 6, workoutIds: defaultSequenciaIds.slice(0,2), completed: [], assignedAt: localIsoDate() },
-            Marcos: { totalCycles: 5, workoutIds: defaultSequenciaIds, completed: [], assignedAt: localIsoDate() },
-          }),
-          ...demoPlans,
-        };
-        const seededWithSnapshots = seedTestPlanosCiclo(
-          Object.fromEntries(Object.entries(seeded).map(([name, plan]) => [name, withPrescricaoSnapshots(normalizePlanoCiclo(plan))])) as PlanosCiclo,
-          prescricaoSource,
-        ) as PlanosCiclo;
-        appStorage.setItem("terra-planos-ciclo", JSON.stringify(seededWithSnapshots));
-        appStorage.setItem(demoSequenciaMigrationKey,"1");
-        appStorage.setItem(demoCicloMigrationKey,"1");
-        setPlanosCiclo(seededWithSnapshots);
+        // Base zerada: sem plano guardado, nenhum plano é criado nem gravado (nada de demonstração).
+        setPlanosCiclo({});
       }
       const storedCargas = appStorage.getItem("terra-exercicios-cargas");
       if (storedCargas) {
@@ -842,9 +772,7 @@ export function useAppController() {
         if (lidoCargas.mapa) appStorage.setItem("terra-exercicios-cargas", textoDocumentoPorAluno(appStorage, "terra-exercicios-cargas", migratedCargas));
       }
       else {
-        const seededCargas: HistoricoCargasExercicios = {};
-        appStorage.setItem("terra-exercicios-cargas", JSON.stringify(seededCargas));
-        setHistoricoCargasExercicios(seededCargas);
+        setHistoricoCargasExercicios({});
       }
     }
     readCicloData();
@@ -904,24 +832,15 @@ export function useAppController() {
       } catch {
         setHistoricoStorage("local");
       }
-      const addDemoActivities = !appStorage.getItem(demoActivityMigrationKey);
       const stored = appStorage.getItem("terra-registro-frequencia");
-      const today = new Date().getDate();
-      const makeDates = (days: number[]) => days.filter(day => day <= today).map(day => `${monthPrefix}-${String(day).padStart(2,"0")}`);
-      let nextLog: RegistroFrequencia;
+      let nextLog: RegistroFrequencia = {};
       if (stored) {
         // Migração (Parte B): chave por nome -> id do aluno; o que não tem aluno único vai para pendentesPorNome.
         const lido = lerDocumentoPorAluno<string[]>(appStorage, "terra-registro-frequencia");
         if (lido.conflitos.length) console.warn("Frequência guardada por nome sem aluno único: ficou em pendentesPorNome.", lido.conflitos);
         nextLog = { ...(lido.mapa || {}) };
-      } else {
-        nextLog = demoPorId({ Ana: makeDates([1,2,4,5,7,8,10]), Luiza: makeDates([1,3,5,7,9]), Carlos: makeDates([2,4,6,8]), Marcos: makeDates([1,4,8]) });
+        appStorage.setItem("terra-registro-frequencia", textoDocumentoPorAluno(appStorage, "terra-registro-frequencia", nextLog));
       }
-      if (addDemoActivities) {
-        const demoAtividades = demoPorId({ Beatriz: makeDates([2,4,6,8,11,13]), Davi: makeDates([5,9]) });
-        for (const [alunoId, datas] of Object.entries(demoAtividades)) if (!propriaDe(nextLog, alunoId)) nextLog[alunoId] = datas;
-      }
-      appStorage.setItem("terra-registro-frequencia", textoDocumentoPorAluno(appStorage, "terra-registro-frequencia", nextLog));
       setRegistroFrequencia(nextLog);
 
       let bibliotecaForHistorico = defaultBibliotecaTreinos;
@@ -936,41 +855,19 @@ export function useAppController() {
         if (storedCargas) cargasForHistorico = JSON.parse(storedCargas) as HistoricoCargasExercicios;
       } catch { /* registros antigos continuam legíveis sem a carga em cache */ }
 
-      // Demonstração escrita por nome: guarda pelo id do aluno de demonstração, com o nome como rótulo do registro.
-      const historicoDemo = (porNome: Record<string, Array<Record<string, unknown>>>) => demoPorId(Object.fromEntries(
-        Object.entries(porNome).map(([nome, registros]) => [nome, registros.map(registro => ({ ...registro, studentName: nome }))]),
-      ));
       const storedHistorico = appStorage.getItem("terra-historico-treinos");
-      const historicoSeed = historicoDemo({ Ana: [
-        { date: "2026-07-26", completedAt: "2026-07-26T10:00:00.000Z", workoutId: defaultSequenciaIds[0], workoutName: defaultBibliotecaTreinos[0].name, workoutTier: defaultBibliotecaTreinos[0].tier, letter: "A", sequence: "ABC", cycleNumber: 1 },
-        { date: "2026-07-26", completedAt: "2026-07-26T11:30:00.000Z", workoutId: defaultSequenciaIds[1], workoutName: defaultBibliotecaTreinos[1].name, workoutTier: defaultBibliotecaTreinos[1].tier, letter: "B", sequence: "ABC", cycleNumber: 1 },
-      ] });
       let cachedHistorico: HistoricoTreinos;
       try {
         // Migração (Parte B): chave por nome -> id; cada registro passa a ter studentId = id (nome fica de rótulo).
-        // Histórico guardado como LISTA (versão antiga aceitava) é lido como lista, nunca trocado pela demonstração.
+        // Histórico guardado como LISTA (versão antiga aceitava) é lido como lista. Sem histórico guardado: vazio.
         const lido = storedHistorico ? lerHistoricoGuardado(appStorage) : null;
         if (lido?.conflitos.length) console.warn("Histórico guardado por nome sem aluno único: ficou em pendentesPorNome.", lido.conflitos);
-        cachedHistorico = normalizeHistoricoTreinos(lido?.valor || historicoSeed, bibliotecaForHistorico, cargasForHistorico);
+        cachedHistorico = normalizeHistoricoTreinos(lido?.valor || {}, bibliotecaForHistorico, cargasForHistorico);
       } catch {
-        cachedHistorico = normalizeHistoricoTreinos(historicoSeed, bibliotecaForHistorico, cargasForHistorico);
+        cachedHistorico = normalizeHistoricoTreinos({}, bibliotecaForHistorico, cargasForHistorico);
       }
-      if (addDemoActivities) {
-        const scenarioHistorico = normalizeHistoricoTreinos(historicoDemo({
-          Beatriz: [
-            { date: localIsoDate(new Date(Date.now() - 8 * 86400000)), workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, letter: "A", sequence: "ABCD", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)) },
-            { date: localIsoDate(new Date(Date.now() - 6 * 86400000)), workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, letter: "B", sequence: "ABCD", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)) },
-            { date: localIsoDate(new Date(Date.now() - 3 * 86400000)), workoutId: defaultBibliotecaTreinos[2].id, workoutName: defaultBibliotecaTreinos[2].name, letter: "C", sequence: "ABCD", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 12 * 86400000)) },
-          ],
-          Davi: [
-            { date: localIsoDate(new Date(Date.now() - 5 * 86400000)), workoutId: defaultBibliotecaTreinos[0].id, workoutName: defaultBibliotecaTreinos[0].name, letter: "A", sequence: "AB", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)) },
-            { date: localIsoDate(new Date(Date.now() - 1 * 86400000)), workoutId: defaultBibliotecaTreinos[1].id, workoutName: defaultBibliotecaTreinos[1].name, letter: "B", sequence: "AB", cycleNumber: 1, prescriptionAssignedAt: localIsoDate(new Date(Date.now() - 9 * 86400000)) },
-          ],
-        }), bibliotecaForHistorico, cargasForHistorico);
-        cachedHistorico = mergeHistoricoTreinos(cachedHistorico, scenarioHistorico);
-        appStorage.setItem(demoActivityMigrationKey, "1");
-      }
-      cachedHistorico = gravarDocumentoPorAluno(appStorage, "terra-historico-treinos", cachedHistorico).mapa as HistoricoTreinos;
+      // Base zerada: só regrava o que já existia guardado (a abertura não cria o documento do histórico).
+      if (storedHistorico) cachedHistorico = gravarDocumentoPorAluno(appStorage, "terra-historico-treinos", cachedHistorico).mapa as HistoricoTreinos;
       setHistoricoTreinos(cachedHistorico);
       setHistoricoTreinosLoaded(true);
 

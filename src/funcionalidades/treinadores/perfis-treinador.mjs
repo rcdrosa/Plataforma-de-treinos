@@ -4,6 +4,8 @@ import { INITIAL_PERFIL_PIN } from "../alunos/pin-perfil.mjs";
 export const TREINADORES_STORAGE_KEY = "terra-treinadores-v1";
 export const ACCESS_SESSION_KEY = "terra-sessao-acesso-v1";
 
+// MODELO de perfil de treinador (forma dos dados), usado só nos testes e no tipo PerfilTreinador. Desde o lote
+// "modo-base-real" o app NÃO cria este perfil: sem treinadores guardados, a lista começa vazia.
 export const initialPerfisTreinador = [
   {
     id: "counselor-initial",
@@ -30,7 +32,7 @@ export const initialPerfisTreinador = [
 export const ROTULO_PROFESSOR = "Professor";
 
 export function normalizePerfisTreinador(value) {
-  if (!Array.isArray(value)) return initialPerfisTreinador;
+  if (!Array.isArray(value)) return [];
   return value.filter(item => item && item.role === "counselor").map((item, index) => {
     const quarentenado = Boolean(item.quarantined || item.archived);
     // C13: lista de alunos guardada pelo professor arquivado (só existe enquanto ele está arquivado)
