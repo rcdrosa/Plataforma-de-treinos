@@ -6,12 +6,14 @@
 // Várias crianças: uma aba para cada; trocar de aba pausa a outra e guarda tudo (sem PIN). Voltar do jogo para a
 // administração pede o PIN. "+ Adicionar criança" passa pelo PIN e pela janela "Quem vai jogar agora?".
 // Recarregou a página no meio do jogo: volta direto para o jogo (grupo guardado neste navegador), sem PIN.
+// Partida salva (D6): sozinha ao fim de cada parada, no OK do dado e ao trocar de aba (silenciosa: se falha, tenta de
+// novo na próxima e mostra um aviso discreto), e no "Sair › Continuar mais tarde". "Sair" vale para todas as abas.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import { baseDoSite } from "../../../app/rotas.mjs";
 import { PERSONAGENS } from "../config/temporada-1.mjs";
-import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, type Grupo } from "../abas.mjs";
+import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, type Grupo } from "../abas.mjs";
 import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblioteca } from "../arquivos-kids.mjs";
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
@@ -22,6 +24,7 @@ import { criarMusica } from "../motor/musica.mjs";
 import { AdminKids } from "./admin/AdminKids";
 import type { EscolhaJogo } from "./admin/JanelaQuemJoga";
 import { CarregandoKids } from "./CarregandoKids";
+import { JanelaSair } from "./JanelaSair";
 import { TelaPinKids } from "./TelaPinKids";
 import { TelaPersonagem } from "./TelaPersonagem";
 import { TelaDado } from "./TelaDado";
@@ -134,6 +137,8 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   const [biblioteca, setBiblioteca] = useState<Biblioteca | null>(null);
   const [vila, setVila] = useState<HTMLImageElement | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
+  const [sair, setSair] = useState(false);
+  const [avisoPartida, setAvisoPartida] = useState("");
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
   const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome)) : null), [biblioteca]);
@@ -264,11 +269,59 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   // Cada tela muda SÓ a sessão dela (pelo id), mesmo que a resposta chegue depois de trocar de aba: nada se mistura.
   // A função fica presa ao id da aba aberta (as telas são recriadas ao trocar de aba, pela key).
   const ativaId = ativa?.id ?? "";
-  const atualizarAtiva = useMemo(() => (mudar: (s: Sessao) => Sessao) =>
-    setGrupo((g) => { const s = g.abas.find((x) => x.id === ativaId); return s ? atualizarAba(g, mudar(s)) : g; }), [ativaId, setGrupo]);
+
+  /** Salva a partida da criança sem atrapalhar o jogo (só com o 006); se falha, avisa de leve e tenta na próxima. */
+  const autosalvar = useCallback((s: Sessao) => {
+    if (s.fase !== "jogo") return;
+    void repo.estado006()
+      .then((com006) => (com006 ? repo.salvarPartida(s, Date.now()) : undefined))
+      .then(() => setAvisoPartida(""), () => setAvisoPartida("⚠ A partida não foi salva agora; tento de novo na próxima parada."));
+  }, [repo]);
+  const feitas = (s: Sessao) => Object.values(s.estados).filter((e) => e.feita).length;
+
+  const atualizarAtiva = useMemo(() => (mudar: (s: Sessao) => Sessao) => {
+    let antes: Sessao | null = null, depois: Sessao | null = null;
+    setGrupo((g) => { const s = g.abas.find((x) => x.id === ativaId); if (!s) return g; antes = s; depois = mudar(s); return atualizarAba(g, depois); });
+    const a = antes as Sessao | null, d = depois as Sessao | null;
+    // fim de uma parada (baú, monstro ou figurinha) ou o OK do dado: salva a partida
+    if (a && d && d.fase === "jogo" && (a.fase !== "jogo" || feitas(d) > feitas(a))) autosalvar(d);
+  }, [ativaId, setGrupo, autosalvar]);
 
   function trocarAba(id: string) {
+    const saindo = abaAtiva(grupoRef.current);
     setGrupo((g) => retomarAtiva(ativarAba(g, id, Date.now()), Date.now()));
+    // trocar de aba: salva a partida de quem fica para trás (a gravação já pausa o relógio na cópia)
+    if (saindo && saindo.id !== id) autosalvar(saindo);
+  }
+
+  /** Sair › Continuar mais tarde: salva a partida de cada criança em jogo e volta à administração (com PIN). */
+  async function continuarDepois() {
+    const agoraSair = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraSair);
+    if (!(await repo.estado006())) {
+      // sem o 006 não há partida salva no banco: o jogo continua guardado só neste navegador
+      setGrupo(() => g);
+      setSair(false); setTela({ t: "pin", depois: "admin" });
+      return;
+    }
+    for (const s of g.abas) {
+      if (s.fase === "jogo") await repo.salvarPartida(s, agoraSair);
+      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); await repo.descartarPartida(s.praticante.id); }
+    }
+    setGrupo(() => criarGrupo());
+    setSair(false); setTela({ t: "pin", depois: "admin" });
+  }
+  /** Sair › Encerrar partida: cada criança em jogo vira "abandonada" (o treino volta), sem partida salva. */
+  async function encerrar() {
+    const agoraSair = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraSair);
+    const com006 = await repo.estado006();
+    for (const s of g.abas) {
+      if (s.fase === "jogo") { await repo.abandonarSessao(s, agoraSair); if (com006) await repo.descartarPartida(s.praticante.id); }
+      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); if (com006) await repo.descartarPartida(s.praticante.id); }
+    }
+    setGrupo(() => criarGrupo());
+    setSair(false); setTela({ t: "pin", depois: "admin" });
   }
   function adicionarCrianca() {
     setGrupo((g) => pausarTudo(g, Date.now()));
@@ -350,8 +403,14 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
           ))}
         </div>
         {grupo.abas.length > 0 && <span className="kj-total" data-kids="tempo-total">Tempo total: {textoDuracao(tp.total)}</span>}
+        {avisoPartida && <small className="kj-aviso-partida" role="status" data-kids="aviso-partida">{avisoPartida}</small>}
         <button type="button" className="kj-adicionar" data-kids="adicionar" onClick={adicionarCrianca} disabled={Boolean(escolhendo)}>+ Adicionar criança</button>
+        <button type="button" className="kj-sair" data-kids="sair" onClick={() => setSair(true)} disabled={Boolean(escolhendo)}>Sair</button>
       </nav>
+      {sair && (
+        <JanelaSair nomes={grupo.abas.filter((s) => s.fase !== "fim" || !s.salva).map((s) => s.praticante.nome)}
+          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)} />
+      )}
       <section className="kj-palco">
         {escolhendo && tela.t === "personagens" && (
           <TelaPersonagem key={`${tela.indice}-${escolhendo.crianca.id}`} nome={escolhendo.crianca.nome} inicial={escolhendo.personagem} atlasDe={atlasDe}

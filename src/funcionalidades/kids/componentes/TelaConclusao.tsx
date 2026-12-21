@@ -1,7 +1,8 @@
 "use client";
 // Jogo Kids: conclusão (depois de falar com o Professor Terrinha). 100% do treino, baús abertos, monstros derrotados
 // x de y, figurinha e o TEMPO TOTAL (do OK do dado até falar com ele). A sessão é gravada no histórico da criança
-// uma vez só: trava síncrona aqui (useRef) e trava por id no repositório; o banco ignora id repetido.
+// uma vez só: trava síncrona aqui (useRef) e trava por id no repositório; o banco ignora id repetido. Depois de
+// gravada, a partida salva da criança é descartada.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RepositorioKids } from "../repositorio-kids.mjs";
 import { resumoConclusao, textoDuracao, type Sessao } from "../sessao.mjs";
@@ -17,7 +18,12 @@ export function TelaConclusao({ sessao, repo, aoAtualizar, onFechar }: { sessao:
     trava.current = true;
     setEstado("salvando"); setErro("");
     repo.salvarSessao(sessao).then(
-      () => { setEstado("salvo"); aoAtualizar((s) => (s.id === sessao.id ? { ...s, salva: true } : s)); },
+      () => {
+        setEstado("salvo"); aoAtualizar((s) => (s.id === sessao.id ? { ...s, salva: true } : s));
+        // concluída: a partida salva desta criança não serve mais (se falhar, "Quem vai jogar agora?" percebe que a
+        // sessão já foi registrada e a descarta lá)
+        void repo.estado006().then((com006) => (com006 ? repo.descartarPartida(sessao.praticante.id) : undefined)).catch(() => {});
+      },
       (e: Error) => { setEstado("erro"); setErro(e.message); trava.current = false; },
     );
   }, [repo, sessao, aoAtualizar]);

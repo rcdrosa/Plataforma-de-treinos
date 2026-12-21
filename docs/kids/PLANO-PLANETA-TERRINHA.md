@@ -43,11 +43,11 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 2 | 2b | administração com 4 abas (substitui a TelaRicardo e a TelaCrianca, apagadas) | `componentes/admin/*`, `TelaPinKids.tsx`, `TelaPersonagem.tsx`, `kids.css` | `tests/navegador-kids-admin.test.mjs` | feito |
 | 2 | 2c | "▶ Começar o jogo", "Quem vai jogar agora?" e carregamento | `componentes/admin/JanelaQuemJoga.tsx`, `CarregandoKids.tsx`, `KidsJogo.tsx` | idem e `tests/navegador-kids.test.mjs` (8 casos no fluxo novo) | feito |
 | 2 | 2d | travas síncronas e "Salvando… / Salvo" | `componentes/admin/comum.tsx` (`useGravacao`) | duplo clique no Salvar grava 1 vez (`navegador-kids-admin`) | feito |
-| 3 | 3a | fila no jogo | `KidsJogo.tsx`, `sessao.mjs` | `tests/navegador-kids-fila.test.mjs` | em parte (Fase 2: a sessão já nasce do `proximoItem` com o `fila_item_id`; falta o teste) |
-| 3 | 3b | botão Sair: Continuar mais tarde e Encerrar | `componentes/JanelaSair.tsx` | idem | pendente |
-| 3 | 3c | Continuar partida e Começar nova | `JanelaQuemJoga.tsx`, `KidsJogo.tsx` | idem | em parte (Fase 2: a janela já oferece; falta salvar a partida e o teste) |
-| 3 | 3d | testes de navegador da fila e da partida salva | `tests/navegador-kids-fila.test.mjs` | — | pendente |
-| 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.mjs` | captura com N = 3 e N = 7 e tamanho do pacote | pendente |
+| 3 | 3a | fila no jogo | `KidsJogo.tsx`, `sessao.mjs` | `tests/navegador-kids-fila.test.mjs` | feito (Fase 3) |
+| 3 | 3b | botão Sair: Continuar mais tarde e Encerrar | `componentes/JanelaSair.tsx` | idem | feito (Fase 3; o Sair vale para TODAS as abas) |
+| 3 | 3c | Continuar partida e Começar nova | `JanelaQuemJoga.tsx`, `KidsJogo.tsx` | idem | feito (Fase 3) |
+| 3 | 3d | testes de navegador da fila e da partida salva | `tests/navegador-kids-fila.test.mjs` | — | feito (Fase 3: 0 de 6 antes do código, 6 de 6 depois) |
+| 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.ts` | captura com N = 3 e N = 7 e tamanho do pacote | feito (Fase 3) |
 | 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | pendente |
 | 5 | 5a–5c | Professor Terrinha e comemoração | `motor/motor-mapa.mjs`, `TelaConclusao.tsx`, `motor/cor-mascara.mjs` | `tests/kids-cor-mascara.test.mjs` e capturas | pendente |
 | 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | pendente |
@@ -141,3 +141,15 @@ Ressalvas da Fase 1:
 - typecheck: saída 0; lint: 0 erros, 0 avisos.
 - Capturas (dados de teste do Supabase falso, sem arte): `docs/kids/capturas-planeta-terrinha/admin-inicio.png`, `admin-criancas.png`, `admin-treinos.png`, `admin-exercicios.png`, `admin-quem-joga.png`, `admin-sem-006.png`.
 - Decisões da Fase 2: (6) o PIN pede o do administrador da Terra (`tentarPin`, o mesmo da TelaRicardo); (7) o cartão do menu mudou de título mas o `data-modulo` continua `kids`; (8) a prévia da névoa na administração baixa só `thumb_vila.jpg` (sem ela, fundo liso); (9) "+ Adicionar criança" no jogo pede o PIN e abre a administração já com a janela "Quem vai jogar agora?"; (10) fechar a última aba volta ao PIN.
+
+## Provas da Fase 3 (22/12/2026)
+
+- Antes do código: `tests/navegador-kids-fila.test.mjs` com ℹ pass 0, ℹ fail 6 (`docs/kids/verificacao-planeta-terrinha/fase3-antes-do-codigo.txt`). O caso 1 passava antes (a fila já tinha sido ligada na Fase 2) e foi reforçado com a partida salva sozinha no fim da 1ª parada; aí os 6 falharam.
+- Depois do código, rodado sozinho: ℹ pass 6, ℹ fail 0 (`fase3-depois-do-codigo-fila.txt`). Rodado junto com `navegador-kids` (`fase3-depois-kids-e-fila-em-paralelo.txt`), o Vite do arquivo da fila caiu ao subir ("Vite exited before ready", dois Vite ao mesmo tempo); os 8 de `navegador-kids` passaram.
+- Mutações manuais (restauradas, conferido com grep): M3, sem salvar a partida no fim da parada → o caso 1 falha; M4, Encerrar sem gravar a abandonada → o caso 2 falha; M5, o dado 3D mirando a face seguinte → os casos 1 e 2 do dado falham com "actual '4', expected '3'" e "actual '8', expected '7'".
+- `tests/navegador-kids-dado.test.mjs`: ℹ pass 3, ℹ fail 0 (N = 3 com faces 1 a 5; N = 7 com faces 1 a 9; sem WebGL, dado 2D). A face conferida é a que ficou virada para a câmera pela rotação real do dado, não o alvo pedido. O teste do dado foi escrito junto com o código (não há "antes"); a prova de que ele pega erro é a M5. Ele pegou um defeito de verdade no dado 2D (a lista de faces recriada a cada desenho reiniciava a contagem e o dado girava para sempre), corrigido com `useMemo`.
+- `navegador-kids` ℹ pass 8; `navegador-kids-admin` ℹ pass 2; `navegador-area-logada` ℹ pass 4; typecheck saída 0; lint 0 erros, 0 avisos.
+- Pacote principal do `build:pages` (os .js do `modulepreload`, medido por `scripts/tamanho-pacote-pages.mjs`): antes 1.227.010 bytes, depois 1.227.039 bytes; three.js ausente do principal; está só em `dado-3d-*.js` (488.902 bytes), baixado na tela do dado (`pacote-antes-do-three.txt`, `pacote-depois-do-three.txt`). three 0.170.0 e @types/three 0.170.0 fixos via npm (o módulo do protótipo não é publicado como pacote; o npm com versão exata é o caminho mais leve e conferível).
+- Capturas (dado desenhado por código, sem arte do pacote; fundo e bichinhos falsos): `docs/kids/capturas-planeta-terrinha/dado-n3.png`, `dado-n7.png`, `dado-2d.png`.
+- Decisões da Fase 3: (11) o **Sair vale para TODAS as abas** (todas as crianças da sessão); (12) sem o 006, "Continuar mais tarde" guarda o grupo só neste navegador (como hoje) e volta ao PIN; (13) abas ainda no dado são largadas no Sair (o treino delas continua o próximo da fila; não havia progresso); (14) abas que já terminaram e ainda não foram guardadas são guardadas no Sair (Continuar mais tarde e Encerrar); (15) o dado 3D tem um botão "🎲 Rolar o dado" (o arrasto gira o cristal; clicar no cristal não rola, para o arrasto não virar rolagem sem querer); (16) a face mostrada é a primeira face com o número N (`faceDoResultado`).
+

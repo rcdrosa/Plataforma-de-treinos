@@ -1,0 +1,8 @@
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+
+Gerando index.html pelo servidor do build (basePath)…
+Build do Pages pronto em dist\client/ (371 arquivos).

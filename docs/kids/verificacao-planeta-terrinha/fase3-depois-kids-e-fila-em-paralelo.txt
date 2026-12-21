@@ -1,0 +1,72 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 1 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids.test.mjs tests/navegador-kids-fila.test.mjs
+
+✖ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (7720.166ms)
+✖ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (0.7211ms)
+✖ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (0.1146ms)
+✖ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (0.0326ms)
+✖ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (0.042ms)
+✖ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (0.0308ms)
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (56220.152ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (12854.3685ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (10807.3002ms)
+✔ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (5917.0151ms)
+✔ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (1321.3841ms)
+✔ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (4097.6048ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (1210.2874ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (6692.9224ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 8
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100393.5882
+
+✖ failing tests:
+
+test at tests\navegador-kids-fila.test.mjs:80:1
+✖ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (7720.166ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-kids-fila.test.mjs:111:1
+✖ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (0.7211ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-kids-fila.test.mjs:130:1
+✖ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (0.1146ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-kids-fila.test.mjs:162:1
+✖ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (0.0326ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-kids-fila.test.mjs:175:1
+✖ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (0.042ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-kids-fila.test.mjs:192:1
+✖ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (0.0308ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:25:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
