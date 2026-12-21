@@ -1,3 +1,4 @@
+export const CHAVE_MUSICA: string;
 export type Musica = {
   readonly ligada: boolean;
   ligar(): void;
@@ -9,4 +10,4 @@ export type Musica = {
   tocar(nome: string | null, rapido?: boolean): void;
   destruir(): void;
 };
-export function criarMusica(obterBytes: (nome: string) => Promise<ArrayBuffer | null>): Musica;
+export function criarMusica(obterBytes: (nome: string) => Promise<ArrayBuffer | null>, preferencia?: { ler(): string | null; gravar(v: "ligada" | "desligada"): void } | null): Musica;

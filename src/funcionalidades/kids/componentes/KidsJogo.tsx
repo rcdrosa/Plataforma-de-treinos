@@ -20,7 +20,7 @@ import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, t
 import { sementeNova } from "../missao.mjs";
 import { revelarMapaInteiro } from "../motor/motor-mapa.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
-import { criarMusica } from "../motor/musica.mjs";
+import { CHAVE_MUSICA, criarMusica } from "../motor/musica.mjs";
 import { AdminKids } from "./admin/AdminKids";
 import type { EscolhaJogo } from "./admin/JanelaQuemJoga";
 import { CarregandoKids } from "./CarregandoKids";
@@ -141,7 +141,8 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   const [avisoPartida, setAvisoPartida] = useState("");
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
-  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome)) : null), [biblioteca]);
+  // a escolha do botão da música é lembrada neste navegador (G2; chave "exclude" do catálogo do backup)
+  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome), { ler: () => appStorage.getItem(CHAVE_MUSICA), gravar: (v) => appStorage.setItem(CHAVE_MUSICA, v) }) : null), [biblioteca]);
 
   const guardar = useCallback((g: Grupo) => {
     try { appStorage.setItem(CHAVE_JOGO, grupoParaTexto(g, Date.now())); } catch { /* armazenamento cheio: o jogo continua, só não guarda */ }
@@ -422,7 +423,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
             }} />
         )}
         {!escolhendo && ativa && ativa.fase === "dado" && (
-          <TelaDado key={ativa.id} sessao={ativa} onOk={(s) => { musica?.ligar(); atualizarAtiva(() => s); }} />
+          <TelaDado key={ativa.id} sessao={ativa} onOk={(s) => { musica?.noGesto(); atualizarAtiva(() => s); }} />
         )}
         {!escolhendo && ativa && ativa.fase === "jogo" && (
           <JogoMapa key={ativa.id} sessao={ativa} biblioteca={biblioteca} atlas={atlasDe(ativa.praticante.personagem)} musica={musica} aoAtualizar={atualizarAtiva} />

@@ -1,0 +1,44 @@
+[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids.test.mjs
+
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (55447.9961ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (12883.2295ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (10496.1307ms)
+✔ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (5829.0049ms)
+✔ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (1335.6776ms)
+✔ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (4105.6529ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (1342.8866ms)
+✖ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (7.7993ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (15704.4536ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108338.4911
+
+✖ failing tests:
+
+test at tests\navegador-kids.test.mjs:319:1
+✖ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (7.7993ms)
+  AssertionError [ERR_ASSERTION]: a escolha fica guardada (chave exclude: só deste navegador)
+  + actual - expected
+  
+  + null
+  - 'desligada'
+  
+      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:324:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'desligada',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

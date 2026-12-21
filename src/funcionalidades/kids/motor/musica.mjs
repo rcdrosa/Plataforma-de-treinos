@@ -3,10 +3,16 @@
 // O navegador só deixa tocar som depois de um clique: `ligar()` é chamado no clique do OK do dado, e `noGesto()` no
 // primeiro clique ou tecla depois de reabrir a página no meio do jogo (antes de 21/12/2026 a música não voltava:
 // só o OK do dado ligava, e quem reabre já cai no mapa). `quer` guarda a escolha do botão (desligou = fica desligada).
+// A escolha do botão é lembrada ao recarregar (G2): `preferencia` lê e grava "ligada" | "desligada" (quem chama guarda
+// em terra-kids-musica-v1 pelo appStorage; chave "exclude": só deste navegador).
 
-/** `obterBytes(nome)` -> Promise<ArrayBuffer|null>. */
-export function criarMusica(obterBytes) {
-  let ac = null, mestre = null, ligada = false, desejada = null, tocando = null, quer = true;
+/** Onde a escolha do botão fica guardada (só deste navegador). */
+export const CHAVE_MUSICA = "terra-kids-musica-v1";
+
+/** `obterBytes(nome)` -> Promise<ArrayBuffer|null>. `preferencia`: { ler(): "ligada"|"desligada"|null, gravar(v) }. */
+export function criarMusica(obterBytes, preferencia = null) {
+  let ac = null, mestre = null, ligada = false, desejada = null, tocando = null, quer = preferencia?.ler() !== "desligada";
+  const guardar = (v) => { try { preferencia?.gravar(v); } catch { /* sem armazenamento: só não lembra */ } };
   const buffers = new Map();
   const ouvintes = new Set();
   const avisar = () => { for (const f of ouvintes) f(ligada); };
@@ -53,10 +59,11 @@ export function criarMusica(obterBytes) {
         ac = new Ctx(); mestre = ac.createGain(); mestre.gain.value = 0.7; mestre.connect(ac.destination);
       }
       ac.resume().catch(() => {});
+      if (!quer) guardar("ligada");
       quer = true; ligada = true; aplicar(1).catch(() => {}); avisar();
     },
-    desligar() { quer = false; ligada = false; aplicar(0.4).catch(() => {}); avisar(); },
-    /** Clique ou tecla da criança: liga se ela não desligou pelo botão (o navegador já deixa tocar). */
+    desligar() { quer = false; guardar("desligada"); ligada = false; aplicar(0.4).catch(() => {}); avisar(); },
+    /** Clique ou tecla da criança (e o OK do dado): liga se ela não desligou pelo botão (o navegador já deixa tocar). */
     noGesto() { if (quer && !ligada) this.ligar(); },
     /** Avisa quando liga ou desliga (o botão mostra o estado). Devolve a função que para de avisar. */
     ouvir(f) { ouvintes.add(f); return () => { ouvintes.delete(f); }; },

@@ -50,9 +50,9 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.ts` | captura com N = 3 e N = 7 e tamanho do pacote | feito (Fase 3) |
 | 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | feito (Fase 4) |
 | 5 | 5a–5c | Professor Terrinha e comemoração | `motor/motor-mapa.mjs`, `TelaConclusao.tsx`, `motor/cor-mascara.mjs` | `tests/kids-cor-mascara.test.mjs` e capturas | feito (Fase 5) |
-| 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | pendente |
-| 6 | G2 | música desligada lembrada ao recarregar | `motor/musica.mjs`, catálogo do backup | teste | pendente |
-| 6 | G3 | tirar "Jogo Kids/" do `.gitignore` | `.gitignore` | `kids-arquivos-fora-do-site` | pendente |
+| 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | feito (Fase 6) |
+| 6 | G2 | música desligada lembrada ao recarregar | `motor/musica.mjs`, catálogo do backup | teste | feito (Fase 6) |
+| 6 | G3 | tirar "Jogo Kids/" do `.gitignore` | `.gitignore` | `kids-arquivos-fora-do-site` | feito (Fase 6) |
 | 7 | 7.1–7.5 | conferência, revisor, capturas, PR em rascunho, relatório | `docs/kids/RELATORIO-PLANETA-TERRINHA.md` | saídas gravadas | pendente |
 
 ## Decisões de desenho tomadas na Fase 0 (detalhe no relatório)
@@ -169,4 +169,10 @@ Ressalvas da Fase 1:
 - `navegador-kids` ℹ pass 8, `navegador-kids-fila` ℹ pass 6, `navegador-kids-monstro` ℹ pass 1.
 - Defeito achado pela captura e corrigido: o placar cortava "2 de 2 baús" em janela estreita (grade de 2 colunas fixas).
 - Decisões da Fase 5: (22) "perto" do Professor = 4 × `raioConversa` (`PERTO_PROFESSOR`); (23) "fala" é o quadro do momento da conversa e o "joinha" aparece na pose final da comemoração (o mapa troca para a comemoração logo que a conversa começa); (24) o "!" sai quando há a tira (fica no professor provisório); (25) a pose final "alterna entre jogos" pela paridade da semente do sorteio de cada jogo (não é uma alternância estrita: guardar a última pose exigiria uma chave nova no navegador); (26) o tempo do placar é o tempo ATIVO (`tempoAtivoMs`), o mesmo do histórico; (27) Continuar é o antigo "Fechar esta aba" (mesmo `data-kids=fechar-aba`): vai para a próxima criança ou, se era a última, para o PIN.
+
+## Provas da Fase 6 (22/12/2026)
+
+- G1: o cabeçalho do `005_kids.sql` diz "APLICADO NO SUPABASE REAL EM 20/12/2026 E CONFERIDO" (só comentário). `kids-supabase` e `kids-supabase-006` (PGlite): ℹ tests 13, ℹ pass 13. O `supabase/LEIA-ME.md` ganhou a seção do 006 ("AINDA NÃO APLICADO", 18 comandos, um por vez).
+- G2: teste novo `7b` em `navegador-kids`: antes do código ℹ pass 8, ℹ fail 1 ("a escolha fica guardada", `fase6-g2-antes-do-codigo.txt`); depois ℹ pass 9, ℹ fail 0 (`fase6-g2-depois-do-codigo.txt`). A escolha fica em `terra-kids-musica-v1` pelo `appStorage` (já classificada `exclude` na Fase 1). O OK do dado passou a respeitar a escolha (antes ligava sempre).
+- G3: `Jogo Kids/` saiu do `.gitignore`. O teste de contrato `kids-arquivos-fora-do-site` deixou de pular essa pasta (agora ela é conferida como qualquer outra) e passou a reconhecer as tiras novas (`terrinha_*`, `unicornio_*`): ℹ pass 4.
 

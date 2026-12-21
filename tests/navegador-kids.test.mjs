@@ -316,6 +316,25 @@ test("7. música: depois de reabrir a página no meio do jogo, volta no primeiro
   await b.waitFor("/🔊/.test(document.querySelector('[data-kids=musica]').textContent)");
 });
 
+test("7b. música desligada pelo botão continua desligada depois de recarregar a página (G2)", async () => {
+  await noMapaDe("Caio");
+  await b.waitFor(existe("[data-kids=musica]"));
+  if (/🔊/.test(await b.evaluate("document.querySelector('[data-kids=musica]').textContent"))) await clicar("[data-kids=musica]");
+  await b.waitFor("/🔇/.test(document.querySelector('[data-kids=musica]').textContent)");
+  assert.equal(await b.evaluate("localStorage.getItem('terra-kids-musica-v1')"), "desligada", "a escolha fica guardada (chave exclude: só deste navegador)");
+  await b.navigate(`${appUrl}?musica=2#kids`);
+  await b.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
+  await noMapaDe("Caio");
+  await b.waitFor(existe("[data-kids=musica]"));
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 200, y: 300, button: "left", clickCount: 1 });
+  // dá tempo de o clique ser tratado: espera o próximo quadro duas vezes (condição, não pausa fixa)
+  await b.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))");
+  assert.match(await b.evaluate("document.querySelector('[data-kids=musica]').textContent"), /🔇/, "recarregou: o clique no mapa não liga a música que foi desligada");
+  await clicar("[data-kids=musica]");
+  await b.waitFor("/🔊/.test(document.querySelector('[data-kids=musica]').textContent)");
+  assert.equal(await b.evaluate("localStorage.getItem('terra-kids-musica-v1')"), "ligada");
+});
+
 test("8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume", async () => {
   await noMapaDe("Caio");
   // abrir janela pede um gesto do usuário (senão o Chrome bloqueia o window.open)
