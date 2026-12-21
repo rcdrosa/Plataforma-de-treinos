@@ -4,6 +4,8 @@ Plataforma de treinos do Ricardo. Dono do pedido: Vinicius (não programa): expl
 
 ## Comandos (Windows/PowerShell: use `npm.cmd`)
 
+**No Windows, com o projeto no Google Drive (G:), rode tudo por `node scripts/local.mjs <script> [argumentos]`** (ex.: `node scripts/local.mjs dev`, `node scripts/local.mjs test:rapido`, `node scripts/local.mjs kids:enviar "<pasta>"`). O `node_modules` não pode ficar no Drive: o `npm ci` ali quebra (TAR_ENTRY_ERROR) e o G: não aceita atalho de pasta (junção). O `local.mjs` copia o projeto (git ls-files + `.env*`) para `%LOCALAPPDATA%\PlataformaTerra\trabalho`, instala ali as dependências quando o `package-lock.json` muda, roda o script e, no `dev`, copia cada arquivo salvo no Drive. O Drive continua sendo a fonte (código e git); a cópia nunca é editada. `npm.cmd run install:ci` e `npm.cmd run dev` no Drive já desviam para a cópia sozinhos. Fora do Windows (GitHub Actions) nada muda. Código em `scripts/dependencias-locais.mjs`; teste em `tests/dependencias-fora-do-drive.test.mjs`.
+
 - `npm.cmd run install:ci` — instala dependências (`npm ci`).
 - `npm.cmd run dev` — servidor local em http://localhost:5173/ (modo local: dados só no navegador). A porta é fixa: se a 5173 estiver ocupada, para com erro.
 - `npm.cmd run dev:nuvem` — o mesmo, ligado ao Supabase (lê `.env.cloud.local`, que não vai para o git).
