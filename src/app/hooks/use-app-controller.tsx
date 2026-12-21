@@ -70,7 +70,7 @@ import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados
 import { alunoSemTreinoConcluido, apagarAlunoSemRegistro } from "../../funcionalidades/alunos/apagar-aluno-sem-registro.mjs";
 import { alunoDaRemocao,alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
-import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
+import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, enderecoComAba, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 import { gravarModulo, irAoMenu } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
 import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
@@ -153,6 +153,12 @@ export function useAppController() {
   const [adminAbaOverride, setAdminAba] = useState<"exercises" | "workouts" | "practitioners" | "achievements" | "avatars" | "teachers" | "security" | "tracking" | null>(null);
   const requestedAdminAba = adminAbaOverride ?? route.trainerTab ?? (route.trainerWorkoutLibrary ? "workouts" : "tracking");
   const adminAba = safeAbaTreinador(currentRole, requestedAdminAba);
+  // Item 6.2 (modo-base-real): a aba atual do painel vai para o endereço (/treinador/<aba>), então o F5 volta para ela.
+  useEffect(() => {
+    if (!treinadorStandalone || !adminAba) return;
+    const novo = enderecoComAba(window.location.pathname, adminAba, baseDoSite());
+    if (novo && novo !== window.location.pathname) window.history.replaceState(window.history.state, "", `${novo}${window.location.search}${window.location.hash}`);
+  }, [treinadorStandalone, adminAba]);
   const [adminAlunos, setAdminAlunos] = useStoredJsonState(
     "terra-alunos",
     defaultPerfisAluno,

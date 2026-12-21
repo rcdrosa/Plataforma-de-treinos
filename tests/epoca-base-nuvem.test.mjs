@@ -304,3 +304,99 @@ test("a base do motor guarda initialUploadDone depois do zerar (senão a nuvem v
   await engine.hydrate();
   assert.equal(lerJson(storage, SYNC_BASE_KEY).initialUploadDone, true);
 });
+
+test("(h) edições que estavam na fila de envio (offline, antes do zerar) ficam só na cópia: a fila é esvaziada e nada sobe", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  const { engine: sessao } = motor(storage, cloud);
+  await sessao.hydrate();
+  cloud.state.offline = true;
+  storage.setItem(ALUNOS, JSON.stringify([ana, bia])); // cadastro feito sem internet
+  sessao.markDirty(ALUNOS);
+  await sessao.flush();
+  cloud.state.offline = false;
+  assert.ok(lerJson(storage, SYNC_QUEUE_KEY).pending.includes(ALUNOS), "a edição está esperando na fila");
+  zerar(cloud);
+  const { engine } = motor(storage, cloud);
+  assert.equal((await engine.hydrate()).status, "ok");
+  assert.deepEqual(lerJson(storage, SYNC_QUEUE_KEY).pending, [], "a fila pendente foi esvaziada");
+  assert.deepEqual(JSON.parse(lerJson(storage, chaveDescartado(EPOCA.epoca)).documents[ALUNOS]), [ana, bia], "o cadastro offline está na cópia");
+  assert.ok(lerJson(storage, chaveDescartado(EPOCA.epoca)).pendingKeys.includes(ALUNOS), "a cópia registra o que estava na fila");
+  await engine.flush(); await engine.refresh();
+  assert.deepEqual(escritas(cloud), []);
+});
+
+test("o app não consegue trocar o marcador na nuvem nem gravando-o localmente depois da carga", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  zerar(cloud);
+  const { engine } = motor(storage, cloud);
+  await engine.hydrate();
+  const versaoAntes = cloud.state.docs.get(EPOCA_BASE_KEY).version;
+  storage.setItem(EPOCA_BASE_KEY, JSON.stringify({ epoca: "outra-epoca", zeradoEm: "2026-12-31T00:00:00.000Z" })); // um código do app gravando o marcador
+  engine.markDirty(EPOCA_BASE_KEY);
+  await engine.flush();
+  assert.deepEqual(cloud.state.docs.get(EPOCA_BASE_KEY).value, EPOCA, "o marcador da nuvem não mudou");
+  assert.equal(cloud.state.docs.get(EPOCA_BASE_KEY).version, versaoAntes);
+  assert.deepEqual(escritas(cloud).filter((c) => c.includes(EPOCA_BASE_KEY)), []);
+});
+
+test("revisão 1.1: gravação feita DURANTE o tratamento (espera das conquistas especiais) também vai para a cópia antes de ser apagada", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  zerar(cloud);
+  const estado = { definitions: [{ id: "sp-1" }], grants: [] };
+  const especial = {
+    async snapshot() { return { definitions: estado.definitions, grants: estado.grants, images: [{ path: "a.png", base64: "QUJD" }], hash: "h" }; },
+    async apply(novo) { storage.setItem(ALUNOS, JSON.stringify([ana, bia])); estado.definitions = novo.definitions; }, // a tela grava no meio
+  };
+  const { engine } = motor(storage, cloud, { special: especial });
+  assert.equal((await engine.hydrate()).status, "ok");
+  const copia = lerJson(storage, chaveDescartado(EPOCA.epoca));
+  assert.deepEqual(JSON.parse(copia.documents[ALUNOS]), [ana, bia], "o valor gravado durante a espera está na cópia");
+  assert.deepEqual(copia.special.images, [{ path: "a.png", base64: "QUJD" }], "as imagens das conquistas especiais ficam na cópia");
+  assert.equal(storage.getItem(ALUNOS), null);
+});
+
+test("revisão 1.3: nova tentativa depois de bloqueio copia o valor ATUAL e não perde o anterior", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  zerar(cloud);
+  let falha = true;
+  const especial = { async snapshot() { return { definitions: [{ id: "x" }], grants: [], images: [], hash: "h" }; }, async apply() { if (falha) throw new Error("IndexedDB fora"); } };
+  const a = motor(storage, cloud, { special: especial });
+  assert.equal((await a.engine.hydrate()).status, "error");
+  storage.setItem(ALUNOS, JSON.stringify([ana, bia])); // o usuário continua editando
+  falha = false;
+  const b = motor(storage, cloud, { special: especial });
+  assert.equal((await b.engine.hydrate()).status, "ok");
+  const copia = lerJson(storage, chaveDescartado(EPOCA.epoca));
+  assert.deepEqual(JSON.parse(copia.documents[ALUNOS]), [ana, bia]);
+  assert.deepEqual(copia.earlier[ALUNOS].map((t) => JSON.parse(t)), [[ana]], "o valor da primeira tentativa continua guardado");
+});
+
+test("revisão 2.2: marcador ilegível na nuvem NÃO cai no comportamento antigo: nada é apagado nem enviado", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  cloud.state.docs.delete(ALUNOS);
+  cloud.other.setDoc(EPOCA_BASE_KEY, "texto solto sem época");
+  cloud.state.calls.length = 0;
+  const { engine } = motor(storage, cloud);
+  assert.equal((await engine.hydrate()).status, "error");
+  assert.deepEqual(escritas(cloud), []);
+  assert.deepEqual(lerJson(storage, ALUNOS), [ana]);
+});
+
+test("revisão 2.1: duas abas — a aba antiga, depois de a outra tratar a época, não reenvia o estado antigo", async () => {
+  const cloud = fakeCloud();
+  const storage = await navegadorAntigo(cloud);
+  const velha = motor(storage, cloud);
+  await velha.engine.hydrate(); // aba B aberta antes do zerar
+  zerar(cloud);
+  const nova = motor(storage, cloud);
+  await nova.engine.hydrate(); // aba A trata a época e grava a época vista compartilhada
+  storage.setItem(ALUNOS, JSON.stringify([ana])); // a aba B regrava o estado antigo da memória
+  velha.engine.markDirty(ALUNOS);
+  await velha.engine.flush();
+  assert.deepEqual(escritas(cloud), [], "a aba antiga não ressuscitou nada");
+});

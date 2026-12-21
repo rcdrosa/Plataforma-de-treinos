@@ -336,7 +336,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       if (keys.length) {
         const docEpoca = await remote.getDocument(EPOCA_BASE_KEY);
         const info = docEpoca ? lerEpoca(rawFromCloudValue(docEpoca.value)) : null;
-        if (info && storage.getItem(EPOCA_VISTA_KEY) !== info.epoca) { hydrated = false; setState("pending"); void hydrate(); return; }
+        if (docEpoca && !info) { setState("error"); return; } // marcador ilegível: nada é enviado
+        if (info && epocaTratada !== info.epoca) { hydrated = false; setState("pending"); void hydrate(); return; }
       }
       for (const key of keys) {
         if (sessionConflicts.has(key)) { pending.delete(key); continue; }
@@ -627,11 +628,25 @@ export function createCloudSync({ storage, remote, special: especial = null, not
    * Não consegue guardar a cópia, ler as conquistas especiais, ou há treino concluído DEPOIS do zerar: não apaga nada,
    * não envia nada (a carga fica sem concluir) e avisa. Devolve { tratou } ou { bloqueado: true }.
    */
+  let epocaTratada = null; // a época que ESTE motor (esta aba) tratou ou conferiu na última carga; a época vista no armazenamento é compartilhada entre abas
   async function tratarEpoca(docs) {
     const doc = docs.find((item) => item?.key === EPOCA_BASE_KEY);
-    const info = doc ? lerEpoca(rawFromCloudValue(doc.value)) : null;
-    if (!info) return { tratou: false };
-    if (storage.getItem(EPOCA_VISTA_KEY) === info.epoca) return { tratou: false };
+    if (!doc) { epocaTratada = null; return { tratou: false }; }
+    const info = lerEpoca(rawFromCloudValue(doc.value));
+    // marcador ilegível: nunca cai em silêncio no comportamento antigo (que reenviaria tudo)
+    if (!info) return bloquearPorEpoca("O marcador da base zerada na nuvem está ilegível. Nada foi apagado nem enviado; avise o administrador.");
+    if (storage.getItem(EPOCA_VISTA_KEY) === info.epoca) {
+      if (epocaTratada !== null && epocaTratada !== info.epoca) {
+        // outra aba deste navegador já tratou a época: esta aba recarrega base, fila e dados do armazenamento antes de seguir
+        base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
+        queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
+        pending.clear();
+        for (const key of queue.pending) if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
+        for (const key of chavesDeDado()) notify(key, null, storage.getItem(key));
+      }
+      epocaTratada = info.epoca;
+      return { tratou: false };
+    }
     const chaves = chavesDeDado();
     let especialLocal = null;
     if (especial) {
@@ -644,33 +659,44 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       base = { ...emptyBase(), initialUploadDone: true }; // nuvem zerada é a verdade: o uso normal (cadastrar e subir) vale daqui em diante
       saveBase();
       gravarEpocaVista(info.epoca);
+      epocaTratada = info.epoca;
       return { tratou: true };
     }
     if (temTreinoDepoisDoZerar(storage.getItem(HISTORICO_KEY), info.zeradoEm)) {
       return bloquearPorEpoca("Este computador tem treinos concluídos depois de a base ser zerada. Nada foi apagado nem enviado; avise o administrador.");
     }
-    // (a) cópia: a primeira cópia de uma época nunca perde documento (se a etapa repetir, só acrescenta o que faltava)
+    // (a) cópia, SEMPRE com o valor de agora; o que a cópia de uma tentativa anterior tinha de diferente fica em `earlier`
+    // (nenhum valor já copiado se perde). Conferida chave a chave. Síncrona: o que se apaga é exatamente o que foi copiado.
     const chaveCopia = chaveDescartado(info.epoca);
-    const anterior = readJson(storage, chaveCopia, null);
-    const documentos = { ...(isObject(anterior?.documents) ? anterior.documents : {}) };
-    for (const key of chaves) { const raw = storage.getItem(key); if (raw !== null && documentos[key] === undefined) documentos[key] = raw; }
-    const copia = {
-      epoca: info.epoca, zeradoEm: info.zeradoEm, savedAt: anterior?.savedAt || new Date().toISOString(), documents: documentos,
-      pendingKeys: [...new Set([...(Array.isArray(anterior?.pendingKeys) ? anterior.pendingKeys : []), ...pending])],
-      conflicts: [...(Array.isArray(anterior?.conflicts) ? anterior.conflicts : []), ...queue.conflicts],
-      special: especialLocal ? { definitions: especialLocal.definitions, grants: especialLocal.grants, imagens: especialLocal.images.length } : (anterior?.special ?? null),
-    };
-    const gravada = writeJson(storage, chaveCopia, copia) && readJson(storage, chaveCopia, null);
-    if (!gravada || Object.keys(gravada.documents || {}).length !== Object.keys(documentos).length) {
-      return bloquearPorEpoca("Não foi possível guardar uma cópia dos dados deste computador; nada foi apagado nem enviado.");
+    function gravarCopia() {
+      const anterior = readJson(storage, chaveCopia, null);
+      const documentos = {}, earlier = isObject(anterior?.earlier) ? { ...anterior.earlier } : {};
+      for (const key of chaves) {
+        const raw = storage.getItem(key), antes = isObject(anterior?.documents) ? anterior.documents[key] : undefined;
+        if (raw !== null) documentos[key] = raw;
+        if (antes !== undefined && antes !== raw) earlier[key] = [...new Set([...(Array.isArray(earlier[key]) ? earlier[key] : []), antes])];
+        if (antes !== undefined && raw === null) documentos[key] = antes; // já saiu daqui numa tentativa anterior: continua na cópia
+      }
+      const copia = {
+        epoca: info.epoca, zeradoEm: info.zeradoEm, savedAt: anterior?.savedAt || new Date().toISOString(), documents: documentos, earlier,
+        pendingKeys: [...new Set([...(Array.isArray(anterior?.pendingKeys) ? anterior.pendingKeys : []), ...pending])],
+        conflicts: [...(Array.isArray(anterior?.conflicts) ? anterior.conflicts : []), ...queue.conflicts.filter((c) => !(Array.isArray(anterior?.conflicts) && anterior.conflicts.some((a) => a.key === c.key && a.localValue === c.localValue)))],
+        special: especialTemDado ? { definitions: especialLocal.definitions, grants: especialLocal.grants, images: especialLocal.images } : (anterior?.special ?? null),
+      };
+      const gravada = writeJson(storage, chaveCopia, copia) && readJson(storage, chaveCopia, null);
+      return Boolean(gravada) && Object.entries(documentos).every(([key, raw]) => gravada.documents?.[key] === raw);
     }
-    // conquistas especiais (IndexedDB): já estão na cópia; saem daqui para não subirem nem ficarem sem aluno
+    const aviso = "Não foi possível guardar uma cópia dos dados deste computador; nada foi apagado nem enviado.";
+    if (!gravarCopia()) return bloquearPorEpoca(aviso);
+    // conquistas especiais (IndexedDB), com as imagens, já estão na cópia; saem daqui para não subirem nem ficarem sem aluno
     if (especialTemDado) {
       try { await especial.apply({ definitions: [], grants: [] }, async () => new Uint8Array()); }
       catch (error) { return bloquearPorEpoca(`As conquistas especiais deste computador não puderam ser guardadas à parte (${error?.message || error}). Nada foi apagado nem enviado.`); }
       notify(ESPECIAL_SYNC_KEY, null, null);
     }
-    // (b) apaga as chaves sincronizadas locais (todas já estão na cópia) e as filas pendentes
+    // (b) sem nenhum await daqui até o fim: copia DE NOVO o que está agora (gravações feitas durante as esperas acima)
+    // e só então apaga as chaves sincronizadas locais e as filas pendentes
+    if (!gravarCopia()) return bloquearPorEpoca(aviso);
     for (const key of chaves) {
       const old = storage.getItem(key);
       if (old === null) continue;
@@ -685,6 +711,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     saveQueue();
     saveBase();
     gravarEpocaVista(info.epoca); // (c)
+    epocaTratada = info.epoca;
     return { tratou: true };
   }
   /** Botão "Entendi" do aviso da base zerada. */
@@ -773,7 +800,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       if (versaoEpoca && base.docs[EPOCA_BASE_KEY]?.version !== versaoEpoca.version) {
         const docEpoca = await remote.getDocument(EPOCA_BASE_KEY);
         const info = docEpoca ? lerEpoca(rawFromCloudValue(docEpoca.value)) : null;
-        if (info && storage.getItem(EPOCA_VISTA_KEY) !== info.epoca) { hydrated = false; await hydrate(); return; }
+        if (docEpoca && !info) { setState("error"); return; }
+        if (info && epocaTratada !== info.epoca) { hydrated = false; await hydrate(); return; }
       }
       const changed = versions.filter(({ key, version }) => SYNCED_SET.has(key) && key !== HISTORICO_KEY && base.docs[key]?.version !== version && !pending.has(key) && !sessionConflicts.has(key));
       // F2: a versão mínima é conferida antes de aplicar qualquer outro documento que chegou

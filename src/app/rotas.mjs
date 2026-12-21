@@ -60,6 +60,19 @@ export function baseDoSite() {
   }
 }
 
+/**
+ * Item 6.2: endereço (só o caminho) com a aba do painel do treinador trocada, para o F5 manter a aba atual.
+ * `abaInterna` é o nome interno (tracking, workouts, exercises…). Só age no painel (/treinador ou /treinador/<aba>):
+ * criador de treino, consulta, aluno e raiz devolvem null (nada a escrever), e aba desconhecida também.
+ */
+export function enderecoComAba(pathname, abaInterna, base = "") {
+  const caminhoDaAba = Object.keys(ABAS_TREINADOR).find((chave) => ABAS_TREINADOR[chave] === abaInterna);
+  if (!caminhoDaAba) return null;
+  const partes = caminhoRelativo(pathname, base);
+  if (partes[0] !== "treinador" || partes.length > 2 || (partes[1] && !propriaDe(ABAS_TREINADOR, partes[1]))) return null;
+  return `${normalizarBase(base)}/treinador/${caminhoDaAba}`;
+}
+
 export function normalizarBase(base) {
   const limpo = String(base || "").trim().replace(/\/+$/, "");
   return limpo && !limpo.startsWith("/") ? `/${limpo}` : limpo;

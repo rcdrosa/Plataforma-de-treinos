@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RegistroTreino } from "../../../compartilhado/tipos";
+import { contar } from "../../../compartilhado/utilitarios/plural.mjs";
 import { calendarioCountLabel, calendarioMonth, calendarioYears, compareMonth, formatCalendarioDate, shiftMonth } from "../calendario-treinos.mjs";
 import { normalizeNivelTreino, nivelTreinoMeta } from "../../treinos/niveis-treino.mjs";
 import { formatPrescricaoExercicio } from "../../treinos/prescricao-exercicio.mjs";
@@ -69,7 +70,7 @@ export function CalendarioTreinos({ entries }: { entries: RegistroTreino[] }) {
         <h2 id="calendar-session-title">{formatCalendarioDate(new Date(view.year,view.month,selectedDay!,12))}</h2>
         <small className="calendar-session-count">{calendarioCountLabel(selectedEntries.length)}</small>
         <div className="calendar-session-list">{selectedEntries.map(entry => { const tier=normalizeNivelTreino(entry.workoutTier); const conclusao=conclusaoHistoricoTreino(entry); return <article className={`calendar-session-card tier-${tier}`} key={entry.id}>
-          <header><div><span>{nivelTreinoMeta(tier).label}</span><h3>{entry.letter} · {entry.workoutName}</h3><small>Sequência {entry.sequence} · ciclo {entry.cycleNumber}</small>{conclusao.kind==="partial"&&<strong className="history-partial-label">Treino parcial · {conclusao.completedBlockIds.length} de {conclusao.totalBlockCount} blocos</strong>}</div></header>
+          <header><div><span>{nivelTreinoMeta(tier).label}</span><h3>{entry.letter} · {entry.workoutName}</h3><small>Sequência {entry.sequence} · ciclo {entry.cycleNumber}</small>{conclusao.kind==="partial"&&<strong className="history-partial-label">Treino parcial · {conclusao.completedBlockIds.length} de {contar(conclusao.totalBlockCount, "bloco", "blocos")}</strong>}</div></header>
           {entry.blocks.length ? <div>{entry.blocks.map((bloco,index)=><section className="calendar-history-block" key={`${entry.id}-${bloco.id}`}><header><b>{entry.letter}{index+1}</b><span><strong>{bloco.name}</strong><small>{bloco.rounds} {bloco.rounds===1?"volta":"voltas"}</small></span></header>{bloco.exercises.map(exercicio=><div className="calendar-history-exercise" key={`${bloco.id}-${exercicio.id}`}><span><strong>{exercicio.name}</strong><small>{formatPrescricaoExercicio(exercicio)}</small></span><b>{exercicio.load}</b></div>)}</section>)}</div> : <p className="history-legacy-note">Este registro antigo não possui detalhes de blocos e cargas.</p>}
         </article>})}</div>
       </section>
