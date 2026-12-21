@@ -33,3 +33,12 @@ export async function criarPastaKidsFalsa() {
   await writeFile(join(pasta, "uni.png"), pngDeUmaCor(960, 1280, [250, 250, 255]));
   return pasta;
 }
+
+/** Tiras FALSAS do pacote v3 (6 quadros de uma cor só) para o monstro de cada bioma e o unicórnio do jokenpô. */
+export async function criarTirasFalsas(pasta) {
+  const cores = { gelo: [90, 170, 230], floresta: [120, 80, 200], deserto: [210, 150, 60], pantano: [80, 150, 70] };
+  for (const [bioma, cor] of Object.entries(cores)) {
+    for (const tira of ["base", "jokenpo", "reacoes", "derrotado"]) await writeFile(join(pasta, `monstro_${bioma}_${tira}.png`), pngDeUmaCor(6 * 60, 60, cor));
+  }
+  for (const tira of ["jokenpo", "reacoes"]) await writeFile(join(pasta, `unicornio_${tira}.png`), pngDeUmaCor(6 * 40, 50, [250, 200, 230]));
+}

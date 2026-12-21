@@ -126,3 +126,17 @@ export function desenharFigurinha(g, x, y, t, img) {
   g.fillStyle = "#7a4a10"; g.font = "bold 22px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("Terra", 0, 85);
   g.restore();
 }
+
+/**
+ * Um quadro de uma tira (motor/sprites.mjs) com os pés em (x, yPes) e `altura` px de altura; a largura segue a
+ * proporção do quadro. `alpha` opcional.
+ */
+export function desenharQuadro(g, img, quadros, i, x, yPes, altura, alpha = 1) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const sw = w / quadros, q = Math.max(0, Math.min(quadros - 1, Math.floor(i)));
+  const larg = altura * sw / h;
+  g.save(); g.globalAlpha *= alpha;
+  g.drawImage(img, q * sw, 0, sw, h, x - larg / 2, yPes - altura, larg, altura);
+  g.restore();
+}
+

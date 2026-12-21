@@ -10,7 +10,7 @@ export function criarCenaZoom(entrada: {
   parada: { tipo: string; bioma: string };
   cena?: { caminho: number[][]; evento: number[] };
   atlas: CanvasImageSource | null;
-  artes?: { bau?: HTMLImageElement | null; bauAberto?: HTMLImageElement | null; monstro?: HTMLImageElement | null; figurinha?: HTMLImageElement | null };
+  artes?: { bau?: HTMLImageElement | null; bauAberto?: HTMLImageElement | null; monstro?: HTMLImageElement | null; figurinha?: HTMLImageElement | null; monstroBase?: HTMLImageElement | null; monstroDerrotado?: HTMLImageElement | null };
   jaChegou?: boolean;
   aoPronto?: () => void;
 }): CenaZoom;

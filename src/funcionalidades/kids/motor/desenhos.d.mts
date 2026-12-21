@@ -6,3 +6,4 @@ export function desenharProfessor(ctx: Ctx, x: number, y: number, sc: number, t:
 export function desenharBau(g: Ctx, x: number, y: number, aberto: boolean, brilho: number, img?: HTMLImageElement | null, imgAberto?: HTMLImageElement | null): void;
 export function desenharMonstro(g: Ctx, x: number, y: number, t: number, bioma: string, estado: string, img?: HTMLImageElement | null): void;
 export function desenharFigurinha(g: Ctx, x: number, y: number, t: number, img?: HTMLImageElement | null): void;
+export function desenharQuadro(g: CanvasRenderingContext2D, img: CanvasImageSource, quadros: number, i: number, x: number, yPes: number, altura: number, alpha?: number): void;

@@ -48,7 +48,7 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 3 | 3c | Continuar partida e Começar nova | `JanelaQuemJoga.tsx`, `KidsJogo.tsx` | idem | feito (Fase 3) |
 | 3 | 3d | testes de navegador da fila e da partida salva | `tests/navegador-kids-fila.test.mjs` | — | feito (Fase 3: 0 de 6 antes do código, 6 de 6 depois) |
 | 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.ts` | captura com N = 3 e N = 7 e tamanho do pacote | feito (Fase 3) |
-| 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | pendente |
+| 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | feito (Fase 4) |
 | 5 | 5a–5c | Professor Terrinha e comemoração | `motor/motor-mapa.mjs`, `TelaConclusao.tsx`, `motor/cor-mascara.mjs` | `tests/kids-cor-mascara.test.mjs` e capturas | pendente |
 | 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | pendente |
 | 6 | G2 | música desligada lembrada ao recarregar | `motor/musica.mjs`, catálogo do backup | teste | pendente |
@@ -152,4 +152,13 @@ Ressalvas da Fase 1:
 - Pacote principal do `build:pages` (os .js do `modulepreload`, medido por `scripts/tamanho-pacote-pages.mjs`): antes 1.227.010 bytes, depois 1.227.039 bytes; three.js ausente do principal; está só em `dado-3d-*.js` (488.902 bytes), baixado na tela do dado (`pacote-antes-do-three.txt`, `pacote-depois-do-three.txt`). three 0.170.0 e @types/three 0.170.0 fixos via npm (o módulo do protótipo não é publicado como pacote; o npm com versão exata é o caminho mais leve e conferível).
 - Capturas (dado desenhado por código, sem arte do pacote; fundo e bichinhos falsos): `docs/kids/capturas-planeta-terrinha/dado-n3.png`, `dado-n7.png`, `dado-2d.png`.
 - Decisões da Fase 3: (11) o **Sair vale para TODAS as abas** (todas as crianças da sessão); (12) sem o 006, "Continuar mais tarde" guarda o grupo só neste navegador (como hoje) e volta ao PIN; (13) abas ainda no dado são largadas no Sair (o treino delas continua o próximo da fila; não havia progresso); (14) abas que já terminaram e ainda não foram guardadas são guardadas no Sair (Continuar mais tarde e Encerrar); (15) o dado 3D tem um botão "🎲 Rolar o dado" (o arrasto gira o cristal; clicar no cristal não rola, para o arrasto não virar rolagem sem querer); (16) a face mostrada é a primeira face com o número N (`faceDoResultado`).
+
+## Provas da Fase 4 (22/12/2026)
+
+- `tests/kids-sprites.test.mjs` (regras puras dos quadros: recorte, rugido, derrota com 0/4/5 e poeira no Deserto, sacudir, jogada, reações; sem tocar no navegador): ℹ pass 7. Todos os testes `kids-*`: ℹ tests 110, ℹ pass 110, ℹ fail 0.
+- `tests/navegador-kids-monstro.test.mjs` (tiras FALSAS de uma cor só): um encontro inteiro: véu 0,15 no bioma com monstro → rugido (`base:1`) e parado (`base:0`) → maldição 1,00 → exercício → 1ª partida perdida de propósito (sacode 0..2, jogadas 3/4/5 certas, monstro ri 0..2, unicórnio triste e termina no 5) → tarefinha → 2ª ganha (monstro triste 3..5, unicórnio feliz 0..2) → tira `derrotado` até `derrotado:5` → maldição 0,00 em menos de 2,5 s → mapa sem véu. ℹ pass 1.
+- Mutação M6 (reações trocadas em `quadrosDoJokenpo`): o teste falha com "monstro ri"; restaurado.
+- O mesmo teste com a arte de verdade (`TERRA_KIDS_ARQUIVOS_REAIS` apontando para o pacote, só leitura): ℹ pass 1. Capturas em `docs/kids/capturas-planeta-terrinha/com-arte/` (chegada, derrota, vitória, derrotado), **fora do git** (`.gitignore`): têm arte e o repositório é público.
+- `navegador-kids` ℹ pass 8 e `navegador-kids-fila` ℹ pass 6 (sem tiras: monstro provisório e mãozinhas continuam funcionando).
+- Decisões da Fase 4: (17) as 4 artes de zoom têm o mesmo enquadramento: a chegada da Floresta 1 (`CENA_RUINAS`) serve para Gelo 2, Deserto 6 e Pântano 3, conferido olhando as 4 imagens; (18) a largura de cada quadro sai da largura da tira ÷ número de quadros (sem tamanhos fixos no código); (19) sem a tira `derrotado`, o monstro mostra o quadro 5 da `base` (versão fofa); (20) o véu do mapa é desenhado por cima do cenário e das figuras e por baixo da névoa; (21) com as tiras, a revelação da jogada dura 2,0 s (antes 1,6 s) para caber a reação.
 

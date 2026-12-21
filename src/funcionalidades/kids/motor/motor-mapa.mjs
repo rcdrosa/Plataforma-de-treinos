@@ -6,7 +6,7 @@
 //
 // O estado do mapa (`mapa`) é da aba da criança e é ALTERADO aqui (posição, névoa, cenas visitadas); quem cria o motor
 // guarda esse objeto. Eventos para fora: aoEvento({ tipo: "parada", id }) | { tipo: "professor" } | { tipo: "cena", cena }.
-import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS } from "../config/temporada-1.mjs";
+import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS, VEU_ROXO_NO_MAPA } from "../config/temporada-1.mjs";
 import { mascarasDaCena } from "../mapa.mjs";
 import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } from "../mascara.mjs";
 import { conferirTravessia, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
@@ -61,6 +61,7 @@ export function revelarMapaInteiro(mapa) {
 export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
+  let veu = 0;
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
   // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
@@ -317,6 +318,9 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
       }
     }]);
     figuras.sort((a, b) => a[0] - b[0]).forEach((f) => f[1]());
+    // véu roxo: o bioma tem um monstro ainda não enfrentado (some quando ele é derrotado ou vai embora)
+    veu = paradas(cena.id).some((p) => p.tipo === "monstro") ? VEU_ROXO_NO_MAPA : 0;
+    if (veu > 0) { ctx.save(); ctx.fillStyle = `rgba(96,40,160,${veu})`; ctx.fillRect(ox, oy, Math.round(W * sc), Math.round(H * sc)); ctx.restore(); }
     desenharNevoaPrincipal(ox, oy, sc, t);
     desenharSeta(x0, y0, sc, dpr);
     desenharMinimapa(dpr);
@@ -357,6 +361,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     /** Só para os testes do servidor de desenvolvimento: posição, íris e névoa de um ponto da tela (px do canvas). */
     get posicao() { return { cena: mapa.cena, x: mapa.x, y: mapa.y }; },
     get iris() { return iris; },
+    /** Opacidade do véu roxo na cena atual (0 sem monstro pendente). */
+    get veuRoxo() { return veu; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
     pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {

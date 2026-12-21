@@ -195,3 +195,5 @@
 .kj-barra i{display:block;height:100%;background:linear-gradient(90deg,#7ee0a0,#ffd36e);border-radius:99px;transition:width .25s}
 /* PIN do professor */
 .kj-pin{max-width:440px}
+.kj-maos-tiras{align-items:flex-end}
+.kj-tira{display:block;height:min(260px,30vh);width:auto}

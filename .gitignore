@@ -59,3 +59,6 @@ next-env.d.ts
 
 # gerado pelo vinext (fontes do next/font, que o app não usa mais); não é lido pelo build
 /.vinext/
+
+# Capturas do Planeta Terrinha com a arte do pacote: o repositório é público, a arte não entra
+docs/kids/capturas-planeta-terrinha/com-arte/

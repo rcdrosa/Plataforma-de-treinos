@@ -54,10 +54,17 @@ export const PROFESSOR_TERRA = Object.freeze({ cena: "vila", x: 838, y: 546, rai
  * Opcional `cena`: só para lugares com arte de zoom própria; descreve a chegada na imagem de zoom (em px de 1920x1080):
  *   caminho: pontos por onde o personagem entra; evento: onde o baú/monstro aparece.
  */
+/**
+ * A chegada nas artes de zoom do pacote v3 (zoom_floresta_1, zoom_gelo_2, zoom_deserto_6, zoom_pantano_3): as quatro
+ * têm o mesmo enquadramento das ruínas (trilha de pedra do canto de cima à direita até a clareira; no Pântano ela
+ * passa pela ponte), conferido nas quatro imagens em 22/12/2026. Os lugares no mapa (x, y) não mudaram.
+ */
+const CENA_RUINAS = Object.freeze({ caminho: [[1930, 120], [1760, 300], [1560, 470], [1330, 640], [1130, 770]], evento: [880, 690] });
+
 export const LUGARES_PARADA = Object.freeze({
   gelo: [
     { n: 1, x: 80, y: 274, nome: "beira oeste" },
-    { n: 2, x: 1574, y: 256, nome: "canto nordeste" },
+    { n: 2, x: 1574, y: 256, nome: "canto nordeste", cena: CENA_RUINAS },
     { n: 3, x: 1484, y: 712, nome: "sudeste" },
     { n: 4, x: 218, y: 688, nome: "sudoeste" },
     { n: 5, x: 476, y: 166, nome: "noroeste" },
@@ -65,8 +72,7 @@ export const LUGARES_PARADA = Object.freeze({
   ],
   floresta: [
     {
-      n: 1, x: 602, y: 250, nome: "clareira das ruínas",
-      cena: { caminho: [[1930, 120], [1760, 300], [1560, 470], [1330, 640], [1130, 770]], evento: [880, 690] },
+      n: 1, x: 602, y: 250, nome: "clareira das ruínas", cena: CENA_RUINAS,
     },
     { n: 2, x: 1472, y: 220, nome: "círculo de pedras (nordeste)" },
     { n: 3, x: 1430, y: 634, nome: "tronco caído (sudeste)" },
@@ -80,12 +86,12 @@ export const LUGARES_PARADA = Object.freeze({
     { n: 3, x: 992, y: 868, nome: "sul" },
     { n: 4, x: 230, y: 214, nome: "noroeste" },
     { n: 5, x: 626, y: 640, nome: "centro-sul" },
-    { n: 6, x: 1454, y: 88, nome: "nordeste" },
+    { n: 6, x: 1454, y: 88, nome: "nordeste", cena: CENA_RUINAS },
   ],
   pantano: [
     { n: 1, x: 260, y: 298, nome: "noroeste" },
     { n: 2, x: 710, y: 838, nome: "sul" },
-    { n: 3, x: 836, y: 232, nome: "norte" },
+    { n: 3, x: 836, y: 232, nome: "norte", cena: CENA_RUINAS },
     { n: 4, x: 1160, y: 868, nome: "sudeste" },
     { n: 5, x: 572, y: 496, nome: "centro-oeste" },
     { n: 6, x: 974, y: 562, nome: "centro" },

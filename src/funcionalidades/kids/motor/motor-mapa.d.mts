@@ -10,6 +10,7 @@ export type MotorMapa = {
   irPara(cena: string, x: number, y: number): Promise<void>;
   readonly posicao: { cena: string; x: number; y: number };
   readonly iris: number;
+  readonly veuRoxo: number;
   nevoaEm(cena: string, x: number, y: number): number | null;
   pontoDaTela(px: number, py: number): { x: number; y: number };
   destruir(): void;

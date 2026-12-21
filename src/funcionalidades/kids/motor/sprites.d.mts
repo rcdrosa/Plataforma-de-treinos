@@ -1,0 +1,10 @@
+export const QUADROS: Readonly<Record<string, number>>;
+export function arquivosDoMonstro(bioma: string): { base: string; jokenpo: string; reacoes: string; derrotado: string };
+export function recorteDoQuadro(largura: number, altura: number, quadros: number, i: number): { sx: number; sy: number; sw: number; sh: number };
+export const ALTURA_MONSTRO: number;
+export type QuadroCena = { tira: "base" | "derrotado"; quadro: number; alpha: number; poeira: number };
+export function quadroDoMonstroNaCena(estado: "presente" | "derrotado" | "foi-embora", t: number, bioma: string): QuadroCena;
+export const BALANCA_MS: number;
+export const JOGADA_MS: number;
+export type QuadroTira = { tira: "jokenpo" | "reacoes"; quadro: number };
+export function quadrosDoJokenpo(etapa: "balanca" | "revela", ms: number, jogada: { crianca: string; monstro: string; resultado: string } | null): { monstro: QuadroTira; unicornio: QuadroTira };
