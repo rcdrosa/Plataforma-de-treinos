@@ -169,7 +169,7 @@ test("quarentena preserva identidade, referências existentes e restauração in
   const storage = memoryStorage();
   const plans = { Ana: { workoutIds: [sourceTreino.id], completed: [] } };
   const history = { Ana: [{ id: "history-1", workoutId: sourceTreino.id }] };
-  const archived = archiveTreino(storage, [sourceTreino], [], sourceTreino.id, [], "2026-07-25T12:00:00.000Z");
+  const archived = archiveTreino(storage, [sourceTreino], [], sourceTreino.id, "2026-07-25T12:00:00.000Z");
   assert.equal(archived.applied, true);
   assert.equal(archived.library.length, 0);
   assert.equal(archived.quarantine[0].workout.id, sourceTreino.id);
@@ -184,8 +184,8 @@ test("quarentena preserva identidade, referências existentes e restauração in
 
 test("restauração bloqueia conflito e arquivamento repetido não duplica", () => {
   const storage = memoryStorage();
-  const archived = archiveTreino(storage, [sourceTreino], [], sourceTreino.id, [], "2026-07-25T12:00:00.000Z");
-  const repeated = archiveTreino(storage, archived.library, archived.quarantine, sourceTreino.id, [], "2026-07-25T13:00:00.000Z");
+  const archived = archiveTreino(storage, [sourceTreino], [], sourceTreino.id, "2026-07-25T12:00:00.000Z");
+  const repeated = archiveTreino(storage, archived.library, archived.quarantine, sourceTreino.id, "2026-07-25T13:00:00.000Z");
   assert.equal(repeated.applied, false);
   assert.equal(archived.quarantine.length, 1);
   const conflict = restoreTreino(storage, [sourceTreino], archived.quarantine, sourceTreino.id);
@@ -193,18 +193,27 @@ test("restauração bloqueia conflito e arquivamento repetido não duplica", () 
   assert.equal(conflict.reason, "id-conflict");
 });
 
-test("exclusão permanente exige excluir e protege treino essencial no domínio", () => {
+test("exclusão permanente exige excluir; não existe mais treino essencial (qualquer treino arquivado pode ser excluído)", () => {
   const storage = memoryStorage();
-  const regular = [{ workout: sourceTreino, archivedAt: "2026-07-25", essential: false }];
+  const regular = [{ workout: sourceTreino, archivedAt: "2026-07-25" }];
   assert.equal(permanentlyDeleteTreino(storage, [], regular, sourceTreino.id, "errado").applied, false);
   storage.setItem(TREINO_ARCHIVE_SNAPSHOTS_KEY, JSON.stringify({ [sourceTreino.id]: sourceTreino }));
   assert.equal(permanentlyDeleteTreino(storage, [], regular, sourceTreino.id, " excluir ").applied, true);
   assert.equal(JSON.parse(storage.getItem(TREINO_ARCHIVE_SNAPSHOTS_KEY))[sourceTreino.id].name, sourceTreino.name);
-  const essential = [{ workout: sourceTreino, archivedAt: "2026-07-25", essential: true }];
-  const blocked = permanentlyDeleteTreino(storage, [], essential, sourceTreino.id, "excluir");
-  assert.equal(blocked.applied, false);
-  assert.equal(blocked.reason, "essential");
-  assert.equal(blocked.quarantine.length, 1);
+  // registro antigo, guardado no navegador quando o treino era "essencial": agora também pode ser excluído, com a mesma confirmação
+  const antigoEssencial = [{ workout: sourceTreino, archivedAt: "2026-07-25", essential: true }];
+  assert.equal(permanentlyDeleteTreino(storage, [], antigoEssencial, sourceTreino.id, "errado").applied, false, "a confirmação continua obrigatória");
+  const excluido = permanentlyDeleteTreino(storage, [], antigoEssencial, sourceTreino.id, "excluir");
+  assert.equal(excluido.applied, true);
+  assert.equal(excluido.quarantine.length, 0);
+});
+
+test("arquivar qualquer treino da biblioteca funciona (o arquivamento não marca mais 'essencial')", () => {
+  const storage = memoryStorage();
+  const archived = archiveTreino(storage, [sourceTreino], [], sourceTreino.id, "2026-07-25T12:00:00.000Z");
+  assert.equal(archived.applied, true);
+  assert.equal(archived.quarantine[0].archivedAt, "2026-07-25T12:00:00.000Z");
+  assert.equal("essential" in archived.quarantine[0], false);
 });
 
 test("confirmação permanente compartilhada mantém exatamente a regra da quarentena de treinos", () => {

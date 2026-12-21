@@ -205,7 +205,8 @@ export function recoverPendingBibliotecaMutation(storage) {
   return true;
 }
 
-export function archiveTreino(storage, biblioteca, quarentena, treinoId, essentialIds, archivedAt) {
+// Qualquer treino pode ser arquivado e, depois, excluído de vez (não existe mais treino "essencial").
+export function archiveTreino(storage, biblioteca, quarentena, treinoId, archivedAt) {
   const storedTreino = biblioteca.find(item => item.id === treinoId);
   if (!storedTreino) return { applied: false, reason: "not-found", library: biblioteca, quarantine: quarentena };
   const workout = removeTreinoSourceCargas(storedTreino);
@@ -213,7 +214,7 @@ export function archiveTreino(storage, biblioteca, quarentena, treinoId, essenti
   const result = {
     applied: true,
     library: biblioteca.filter(item => item.id !== treinoId).map(removeTreinoSourceCargas),
-    quarantine: [...quarentena, { workout: clone(workout), archivedAt, essential: essentialIds.includes(treinoId) }],
+    quarantine: [...quarentena, { workout: clone(workout), archivedAt }],
     snapshots: { ...readArchiveSnapshots(storage), [treinoId]: clone(workout) },
   };
   commitBibliotecaMutation(storage, result.library, result.quarantine, result.snapshots);
@@ -237,7 +238,7 @@ export function restoreTreino(storage, biblioteca, quarentena, treinoId) {
 export function permanentlyDeleteTreino(storage, biblioteca, quarentena, treinoId, confirmation) {
   const archived = quarentena.find(item => item.workout.id === treinoId);
   if (!archived) return { applied: false, reason: "not-found", library: biblioteca, quarantine: quarentena };
-  if (archived.essential) return { applied: false, reason: "essential", library: biblioteca, quarantine: quarentena };
+  // Registros arquivados antes deste lote podem trazer `essential: true`; o campo é ignorado (nenhum treino é protegido).
   if (!matchesPermanentDeleteConfirmation(confirmation)) return { applied: false, reason: "confirmation", library: biblioteca, quarantine: quarentena };
   const result = {
     applied: true,
