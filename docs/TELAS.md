@@ -111,6 +111,12 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 
 ## 2. Painel do treinador (administrador e treinador)
 
+**Aba no endereço (lote modo-base-real, item 6.2):** ao trocar de aba o app escreve `/treinador/<aba>` no endereço (sem recarregar; `enderecoComAba` em `src/app/rotas.mjs`), mantendo `?perfil=…`. Assim o F5 volta para a aba em que estava. Teste: `tests/navegador-painel-abas.test.mjs`.
+
+**Estado vazio (item 1.4):** sem alunos, treinos ou exercícios cadastrados, a escolha de perfil, o Acompanhamento, Alunos, Treinos e Exercícios mostram uma frase dizendo o que fazer («Nenhum aluno cadastrado. Use Novo aluno…»).
+
+**Apagar sem deixar registro (item 2.2):** no menu ⋯ de um aluno que nunca concluiu treino, só para o administrador; pede a frase «apagar sem registro». «Excluir de vez» (arquivados) não mudou.
+
 - **O usuário vê (Grimório):** menu lateral de 256 px com o medalhão do administrador/treinador (abre a escolha de avatar) e as abas em 3 grupos (Dia a dia, Biblioteca, Gestão); a área principal tem título e frase de apoio por aba (mapa `TAB_HEAD`). A aba que abre primeiro é **Acompanhamento**. Cada papel só vê as abas que pode usar (`allowedTrainerTab`). Ações perigosas ficam no menu "⋯" (`src/compartilhado/ui/MoreMenu.tsx`).
 - **Arquivo da casca:** `src/funcionalidades/treinadores/componentes/PainelTreinador.tsx`
 - **Estados/ações:** `adminTab`, `changeTrainerTab`, `openExerciseAdminTab`, `openWorkoutAdminTab`, `closeTrainerArea`, `currentRole`, `trainerAuthorized`.

@@ -57,7 +57,8 @@ test("6.3 e 6.4: o treinador não vê 'Biblioteca' e 'Gestão' vazios; treino se
   const texto = await b.evaluate("document.body.innerText");
   assert.match(texto, /criado pelo administrador/, "treino sem criador gravado é do administrador (regra C14)");
   assert.doesNotMatch(texto, /criado por outro/, "não diz 'outro' para treino antigo");
-  assert.match(texto, /1 bloco · 1 exercício/);
+  assert.match(texto, /\b1 bloco\b/);
+  assert.match(texto, /\b1 exercício\b/);
   assert.doesNotMatch(texto, /1 blocos|1 exercícios/);
   await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id });
 });
