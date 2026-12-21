@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { connectBrowser, delay, startViteApp } from "./helpers/browser.mjs";
 import { initialPerfisTreinador } from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
+import { comTreinadorInicial, scriptGravarLocal } from "./helpers/semente-teste.mjs";
 
 const CHAVE_LEGADA = "rpg-terra-achievements";
 const CHAVE_CATALOGO = "terra-conquistas-catalogo-v1";
@@ -95,8 +96,10 @@ test("abertura apaga a chave antiga de conquistas, preserva o resto e não grava
 test("Conselheiro não vê as abas Conquistas e Avatares; o Mestre vê", { timeout: 300000 }, async () => {
   await comNavegador("terra-conquistas-b-", async (browser) => {
     const conselheira = initialPerfisTreinador.find((item) => item.role === "counselor").id;
+    // base zerada: o app não cria mais a Conselheira modelo; o teste a grava antes de o app montar
+    const treinadorSemeado = scriptGravarLocal(comTreinadorInicial());
     for (const aba of ["conquistas", "avatares"]) {
-      await abrirSemeado(browser, `/treinador/${aba}?perfil=${conselheira}`, sessao("counselor", conselheira));
+      await abrirSemeado(browser, `/treinador/${aba}?perfil=${conselheira}`, `${sessao("counselor", conselheira)};${treinadorSemeado}`);
       await esperar(browser, "document.querySelector('.admin-tabs')!==null");
       const rotulos = await browser.evaluate(abas);
       assert.ok(rotulos.some((item) => item.startsWith("Treinos")), `o painel da Conselheira abriu (${rotulos})`);

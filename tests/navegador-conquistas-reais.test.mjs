@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { after, before, test } from "node:test";
 import { connectBrowser, delay, startViteApp } from "./helpers/browser.mjs";
+import { comPerfisDeTeste } from "./helpers/semente-teste.mjs";
 import { CONQUISTA_DEFINITION_IDS } from "../src/funcionalidades/gamificacao/catalogo-conquistas.mjs";
 
 let appUrl = process.env.TERRA_E2E_URL;
@@ -115,7 +116,8 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
     const real = realProfile();
     const cases = [
       { profile: real, path: `/aluno/${real.id}`, state: realState(real), activationKey: "terra-conquistas-ativacoes-v1" },
-      { profile: TEST_INITIAL, path: `/aluno/${TEST_INITIAL.id}`, state: { "terra-alunos": JSON.stringify([]) }, activationKey: "terra-conquistas-ativacoes-teste-v1" },
+      // base zerada: o app não cria mais os perfis de teste; o teste os semeia como o app semeava
+      { profile: TEST_INITIAL, path: `/aluno/${TEST_INITIAL.id}`, state: comPerfisDeTeste(), activationKey: "terra-conquistas-ativacoes-teste-v1" },
     ];
     for (const { profile, path, state, activationKey } of cases) {
       const browser = await openSeeded(path, state);
@@ -179,15 +181,16 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
 
   await sub(t, "perfil de teste conclui além do ciclo e usa a persistência de teste", async () => {
     const real = realProfile();
-    const browser = await openSeeded("/", { "terra-alunos": JSON.stringify([real]) });
+    // base zerada: o app não cria mais os perfis de teste; o teste os semeia (perfis, treinos, exercícios e planos) como o app semeava
+    const browser = await openSeeded("/", comPerfisDeTeste({ "terra-alunos": JSON.stringify([real]) }));
     try {
       await browser.waitFor("document.querySelector('.select-screen')!==null", 60000);
       await waitOrExplain(browser, "document.querySelectorAll('.test-profile-badge').length===2", 20000);
       assert.ok(await browser.evaluate("[...document.querySelectorAll('.test-profile-badge')].every(item=>item.textContent.includes('Perfil de teste'))"), "selo do perfil de teste no Hall");
-      assert.deepEqual((await json(browser, "terra-alunos")).filter((item) => item.isTestData).map((item) => item.id), [TEST_INITIAL.id, TEST_ADVANCED.id], "o app semeia os dois perfis de teste");
+      assert.deepEqual((await json(browser, "terra-alunos")).filter((item) => item.isTestData).map((item) => item.id), [TEST_INITIAL.id, TEST_ADVANCED.id], "a abertura mantém os dois perfis de teste semeados");
       // ciclo do Teste Inicial já completo (totalCycles 1, 1 concluído): só o perfil de teste pode passar dele
       const plans = await json(browser, "terra-planos-ciclo"), testPlan = plans[TEST_INITIAL.id];
-      assert.ok(testPlan, "plano do perfil de teste semeado pelo app");
+      assert.ok(testPlan, "a abertura mantém o plano do perfil de teste semeado");
       const workoutId = testPlan.workoutIds[0], entry = { ...historyEntry(TEST_INITIAL, 0, { id: workoutId, name: "Teste — Evolução Inicial" }) };
       testPlan.totalCycles = 1; testPlan.completed = [{ workout: "A", workoutId, workoutName: entry.workoutName, date: entry.date, historyEntryId: entry.id }];
       await browser.evaluate(`(()=>{localStorage.setItem('terra-planos-ciclo',${JSON.stringify(JSON.stringify(plans))});const history=JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}');history[${JSON.stringify(TEST_INITIAL.id)}]=[${JSON.stringify(entry)}];localStorage.setItem('terra-historico-treinos',JSON.stringify(history));const log=JSON.parse(localStorage.getItem('terra-registro-frequencia')||'{}');log[${JSON.stringify(TEST_INITIAL.id)}]=[${JSON.stringify(entry.date)}];localStorage.setItem('terra-registro-frequencia',JSON.stringify(log));})()`);
@@ -223,7 +226,8 @@ test("Mestre: quem concede conquistas", { timeout: 240000 }, async (t) => {
   await sub(t, "concessão especial pelo painel dá +3000 XP e notifica só o alvo", async () => {
     const target = realProfile(), other = realProfile(), dir = await mkdtemp(join(tmpdir(), "terra-png-")), file = join(dir, "emblema.png"), name = `Evento E2E ${uid()}`;
     await writeFile(file, transparentPng());
-    const browser = await openSeeded("/treinador/conquistas?perfil=administrador", { ...realState(target), "terra-alunos": JSON.stringify([target, other]) }, SESSAO_MESTRE);
+    // base zerada: os perfis de teste (que não podem receber a concessão) são semeados pelo teste, como o app semeava
+    const browser = await openSeeded("/treinador/conquistas?perfil=administrador", comPerfisDeTeste({ ...realState(target), "terra-alunos": JSON.stringify([target, other]) }), SESSAO_MESTRE);
     try {
       await browser.waitFor("document.querySelector('.admin-tabs')!==null", 60000);
       await browser.waitFor("[...document.querySelectorAll('button')].some(item=>item.textContent.trim()==='Especiais')", 30000);
