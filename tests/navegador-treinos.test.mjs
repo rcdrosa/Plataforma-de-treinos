@@ -311,6 +311,8 @@ async function f4Prescricao() {
     assert.deepEqual(await b.ev("[...document.querySelectorAll('.prescription-fields select option')].map(x=>x.value)"), [ana.id], "Conselheiro só vê quem é dele (o valor da opção é o id; o texto, o nome)");
     await b.clicar(b.botao("Limpar sequência"));
     await b.clicar("[...document.querySelectorAll('.workout-picker-grid button[aria-pressed=false]')].find(x=>x.textContent.includes('Treino C'))");
+    // C5: aluno sem prescrição não tem mais o plano padrão de 6 ciclos; o número de ciclos é obrigatório (1 a 20).
+    await b.preencher(".prescription-fields input[type=number]", 2);
     const planoDoConselheiro = await b.bruto("terra-planos-ciclo");
     await abrirModal();
     await b.ev(`(()=>{const v=JSON.stringify([${JSON.stringify({ ...conselheiro, practitionerIds: [] })}]);localStorage.setItem('terra-treinadores-v1',v);window.dispatchEvent(new StorageEvent('storage',{key:'terra-treinadores-v1',newValue:v}));})()`);
@@ -386,8 +388,12 @@ async function f6RemocaoAluno() {
     await b.preencher("input[data-excluir]", "excluir");
     assert.equal(await b.ev(`${final}.disabled`), false);
     await b.clicar(final);
-    await b.esperar("/Nenhum dado local foi alterado/.test(document.body.innerText)");
-    assert.equal(await b.bruto("terra-alunos"), alunosAntes, "falha no histórico remoto: alunos intactos");
+    // C12/F4: a exclusão primeiro reserva o número de "Aluno removido NNN" (removedNumberReserved) e só depois apaga o
+    // histórico do servidor antigo; se ele falha, nada é anonimizado e a reserva fica para a próxima tentativa.
+    await b.esperar("/Não foi possível remover todos os registros relacionados/.test(document.body.innerText)");
+    const semReserva = (lista) => lista.map((item) => Object.fromEntries(Object.entries(item).filter(([chave]) => chave !== "removedNumberReserved")));
+    assert.deepEqual(semReserva(await b.lido("terra-alunos")), semReserva(JSON.parse(alunosAntes)), "falha no histórico remoto: alunos intactos (só a reserva do número)");
+    assert.equal((await b.lido("terra-alunos")).find((item) => item.id === ana.id).name, ana.name, "o nome continua");
     assert.equal(await b.bruto("terra-historico-treinos"), historicoAntes, "falha no histórico remoto: histórico intacto");
     await b.ev("sessionStorage.setItem('__historicoRemoto','ok');window.__deletes=0");
     await b.ev(`(()=>{const x=${final};x.click();x.click();})()`); // duplo clique rápido: os dois cliques chegam antes de a tela redesenhar
@@ -396,7 +402,10 @@ async function f6RemocaoAluno() {
     const restantes = await b.lido("terra-alunos");
     assert.equal(restantes.length, JSON.parse(alunosAntes).length, "o registro anônimo fica");
     assert.equal(JSON.stringify(restantes).includes(ana.name), false, "o nome sai");
-    assert.deepEqual(restantes.filter(item => item.id !== ana.id).map(item => item.name).sort(), [bia.name, caio.name].sort(), "só a aluna escolhida muda");
+    // os outros (Bia, Caio e os perfis de teste que o app cria sozinho) continuam com o mesmo nome
+    const outrosAntes = JSON.parse(alunosAntes).filter(item => item.id !== ana.id).map(item => item.name).sort();
+    assert.ok(outrosAntes.includes(bia.name) && outrosAntes.includes(caio.name));
+    assert.deepEqual(restantes.filter(item => item.id !== ana.id).map(item => item.name).sort(), outrosAntes, "só a aluna escolhida muda");
     const historicoDepois = await b.lido("terra-historico-treinos");
     assert.deepEqual(historicoDepois[ana.id].map(item => [item.id, item.studentName]), [["hist-rem-1", "Aluno removido 001"]]);
     assert.deepEqual((await b.lido("terra-registro-frequencia"))[ana.id], ["2026-09-01"]);

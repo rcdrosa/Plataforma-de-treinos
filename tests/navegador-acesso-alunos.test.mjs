@@ -94,7 +94,9 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
     assert.equal(await b.evaluate("document.querySelector('.select-screen h1').textContent.trim()"), "Quem vai treinar hoje?", "título da escolha de perfil");
     assert.equal(await b.evaluate("document.querySelector('.loot-ranking')!==null||document.querySelector('.ranking-list')!==null||document.body.innerText.includes('Dias treinados')||document.body.innerText.includes('zera todo dia 1')"), false, "o ranking do mês não aparece na escolha de perfil");
     // E1: o clique (gesto do usuário) abre o perfil numa aba nova; o portal fica onde estava, sem window.open.
-    await b.send("Runtime.evaluate", { expression: `[...document.querySelectorAll('.student-card')].find(x=>x.textContent.includes(${js(p.anaNome)})).click()`, userGesture: true });
+    // O cartão mostra só o primeiro nome (ou o apelido): acha pelo endereço, como acima.
+    const clique = await b.send("Runtime.evaluate", { expression: `document.querySelector('.student-card[href="/aluno/${p.ana}"]').click()`, userGesture: true });
+    assert.equal(clique.exceptionDetails, undefined, "achou e clicou o cartão da Ana");
     const filha = await connectChildPage(b, (url) => new URL(url).pathname === `/aluno/${p.ana}`);
     try {
       await filha.waitFor("document.querySelector('.pin-screen .keypad')!==null", 60000);
@@ -255,7 +257,8 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
   } finally { await b.close(); }
 });
 
-test("F3 — Conselheiro vê só Treinos e só os próprios praticantes; acesso assistido no Conselheiro não grava sessão", { timeout: 240000 }, async () => {
+// C4 (regra do Ricardo, 16/12/2026): o professor também tem a aba Acompanhamento, só com os alunos dele.
+test("F3 — Conselheiro vê Acompanhamento e Treinos, só com os próprios praticantes; acesso assistido no Conselheiro não grava sessão", { timeout: 240000 }, async () => {
   const p = ids("f3");
   const b = await novoNavegador(p);
   try {
@@ -265,7 +268,7 @@ test("F3 — Conselheiro vê só Treinos e só os próprios praticantes; acesso 
     await abrir(b, `/entrar/treinador/${p.cons}`, "document.querySelector('.pin-screen .keypad')!==null");
     await teclado(b, "0000");
     await b.waitFor("document.querySelector('.admin-tabs')!==null", 60000);
-    assert.deepEqual(await abas(b), ["Treinos"]);
+    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos"]);
     assert.deepEqual(JSON.parse(await b.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')")), { role: "counselor", profileId: p.cons });
     assert.equal(await b.evaluate("document.body.innerText.includes('Novo praticante')"), false);
     await clicar(b, ".trainer-page button", "Prescrever");
@@ -275,15 +278,16 @@ test("F3 — Conselheiro vê só Treinos e só os próprios praticantes; acesso 
     assert.equal(await b.evaluate(`document.body.innerText.includes(${js(p.biaNome)})`), false, "não vê (nem no aviso de ciclos concluídos) quem não é dele");
 
     await abrir(b, `/treinador/acompanhamento?perfil=${p.cons}`, "document.querySelector('.admin-tabs')!==null");
-    assert.match(await b.evaluate("document.querySelector('.admin-tabs [aria-current=page]')?.textContent"), /Treinos/);
-    assert.equal(await b.evaluate("document.body.innerText.includes('Precisam de atenção')"), false, "Acompanhamento é só do Mestre");
+    assert.match(await b.evaluate("document.querySelector('.admin-tabs [aria-current=page]')?.textContent"), /Acompanhamento/);
+    await b.waitFor(`document.body.innerText.includes(${js(p.anaNome)})`, 30000);
+    assert.equal(await b.evaluate(`document.body.innerText.includes(${js(p.biaNome)})`), false, "o Acompanhamento do professor mostra só os alunos dele");
 
     // Mestre entra pelo PIN do Conselheiro: mesmas abas do Conselheiro e nenhuma sessão gravada.
     await b.evaluate("sessionStorage.removeItem('terra-sessao-acesso-v1')");
     await abrir(b, `/entrar/treinador/${p.cons}`, "document.querySelector('.assisted-master-entry input')!==null");
     await digitarCampos(b, ".assisted-master-entry", "0000");
     await b.waitFor("document.querySelector('.admin-tabs')!==null", 60000);
-    assert.deepEqual(await abas(b), ["Treinos"]);
+    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos"]);
     assert.equal(await b.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"), null, "acesso assistido não grava sessão");
   } finally { await b.close(); }
 });
