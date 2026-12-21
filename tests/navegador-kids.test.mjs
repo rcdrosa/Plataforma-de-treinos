@@ -4,6 +4,8 @@
 //   2. duas abas com sorteios diferentes: trocar de aba e voltar não perde nada;
 //   3. adicionar uma criança no meio de uma parada aberta: a primeira volta exatamente onde estava.
 // O personagem é levado às paradas pelo atalho de teste do servidor de desenvolvimento (window.__terraKids).
+// Ajustes de 21/12/2026 (testes 5 a 8): teclado x caixa de texto, névoa opaca que não fecha mais, íris na troca de
+// cena, música que volta no primeiro clique depois de reabrir, e a trava de duas abas do navegador.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
@@ -13,7 +15,7 @@ const pastaFalsa = await criarPastaKidsFalsa();
 process.env.TERRA_KIDS_ARQUIVOS = pastaFalsa;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const { connectBrowser, removeTempDir, startViteApp } = await import("./helpers/browser.mjs");
+const { connectBrowser, connectChildPage, removeTempDir, startViteApp } = await import("./helpers/browser.mjs");
 
 let appUrl;
 let stopApp = async () => {};
@@ -233,4 +235,141 @@ test("4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha 
   await b.navigate(`${appUrl}?volta=1#kids`);
   await b.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
   assert.deepEqual((await jogoGuardado()).abas.map((s) => s.praticante.nome).sort(), ["Ana", "Bia", "Caio"]);
+});
+
+// ---- ajustes de 21/12/2026 ----
+// Teclas e cliques DE VERDADE (pelo DevTools, como um teclado e um mouse), não eventos sintéticos.
+const CODIGO = { a: ["KeyA", 65], d: ["KeyD", 68], s: ["KeyS", 83], w: ["KeyW", 87] };
+const teclaReal = (tipo, k) => b.send("Input.dispatchKeyEvent", { type: tipo, key: k, code: CODIGO[k][0], windowsVirtualKeyCode: CODIGO[k][1], ...(tipo === "keyDown" ? { text: k } : {}) });
+const posicao = () => b.evaluate("window.__terraKids.posicao");
+async function noMapaDe(nome) {
+  await clicar(`[data-aba=${js(nome)}]`);
+  await b.waitFor(`${existe("[data-kids=mapa]")}&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1`, 60000);
+}
+
+test("5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita", async () => {
+  await noMapaDe("Caio");
+  await irPara("vila", 836, 600); // trecho reto: 60 px livres para cada lado
+  await b.waitFor("window.__terraKids.posicao.x===836&&window.__terraKids.posicao.y===600");
+
+  await clicar("[data-relato-botao]");
+  await b.waitFor("document.activeElement&&document.activeElement.id==='relato-texto'", 10000);
+  const antes = await posicao();
+  for (const k of "wasd") { await teclaReal("keyDown", k); await teclaReal("keyUp", k); }
+  await b.waitFor("document.getElementById('relato-texto').value==='wasd'", 5000);
+  assert.deepEqual(await posicao(), antes, "com a caixa aberta, o personagem não andou");
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await b.waitFor("document.getElementById('relato-texto')===null");
+
+  // A: esquerda
+  const x0 = (await posicao()).x;
+  await teclaReal("keyDown", "a");
+  await b.waitFor(`window.__terraKids.posicao.x<${x0 - 10}`, 10000);
+  await teclaReal("keyUp", "a");
+  assert.ok((await posicao()).x < x0, "A anda para a esquerda");
+  // D: direita
+  const x1 = (await posicao()).x;
+  await teclaReal("keyDown", "d");
+  await b.waitFor(`window.__terraKids.posicao.x>${x1 + 10}`, 10000);
+  await teclaReal("keyUp", "d");
+  assert.ok((await posicao()).x > x1, "D anda para a direita");
+});
+
+test("6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris", async () => {
+  await noMapaDe("Caio");
+  // um ponto por onde passou
+  await irPara("vila", 836, 600);
+  await b.waitFor("window.__terraKids.nevoaEm('vila',836,600)===255");
+  // névoa opaca: num canto ainda não explorado da Vila, numa tela de 1920 x 1080, os pixels bem dentro da névoa têm a
+  // cor das nuvens, não a do cenário (verde nos arquivos falsos). Fica de fora o canto de cima à direita (minimapa).
+  await b.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await b.waitFor("document.querySelector('.kj-canvas').width===1920", 15000);
+  await irPara("vila", 200, 200);
+  await b.waitFor("window.__terraKids.nevoaEm('vila',200,200)===255&&window.__terraKids.iris===1");
+  const amostra = await b.evaluate(`(()=>{
+    const c=document.querySelector('.kj-canvas'),g=c.getContext('2d'),k=window.__terraKids,cores=[];
+    for(let py=10;py<c.height-10;py+=Math.round(c.height/14))for(let px=10;px<c.width-10;px+=Math.round(c.width/18)){
+      if(px>c.width*0.5&&py<c.height*0.5)continue;
+      const p=k.pontoDaTela(px,py); if(p.x<0||p.y<0||p.x>1672||p.y>941)continue;
+      let fundo=true; for(const dx of [-24,0,24])for(const dy of [-24,0,24])if(k.nevoaEm('vila',Math.min(1671,Math.max(0,p.x+dx)),Math.min(940,Math.max(0,p.y+dy)))!==0)fundo=false;
+      if(!fundo)continue; const d=g.getImageData(px,py,1,1).data; cores.push([d[0],d[1],d[2]]);
+    } return cores; })()`);
+  assert.ok(amostra.length >= 5, `achou ${amostra.length} pixels bem dentro da névoa`);
+  for (const [r, g, bl] of amostra) assert.ok(r >= 200 && g >= 210 && bl >= 238, `névoa opaca (cor ${r},${g},${bl}; o cenário falso é 96,160,90)`);
+  await b.send("Emulation.clearDeviceMetricsOverride");
+  await b.waitFor("document.querySelector('.kj-canvas').width!==1920", 15000);
+
+  // troca de cena pela borda, andando: a íris fecha em volta do personagem e abre no Gelo
+  await irPara("vila", 830, 110); // coluna livre até a borda norte (saída para o Gelo)
+  await b.waitFor("window.__terraKids.posicao.y===110");
+  await teclaReal("keyDown", "w");
+  await b.waitFor("window.__terraKids.iris<0.6", 15000);
+  await b.waitFor("window.__terraKids.cena==='gelo'&&window.__terraKids.iris===1", 15000);
+  await teclaReal("keyUp", "w");
+  assert.equal(await b.evaluate("window.__terraKids.nevoaEm('vila',836,600)"), 255, "trocou de cena: o caminho da Vila continua aberto");
+
+  // volta à Vila, troca de aba e volta
+  await irPara("vila", 836, 620);
+  await b.waitFor("window.__terraKids.cena==='vila'");
+  assert.equal(await b.evaluate("window.__terraKids.nevoaEm('vila',836,600)"), 255);
+  await clicar("[data-aba=Bia]");
+  await b.waitFor("document.querySelector('[data-aba=Bia]').getAttribute('aria-selected')==='true'");
+  await noMapaDe("Caio");
+  assert.equal(await b.evaluate("window.__terraKids.nevoaEm('vila',836,600)"), 255, "trocou de aba: continua aberto");
+
+  // recarrega a página
+  await b.waitFor(`(()=>{const s=JSON.parse(localStorage.getItem('terra-kids-jogo-v1')).abas.find(a=>a.praticante.nome==='Caio');return s.mapa.cena==='vila'})()`, 10000);
+  await b.navigate(`${appUrl}?nevoa=1#kids`);
+  await b.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
+  await noMapaDe("Caio");
+  assert.equal(await b.evaluate("window.__terraKids.nevoaEm('vila',836,600)"), 255, "recarregou: continua aberto");
+});
+
+test("7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada", async () => {
+  await noMapaDe("Caio");
+  await b.navigate(`${appUrl}?musica=1#kids`);
+  await b.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
+  await noMapaDe("Caio");
+  await b.waitFor(existe("[data-kids=musica]"));
+  assert.match(await b.evaluate("document.querySelector('[data-kids=musica]').textContent"), /🔇/, "reabriu: ainda sem som (o navegador pede um gesto)");
+  // um clique da criança no mapa (longe do botão da música)
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 200, y: 300, button: "left", clickCount: 1 });
+  await b.waitFor("/🔊/.test(document.querySelector('[data-kids=musica]').textContent)", 10000);
+  // o botão desliga e liga
+  await clicar("[data-kids=musica]");
+  await b.waitFor("/🔇/.test(document.querySelector('[data-kids=musica]').textContent)");
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 200, y: 300, button: "left", clickCount: 1 });
+  assert.match(await b.evaluate("document.querySelector('[data-kids=musica]').textContent"), /🔇/, "desligou pelo botão: um clique no mapa não liga de novo");
+  await clicar("[data-kids=musica]");
+  await b.waitFor("/🔊/.test(document.querySelector('[data-kids=musica]').textContent)");
+});
+
+test("8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume", async () => {
+  await noMapaDe("Caio");
+  // abrir janela pede um gesto do usuário (senão o Chrome bloqueia o window.open)
+  await b.send("Runtime.evaluate", { expression: `void window.open(${js(`${appUrl}?segunda=1#kids`)})`, userGesture: true });
+  const p2 = await connectChildPage(b, (url) => url.includes("segunda=1"));
+  try {
+    await p2.waitFor(existe("[data-kids=outra-aba]"), 60000);
+    assert.match(await p2.evaluate("document.querySelector('[data-kids=outra-aba]').textContent"), /já está aberto em outra aba/);
+    // a partir de agora, conta as gravações do jogo feitas pela segunda aba
+    await p2.evaluate("window.__gravou=0;const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='terra-kids-jogo-v1')window.__gravou++;return o.call(this,k,v)}");
+    // a primeira continua gravando (relógio de 3 s): espera duas gravações dela
+    const t0 = await b.evaluate("localStorage.getItem('terra-kids-jogo-v1')");
+    await b.waitFor(`localStorage.getItem('terra-kids-jogo-v1')!==${js(t0)}`, 15000);
+    const t1 = await b.evaluate("localStorage.getItem('terra-kids-jogo-v1')");
+    await b.waitFor(`localStorage.getItem('terra-kids-jogo-v1')!==${js(t1)}`, 15000);
+    assert.equal(await p2.evaluate("window.__gravou"), 0, "a segunda aba não gravou nada");
+    assert.equal(await p2.evaluate(existe("[data-kids=jogo]")), false, "a segunda aba não mostra o jogo");
+    assert.equal((await jogoGuardado()).abas.length, 3, "as crianças continuam lá");
+
+    // a primeira sai do jogo (← Menu): a segunda assume sozinha, com as mesmas crianças
+    await clicar("[data-kids=jogo] [data-menu-botao]");
+    await p2.waitFor("document.querySelectorAll('[data-aba]').length===3", 90000);
+    assert.equal(await b.evaluate(existe("[data-kids=jogo]")), false);
+  } finally {
+    await p2.evaluate("window.close()").catch(() => {});
+    await p2.close();
+  }
 });

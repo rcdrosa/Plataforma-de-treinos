@@ -10,6 +10,7 @@ import { tentarPin } from "../../alunos/conferencia-pin.mjs";
 import { guildMasterProfile } from "../../alunos/perfis-selecao.mjs";
 import { MAX_EXERCICIOS, NEVOA, TIPOS_EXERCICIO, VELOCIDADE } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
+import { ABERTO_ATE } from "../nevoa.mjs";
 import type { RepositorioKids } from "../repositorio-kids.mjs";
 import type { ItemTreino, Opcoes, Treino } from "../sessao.mjs";
 
@@ -32,12 +33,12 @@ function PreviaNevoa({ biblioteca, raio }: { biblioteca: Biblioteca; raio: numbe
     else { g.fillStyle = "#3a4a3a"; g.fillRect(0, 0, W, H); }
     const nevoa = document.createElement("canvas"); nevoa.width = W; nevoa.height = H;
     const n = nevoa.getContext("2d"); if (!n) return;
-    n.fillStyle = "rgba(205,216,242,0.9)"; n.fillRect(0, 0, W, H);
+    n.fillStyle = "rgb(205,216,242)"; n.fillRect(0, 0, W, H); // opaca, como no jogo
     n.globalCompositeOperation = "destination-out";
-    const r = raio * 8 * 1.5; // células de 8 px do cenário, na escala da prévia
-    const gr = n.createRadialGradient(W / 2, H / 2, r * 0.4, W / 2, H / 2, r);
+    const r = raio * ABERTO_ATE * 8 * 1.5; // até onde abre de vez (células de 8 px do cenário, na escala da prévia)
+    const gr = n.createRadialGradient(W / 2, H / 2, r * 0.85, W / 2, H / 2, r * 1.15);
     gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-    n.fillStyle = gr; n.beginPath(); n.arc(W / 2, H / 2, r, 0, 7); n.fill();
+    n.fillStyle = gr; n.beginPath(); n.arc(W / 2, H / 2, r * 1.15, 0, 7); n.fill();
     g.drawImage(nevoa, 0, 0);
     g.fillStyle = "#ff4d6d"; g.beginPath(); g.arc(W / 2, H / 2, 5, 0, 7); g.fill();
   }, [vila, raio]);

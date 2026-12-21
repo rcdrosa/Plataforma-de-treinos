@@ -54,6 +54,8 @@
 .kj-som{position:absolute;right:14px;bottom:14px;z-index:3;font-size:20px;padding:10px 14px;border-radius:14px;border:0;background:rgba(0,0,0,.55);color:#fff}
 .kj-aviso{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:#3a1010;border:1px solid #a33;border-radius:12px;padding:12px 18px}
 .kj-zoom{position:absolute;inset:0;z-index:2;background:#0b1409;display:flex;align-items:center;justify-content:center}
+.kj-iris{position:absolute;inset:0;z-index:4;pointer-events:none;background:#000}
+.kj-iris-fechando{pointer-events:auto}
 .kj-zoom-canvas{width:100%;height:100%;object-fit:contain}
 .kj-zoom-titulo{position:absolute;left:14px;top:12px;background:#000a;border-radius:999px;padding:4px 12px}
 .kj-painel{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(640px,92%);background:#fff8e8;color:#3a2a10;border:4px solid #6b4a1e;border-radius:16px;padding:14px 18px;box-shadow:0 8px 30px #0008;text-align:center}

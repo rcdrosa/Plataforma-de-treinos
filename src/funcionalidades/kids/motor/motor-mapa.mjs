@@ -1,22 +1,26 @@
 // Jogo Kids: o motor do mapa (canvas). Portado do protótipo (prototipo-referencia.html): cenário reampliado por IA,
 // personagem de 8 direções, colisão pela máscara de caminho, trechos "por baixo" (silhueta), troca de cena pela borda
-// com escurecimento, seta "🏠 Vila", minimapa em cruz, névoa de nuvens e névoa gentil. Sem painel de teste, sem zoom
-// pela roda, sem editor, sem textos de diagnóstico.
+// com efeito de íris (câmera: um círculo preto fecha em volta do personagem e abre na cena nova), seta "🏠 Vila",
+// minimapa em cruz, névoa de nuvens (opaca) e névoa gentil. Sem painel de teste, sem zoom pela roda, sem editor, sem
+// textos de diagnóstico. O teclado não anda o personagem com o foco numa caixa de texto ou com uma janela modal aberta.
 //
 // O estado do mapa (`mapa`) é da aba da criança e é ALTERADO aqui (posição, névoa, cenas visitadas); quem cria o motor
 // guarda esse objeto. Eventos para fora: aoEvento({ tipo: "parada", id }) | { tipo: "professor" } | { tipo: "cena", cena }.
 import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS } from "../config/temporada-1.mjs";
 import { mascarasDaCena } from "../mapa.mjs";
 import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } from "../mascara.mjs";
-import { conferirTravessia, passoMovimento, vetorDasTeclas } from "../movimento.mjs";
+import { conferirTravessia, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
 import { aplicarNevoaGentil, celulaDoPonto, criarNevoa, NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH, revelarEmVolta, revelarTudo } from "../nevoa.mjs";
 import { propriaDe } from "../../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { desenharPersonagem, desenharProfessor, desenharMarcaParada } from "./desenhos.mjs";
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
+import { layoutMinimapa } from "./minimapa.mjs";
 
 const ZOOM = 3; // px de tela (CSS) por px do cenário, como o padrão do protótipo
 const TECLAS = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
+const COR_NEVOA = [205, 216, 242]; // azul-claro das nuvens (opaco: não deixa ver o cenário por baixo)
+export const IRIS_SEGUNDOS = 0.35; // tempo para a íris fechar (e o mesmo para abrir)
 
 // Textura de nuvens da névoa (ruído de valor em 5 oitavas), igual ao protótipo.
 let nuvem = null;
@@ -59,13 +63,16 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   const teclas = new Set();
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
-  let armado = false, travessia = null, escuro = 0, andando = false, tAnim = 0;
+  // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
+  let armado = false, travessia = null, iris = 1, paradaPendente = null, andando = false, tAnim = 0;
+  let vista = { ox: 0, oy: 0, sc: 1 };
   const paradasArmadas = new Map();
   let professorArmado = true;
   const thumbs = {};
   const nevoaCanvases = {};
   const nevoaSujas = {};
   const nevoaVista = document.createElement("canvas"); nevoaVista.width = FW * 2; nevoaVista.height = FH * 2;
+  const nevoaMascara = document.createElement("canvas"); nevoaMascara.width = FW * 2; nevoaMascara.height = FH * 2;
 
   for (const c of Object.keys(MINIMAPA)) {
     arquivos.imagem(`thumb_${c}.jpg`).then((im) => { thumbs[c] = im; }, () => {});
@@ -76,7 +83,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     const f = nevoaCanvases[c];
     if (nevoaSujas[c]) {
       const g = f.getContext("2d"); const id = g.createImageData(FW, FH); const n = mapa.nevoas[c];
-      for (let k = 0; k < FW * FH; k++) { id.data[k * 4 + 3] = 255 - n[k]; }
+      for (let k = 0; k < FW * FH; k++) { const q = k * 4; id.data[q] = COR_NEVOA[0]; id.data[q + 1] = COR_NEVOA[1]; id.data[q + 2] = COR_NEVOA[2]; id.data[q + 3] = 255 - n[k]; }
       g.putImageData(id, 0, 0); nevoaSujas[c] = false;
     }
     return f;
@@ -130,6 +137,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   }
 
   function aoTeclaDescer(e) {
+    // foco numa caixa de texto ou janela por cima do jogo: a letra é da caixa (sem preventDefault)
+    if (tecladoOcupado(document)) { teclas.clear(); return; }
     const k = e.key.toLowerCase();
     if (TECLAS.has(k)) { teclas.add(k); e.preventDefault(); }
   }
@@ -144,8 +153,9 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   }
 
   function passo(dt) {
-    if (travessia || !cena) return;
+    if (travessia || paradaPendente || !cena) return;
     const op = opcoes();
+    if (tecladoOcupado(document)) teclas.clear(); // abriu uma caixa com a tecla ainda apertada
     const v = vetorDasTeclas(teclas);
     const r = passoMovimento({ x: mapa.x, y: mapa.y, direcao: mapa.direcao }, v, dt, op.velocidade, cena.mascaras.andar);
     mapa.x = r.x; mapa.y = r.y; mapa.direcao = r.direcao; andando = r.moveu; if (andando) tAnim += dt;
@@ -161,7 +171,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
       const d = Math.hypot(p.x - mapa.x, p.y - mapa.y);
       const armadaP = paradasArmadas.has(p.id) ? paradasArmadas.get(p.id) : true;
       if (!armadaP) { if (d > RAIO_PARADA + 20) paradasArmadas.set(p.id, true); continue; }
-      if (d <= RAIO_PARADA) { paradasArmadas.set(p.id, false); teclas.clear(); aoEvento({ tipo: "parada", id: p.id }); return; }
+      if (d <= RAIO_PARADA) { paradasArmadas.set(p.id, false); teclas.clear(); paradaPendente = p.id; return; } // a íris fecha e a parada abre
     }
     // Professor Terra
     if (cena.id === PROFESSOR_TERRA.cena && professorVisivel()) {
@@ -175,26 +185,51 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     travessia = { saida, fase: "saindo", pronta: null };
     carregarCena(saida.to).then((c) => { if (travessia) travessia.pronta = c; }, (e) => { travessia = null; aoEvento({ tipo: "erro", mensagem: e.message }); });
   }
-  function passoTravessia(dt) {
-    if (!travessia) { escuro = Math.max(0, escuro - dt / 0.35); return; }
-    if (travessia.fase === "saindo") {
-      escuro = Math.min(1, escuro + dt / 0.35);
-      if (escuro >= 1 && travessia.pronta) {
+  // Íris: fecha (travessia pela borda ou parada encontrada), troca, e abre de novo em volta do personagem.
+  function passoIris(dt) {
+    const v = dt / IRIS_SEGUNDOS;
+    if (travessia) {
+      iris = Math.max(0, iris - v);
+      if (iris <= 0 && travessia.pronta) {
         mapa.x = travessia.saida.ex; mapa.y = travessia.saida.ey; armado = false;
         trocarPara(travessia.pronta); travessia = null;
       }
+      return;
     }
+    if (paradaPendente) {
+      iris = Math.max(0, iris - v);
+      if (iris <= 0) { const id = paradaPendente; paradaPendente = null; aoEvento({ tipo: "parada", id }); }
+      return;
+    }
+    iris = Math.min(1, iris + v);
+  }
+  function desenharIris(cx, cy) {
+    if (iris >= 1) return;
+    const w = canvas.width, h = canvas.height;
+    const max = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy));
+    const e = iris * iris * (3 - 2 * iris); // suave no começo e no fim
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#000"; ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    if (e > 0) ctx.arc(cx, cy, max * e, 0, Math.PI * 2, true);
+    ctx.fill("evenodd"); ctx.restore();
   }
 
   function desenharNevoaPrincipal(ox, oy, sc, ts) {
     const g = nevoaVista.getContext("2d"), w = nevoaVista.width, h = nevoaVista.height;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, h);
-    g.fillStyle = "rgba(205,216,242,0.62)"; g.fillRect(0, 0, w, h);
+    g.fillStyle = `rgb(${COR_NEVOA.join(",")})`; g.fillRect(0, 0, w, h); // fundo opaco; as nuvens animam por cima
     const pat = g.createPattern(texturaNuvem(), "repeat");
     for (const [sp, al, sx] of [[6, 0.95, 1], [-4, 0.8, 1.6]]) {
       const o = (ts * sp) % 256; g.save(); g.globalAlpha = al; g.scale(sx, sx); g.translate(o, o * 0.35); g.fillStyle = pat; g.fillRect(-o - 256, -o - 256, w / sx + 512, h / sx + 512); g.restore();
     }
-    g.globalCompositeOperation = "destination-in"; g.imageSmoothingEnabled = true; g.drawImage(nevoaDe(cena.id), 0, 0, w, h);
+    // recorta o que já foi aberto. A máscara é a nítida SOMADA à desfocada: onde há névoa ela fica 100% opaca (a nítida
+    // já vale 255) e a borda suave cai só do lado aberto, na beira do que já foi visto. (O desfoque sozinho puxava
+    // transparência para dentro da névoa e de fora da imagem: a névoa ficava meio transparente.)
+    const m = nevoaMascara.getContext("2d"), fonte = nevoaDe(cena.id);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-over"; m.filter = "none"; m.clearRect(0, 0, w, h);
+    m.imageSmoothingEnabled = true; m.drawImage(fonte, 0, 0, w, h);
+    m.globalCompositeOperation = "lighter"; m.filter = "blur(2px)"; m.drawImage(fonte, 0, 0, w, h); m.filter = "none";
+    g.globalCompositeOperation = "destination-in"; g.drawImage(nevoaMascara, 0, 0);
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(nevoaVista, ox, oy, Math.round(W * sc), Math.round(H * sc)); ctx.restore();
   }
 
@@ -216,8 +251,10 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   }
 
   function desenharMinimapa(dpr) {
-    const cs = Math.round(66 * dpr), chh = Math.round(cs * FH / FW), pad = 10 * dpr, gap = 2 * dpr;
-    const totW = 3 * cs + 2 * gap, totH = 3 * chh + 2 * gap, X = canvas.width - totW - pad, Y = pad;
+    const L = layoutMinimapa(canvas.width / dpr, canvas.height / dpr);
+    const cs = Math.round(L.cena * dpr), chh = Math.round(L.alturaCena * dpr), gap = L.gap * dpr;
+    const totW = 3 * cs + 2 * gap, totH = 3 * chh + 2 * gap, X = canvas.width - totW - 10 * dpr, Y = L.y * dpr;
+    const escala = L.cena / 66; // letras e ponto crescem junto com o minimapa
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(X - 6 * dpr, Y - 6 * dpr, totW + 12 * dpr, totH + 12 * dpr, 10 * dpr); else ctx.rect(X - 6 * dpr, Y - 6 * dpr, totW + 12 * dpr, totH + 12 * dpr);
@@ -228,11 +265,11 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
         if (thumbs[c]) ctx.drawImage(thumbs[c], x, y, cs, chh); else { ctx.fillStyle = "#3a4a3a"; ctx.fillRect(x, y, cs, chh); }
         ctx.drawImage(nevoaDe(c), x, y, cs, chh);
       } else {
-        ctx.fillStyle = "#111"; ctx.fillRect(x, y, cs, chh); ctx.fillStyle = "#666"; ctx.font = `bold ${16 * dpr}px system-ui`; ctx.textAlign = "center"; ctx.fillText("?", x + cs / 2, y + chh / 2 + 6 * dpr);
+        ctx.fillStyle = "#111"; ctx.fillRect(x, y, cs, chh); ctx.fillStyle = "#666"; ctx.font = `bold ${Math.round(16 * escala) * dpr}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x + cs / 2, y + chh / 2);
       }
       if (c === cena.id) {
         ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2 * dpr; ctx.strokeRect(x + 1, y + 1, cs - 2, chh - 2);
-        ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(x + mapa.x / W * cs, y + mapa.y / H * chh, 3.5 * dpr, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+        ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(x + mapa.x / W * cs, y + mapa.y / H * chh, Math.max(3.5, 2.5 * escala) * dpr, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
       }
     }
     ctx.restore();
@@ -246,7 +283,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#101214"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!cena) return;
     passo(dt);
-    passoTravessia(dt);
+    passoIris(dt);
     const t = agora / 1000;
     const sc = ZOOM * dpr;
     const viewW = canvas.width / sc, viewH = canvas.height / sc;
@@ -254,6 +291,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     const x0 = viewW >= W ? (W - viewW) / 2 : Math.max(0, Math.min(W - viewW, cx - viewW / 2));
     const y0 = viewH >= H ? (H - viewH) / 2 : Math.max(0, Math.min(H - viewH, cy - viewH / 2));
     const ox = Math.round(-x0 * sc), oy = Math.round(-y0 * sc);
+    vista = { ox, oy, sc };
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.drawImage(cena.img, 0, 0, cena.img.naturalWidth, cena.img.naturalHeight, ox, oy, Math.round(W * sc), Math.round(H * sc));
     if (cena.efeitos) cena.efeitos.desenhar(ctx, canvas, ox, oy, sc, t, dt, mapa.x, mapa.y);
@@ -282,7 +320,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     desenharNevoaPrincipal(ox, oy, sc, t);
     desenharSeta(x0, y0, sc, dpr);
     desenharMinimapa(dpr);
-    if (escuro > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(0,0,0,${escuro})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    desenharIris(ox + mapa.x * sc, oy + (mapa.y - 12) * sc);
   }
 
   function ligarTeclado(sim) {
@@ -302,6 +340,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     pausar() { rodando = false; cancelAnimationFrame(raf); ligarTeclado(false); },
     continuar() {
       if (destruido || rodando || !cena) return;
+      iris = 0; // volta de uma parada (ou começa): a íris abre em volta do personagem
       rodando = true; ultimo = performance.now(); ligarTeclado(true); raf = requestAnimationFrame(quadro);
     },
     /** Depois de fechar uma parada sem resolver: ela só dispara de novo quando o personagem se afastar. */
@@ -315,6 +354,11 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
       else { mapa.x = x; mapa.y = y; }
       armado = false; paradasArmadas.clear(); professorArmado = true;
     },
+    /** Só para os testes do servidor de desenvolvimento: posição, íris e névoa de um ponto da tela (px do canvas). */
+    get posicao() { return { cena: mapa.cena, x: mapa.x, y: mapa.y }; },
+    get iris() { return iris; },
+    nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
+    pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {
       destruido = true; this.pausar();
       if (cena) { cena.efeitos?.liberar(); }

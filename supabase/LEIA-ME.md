@@ -57,11 +57,12 @@ aplicado em 12/12/2026 (`tests/fixtures/supabase-001-aplicado-2026-12-12.sql`).
 O espelho de transição (gatilho `espelhar_chave_legado_trg`) pode ficar ligado: depois que nenhuma aba antiga estiver
 aberta ele não tem o que fazer. Desligá-lo é uma decisão futura, com SQL próprio.
 
-## Jogo Kids: `migrations/005_kids.sql` — AINDA NÃO APLICADO
+## Jogo Kids: `migrations/005_kids.sql` — aplicada no Supabase real em 20/12/2026 e conferida
 
-Criado em 21/12/2026 para o Jogo Kids (Temporada 1). **Ainda não está no Supabase real.** Quem aplica é o Claude
-do projeto, pelo conector do Supabase, quando o Vinicius pedir ("aplique a migração 005_kids.sql"). Depois de
-aplicar, os arquivos do jogo são enviados com `npm.cmd run kids:enviar -- "<pasta arquivos-do-jogo>"`.
+Criado para o Jogo Kids (Temporada 1). **Aplicada no Supabase real em 20/12/2026 e conferida** (não rodar de novo:
+é idempotente, mas não há motivo). Os arquivos do jogo **já foram enviados** ao depósito `kids` (pasta `v1/`) com
+`kids:enviar`. Para trocar um arquivo depois: no Windows com o projeto no Drive,
+`node scripts/local.mjs kids:enviar "<pasta arquivos-do-jogo>"` (fora do Drive: `npm.cmd run kids:enviar -- "<pasta>"`).
 
 | Parte | Para que serve | Quem pode |
 |---|---|---|

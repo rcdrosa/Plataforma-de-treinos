@@ -21,6 +21,8 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
   const [cena, setCena] = useState(sessao.mapa.cena);
   const [erro, setErro] = useState("");
   const [somLigado, setSomLigado] = useState(Boolean(musica?.ligada));
+  // o botão mostra o estado de verdade (liga sozinho no primeiro clique depois de reabrir a página)
+  useEffect(() => (musica ? musica.ouvir(setSomLigado) : undefined), [musica]);
   useEffect(() => { sessaoRef.current = sessao; }, [sessao]);
   useEffect(() => { atlasRef.current = atlas; }, [atlas]);
   useEffect(() => { void biblioteca.imagem("professor_terra.png").then((im) => { profRef.current = im; }); }, [biblioteca]);
@@ -58,7 +60,11 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     motorRef.current = motor;
     motor.iniciar().then(() => { if (vivo && sessaoRef.current.encontro) motor.pausar(); }, (e: Error) => { if (vivo) setErro(e.message); });
     // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
-    if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = { irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; } };
+    if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
+      irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
+      get posicao() { return motor.posicao; }, get iris() { return motor.iris; },
+      nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
+    };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };
   }, [biblioteca, aoEvento]);
 
@@ -88,8 +94,10 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
         {sessao.opcoes.modoTeste && <button type="button" className="secondary kj-pequeno" onClick={() => { revelarMapaInteiro(sessao.mapa); motorRef.current?.nevoaMudou(); }}>Revelar o mapa (teste)</button>}
       </aside>
       {musica && (
-        <button type="button" className="kj-som" data-kids="musica" onClick={() => { if (musica.ligada) musica.desligar(); else musica.ligar(); setSomLigado(musica.ligada); }}>
-          {somLigado ? "🔊 Música" : "🔇 Música"}
+        <button type="button" className="kj-som" data-kids="musica" data-ligada={somLigado ? "sim" : "nao"} aria-pressed={somLigado}
+          title={somLigado ? "Música ligada (toque para desligar)" : "Música desligada (toque para ligar)"}
+          onClick={() => { if (musica.ligada) musica.desligar(); else musica.ligar(); }}>
+          {somLigado ? "🔊 Música ligada" : "🔇 Música desligada"}
         </button>
       )}
       {erro && <div className="kj-aviso" role="alert">{erro}</div>}

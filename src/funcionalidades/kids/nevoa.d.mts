@@ -3,6 +3,7 @@ import type { Mascara } from "./mascara.mjs";
 export type Estrutura = { celulas: Int32Array; volta: Int32Array };
 export const NEVOA_COLUNAS: number;
 export const NEVOA_LINHAS: number;
+export const ABERTO_ATE: number;
 export function criarNevoa(): Uint8Array;
 export function celulaDoPonto(x: number, y: number): number;
 export function revelarEmVolta(nevoa: Uint8Array, x: number, y: number, raio: number): boolean;

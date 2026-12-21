@@ -13,6 +13,7 @@ import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, lugarReal, 
 import { criarCenaZoom, recorteDoCenario, versaoMaldita, type CenaZoom } from "../motor/cena-zoom.mjs";
 import type { Musica } from "../motor/musica.mjs";
 import { atualizarEncontro, NOME_BIOMA, reservarExercicio, sairDaParada, terminarParada, type Parada, type Sessao } from "../sessao.mjs";
+import { Iris } from "./Iris";
 import { PedraPapelTesoura } from "./PedraPapelTesoura";
 
 type Fundo = { fundo: CanvasImageSource; maldito: CanvasImageSource | null };
@@ -21,6 +22,9 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cenaRef = useRef<CenaZoom | null>(null);
   const trava = useRef(false);
+  // efeito de câmera: abre ao entrar; ao sair, fecha e só então a parada termina (trava síncrona: um clique só)
+  const [iris, setIris] = useState<"abrindo" | "fechando" | null>("abrindo");
+  const saindo = useRef<((s: Sessao) => Sessao) | null>(null);
   const enc = sessao.encontro!;
   const [fundo, setFundo] = useState<Fundo | null>(null);
   const [pronto, setPronto] = useState(Boolean(enc.chegou));
@@ -79,6 +83,15 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
     window.setTimeout(() => { trava.current = false; }, 400);
   }
   const mudarMonstro = (m: EstadoMonstro) => aoAtualizar((s) => atualizarEncontro(s, { monstro: m }));
+  function sair(mudar: (s: Sessao) => Sessao) {
+    if (saindo.current) return;
+    saindo.current = mudar;
+    setIris("fechando");
+  }
+  function irisTerminou() {
+    if (iris === "fechando" && saindo.current) aoAtualizar(saindo.current);
+    else setIris(null);
+  }
 
   function tentarSenha() {
     if (digitado.length !== 2) return;
@@ -118,14 +131,14 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
             ))}
           </div>
           {aviso && <p className="kj-erro" role="alert" data-kids="quase">{aviso}</p>}
-          <button type="button" className="secondary" data-kids="volto-depois" onClick={() => uma(() => aoAtualizar((s) => sairDaParada(s)))}>Volto depois</button>
+          <button type="button" className="secondary" data-kids="volto-depois" onClick={() => sair((s) => sairDaParada(s))}>Volto depois</button>
         </div>
       )}
       {pronto && parada.tipo === "bau" && enc.etapa === "exercicio" && (
         <div className="kj-painel" data-kids="exercicio">
           <h2>O baú abriu! 🧰</h2>
           <p className="kj-exercicio" data-kids="texto-exercicio">{textoExercicio}</p>
-          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, "aberto", Date.now())))}>Acabei o exercício</button>
+          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => sair((s) => terminarParada(s, "aberto", Date.now()))}>Acabei o exercício</button>
         </div>
       )}
       {pronto && monstro && monstro.fase === "exercicio" && (
@@ -151,16 +164,17 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
         <div className="kj-painel" data-kids="fim-monstro" data-resultado={monstro.resultado ?? ""}>
           <h2>{monstro.resultado === "derrotado" ? "Você derrotou o monstro! ⭐" : "O monstro diz: Siga sua jornada!"}</h2>
           {monstro.resultado !== "derrotado" && <p>Ele foi embora. A maldição passou.</p>}
-          <button type="button" className="primary kj-grande" data-kids="continuar" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, monstro.resultado === "derrotado" ? "derrotado" : "foi-embora", Date.now())))}>Continuar</button>
+          <button type="button" className="primary kj-grande" data-kids="continuar" onClick={() => sair((s) => terminarParada(s, monstro.resultado === "derrotado" ? "derrotado" : "foi-embora", Date.now()))}>Continuar</button>
         </div>
       )}
       {pronto && parada.tipo === "figurinha" && (
         <div className="kj-painel kj-figurinha" role="dialog" aria-label="Figurinha" data-kids="figurinha">
-          <button type="button" className="kj-x" aria-label="Fechar" data-kids="fechar-figurinha" onClick={() => uma(() => aoAtualizar((s) => terminarParada(s, "achada", Date.now())))}>✕</button>
+          <button type="button" className="kj-x" aria-label="Fechar" data-kids="fechar-figurinha" onClick={() => sair((s) => terminarParada(s, "achada", Date.now()))}>✕</button>
           <h2>Você encontrou uma figurinha! ⭐</h2>
           <p>Peça a sua figurinha ao professor.</p>
         </div>
       )}
+      {iris && <Iris key={iris} fase={iris} aoTerminar={irisTerminou} />}
     </div>
   );
 }
