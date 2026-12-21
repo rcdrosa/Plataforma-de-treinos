@@ -26,6 +26,7 @@ import { NewAlunoModal } from "../funcionalidades/alunos/componentes/NewAlunoMod
 import { AlunoPinModal } from "../funcionalidades/alunos/componentes/AlunoPinModal";
 import { TreinadorActionModal } from "../funcionalidades/treinadores/componentes/TreinadorActionModal";
 import { RemocaoAlunoModal } from "../funcionalidades/alunos/componentes/RemocaoAlunoModal";
+import { ApagarSemRegistroModal } from "../funcionalidades/alunos/componentes/ApagarSemRegistroModal";
 import { CriadorTreinoExitModal } from "../funcionalidades/treinos/componentes/CriadorTreinoExitModal";
 import { PrescricaoConfirmationModal } from "../funcionalidades/treinos/componentes/PrescricaoConfirmationModal";
 import { RemocaoTreinoModal } from "../funcionalidades/treinos/componentes/RemocaoTreinoModal";
@@ -132,6 +133,8 @@ function AplicacaoTerra() {
       <TreinadorActionModal ctx={ctx} />
 
       <RemocaoAlunoModal ctx={ctx} />
+
+      <ApagarSemRegistroModal ctx={ctx} />
 
       <RemocaoTreinoModal ctx={ctx} />
 

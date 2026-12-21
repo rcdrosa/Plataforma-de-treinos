@@ -15,7 +15,9 @@
 // Regra pura (sem navegador): recebe o storage de fora. A marca "desatualizado" vale para a aba inteira.
 
 export const VERSAO_MINIMA_KEY = "terra-versao-minima-v1";
-export const VERSAO_DADOS_APP = 2;
+//       3 = lote modo-base-real: marcador de época da base (terra-base-zerada-v1). Versão 2 não o conhece e RESSUSCITARIA dados
+//           apagados da nuvem; ao abrir, o app novo grava versão mínima 3 e as abas/versões 2 param de gravar (ver docs/base-real/).
+export const VERSAO_DADOS_APP = 3;
 
 /** Número guardado no texto do documento; ausente, inválido ou estranho = 0. */
 export function versaoExigida(raw) {

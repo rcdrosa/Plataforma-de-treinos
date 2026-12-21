@@ -67,7 +67,8 @@ import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate,
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
 import { migrarDadosPessoaisGuardados } from "../../funcionalidades/alunos/dados-pessoais-aluno.mjs";
-import { alunoDaRemocao, alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
+import { alunoSemTreinoConcluido, apagarAlunoSemRegistro } from "../../funcionalidades/alunos/apagar-aluno-sem-registro.mjs";
+import { alunoDaRemocao,alunosArquivados, apagarRegistrosNoServidorAntigo, arquivarAluno, excluirAlunoDeVezConfirmado, renomearAlunoNoHistorico, restaurarAluno } from "../../funcionalidades/alunos/arquivo-aluno.mjs";
 import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs";
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
@@ -2118,6 +2119,60 @@ export function useAppController() {
     setRemovingAluno(false);
   }
 
+  // Item 2.2 (modo-base-real): "Apagar sem deixar registro", só do administrador, só de aluno que nunca concluiu treino.
+  const [pendingApagarSemRegistro, setPendingApagarSemRegistro] = useState<string | null>(null);
+  const [apagarSemRegistroFrase, setApagarSemRegistroFrase] = useState("");
+  const [apagarSemRegistroErro, setApagarSemRegistroErro] = useState("");
+  const [apagandoSemRegistro, setApagandoSemRegistro] = useState(false);
+  const apagandoSemRegistroEmAndamento = useRef(false); // trava síncrona contra duplo clique
+  const alunoPodeApagarSemRegistro = (alunoId: string) => currentRole === "guild-master" && alunoSemTreinoConcluido(appStorage, alunoId).pode;
+  function requestApagarSemRegistro(alunoId: string) {
+    if (!alunoPodeApagarSemRegistro(alunoId)) return;
+    setApagarSemRegistroFrase("");
+    setApagarSemRegistroErro("");
+    setPendingApagarSemRegistro(alunoId);
+  }
+  function cancelApagarSemRegistro() {
+    if (apagandoSemRegistroEmAndamento.current) return;
+    setPendingApagarSemRegistro(null);
+    setApagarSemRegistroFrase("");
+    setApagarSemRegistroErro("");
+  }
+  async function confirmApagarSemRegistro() {
+    if (apagandoSemRegistroEmAndamento.current || !pendingApagarSemRegistro || currentRole !== "guild-master") return;
+    apagandoSemRegistroEmAndamento.current = true;
+    setApagandoSemRegistro(true);
+    const alunoId = pendingApagarSemRegistro;
+    try {
+      const perfil = adminAlunos.find(item => item.id === alunoId);
+      // Reconhecimentos especiais ficam no IndexedDB deste navegador: com algum concedido, o aluno não é apagado por aqui.
+      const especiais = perfil ? await concessaoEspecialRepository.forProfile({ profile: perfil }).catch(() => ({ items: [] as unknown[] })) : { items: [] as unknown[] };
+      if (especiais.items.length) { setApagarSemRegistroErro("Este aluno tem reconhecimentos especiais concedidos. Retire-os antes de apagar."); return; }
+      const resultado = apagarAlunoSemRegistro(appStorage, alunoId, apagarSemRegistroFrase);
+      if (!resultado.aplicado) {
+        setApagarSemRegistroErro(resultado.motivo === "frase" ? "Digite exatamente a frase para confirmar." : resultado.motivo === "tem-historico" ? "Este aluno já tem treino concluído; use Arquivar e Excluir de vez." : "Não foi possível apagar este aluno. Nenhum dado foi alterado.");
+        return;
+      }
+      const lerMapa = <T,>(chave: string) => lerDocumentoPorAluno<T>(appStorage, chave).mapa;
+      const planos = lerMapa<PlanoCiclo>("terra-planos-ciclo"); if (planos) setPlanosCiclo(planos as PlanosCiclo);
+      const historico = lerMapa<RegistroTreino[]>("terra-historico-treinos"); if (historico) setHistoricoTreinos(historico as HistoricoTreinos);
+      const frequencia = lerMapa<string[]>("terra-registro-frequencia"); if (frequencia) setRegistroFrequencia(frequencia as RegistroFrequencia);
+      const cargas = lerMapa<HistoricoCargasExercicios[string]>("terra-exercicios-cargas"); if (cargas) setHistoricoCargasExercicios(cargas as HistoricoCargasExercicios);
+      const trocas = lerMapa<SubstituicaoExercicio[]>("terra-exercicios-substituicoes"); if (trocas) setSubstituicoesExercicio(trocas as SubstituicoesExercicio);
+      for (const chave of ["terra-alunos", TREINADORES_STORAGE_KEY, "terra-conquistas-inventario-v1", "terra-xp-recompensas-v1"]) emitStoredState(chave);
+      const proximo = adminAlunos.filter(item => item.id !== alunoId && item.active && !item.quarantined)[0];
+      if (prescricaoCiclo.student === alunoId) setPrescricaoCiclo({ ...prescricaoCiclo, student: proximo?.id || "" });
+      setPendingApagarSemRegistro(null);
+      setApagarSemRegistroFrase("");
+      setApagarSemRegistroErro("");
+    } catch {
+      setApagarSemRegistroErro("A gravação parou no meio. Clique em Apagar de novo para terminar.");
+    } finally {
+      apagandoSemRegistroEmAndamento.current = false;
+      setApagandoSemRegistro(false);
+    }
+  }
+
   function restoreAluno(index: number) {
     const alunoId = adminAlunos[index]?.id;
     if (alunoId) setAdminAlunos(current => restaurarAluno(current, alunoId));
@@ -2273,7 +2328,6 @@ export function useAppController() {
         bibliotecaTreinos,
         quarentenaTreinos,
         pendingRemocaoTreino.workoutId,
-        defaultBibliotecaTreinos.map(workout => workout.id),
         new Date().toISOString(),
       );
       if (!result.applied) throw new Error("reason" in result ? result.reason : "archive failed");
@@ -2313,7 +2367,7 @@ export function useAppController() {
     try {
       const result = permanentlyDeleteTreino(appStorage, bibliotecaTreinos, quarentenaTreinos, pendingTreinoPermanentDelete, treinoDeleteConfirmation);
       if (!result.applied) {
-        setBibliotecaTreinosNotice("reason" in result && result.reason === "essential" ? "Treinos essenciais de demonstração não podem ser excluídos permanentemente." : "Digite exatamente excluir para confirmar.");
+        setBibliotecaTreinosNotice("Digite exatamente excluir para confirmar.");
         return;
       }
       setQuarentenaTreinos(result.quarantine as TreinoQuarentenado[]);
@@ -2540,6 +2594,8 @@ export function useAppController() {
     removeTreino,
     removeBlocoTreino,
     removingAluno,
+    pendingApagarSemRegistro, apagarSemRegistroFrase, setApagarSemRegistroFrase, apagarSemRegistroErro, apagandoSemRegistro,
+    alunoPodeApagarSemRegistro, requestApagarSemRegistro, cancelApagarSemRegistro, confirmApagarSemRegistro,
     requestRemocaoAluno,
     requestTreinadorAction,
     resetExercicioListView,

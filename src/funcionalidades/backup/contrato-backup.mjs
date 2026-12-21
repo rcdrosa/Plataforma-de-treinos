@@ -27,7 +27,7 @@ const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusa
 // e os backups antigos deixariam de passar na verificação, e restaurar uma cópia não deve baixar a versão mínima.
 // terra-kids-* (Jogo Kids): o jogo em andamento (abas, sorteios, névoa) e, no modo local, as crianças, os treinos e
 // as sessões. Só deste navegador: com a nuvem ligada as crianças e as sessões vão para as tabelas kids_* do Supabase.
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1"];
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-base-zerada-v1","terra-base-epoca-vista-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);
