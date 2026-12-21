@@ -1424,7 +1424,7 @@ export function useAppController() {
   }
 
   function changeCatalogoConquistasAdministrador(request:{definitionId:string;action:"edit"|"milestones"|"archive"|"restore";changes?:Record<string,unknown>;confirmed?:boolean}) {
-    if(currentRole!=="guild-master"||!treinadorAuthorized)return{ok:false,message:"Acesso negado: somente o Mestre pode administrar conquistas."};
+    if(currentRole!=="guild-master"||!treinadorAuthorized)return{ok:false,message:"Acesso negado: somente o administrador pode administrar conquistas."};
     const read=readCatalogoConquistasForBiblioteca(appStorage);
     if(!read.compatible)return{ok:false,message:"O catálogo armazenado é incompatível e foi preservado sem alterações."};
     const change=prepareCatalogoConquistasChange({role:currentRole,catalog:read.catalog,...request});
@@ -1791,7 +1791,7 @@ export function useAppController() {
     // C3: mesma conferência e mesmo bloqueio de 1 minuto do PIN do professor administrador
     const tentativa = tentarPin({ storage: appStorage, perfil: guildMasterProfile, candidato: administradorExercicioPin, agora: Date.now() });
     if (tentativa.resultado !== "ok") {
-      setAdministradorExercicioPinError(tentativa.resultado === "bloqueado" ? `Muitas tentativas. Tente de novo em ${tentativa.segundosRestantes} s.` : "PIN do Mestre incorreto. Tente novamente.");
+      setAdministradorExercicioPinError(tentativa.resultado === "bloqueado" ? `Muitas tentativas. Tente de novo em ${tentativa.segundosRestantes} s.` : "PIN do administrador incorreto. Tente novamente.");
       setAdministradorExercicioPin("");
       return;
     }
@@ -1859,7 +1859,7 @@ export function useAppController() {
     event.preventDefault();
     const target = prescriptionStudents.find(item => item.id === prescricaoCiclo.student);
     if (!target || !canAccessAluno(currentRole, expectedAdministrativeId, target.id, treinadores)) {
-      setPrescricaoNotice("Acesso negado: este praticante não está vinculado ao seu perfil.");
+      setPrescricaoNotice("Acesso negado: este aluno não está vinculado ao seu perfil.");
       return;
     }
     // F9(c): sem ciclos não prescreve. O campo é obrigatório (o navegador avisa) e a linha de resumo mostra
@@ -1884,7 +1884,7 @@ export function useAppController() {
     if (!confirmation || prescricaoConfirmationLock.current) return;
     const alunoId = confirmation.studentId;
     if (!prescriptionStudents.some(item => item.id === alunoId && canAccessAluno(currentRole, expectedAdministrativeId, item.id, treinadores))) {
-      setPrescricaoConfirmationError("A responsabilidade por este praticante mudou. Revise o vínculo antes de prescrever.");
+      setPrescricaoConfirmationError("A responsabilidade por este aluno mudou. Revise o vínculo antes de prescrever.");
       return;
     }
     prescricaoConfirmationLock.current = true;

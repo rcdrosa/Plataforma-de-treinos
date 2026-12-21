@@ -29,6 +29,8 @@ export const initialPerfisTreinador = [
 // "presentation" (Conselheira/Conselheiro) e "avatarGender" de dados antigos são descartados aqui; a imagem
 // guardada (avatarSrc) não muda, então cada professor continua com a MESMA imagem de antes.
 // O rótulo do cargo passa a ser neutro: "Professor".
+// Lote modo-base-real (cargos): este é o VALOR gravado em roleLabel e continua "Professor"; a tela mostra
+// "Treinador" pelo mapa de exibição (rotuloCargoExibicao, em src/compartilhado/utilitarios/rotulos-exibicao.mjs).
 export const ROTULO_PROFESSOR = "Professor";
 
 export function normalizePerfisTreinador(value) {
@@ -39,7 +41,7 @@ export function normalizePerfisTreinador(value) {
     const guardados = quarentenado && Array.isArray(item.practitionerIdsArquivados) ? [...new Set(item.practitionerIdsArquivados.map(String))] : [];
     return {
       id: String(item.id || `counselor-${index + 1}`),
-      name: String(item.name || "Professor"),
+      name: String(item.name || "Treinador"),
       role: "counselor",
       roleLabel: ROTULO_PROFESSOR,
       className: item.className || "Treinador",
@@ -130,9 +132,9 @@ export function treinoIsPrescritoForAlunos(treinoId, planosCiclo, alunos, normal
 }
 
 export function alunoLinkLabel(count, preserved = false) {
-  if (count === 0) return preserved ? "Nenhum vínculo preservado" : "Nenhum praticante vinculado";
-  if (count === 1) return preserved ? "1 vínculo preservado" : "1 praticante vinculado";
-  return preserved ? `${count} vínculos preservados` : `${count} praticantes vinculados`;
+  if (count === 0) return preserved ? "Nenhum vínculo preservado" : "Nenhum aluno vinculado";
+  if (count === 1) return preserved ? "1 vínculo preservado" : "1 aluno vinculado";
+  return preserved ? `${count} vínculos preservados` : `${count} alunos vinculados`;
 }
 
 /** C13: alunos que o professor arquivado guardou (voltam ao restaurar, se ainda estiverem sem outro professor). */

@@ -29,7 +29,7 @@ export function NewAlunoModal({ ctx }: { ctx: AppController }) {
           <section className="practitioner-modal" role="dialog" aria-modal="true" aria-labelledby="practitioner-form-title">
             <button type="button" className="modal-close" aria-label="Fechar cadastro" disabled={alunoSaving} onClick={closeCadastroAluno}>×</button>
             <p className="eyebrow">Gestão de perfis</p>
-            <h2 id="practitioner-form-title">{alunoDraft.id ? "Editar praticante" : "Novo praticante"}</h2>
+            <h2 id="practitioner-form-title">{alunoDraft.id ? "Editar aluno" : "Novo aluno"}</h2>
             <form className="practitioner-form" onSubmit={addAluno} noValidate>
               <div className="practitioner-form-grid"><div className="practitioner-form-data">
               <label>Nome completo *<input ref={alunoNomeInput} maxLength={120} value={alunoDraft.name} onChange={e => setAlunoDraft({...alunoDraft,name:e.target.value})} aria-invalid={Boolean(alunoFormErrors.name)} />{alunoFormErrors.name && <small className="field-error">{alunoFormErrors.name}</small>}{!alunoFormErrors.name && alunoComMesmoNome(adminAlunos, alunoDraft.name, alunoDraft.id) && <small className="field-note" role="status">Já existe um aluno com este nome.</small>}</label>
@@ -43,7 +43,7 @@ export function NewAlunoModal({ ctx }: { ctx: AppController }) {
               </div></div>
               {!alunoDraft.id && <p className="practitioner-initial-state">Início: Aprendiz · nível 1 · 0 pontos · PIN 0000</p>}
               {alunoFormErrors.form && <p className="history-notice" role="alert">{alunoFormErrors.form}</p>}
-              <div className="form-actions"><button type="button" className="secondary" disabled={alunoSaving} onClick={closeCadastroAluno}>Cancelar</button><button className="primary" type="submit" disabled={alunoSaving}>{alunoSaving ? "Salvando…" : "Salvar praticante"}</button></div>
+              <div className="form-actions"><button type="button" className="secondary" disabled={alunoSaving} onClick={closeCadastroAluno}>Cancelar</button><button className="primary" type="submit" disabled={alunoSaving}>{alunoSaving ? "Salvando…" : "Salvar aluno"}</button></div>
             </form>
           </section>
         </div>

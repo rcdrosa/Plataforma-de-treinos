@@ -19,12 +19,12 @@ import type { AppController } from "../../../app/hooks/use-app-controller";
 
 // Título e linha de apoio de cada aba (só texto; a aba em si não muda).
 const ABA_HEAD: Record<string, [string, string]> = {
-  tracking: ["Acompanhamento", "Como cada praticante está treinando."],
-  workouts: ["Treinos", "Monte os treinos e prescreva a sequência de cada praticante."],
+  tracking: ["Acompanhamento", "Como cada aluno está treinando."],
+  workouts: ["Treinos", "Monte os treinos e prescreva a sequência de cada aluno."],
   exercises: ["Exercícios", "Biblioteca de exercícios usada nos treinos."],
   achievements: ["Conquistas", "Grupos de exercício, metas e reconhecimentos especiais."],
-  avatars: ["Avatares", "Avatares da equipe e dos praticantes, por classe."],
-  practitioners: ["Praticantes", "Perfis, PIN e acesso dos praticantes."],
+  avatars: ["Avatares", "Avatares da equipe e dos alunos, por classe."],
+  practitioners: ["Alunos", "Perfis, PIN e acesso dos alunos."],
   teachers: ["Treinadores", "Equipe e seus acessos."],
   security: ["Segurança dos dados", "Cópia de segurança e restauração dos dados deste computador."],
 };
@@ -55,7 +55,7 @@ export function PainelTreinador({ ctx }: { ctx: AppController }) {
   } = ctx;
   const [avatarOpen, setAvatarOpen] = useState(false);
   const me = currentRole === "guild-master"
-    ? { name: masterProfile.name, role: "Mestre", avatar: masterProfile.avatarSrc }
+    ? { name: masterProfile.name, role: "Administrador", avatar: masterProfile.avatarSrc }
     : routedAdministrativePerfil
       ? { name: routedAdministrativePerfil.name, role: "Treinador", avatar: treinadorAvatarPath(routedAdministrativePerfil.avatarSrc) }
       : null;
@@ -78,7 +78,7 @@ export function PainelTreinador({ ctx }: { ctx: AppController }) {
               {allowedAbaTreinador(currentRole,"achievements") && <button aria-current={adminAba === "achievements" ? "page" : undefined} className={adminAba === "achievements" ? "active" : ""} onClick={() => changeAbaTreinador("achievements")}>Conquistas <b>{catalogoConquistasAdministrador.definitions.length}</b></button>}
               {allowedAbaTreinador(currentRole,"avatars") && <button aria-current={adminAba === "avatars" ? "page" : undefined} className={adminAba === "avatars" ? "active" : ""} onClick={() => changeAbaTreinador("avatars")}>Avatares <b>{AVATAR_TEMPORADA.totalAvatars}</b></button>}
               {["practitioners","teachers","security"].some(aba => allowedAbaTreinador(currentRole,aba)) && <p className="gr-trainer-group">Gestão</p>}
-              {allowedAbaTreinador(currentRole,"practitioners") && <button aria-current={adminAba === "practitioners" ? "page" : undefined} className={adminAba === "practitioners" ? "active" : ""} onClick={() => changeAbaTreinador("practitioners")}>Praticantes <b>{currentAdminAlunos.length}</b></button>}
+              {allowedAbaTreinador(currentRole,"practitioners") && <button aria-current={adminAba === "practitioners" ? "page" : undefined} className={adminAba === "practitioners" ? "active" : ""} onClick={() => changeAbaTreinador("practitioners")}>Alunos <b>{currentAdminAlunos.length}</b></button>}
               {allowedAbaTreinador(currentRole,"teachers") && <button aria-current={adminAba === "teachers" ? "page" : undefined} className={adminAba === "teachers" ? "active" : ""} onClick={() => changeAbaTreinador("teachers")}>Treinadores <b>{activeTreinadores.length}</b></button>}
               {allowedAbaTreinador(currentRole,"security") && <button aria-current={adminAba === "security" ? "page" : undefined} className={adminAba === "security" ? "active" : ""} onClick={() => changeAbaTreinador("security")}>Segurança dos dados</button>}
               </nav>
@@ -90,7 +90,7 @@ export function PainelTreinador({ ctx }: { ctx: AppController }) {
               {support && <p className="gr-mute">{support}</p>}
             </header>
             {avatarOpen && <div id="gr-trainer-avatar" className="gr-panel gr-trainer-avatar">
-              {currentRole==="guild-master"&&<EquipeAvatarSelector role="guild-master" title="Avatar do Mestre" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{if(chooseAdministradorAvatar(id))setAdministradorVisual(atual=>chooseAdministradorAvatar(id,atual)??atual);}}/>}
+              {currentRole==="guild-master"&&<EquipeAvatarSelector role="guild-master" title="Avatar do administrador" currentPath={masterProfile.avatarSrc} onConfirm={(_,id)=>{if(chooseAdministradorAvatar(id))setAdministradorVisual(atual=>chooseAdministradorAvatar(id,atual)??atual);}}/>}
               {currentRole==="counselor"&&routedAdministrativePerfil&&<EquipeAvatarSelector role="counselor" title="Meu avatar de Treinador" currentPath={treinadorAvatarPath(routedAdministrativePerfil.avatarSrc)} onConfirm={(path)=>setTreinadores(current=>updateTreinadorAvatar(current,routedAdministrativePerfil.id,path,"counselor",route.accessProfileId))}/>}
               <button type="button" className="secondary gr-btn-sm" onClick={() => setAvatarOpen(false)}>Fechar</button>
             </div>}

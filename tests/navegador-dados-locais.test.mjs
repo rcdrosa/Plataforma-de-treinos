@@ -206,7 +206,7 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await esperar("document.querySelector('.assisted-master-entry input')!==null", 60000);
       for (let i = 0; i < 4; i += 1) { assert.ok(await browser.evaluate(preencher(".assisted-master-entry input", "0", i))); await delay(100); }
       await abrirRegistros();
-      assert.ok(await browser.evaluate(temTexto("Modo Mestre: este registro pode ser excluído.")));
+      assert.ok(await browser.evaluate(temTexto("Modo administrador: este registro pode ser excluído.")));
       await clicar(botaoComTexto("Excluir registro"));
       await esperar("document.querySelector('.history-delete-modal')!==null");
       await clicar("[...document.querySelectorAll('.history-delete-modal button')].find(item=>item.textContent.trim()==='Cancelar')");

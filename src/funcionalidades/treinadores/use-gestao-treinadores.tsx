@@ -36,7 +36,7 @@ export function useTreinadorManagement({ teachers: treinadores, setTeachers: set
       if (previous.length) {
         const student = adminAlunos.find(item => item.id === practitionerId);
         const destination = treinadorDraft.name.trim() || "este novo treinador";
-        if (!window.confirm("Transferir " + (student?.name || "praticante") + " de " + previous.map((item: PerfilTreinador) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
+        if (!window.confirm("Transferir " + (student?.name || "aluno") + " de " + previous.map((item: PerfilTreinador) => item.name).join(" e ") + " para " + destination + "? A mudança ocorrerá somente ao salvar.")) return;
       }
     }
     setTreinadorDraft(current => ({

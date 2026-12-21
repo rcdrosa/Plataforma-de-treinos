@@ -1,6 +1,6 @@
 // C5 (regra do Ricardo): sem prescrição não existe plano padrão. Regras puras (não leem o navegador).
 
-export const MENSAGEM_AGUARDANDO_PRESCRICAO = "Aguardando a prescrição do seu professor";
+export const MENSAGEM_AGUARDANDO_PRESCRICAO = "Aguardando a prescrição do seu treinador";
 
 const ehObjeto = (valor) => Boolean(valor) && typeof valor === "object" && !Array.isArray(valor);
 
@@ -16,7 +16,7 @@ export function baseDoPlanoGuardado(plan, legado = []) {
 }
 
 // C6: fim da prescrição (todos os treinos prescritos feitos).
-export const MENSAGEM_FIM_PRESCRICAO = "Fale com seu professor para uma nova prescrição";
+export const MENSAGEM_FIM_PRESCRICAO = "Fale com seu treinador para uma nova prescrição";
 
 /**
  * Situação da prescrição vista pelo aluno: "aguardando" (sem treino prescrito), "encerrada" (todos os treinos

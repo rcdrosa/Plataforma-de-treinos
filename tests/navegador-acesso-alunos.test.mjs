@@ -112,7 +112,7 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
 
     await abrir(b, `/aluno/${p.ana}`, "document.querySelector('.pin-screen .keypad')!==null");
     assert.deepEqual(await b.evaluate("[...document.querySelectorAll('.pin-fields')].map(g=>g.getAttribute('aria-label')+':'+[...g.querySelectorAll('input')].map(i=>i.type).join(','))"),
-      ["PIN do perfil:password,password,password,password", "PIN do Mestre:password,password,password,password"], "PIN mascarado nos dois campos");
+      ["PIN do perfil:password,password,password,password", "PIN do administrador:password,password,password,password"], "PIN mascarado nos dois campos");
     await teclado(b, "1111");
     await b.waitFor("document.querySelector('.pin-error')!==null");
     assert.match(await b.evaluate("document.querySelector('.pin-error').textContent"), /PIN incorreto/);
@@ -168,7 +168,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
 
     await digitarCampos(b, ".assisted-master-entry", "0000"); // o 4º número envia sozinho
     await b.waitFor("document.querySelector('.assisted-master-banner')!==null");
-    assert.match(await b.evaluate("document.querySelector('.assisted-master-banner').innerText"), new RegExp(`Modo Mestre no perfil de ${p.anaNome}`));
+    assert.match(await b.evaluate("document.querySelector('.assisted-master-banner').innerText"), new RegExp(`Modo administrador no perfil de ${p.anaNome}`));
     assert.equal(await temSeletor(b, ".admin-tabs"), false, "praticante assistido não ganha painel administrativo");
 
     // Editar exercício: só no modo Mestre, e pede o PIN do Mestre; PIN errado e cancelar não mudam nada.
@@ -178,12 +178,12 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     const antes = await b.evaluate(prescricao);
     await b.evaluate("document.querySelector('.exercise-edit-button').click()");
     await b.waitFor("document.querySelector('[role=dialog]')?.innerText.includes('ALTERAÇÃO DE PRESCRIÇÃO')");
-    await clicar(b, "[role=dialog] button", "Continuar com o Mestre");
-    await b.waitFor("document.querySelector('[role=dialog]')?.innerText.includes('Digite o PIN do Mestre')");
+    await clicar(b, "[role=dialog] button", "Continuar com o administrador");
+    await b.waitFor("document.querySelector('[role=dialog]')?.innerText.includes('Digite o PIN do administrador')");
     await b.evaluate("window.__type(document.querySelector('[role=dialog] input'),'1111')");
     await clicar(b, "[role=dialog] button", "Autorizar edição");
     await delay(500);
-    assert.equal(await b.evaluate("document.querySelector('[role=dialog]')?.innerText.includes('Digite o PIN do Mestre')"), true, "PIN errado não libera a edição");
+    assert.equal(await b.evaluate("document.querySelector('[role=dialog]')?.innerText.includes('Digite o PIN do administrador')"), true, "PIN errado não libera a edição");
     await clicar(b, "[role=dialog] button", "Voltar");
     await delay(200);
     await b.evaluate("(()=>{const d=document.querySelector('[role=dialog]');const x=d&&[...d.querySelectorAll('button')].find(e=>/Cancelar|×|Fechar/.test(e.textContent+(e.getAttribute('aria-label')||'')));x?.click()})()");
@@ -236,10 +236,10 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     const registros = (await ls(b, "terra-historico-treinos"))[p.ana];
     assert.equal(registros.length, 2);
     for (const registro of registros) for (const chave of ["performedBy", "completedBy", "authorId", "masterId"]) assert.equal(Object.hasOwn(registro, chave), false, chave);
-    assert.doesNotMatch(await b.evaluate("document.body.innerText"), /Realizado pelo Mestre/);
+    assert.doesNotMatch(await b.evaluate("document.body.innerText"), /Realizado pelo (Mestre|administrador)/i);
 
     // Sair do modo Mestre.
-    await clicar(b, ".assisted-master-banner button", "Sair do modo Mestre");
+    await clicar(b, ".assisted-master-banner button", "Sair do modo administrador");
     await delay(300);
     assert.equal(await temSeletor(b, ".assisted-master-banner"), false, "sair limpa o modo");
     await delay(500);
@@ -270,7 +270,7 @@ test("F3 — Conselheiro vê Acompanhamento e Treinos, só com os próprios prat
     await b.waitFor("document.querySelector('.admin-tabs')!==null", 60000);
     assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos"]);
     assert.deepEqual(JSON.parse(await b.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')")), { role: "counselor", profileId: p.cons });
-    assert.equal(await b.evaluate("document.body.innerText.includes('Novo praticante')"), false);
+    assert.equal(await b.evaluate("document.body.innerText.includes('Novo aluno')"), false);
     await clicar(b, ".trainer-page button", "Prescrever");
     await delay(600);
     const opcoes = await b.evaluate("[...document.querySelectorAll('.trainer-page select option')].map(o=>o.textContent)");
@@ -297,7 +297,7 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
   const b = await novoNavegador(p, { session: { role: "guild-master", profileId: "guild-master" } });
   try {
     await abrir(b, "/treinador?perfil=administrador", "document.querySelector('.admin-tabs')!==null && document.body.innerText.includes('Precisam de atenção')", 120000);
-    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos", "Exercícios", "Conquistas", "Avatares", "Praticantes", "Treinadores", "Segurança dos dados"]);
+    assert.deepEqual(await abas(b), ["Acompanhamento", "Treinos", "Exercícios", "Conquistas", "Avatares", "Alunos", "Treinadores", "Segurança dos dados"]);
 
     // Acompanhamento: buscar, abrir e exportar não gravam nada nem usam rede.
     await delay(1500);
@@ -340,7 +340,7 @@ test("F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, 
     // Novo praticante: salvar duas vezes no mesmo instante cria um perfil só.
     const total = async () => (await ls(b, "terra-alunos")).length;
     const antes = await total();
-    await clicar(b, "button", "Novo praticante");
+    await clicar(b, "button", "Novo aluno");
     await b.waitFor("document.querySelector('.practitioner-form')!==null");
     const campo = (rotulo) => `[...document.querySelectorAll('.practitioner-form label')].find(l=>l.innerText.startsWith(${js(rotulo)})).querySelector('input,select')`;
     await b.evaluate(`window.__type(${campo("Nome completo")},${js(`Caio ${RUN}`)})`);

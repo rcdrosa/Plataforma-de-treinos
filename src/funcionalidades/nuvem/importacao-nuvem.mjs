@@ -137,7 +137,7 @@ export function planImport(payload) {
   }
 
   const unnamed = history.filter((h) => !h.practitioner_id).length;
-  if (unnamed) warnings.push(`${unnamed} registro(s) de histórico sem praticante identificado pelo id (ficam só com o nome)`);
+  if (unnamed) warnings.push(`${unnamed} registro(s) de histórico sem aluno identificado pelo id (ficam só com o nome)`);
   return { docs, history, images, warnings };
 }
 

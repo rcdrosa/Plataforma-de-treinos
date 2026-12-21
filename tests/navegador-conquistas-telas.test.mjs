@@ -125,8 +125,8 @@ test("avatar do Mestre só grava ao confirmar e mudança de outra aba aparece na
     assert.equal(await lerChave(browser, CHAVE_AVATAR_MESTRE), null, "começa sem escolha gravada");
 
     await clicar(browser, "document.querySelector('.gr-trainer-me')");
-    await esperar(browser, "document.querySelector('[aria-label=\"Avatar do Mestre\"] button[aria-label=\"Escolher avatar RR\"]')!==null");
-    const opcao = "document.querySelector('[aria-label=\"Avatar do Mestre\"] button[aria-label=\"Escolher avatar RR\"]')";
+    await esperar(browser, "document.querySelector('[aria-label=\"Avatar do administrador\"] button[aria-label=\"Escolher avatar RR\"]')!==null");
+    const opcao = "document.querySelector('[aria-label=\"Avatar do administrador\"] button[aria-label=\"Escolher avatar RR\"]')";
     await clicar(browser, opcao);
     assert.equal(await lerChave(browser, CHAVE_AVATAR_MESTRE), null, "escolher (sem confirmar) não grava");
     await esperar(browser, "document.querySelector('.team-avatar-confirm-backdrop')!==null");

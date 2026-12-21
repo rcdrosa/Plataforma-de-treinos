@@ -41,7 +41,7 @@ export function TelaAluno({ ctx }: { ctx: AppController }) {
           <PainelPersonagemAluno ctx={ctx} />
 
           <div className={`quest-panel ${abaPerfil === "training" ? `workout-tier-view ${currentNivelTreino}` : ""}`}>
-            <nav className="profile-tabs gr-tabs" aria-label="Perfil do praticante">
+            <nav className="profile-tabs gr-tabs" aria-label="Perfil do aluno">
               <button data-tab="profile" aria-current={abaPerfil === "profile" ? "page" : undefined} className={abaPerfil === "profile" ? "active" : ""} onClick={() => { go("profile"); setHighlightedHistoricoId(null); }}>{abaLabel("Perfil", "Perfil")}</button>
               <button data-tab="training" aria-current={abaPerfil === "training" ? "page" : undefined} className={abaPerfil === "training" ? "active" : ""} onClick={() => go("training")}>{abaLabel("Treino de hoje", "Hoje")}</button>
               <button data-tab="history" aria-current={abaPerfil === "history" ? "page" : undefined} className={abaPerfil === "history" ? "active" : ""} onClick={() => { go("history"); setHighlightedHistoricoId(null); setHistoricoNotice(""); }}>{abaLabel("Registro de treinos", "Registro")}</button>

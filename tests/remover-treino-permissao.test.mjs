@@ -12,7 +12,7 @@ test("só o professor administrador remove treino; o professor e o aluno não", 
   assert.equal(podeRemoverTreino(undefined), false);
 });
 
-test("o motivo é uma frase com o vocabulário novo (aluno/professor)", () => {
-  assert.equal(MENSAGEM_REMOVER_TREINO, "Só o professor administrador pode remover treinos.");
-  assert.doesNotMatch(MENSAGEM_REMOVER_TREINO, /Mestre|Conselheir|Praticante|XP|Quest|Hall/);
+test("o motivo é uma frase com o vocabulário novo (aluno/treinador/administrador)", () => {
+  assert.equal(MENSAGEM_REMOVER_TREINO, "Só o administrador pode remover treinos.");
+  assert.doesNotMatch(MENSAGEM_REMOVER_TREINO, /Mestre|Conselheir|Praticante|[Pp]rofessor|XP|Quest|Hall/);
 });

@@ -81,7 +81,7 @@ function AplicacaoTerra() {
     <main className={`app-shell ${tela === "workout" && abaPerfil !== "training" ? "practitioner-neutral-shell" : ""}`}>
       <AppTopBar ctx={ctx} />
 
-      {assistidoAccessActive&&tela!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo Mestre no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span>{voltarAoAcompanhamento?<a className="secondary" href={voltarAoAcompanhamento}>Voltar ao Acompanhamento</a>:<button type="button" onClick={exitSession}>Sair do modo Mestre</button>}</aside>}
+      {assistidoAccessActive&&tela!=="pin"&&<aside className="assisted-master-banner" role="status"><strong>Modo administrador no perfil de {student.name}</strong><span>As ações seguem as mesmas permissões do perfil acessado.</span>{voltarAoAcompanhamento?<a className="secondary" href={voltarAoAcompanhamento}>Voltar ao Acompanhamento</a>:<button type="button" onClick={exitSession}>Sair do modo administrador</button>}</aside>}
 
       {tela === "select" && !treinadorStandalone && !criadorTreinoStandalone && <TelaSelecaoPerfil ctx={ctx} />}
 

@@ -35,7 +35,7 @@ export function RemocaoAlunoModal({ ctx }: { ctx: AppController }) {
             </> : <>
               <p className="eyebrow">{pendingRemocaoAluno.action === "quarantine" ? "REVISÃO ANTES DE ARQUIVAR" : "SEGUNDA E ÚLTIMA CONFIRMAÇÃO"}</p>
               <h2 id="practitioner-removal-title">Trajetória de {pendingAlunoRemocao.name}</h2>
-              <p className="practitioner-removal-copy">{pendingRemocaoAluno.action === "quarantine" ? "Confira o resumo antes de arquivar o aluno. Todos os dados ficam guardados." : "Confira o resumo antes de excluir o aluno de vez. Saem o nome, o apelido, o PIN e o vínculo com o professor; os treinos, as cargas e a frequência ficam, sem o nome, como “Aluno removido”."}</p>
+              <p className="practitioner-removal-copy">{pendingRemocaoAluno.action === "quarantine" ? "Confira o resumo antes de arquivar o aluno. Todos os dados ficam guardados." : "Confira o resumo antes de excluir o aluno de vez. Saem o nome, o apelido, o PIN e o vínculo com o treinador; os treinos, as cargas e a frequência ficam, sem o nome, como “Aluno removido”."}</p>
               <div className="trajectory-identity"><GameAvatar className={pendingAlunoRemocao.className} variante={pendingAlunoRemocao.avatarVariant} level={pendingAlunoRemocao.level} size="small" /><div><span>{pendingAlunoRemocao.quarantined ? "ARQUIVADO" : "PRATICANTE ATIVO"}</span><strong>{pendingAlunoRemocao.name}</strong><small>{pendingAlunoRemocao.className} · Nível {pendingAlunoRemocao.level} · Avatar {avatarStageForNivel(pendingAlunoRemocao.level)}/{avatarStages.length}</small></div></div>
               <div className="trajectory-summary-grid">
                 <article><strong>{pendingRemocaoTrajectory.workouts}</strong><small>treinos realizados</small></article>

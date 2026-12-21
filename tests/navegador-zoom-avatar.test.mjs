@@ -28,8 +28,8 @@ test("zoom de Mestre, Conselheiro e Praticante flutua na viewport e preserva int
   await browser.waitFor("document.querySelector('.admin-tabs')!==null",30000);
   await click(browser,"[...document.querySelectorAll('.admin-tabs button')].find(item=>item.textContent.includes('Avatares'))");
   await browser.waitFor("document.querySelector('.avatar-admin-gallery')!==null",30000);
-  for(const [section,expected] of [["Avatares do Mestre","Mestre:"],["Avatares dos Treinadores","Treinador:"],["Avatares dos Praticantes",", estágio"]]){
-   const selector=section==="Avatares dos Praticantes"?".avatar-gallery-preview":".team-avatar-gallery[aria-label='"+section+"'] button";
+  for(const [section,expected] of [["Avatares do administrador","Administrador:"],["Avatares dos Treinadores","Treinador:"],["Avatares dos Alunos",", estágio"]]){
+   const selector=section==="Avatares dos Alunos"?".avatar-gallery-preview":".team-avatar-gallery[aria-label='"+section+"'] button";
    const before=await browser.evaluate(`(()=>{const trigger=document.querySelector(${JSON.stringify(selector)});trigger.scrollIntoView({block:'center'});trigger.focus({preventScroll:true});return {x:scrollX,y:scrollY}})()`);
    await click(browser,`document.querySelector(${JSON.stringify(selector)})`);
    await browser.waitFor("document.querySelector('.avatar-preview-modal')!==null");

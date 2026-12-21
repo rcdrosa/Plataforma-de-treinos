@@ -24,7 +24,7 @@ export function AlunoPinModal({ ctx }: { ctx: AppController }) {
           <section ref={pinEditDialog} className="practitioner-pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-edit-title" onKeyDown={handleAlunoPinDialogKeyDown}>
             <button type="button" className="modal-close" aria-label="Fechar edição do PIN" onClick={closeAlunoPinDialog}>×</button>
             <p className="eyebrow">Gestão de perfis</p><h2 id="pin-edit-title">Editar PIN</h2>
-            <p>Praticante: <strong>{pinEditingAluno.name}</strong></p>
+            <p>Aluno: <strong>{pinEditingAluno.name}</strong></p>
             <form onSubmit={saveAlunoPin} noValidate>
               <label htmlFor="pin-edit-new">Novo PIN</label><input ref={pinEditFirstInput} id="pin-edit-new" type="password" inputMode="numeric" autoComplete="new-password" value={pinDraft.pin} onChange={event => { setPinDraft({...pinDraft,pin:event.target.value}); setPinEditErrors({}); }} aria-invalid={Boolean(pinEditErrors.pin)} aria-describedby={pinEditErrors.pin ? "pin-edit-new-error" : undefined} />
               {pinEditErrors.pin && <small className="field-error" id="pin-edit-new-error" role="alert">{pinEditErrors.pin}</small>}

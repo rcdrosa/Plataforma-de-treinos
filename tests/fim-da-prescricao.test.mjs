@@ -9,8 +9,8 @@ import { buildAlunoDashboard } from "../src/funcionalidades/alunos/painel-aluno.
 const conclusao = (letra) => ({ workout: letra, workoutId: `w-${letra}`, date: "2026-12-10" });
 const plano = (feitos) => ({ totalCycles: 2, workoutIds: ["w-A", "w-B"], completed: feitos, assignedAt: "2026-12-01" });
 
-test("prescrição cumprida: o aluno vê Fale com seu professor para uma nova prescrição", () => {
-  assert.equal(MENSAGEM_FIM_PRESCRICAO, "Fale com seu professor para uma nova prescrição");
+test("prescrição cumprida: o aluno vê Fale com seu treinador para uma nova prescrição", () => {
+  assert.equal(MENSAGEM_FIM_PRESCRICAO, "Fale com seu treinador para uma nova prescrição");
   const fim = situacaoPrescricaoAluno(plano(["A", "B", "A", "B"].map(conclusao)));
   assert.deepEqual(fim, { estado: "encerrada", mensagem: MENSAGEM_FIM_PRESCRICAO });
   assert.equal(situacaoPrescricaoAluno(plano(["A", "B", "A"].map(conclusao))).estado, "ativa", "falta um treino: continua ativa");

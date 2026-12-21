@@ -16,9 +16,9 @@ Como ler: cada tela tem (1) o que o usuário vê, (2) o arquivo novo, (3) os est
 
 | Quem | Como chega | Telas |
 | --- | --- | --- |
-| Praticante | Hall → escolhe o nome → PIN (`/aluno/:id`) | Hall, PIN, Praticante (4 abas), Treino concluído |
-| Mestre / Conselheiro | `/entrar/administrador` ou `/entrar/treinador/:id` (+ PIN administrativo) → `/treinador/...` | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
-| Mestre em consulta | Calendário do Mestre → "consulta" (`/treinador/alunos/:id/consulta`) | Consulta somente leitura |
+| Aluno | Hall → escolhe o nome → PIN (`/aluno/:id`) | Hall, PIN, tela do aluno (4 abas), Treino concluído |
+| Administrador / treinador | `/entrar/administrador` ou `/entrar/treinador/:id` (+ PIN administrativo) → `/treinador/...` | Painel do treinador (8 abas), criador de treino, janelas de confirmação |
+| Administrador em consulta | Calendário de treinos concluídos → "consulta" (`/treinador/alunos/:id/consulta`) | Consulta somente leitura |
 | Crianças (Jogo Kids) | Área logada → cartão **Kids** (modo local: endereço da raiz com `#kids`) | Tela do Ricardo, criança, dado, mapa, área de zoom, conclusão (seção 6) |
 
 ## Endereços (rotas)
@@ -28,11 +28,11 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 | Endereço | Tela |
 | --- | --- |
 | `/` | Hall (seleção de perfil) |
-| `/aluno/:id` (+ `/perfil`, `/treino-de-hoje`, `/registros`, `/conquistas`) | PIN do praticante e, depois, a aba pedida |
-| `/entrar/administrador`, `/entrar/treinador/:id` | PIN do Mestre / de um Conselheiro |
+| `/aluno/:id` (+ `/perfil`, `/treino-de-hoje`, `/registros`, `/conquistas`) | PIN do aluno e, depois, a aba pedida |
+| `/entrar/administrador`, `/entrar/treinador/:id` | PIN do administrador / de um treinador |
 | `/treinador` (+ `/acompanhamento`, `/treinos`, `/exercicios`, `/treinadores`, `/alunos`, `/conquistas`, `/avatares`, `/seguranca-dados`) `?perfil=administrador` ou `?perfil=<id>` | Painel do treinador na aba pedida |
 | `/treinador/treinos/novo`, `/treinador/treinos/:id/editar` | Criador de treino |
-| `/treinador/alunos/:id/consulta?chave=<nonce>` | Consulta do Mestre (somente leitura) |
+| `/treinador/alunos/:id/consulta?chave=<nonce>` | Consulta do administrador (somente leitura) |
 | `/administracao` | Reservado: hoje abre o Hall |
 | Qualquer outro caminho | Hall |
 
@@ -52,36 +52,36 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 - **Estados/ações:** `route`, `screen`, `exitSession`, `closeTrainerArea`, `closeWorkoutBuilder`, `administrativeAuthPhase`.
 - **Origem:** linhas 2.873–2.884.
 
-### Faixa "Modo Mestre no perfil de …"
-- **O usuário vê:** aviso no alto quando o Mestre está dentro do perfil de um praticante, com botão "Sair do modo Mestre".
+### Faixa "Modo administrador no perfil de …"
+- **O usuário vê:** aviso no alto quando o administrador está dentro do perfil de um aluno, com botão "Sair do modo administrador".
 - **Arquivo:** continua em `src/app/page.tsx` (uma linha).
 - **Estados/ações:** `assistedAccessActive`, `student`, `exitSession`.
 - **Origem:** linha 2.887.
 
-### Hall (seleção de praticante)
-- **O usuário vê:** "Quem está cruzando os Portões da Força?", o campo "LOCALIZAR PERFIL", os cartões de perfil (praticantes, Mestre e Conselheiros, cada um com seu avatar), "Tarefas concluídas" (avisos de ciclos terminados) e o ranking "Dias treinados" do mês (conta os dias com treino concluído no histórico de treinos, a mesma fonte do Perfil: `practitionerMonthlyRanking` em `src/funcionalidades/acompanhamento/frequencia-mensal.mjs`). O aviso "Estação disponível" foi retirado em 14/12/2026.
+### Hall (seleção de aluno)
+- **O usuário vê:** "Quem está cruzando os Portões da Força?", o campo "LOCALIZAR PERFIL", os cartões de perfil (alunos, administrador e treinadores, cada um com seu avatar; o cargo aparece como "Administrador" e "Treinador"), "Tarefas concluídas" (avisos de ciclos terminados) e o ranking "Dias treinados" do mês (conta os dias com treino concluído no histórico de treinos, a mesma fonte do Perfil: `practitionerMonthlyRanking` em `src/funcionalidades/acompanhamento/frequencia-mensal.mjs`). O aviso "Estação disponível" foi retirado em 14/12/2026.
 - **Arquivo:** `src/app/telas/TelaSelecaoPerfil.tsx`
 - **Estados/ações:** `hallSearch`/`setHallSearch`, `sortedActiveStudents`, `ranking`, `profileCompletedCyclePlans`, `chooseStudent`.
 - **Origem:** linhas 2.889–2.911.
 
 ### Validando sessão / Perfil administrativo não encontrado
-- **O usuário vê:** "Validando sessão…" enquanto o acesso do Mestre/Conselheiro é conferido; ou "Perfil administrativo não encontrado" com botão para voltar ao Hall.
+- **O usuário vê:** "Validando sessão…" enquanto o acesso do administrador/treinador é conferido; ou "Perfil administrativo não encontrado" com botão para voltar ao Hall.
 - **Arquivos:** `src/app/telas/AccessLoadingTela.tsx`, `src/app/telas/AccessDeniedTela.tsx` (não usam estado do controlador).
 - **Origem:** linhas 2.912 e 2.914.
 
-### Consulta do Mestre (somente leitura)
-- **O usuário vê:** os registros de um praticante, sem poder editar; ou o aviso "Abra novamente pelo Calendário do Mestre" se o vínculo expirou.
+### Consulta do administrador (somente leitura)
+- **O usuário vê:** os registros de um aluno, sem poder editar ("Você continua autenticado como administrador. Nenhuma sessão de aluno foi criada."); ou o aviso "Abra novamente pelo Calendário de treinos concluídos" se o vínculo expirou.
 - **Arquivos:** `src/funcionalidades/acompanhamento/componentes/AdministradorReadOnlyConsulta.tsx` (já existia); o aviso de expiração continua em `src/app/page.tsx`.
 - **Estados/ações:** `masterConsultation`, `allWorkoutHistory`.
 - **Origem:** linhas 2.915–2.918.
 
 ### Tela de PIN
-- **O usuário vê:** "Olá, NOME — Digite seu PIN", teclado numérico, mensagem de erro e, no acesso assistido, o campo "PIN do Mestre".
+- **O usuário vê:** "Olá, NOME — Digite seu PIN", teclado numérico, mensagem de erro e, no acesso assistido, "Acesso do administrador" com o campo "PIN do administrador".
 - **Arquivo:** `src/app/telas/PinTela.tsx`
 - **Estados/ações:** `pin`/`setPin`, `pinError`, `enterDigit`, `submitProfilePin`, `leavePinScreen`, `masterPin`, `enterAssistedMode`.
 - **Origem:** linhas 2.920–2.936.
 
-### Praticante (tela com abas)
+### Aluno (tela com abas)
 - **O usuário vê:** à esquerda o personagem (avatar, classe, nível, barra de experiência, treinos realizados, emblemas); à direita as abas **Perfil**, **Treino de hoje**, **Registros** e **Conquistas**.
 - **Arquivos:**
   - `src/funcionalidades/alunos/componentes/TelaAluno.tsx` — a casca com as abas;
@@ -109,9 +109,9 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 - **Estados/ações:** `workoutDraft`/`setWorkoutDraft`, `addWorkoutBlock`, `addExerciseToBlock`, `saveGrimoireWorkout`, `closeWorkoutBuilder`, `workoutSaveNotice`.
 - **Origem:** linhas 3.126–3.151.
 
-## 2. Painel do treinador (Mestre e Conselheiro)
+## 2. Painel do treinador (administrador e treinador)
 
-- **O usuário vê (Grimório):** menu lateral de 256 px com o medalhão do Mestre/Conselheiro (abre a escolha de avatar) e as abas em 3 grupos (Dia a dia, Biblioteca, Gestão); a área principal tem título e frase de apoio por aba (mapa `TAB_HEAD`). A aba que abre primeiro é **Acompanhamento**. Cada papel só vê as abas que pode usar (`allowedTrainerTab`). Ações perigosas ficam no menu "⋯" (`src/compartilhado/ui/MoreMenu.tsx`).
+- **O usuário vê (Grimório):** menu lateral de 256 px com o medalhão do administrador/treinador (abre a escolha de avatar) e as abas em 3 grupos (Dia a dia, Biblioteca, Gestão); a área principal tem título e frase de apoio por aba (mapa `TAB_HEAD`). A aba que abre primeiro é **Acompanhamento**. Cada papel só vê as abas que pode usar (`allowedTrainerTab`). Ações perigosas ficam no menu "⋯" (`src/compartilhado/ui/MoreMenu.tsx`).
 - **Arquivo da casca:** `src/funcionalidades/treinadores/componentes/PainelTreinador.tsx`
 - **Estados/ações:** `adminTab`, `changeTrainerTab`, `openExerciseAdminTab`, `openWorkoutAdminTab`, `closeTrainerArea`, `currentRole`, `trainerAuthorized`.
 - **Origem:** linhas 3.224–3.348 (as abas, 3.243–3.346).
@@ -119,13 +119,13 @@ O app tem uma página só. O endereço é lido no navegador por `src/app/rotas.m
 | Aba | O usuário vê | Arquivo | Estados/ações principais | Origem |
 | --- | --- | --- | --- | --- |
 | Exercícios | Cadastro de exercício, biblioteca com busca/filtros, quarentena e gestão de filtros | `src/funcionalidades/treinadores/componentes/AbaExerciciosTreinador.tsx` | `newExercise`, `addExercise`, `exerciseSearch`, `exerciseLibraryView`, `exerciseQuarantine`, `manageExerciseFilter` | 3.256–3.275 |
-| Treinos | Prescrição de sequência para um praticante (A–D), prescrições em andamento, biblioteca de treinos com níveis e quarentena | `src/funcionalidades/treinadores/componentes/AbaTreinosTreinador.tsx` | `cyclePrescription`, `prescribeCycles`, `prescriptionSearch`, `workoutLibrary`, `removeWorkout`, `duplicateWorkout` | 3.277–3.308 |
-| Acompanhamento | Painel de alertas e evolução de cada praticante | `src/funcionalidades/treinadores/componentes/AbaAcompanhamentoTreinador.tsx` (usa `src/funcionalidades/acompanhamento/componentes/AcompanhamentoAluno.tsx`) | `trackingDashboards`, `allWorkoutHistory`, `openTrackedWorkoutRecord` | 3.244–3.254 |
-| Professores | Cadastro/edição de professores, vínculos com praticantes, quarentena (só Mestre) | `src/funcionalidades/treinadores/componentes/AbaTreinadoresTreinador.tsx` (estados e ações em `src/funcionalidades/treinadores/use-gestao-treinadores.tsx`) | `teacherDraft`, `saveTeacher`, `requestTeacherAction`, `teacherView` | 3.310–3.325 |
-| Praticantes | Lista, busca, cadastro, PIN, quarentena e remoção de praticantes | `src/funcionalidades/treinadores/componentes/AbaAlunosTreinador.tsx` | `visibleAdminStudents`, `practitionerView`, `openPractitionerRegistration`, `requestPractitionerRemoval` | 3.327–3.342 |
-| Biblioteca de Conquistas | Catálogo de conquistas do Mestre (só Mestre) | `src/funcionalidades/treinadores/componentes/AbaConquistasTreinador.tsx` (usa `src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx`) | `masterAchievementCatalog`, `changeMasterAchievementCatalog` | 3.243 |
-| Avatares | Biblioteca de avatares por classe/gênero/estágio (só Mestre) | `src/funcionalidades/gamificacao/componentes/AvatarBiblioteca.tsx` (chamado direto pela casca do painel) | — | 3.344 |
-| Segurança dos Dados | Backup, restauração, controle de demonstração e o cartão "Nuvem" (só Mestre) | `src/funcionalidades/treinadores/componentes/TreinadorSecurityAba.tsx` (usa `src/funcionalidades/backup/componentes/DataSecurityBackup.tsx` e `src/funcionalidades/nuvem/componentes/CloudPainel.tsx`) | `adminExercises`, `workoutLibrary`, `masterAchievementCatalog` | 3.345 |
+| Treinos | Prescrição de sequência para um aluno (A–D), prescrições em andamento, biblioteca de treinos com níveis e quarentena | `src/funcionalidades/treinadores/componentes/AbaTreinosTreinador.tsx` | `cyclePrescription`, `prescribeCycles`, `prescriptionSearch`, `workoutLibrary`, `removeWorkout`, `duplicateWorkout` | 3.277–3.308 |
+| Acompanhamento | Painel de alertas e evolução de cada aluno | `src/funcionalidades/treinadores/componentes/AbaAcompanhamentoTreinador.tsx` (usa `src/funcionalidades/acompanhamento/componentes/AcompanhamentoAluno.tsx`) | `trackingDashboards`, `allWorkoutHistory`, `openTrackedWorkoutRecord` | 3.244–3.254 |
+| Treinadores | Cadastro/edição de treinadores, vínculos com alunos, quarentena (só administrador) | `src/funcionalidades/treinadores/componentes/AbaTreinadoresTreinador.tsx` (estados e ações em `src/funcionalidades/treinadores/use-gestao-treinadores.tsx`) | `teacherDraft`, `saveTeacher`, `requestTeacherAction`, `teacherView` | 3.310–3.325 |
+| Alunos | Lista, busca, cadastro, PIN, quarentena e remoção de alunos | `src/funcionalidades/treinadores/componentes/AbaAlunosTreinador.tsx` | `visibleAdminStudents`, `practitionerView`, `openPractitionerRegistration`, `requestPractitionerRemoval` | 3.327–3.342 |
+| Biblioteca de Conquistas | Catálogo de conquistas do administrador (só administrador) | `src/funcionalidades/treinadores/componentes/AbaConquistasTreinador.tsx` (usa `src/funcionalidades/gamificacao/componentes/BibliotecaConquistasAdministrador.tsx`) | `masterAchievementCatalog`, `changeMasterAchievementCatalog` | 3.243 |
+| Avatares | Biblioteca de avatares por classe/gênero/estágio (só administrador) | `src/funcionalidades/gamificacao/componentes/AvatarBiblioteca.tsx` (chamado direto pela casca do painel) | — | 3.344 |
+| Segurança dos Dados | Backup, restauração, controle de demonstração e o cartão "Nuvem" (só administrador) | `src/funcionalidades/treinadores/componentes/TreinadorSecurityAba.tsx` (usa `src/funcionalidades/backup/componentes/DataSecurityBackup.tsx` e `src/funcionalidades/nuvem/componentes/CloudPainel.tsx`) | `adminExercises`, `workoutLibrary`, `masterAchievementCatalog` | 3.345 |
 
 ## 3. Janelas de confirmação e formulários (`src/funcionalidades/<área>/componentes/`)
 
@@ -135,16 +135,16 @@ Todas decidem sozinhas se aparecem (`return null` quando o estado não pede).
 | --- | --- | --- | --- | --- |
 | Concluir treino | "Concluir treino?" / "Encerrar treino parcial?" com registro opcional de café/chá, ou "Nenhum bloco concluído" (voltar ou abandonar a sessão) | `src/funcionalidades/treinos/componentes/ConclusaoTreinoConfirmationModal.tsx` | `showWorkoutCompletionConfirmation` | 3.044 |
 | Excluir registro do histórico | Confirmação em duas etapas | `src/funcionalidades/treinos/componentes/HistoricoDeleteModal.tsx` | `pendingHistoryDelete` | 3.079 |
-| Editar exercício da prescrição (só no acesso assistido do Mestre; o praticante sozinho não vê o botão no menu "⋯") | "Editar exercício?" → "Digite o PIN do Mestre" → escolha do substituto (vale só para a prescrição atual) | `src/funcionalidades/treinos/componentes/ExercicioEditModal.tsx` | `exerciseEdit` | 3.092 |
+| Editar exercício da prescrição (só no acesso assistido do administrador; o aluno sozinho não vê o botão no menu "⋯") | "Editar exercício?" → "Digite o PIN do administrador" → escolha do substituto (vale só para a prescrição atual) | `src/funcionalidades/treinos/componentes/ExercicioEditModal.tsx` | `exerciseEdit` | 3.092 |
 | Editar exercício da biblioteca | Formulário de edição | `src/funcionalidades/exercicios/componentes/AdminExercicioEditModal.tsx` | `editingAdminExercise` | 3.423 |
 | Enviar exercício à quarentena | Confirmação | `src/funcionalidades/exercicios/componentes/RemocaoExercicioModal.tsx` | `pendingExerciseRemoval` | 3.446 |
 | Excluir exercício definitivamente | Confirmação digitada | `src/funcionalidades/exercicios/componentes/ExercicioPermanentDeleteModal.tsx` | `pendingExercisePermanentDelete` | 3.459 |
-| Novo/editar praticante | Formulário de cadastro | `src/funcionalidades/alunos/componentes/NewAlunoModal.tsx` | `showNewPractitioner` | 3.153 |
-| Trocar PIN do praticante | Campos de PIN | `src/funcionalidades/alunos/componentes/AlunoPinModal.tsx` | `pinEditingPractitioner` | 3.178 |
+| Novo/editar aluno | Formulário de cadastro | `src/funcionalidades/alunos/componentes/NewAlunoModal.tsx` | `showNewPractitioner` | 3.153 |
+| Trocar PIN do aluno | Campos de PIN | `src/funcionalidades/alunos/componentes/AlunoPinModal.tsx` | `pinEditingPractitioner` | 3.178 |
 | Sair do criador sem salvar | Confirmação | `src/funcionalidades/treinos/componentes/CriadorTreinoExitModal.tsx` | `workoutCreatorExitConfirmation` | 3.196 |
 | Confirmar prescrição | Resumo da sequência antes de gravar | `src/funcionalidades/treinos/componentes/PrescricaoConfirmationModal.tsx` | `pendingPrescriptionConfirmation` | 3.206 |
-| Ação de professor | Quarentena, restauração ou exclusão (2 etapas) | `src/funcionalidades/treinadores/componentes/TreinadorActionModal.tsx` | `pendingTeacherAction` | 3.350 |
-| Remover praticante | Mostra o que será afetado e pede confirmação | `src/funcionalidades/alunos/componentes/RemocaoAlunoModal.tsx` | `pendingPractitionerRemoval` | 3.363 |
+| Ação de treinador | Quarentena, restauração ou exclusão (2 etapas) | `src/funcionalidades/treinadores/componentes/TreinadorActionModal.tsx` | `pendingTeacherAction` | 3.350 |
+| Remover aluno | Mostra o que será afetado e pede confirmação | `src/funcionalidades/alunos/componentes/RemocaoAlunoModal.tsx` | `pendingPractitionerRemoval` | 3.363 |
 | Arquivar treino | Confirmação | `src/funcionalidades/treinos/componentes/RemocaoTreinoModal.tsx` | `pendingWorkoutRemoval` | 3.394 |
 | Excluir treino definitivamente | Confirmação digitada | `src/funcionalidades/treinos/componentes/TreinoPermanentDeleteModal.tsx` | `pendingWorkoutPermanentDelete` | 3.396 |
 | Prévia do treino | Visualização somente leitura | `src/funcionalidades/treinos/componentes/TreinoPreviewModal.tsx` | `previewWorkout` | 3.398 |
@@ -153,32 +153,32 @@ Todas decidem sozinhas se aparecem (`return null` quando o estado não pede).
 
 - **Porta de entrada (`Home`)**: confere se há restauração de backup pendente antes de abrir o app. Mostra "Verificando a integridade dos dados locais…", "RPG TERRA bloqueado" ou "Manutenção local em andamento" quando for o caso. Continua em `src/app/page.tsx` (origem: linhas 3.464–3.476).
 - **Portão da nuvem (Fase 3)**: `src/funcionalidades/nuvem/componentes/CloudGate.tsx`, logo depois da porta de entrada. Sem configuração do Supabase, não aparece (modo local). Com configuração: "Conectando à nuvem…", login da equipe (e-mail e senha), "Carregando os dados da equipe…" e, com o app aberto, o aviso no topo quando algo não está sincronizado (sem internet, sessão expirada, conflito, nuvem vazia). O texto dos avisos está em `SYNC_MESSAGES` (`src/funcionalidades/nuvem/sincronizacao-nuvem.mjs`). Cada etapa da carga tem limite de 15 s (`src/funcionalidades/nuvem/limite-carga-nuvem.mjs`); depois de 12 s numa tela de carga aparecem "Está demorando mais que o normal.", "Tentar de novo" e "Abrir com os dados deste computador" (`src/funcionalidades/nuvem/componentes/SlowLoadingActions.tsx`, também na porta de entrada em `src/app/page.tsx`). O console mostra `[nuvem] etapa X concluída em N ms`.
-- **Cartão "Nuvem"** (aba Segurança dos Dados, só Mestre): `src/funcionalidades/nuvem/componentes/CloudPainel.tsx` — envio inicial dos dados deste computador (resumo, confirmação, conferência) e "Sair da nuvem neste computador".
+- **Cartão "Nuvem"** (aba Segurança dos Dados, só administrador): `src/funcionalidades/nuvem/componentes/CloudPainel.tsx` — envio inicial dos dados deste computador (resumo, confirmação, conferência) e "Sair da nuvem neste computador".
 - **Componentes de uso geral** (já existentes): `src/funcionalidades/gamificacao/componentes/GameAvatar.tsx`, `src/compartilhado/ui/PinFields.tsx`, `src/funcionalidades/acompanhamento/componentes/CalendarioTreinos.tsx`.
 - **Componentes extraídos antes das telas**: `src/funcionalidades/exercicios/componentes/{ExercicioListHeading,ExercicioAutocomplete}.tsx`, `src/funcionalidades/gamificacao/componentes/FamiliaConquistaChoice.tsx` e `src/funcionalidades/treinos/componentes/{PrescricaoExercicioEditor,HistoricoCargasTreinosStrip}.tsx`.
 - **Telas de bloqueio da porta de entrada** ("RPG TERRA bloqueado" e "Manutenção local em andamento", `src/app/page.tsx`): desde o lote regras-ricardo-lgpd têm a frase "O que está acontecendo: …" e o botão "Tentar de novo" (recarrega).
 
 ## 5. O que mudou no lote regras-ricardo-lgpd (17/12/2026)
 
-Resumo por tela; o detalhe e os motivos estão em `docs/lote-regras-ricardo/RELATORIO.md`. Nos textos novos da tela: "aluno", "professor" e "professor administrador" (os nomes antigos acima — praticante, Mestre, Conselheiro — continuam valendo para os identificadores internos e para textos antigos que não foram trocados).
+Resumo por tela; o detalhe e os motivos estão em `docs/lote-regras-ricardo/RELATORIO.md`. Desde o lote modo-base-real (22/12/2026) a tela usa só três cargos: "aluno", "treinador" e "administrador" (antes: praticante; professor/Conselheiro; Mestre/professor administrador). Os nomes antigos continuam valendo para os identificadores internos (`practitioner`, `counselor`, `guild-master`); de/para em `docs/VOCABULARIO.md`.
 
 | Onde | O que mudou | Arquivos |
 | --- | --- | --- |
-| Escolha de perfil e Acompanhamento | Abrir um perfil (aluno, professor, professor administrador) abre **em outra aba** do navegador; a aba do portal fica aberta. "Voltar ao Acompanhamento" só aparece quando o perfil foi aberto na mesma aba. | `src/app/navegacao-perfis.mjs`, `src/app/telas/TelaSelecaoPerfil.tsx`, `AcompanhamentoAluno.tsx` |
+| Escolha de perfil e Acompanhamento | Abrir um perfil (aluno, treinador, administrador) abre **em outra aba** do navegador; a aba do portal fica aberta. "Voltar ao Acompanhamento" só aparece quando o perfil foi aberto na mesma aba. | `src/app/navegacao-perfis.mjs`, `src/app/telas/TelaSelecaoPerfil.tsx`, `AcompanhamentoAluno.tsx` |
 | `/aluno/:id` com id inexistente | Mostra "Aluno não encontrado" (não abre outro aluno). | `src/funcionalidades/alunos/rota-aluno.mjs` |
-| Tela de PIN | Depois de tentativas erradas o PIN fica bloqueado por um tempo, com contagem regressiva (vale entre abas); o professor administrador com o PIN inicial troca o PIN ao entrar por `/entrar/administrador`. | `src/funcionalidades/alunos/conferencia-pin.mjs`, `src/app/telas/TrocaPinAdministrador.tsx`, `src/compartilhado/ui/use-segundos-restantes.ts` |
+| Tela de PIN | Depois de tentativas erradas o PIN fica bloqueado por um tempo, com contagem regressiva (vale entre abas); o administrador com o PIN inicial troca o PIN ("Crie o PIN do administrador") ao entrar por `/entrar/administrador`. | `src/funcionalidades/alunos/conferencia-pin.mjs`, `src/app/telas/TrocaPinAdministrador.tsx`, `src/compartilhado/ui/use-segundos-restantes.ts` |
 | Fim do treino | Encerra a sessão e volta para `/?aviso=sessao-encerrada`; a escolha de perfil mostra "Sessão encerrada". | `src/funcionalidades/alunos/fim-sessao.mjs` |
 | Menu (área logada) | "← Menu" sem PIN em todas as áreas, inclusive Treinos; ícone Terra e "Encerrar sessão" levam ao menu de 3 cartões; Kids com "Em breve" (desde 21/12/2026 o cartão Kids abre o jogo: seção 6). | `src/funcionalidades/area-logada/componentes/AreaLogada.tsx`, `modulo-ativo.mjs` |
-| Aluno (Perfil e Treino de hoje) | Sem prescrição: "Aguardando a prescrição do seu professor". Prescrição encerrada: "Fale com seu professor para uma nova prescrição". Apelido no cartão. | `src/funcionalidades/treinos/situacao-prescricao.mjs`, `AbaPerfilAluno.tsx`, `AbaTreinoAluno.tsx`, `PainelPersonagemAluno.tsx` |
+| Aluno (Perfil e Treino de hoje) | Sem prescrição: "Aguardando a prescrição do seu treinador". Prescrição encerrada: "Fale com seu treinador para uma nova prescrição". Apelido no cartão. | `src/funcionalidades/treinos/situacao-prescricao.mjs`, `AbaPerfilAluno.tsx`, `AbaTreinoAluno.tsx`, `PainelPersonagemAluno.tsx` |
 | Encerrar treino | Cargas digitadas em blocos não concluídos: pergunta Salvar / Descartar. Abandonar limpa o endereço do treino. | `ConclusaoTreinoConfirmationModal.tsx`, `src/funcionalidades/treinos/conclusao-parcial-treino.mjs` |
 | Aviso de conquista | O "×" (e Esc / clique fora) adia o aviso até o próximo treino concluído. | `src/funcionalidades/gamificacao/notificacoes-conquista.mjs` |
-| Painel do professor › Acompanhamento | O professor vê os próprios alunos; o professor administrador vê todos. A consulta somente leitura continua só do professor administrador; aviso "Permita janelas pop-up para abrir a consulta" se o navegador bloquear. | `src/funcionalidades/acompanhamento/escopo-acompanhamento.mjs`, `AbaAcompanhamentoTreinador.tsx` |
+| Painel do treinador › Acompanhamento | O treinador vê os próprios alunos; o administrador vê todos. A consulta somente leitura continua só do administrador; aviso "Permita janelas pop-up para abrir a consulta" se o navegador bloquear. | `src/funcionalidades/acompanhamento/escopo-acompanhamento.mjs`, `AbaAcompanhamentoTreinador.tsx` |
 | Painel › Alunos | "Arquivar" (único estado fora da lista; "Restaurar") e "Excluir de vez" só dentro dos arquivados (o aluno vira "Aluno removido NNN"). Cadastro sem data de nascimento, com apelido, Avatar 1/2 e aviso "Já existe um aluno com este nome." | `src/funcionalidades/alunos/arquivo-aluno.mjs`, `AbaAlunosTreinador.tsx`, `RemocaoAlunoModal.tsx`, `NewAlunoModal.tsx` |
-| Painel › Professores | Professor arquivado guarda a lista de alunos; ao restaurar, voltam os que estão sem outro professor. | `src/funcionalidades/treinadores/perfis-treinador.mjs`, `use-gestao-treinadores.tsx` |
-| Painel › Treinos | Cada treino guarda quem o criou; o professor só edita os seus ("· criado por outro professor", use Duplicar); o professor administrador edita todos. | `src/funcionalidades/treinos/autoria-treino.mjs`, `AbaTreinosTreinador.tsx` |
+| Painel › Treinadores | Treinador arquivado guarda a lista de alunos; ao restaurar, voltam os que estão sem outro treinador. | `src/funcionalidades/treinadores/perfis-treinador.mjs`, `use-gestao-treinadores.tsx` |
+| Painel › Treinos | Cada treino guarda quem o criou; o treinador só edita os seus ("· criado por outro treinador", use Duplicar); o administrador edita todos. | `src/funcionalidades/treinos/autoria-treino.mjs`, `AbaTreinosTreinador.tsx` |
 | Painel › Exercícios | "Aposentar" no lugar de remover; aba "Aposentados (N)" com "Restaurar"; "Excluir de vez" só para exercício nunca usado. | `src/funcionalidades/exercicios/biblioteca-exercicios.mjs`, `AbaExerciciosTreinador.tsx`, `RemocaoExercicioModal.tsx` |
 | Painel › Segurança dos Dados | "Baixar cópia de segurança" e "Última cópia: há N dias" (aviso depois de 30 dias); Verificar e Restaurar na seção "Avançado", frase "restaurar dados" e "Confirmar restauração"; com a nuvem ligada, pergunta "Substituir também os dados da nuvem?". | `DataSecurityBackup.tsx`, `src/funcionalidades/backup/ultima-copia.mjs`, `src/funcionalidades/nuvem/sincronizacao-nuvem.mjs` |
-| Painel › Segurança dos Dados › Dados guardados pelo nome | Só o professor administrador. Lista o que ficou guardado pelo nome (`pendentesPorNome`, alunos de nome repetido), por documento e nome: "Atribuir a este aluno" (com plano já existente: "Manter o plano do aluno" ou "Trocar pelo plano guardado") ou "Descartar" com a frase "descartar dados". | `src/funcionalidades/alunos/componentes/PendentesPorNomePainel.tsx`, `src/funcionalidades/alunos/pendentes-por-nome.mjs` |
+| Painel › Segurança dos Dados › Dados guardados pelo nome | Só o administrador. Lista o que ficou guardado pelo nome (`pendentesPorNome`, alunos de nome repetido), por documento e nome: "Atribuir a este aluno" (com plano já existente: "Manter o plano do aluno" ou "Trocar pelo plano guardado") ou "Descartar" com a frase "descartar dados". | `src/funcionalidades/alunos/componentes/PendentesPorNomePainel.tsx`, `src/funcionalidades/alunos/pendentes-por-nome.mjs` |
 | Portão da nuvem › versão desatualizada | Quando a nuvem exige uma versão do site mais nova: "Esta versão do site está desatualizada. Feche e abra de novo." e "Tentar de novo"; a aba para de gravar. | `src/funcionalidades/nuvem/componentes/CloudGate.tsx`, `src/compartilhado/armazenamento/versao-minima.mjs` |
 
 ## 6. Jogo Kids (Temporada 1, 21/12/2026)
