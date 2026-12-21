@@ -49,7 +49,7 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 3 | 3d | testes de navegador da fila e da partida salva | `tests/navegador-kids-fila.test.mjs` | — | feito (Fase 3: 0 de 6 antes do código, 6 de 6 depois) |
 | 3 | 3e | dado 3D (C1) | `componentes/TelaDado.tsx`, `motor/dado-3d.ts` | captura com N = 3 e N = 7 e tamanho do pacote | feito (Fase 3) |
 | 4 | 4a–4e | monstros, pedra-papel-tesoura animado, amaldiçoado, véu, lugares novos | `AreaZoom.tsx`, `PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `motor/sprites.mjs`, config | capturas e teste de encontro inteiro | feito (Fase 4) |
-| 5 | 5a–5c | Professor Terrinha e comemoração | `motor/motor-mapa.mjs`, `TelaConclusao.tsx`, `motor/cor-mascara.mjs` | `tests/kids-cor-mascara.test.mjs` e capturas | pendente |
+| 5 | 5a–5c | Professor Terrinha e comemoração | `motor/motor-mapa.mjs`, `TelaConclusao.tsx`, `motor/cor-mascara.mjs` | `tests/kids-cor-mascara.test.mjs` e capturas | feito (Fase 5) |
 | 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | pendente |
 | 6 | G2 | música desligada lembrada ao recarregar | `motor/musica.mjs`, catálogo do backup | teste | pendente |
 | 6 | G3 | tirar "Jogo Kids/" do `.gitignore` | `.gitignore` | `kids-arquivos-fora-do-site` | pendente |
@@ -161,4 +161,12 @@ Ressalvas da Fase 1:
 - O mesmo teste com a arte de verdade (`TERRA_KIDS_ARQUIVOS_REAIS` apontando para o pacote, só leitura): ℹ pass 1. Capturas em `docs/kids/capturas-planeta-terrinha/com-arte/` (chegada, derrota, vitória, derrotado), **fora do git** (`.gitignore`): têm arte e o repositório é público.
 - `navegador-kids` ℹ pass 8 e `navegador-kids-fila` ℹ pass 6 (sem tiras: monstro provisório e mãozinhas continuam funcionando).
 - Decisões da Fase 4: (17) as 4 artes de zoom têm o mesmo enquadramento: a chegada da Floresta 1 (`CENA_RUINAS`) serve para Gelo 2, Deserto 6 e Pântano 3, conferido olhando as 4 imagens; (18) a largura de cada quadro sai da largura da tira ÷ número de quadros (sem tamanhos fixos no código); (19) sem a tira `derrotado`, o monstro mostra o quadro 5 da `base` (versão fofa); (20) o véu do mapa é desenhado por cima do cenário e das figuras e por baixo da névoa; (21) com as tiras, a revelação da jogada dura 2,0 s (antes 1,6 s) para caber a reação.
+
+## Provas da Fase 5 (22/12/2026)
+
+- `tests/kids-cor-mascara.test.mjs`: a cor gira 190° só no pixel da máscara branca; o pixel do Terrinha e o de máscara transparente ficam iguais byte a byte; o quadro do Professor (ciclo de 4 exercícios × 2 voltas × 6 quadros a 8/s, acena perto, fala na conversa); nada toca no navegador. ℹ pass 4. Todos os `kids-*`: ℹ tests 114, ℹ pass 114.
+- `tests/navegador-kids-comemoracao.test.mjs` (tiras falsas): longe, o Professor troca de exercício; perto, `terrinha_base:4` (acena); a conversa abre a comemoração: `highfive:0`, `:3`, `:5` e depois `pose:0|1`; a Vila falsa escurece para ~40% de cada canal (pixel conferido); placar com "Missão cumprida!", "Parabéns, Lia!", "Treino 100% concluído" e Continuar. ℹ pass 1. Com a arte de verdade também passa; capturas `professor-exercicio.png`, `professor-acena.png`, `comemoracao.png` em `docs/kids/capturas-planeta-terrinha/com-arte/` (fora do git).
+- `navegador-kids` ℹ pass 8, `navegador-kids-fila` ℹ pass 6, `navegador-kids-monstro` ℹ pass 1.
+- Defeito achado pela captura e corrigido: o placar cortava "2 de 2 baús" em janela estreita (grade de 2 colunas fixas).
+- Decisões da Fase 5: (22) "perto" do Professor = 4 × `raioConversa` (`PERTO_PROFESSOR`); (23) "fala" é o quadro do momento da conversa e o "joinha" aparece na pose final da comemoração (o mapa troca para a comemoração logo que a conversa começa); (24) o "!" sai quando há a tira (fica no professor provisório); (25) a pose final "alterna entre jogos" pela paridade da semente do sorteio de cada jogo (não é uma alternância estrita: guardar a última pose exigiria uma chave nova no navegador); (26) o tempo do placar é o tempo ATIVO (`tempoAtivoMs`), o mesmo do histórico; (27) Continuar é o antigo "Fechar esta aba" (mesmo `data-kids=fechar-aba`): vai para a próxima criança ou, se era a última, para o PIN.
 

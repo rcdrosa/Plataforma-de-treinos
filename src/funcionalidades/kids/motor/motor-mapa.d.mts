@@ -11,6 +11,7 @@ export type MotorMapa = {
   readonly posicao: { cena: string; x: number; y: number };
   readonly iris: number;
   readonly veuRoxo: number;
+  readonly professorQuadro: string;
   nevoaEm(cena: string, x: number, y: number): number | null;
   pontoDaTela(px: number, py: number): { x: number; y: number };
   destruir(): void;
@@ -23,7 +24,7 @@ export function criarMotorMapa(entrada: {
   mapa: Mapa;
   arquivos: { imagem(nome: string): Promise<HTMLImageElement | null>; esquecer(nome: string): void };
   atlas: () => CanvasImageSource | null;
-  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null };
+  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null; professorTiras?: Record<string, HTMLImageElement | null> | null };
   paradas: (cena: string) => Parada[];
   professorVisivel: () => boolean;
   aoEvento: (ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => void;

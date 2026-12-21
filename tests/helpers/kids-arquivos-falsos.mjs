@@ -42,3 +42,13 @@ export async function criarTirasFalsas(pasta) {
   }
   for (const tira of ["jokenpo", "reacoes"]) await writeFile(join(pasta, `unicornio_${tira}.png`), pngDeUmaCor(6 * 40, 50, [250, 200, 230]));
 }
+
+/** Tiras FALSAS do Professor Terrinha e da comemoração (com as máscaras), de uma cor só. */
+export async function criarTirasTerrinhaFalsas(pasta) {
+  await writeFile(join(pasta, "terrinha_base.png"), pngDeUmaCor(7 * 31, 48, [60, 140, 80]));
+  for (const ex of ["flexao", "polichinelo", "barra", "agua"]) await writeFile(join(pasta, `terrinha_${ex}.png`), pngDeUmaCor(6 * 40, 48, [60, 140, 80]));
+  await writeFile(join(pasta, "terrinha_comemoracao_highfive.png"), pngDeUmaCor(6 * 56, 45, [240, 120, 200]));
+  await writeFile(join(pasta, "terrinha_comemoracao_highfive_mascara.png"), pngDeUmaCor(6 * 56, 45, [255, 255, 255]));
+  await writeFile(join(pasta, "terrinha_comemoracao_poses.png"), pngDeUmaCor(2 * 58, 70, [240, 120, 200]));
+  await writeFile(join(pasta, "terrinha_comemoracao_poses_mascara.png"), pngDeUmaCor(2 * 58, 70, [255, 255, 255]));
+}

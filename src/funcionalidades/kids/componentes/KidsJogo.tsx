@@ -428,7 +428,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
           <JogoMapa key={ativa.id} sessao={ativa} biblioteca={biblioteca} atlas={atlasDe(ativa.praticante.personagem)} musica={musica} aoAtualizar={atualizarAtiva} />
         )}
         {!escolhendo && ativa && ativa.fase === "fim" && (
-          <TelaConclusao key={ativa.id} sessao={ativa} repo={repo} aoAtualizar={atualizarAtiva}
+          <TelaConclusao key={ativa.id} sessao={ativa} repo={repo} biblioteca={biblioteca} ultima={grupo.abas.length <= 1} aoAtualizar={atualizarAtiva}
             onFechar={() => { setGrupo((g) => fecharAba(g, ativa.id, Date.now())); if (grupoRef.current.abas.length === 0) setTela({ t: "pin", depois: "admin" }); }} />
         )}
         {!escolhendo && !ativa && (

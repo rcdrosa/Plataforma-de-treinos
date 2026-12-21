@@ -26,6 +26,12 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
   useEffect(() => { sessaoRef.current = sessao; }, [sessao]);
   useEffect(() => { atlasRef.current = atlas; }, [atlas]);
   useEffect(() => { void biblioteca.imagem("professor_terra.png").then((im) => { profRef.current = im; }); }, [biblioteca]);
+  // as tiras do Professor Terrinha (pacote v3); sem elas, o professor desenhado de antes
+  const tirasProfRef = useRef<Record<string, HTMLImageElement | null> | null>(null);
+  useEffect(() => {
+    const nomes = ["terrinha_base", "terrinha_flexao", "terrinha_polichinelo", "terrinha_barra", "terrinha_agua"];
+    void Promise.all(nomes.map((n) => biblioteca.imagem(`${n}.png`))).then((imgs) => { tirasProfRef.current = Object.fromEntries(nomes.map((n, i) => [n, imgs[i]])); });
+  }, [biblioteca]);
 
   const aoEvento = useCallback((ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => {
     if (ev.tipo === "cena" && ev.cena) setCena(ev.cena);
@@ -52,7 +58,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
       canvas, mapa: sessaoRef.current.mapa,
       arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
       atlas: () => atlasRef.current,
-      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current }),
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current, professorTiras: tirasProfRef.current }),
       paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
       professorVisivel: () => professorVisivel(sessaoRef.current),
       aoEvento,
@@ -62,7 +68,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
-      get posicao() { return motor.posicao; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; },
+      get posicao() { return motor.posicao; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };

@@ -16,6 +16,8 @@ import { desenharPersonagem, desenharProfessor, desenharMarcaParada } from "./de
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
 import { layoutMinimapa } from "./minimapa.mjs";
+import { quadroDoProfessor } from "./professor.mjs";
+import { QUADROS } from "./sprites.mjs";
 
 const ZOOM = 3; // px de tela (CSS) por px do cenário, como o padrão do protótipo
 const TECLAS = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
@@ -61,7 +63,7 @@ export function revelarMapaInteiro(mapa) {
 export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
-  let veu = 0;
+  let veu = 0, profQuadro = "";
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
   // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
@@ -306,7 +308,13 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     // personagem e Professor Terra, do fundo para a frente
     const figuras = [];
     const prof = cena.id === PROFESSOR_TERRA.cena && professorVisivel();
-    if (prof) figuras.push([PROFESSOR_TERRA.y, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor)]);
+    if (prof) {
+      // tiras do pacote v3 (terrinha_*): ciclo de exercícios longe, acena perto, fala na conversa
+      const q = quadroDoProfessor(t, Math.hypot(PROFESSOR_TERRA.x - mapa.x, PROFESSOR_TERRA.y - mapa.y), PROFESSOR_TERRA.raioConversa, !professorArmado);
+      const img = opcoes().professorTiras?.[q.tira] ?? null;
+      profQuadro = img ? `${q.tira}:${q.quadro}` : "provisorio";
+      figuras.push([PROFESSOR_TERRA.y, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor, img ? { img, quadros: QUADROS[q.tira] ?? 6, quadro: q.quadro } : null)]);
+    }
     const desenharEu = (sil) => desenharPersonagem(ctx, atlas(), ox + mapa.x * sc, oy + (mapa.y + 0.4) * sc, sc, mapa.direcao, andando ? Math.floor(tAnim * 10) % 6 : 0, sil);
     figuras.push([mapa.y, () => {
       desenharEu(null);
@@ -363,6 +371,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     get iris() { return iris; },
     /** Opacidade do véu roxo na cena atual (0 sem monstro pendente). */
     get veuRoxo() { return veu; },
+    /** O quadro do Professor no último desenho ("terrinha_<tira>:<quadro>" ou "provisorio"). */
+    get professorQuadro() { return profQuadro; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
     pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {
