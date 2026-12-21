@@ -20,18 +20,23 @@ export function celulaDoPonto(x, y) {
   return [Math.max(0, Math.min(NEVOA_COLUNAS - 1, Math.floor(x / LARGURA_CENA * NEVOA_COLUNAS))), Math.max(0, Math.min(NEVOA_LINHAS - 1, Math.floor(y / ALTURA_CENA * NEVOA_LINHAS)))];
 }
 
-/** Abre a névoa em volta de (x, y) com borda suave (como o gradiente do protótipo). Devolve true se algo mudou. */
+/** Fração do raio que abre de vez (antes, a 0,7 do raio a célula ficava pela metade: a largura aberta é a mesma). */
+export const ABERTO_ATE = 0.7;
+
+/**
+ * Abre a névoa em volta de (x, y). Cada célula fica 0 (coberta) ou 255 (aberta de vez): até 21/12/2026 a borda era
+ * guardada como valores parciais, e as faixas dos lados do caminho ficavam "meio abertas" para sempre (nunca chegavam
+ * a 255). A borda suave agora é só do desenho (motor-mapa.mjs). Devolve true se algo mudou.
+ */
 export function revelarEmVolta(nevoa, x, y, raio) {
   const gx = x / LARGURA_CENA * NEVOA_COLUNAS, gy = y / ALTURA_CENA * NEVOA_LINHAS;
-  const r = Math.max(1, raio), cheio = r * 0.4;
+  const r = Math.max(1, raio) * ABERTO_ATE;
   let mudou = false;
   for (let j = Math.max(0, Math.floor(gy - r)); j <= Math.min(NEVOA_LINHAS - 1, Math.ceil(gy + r)); j += 1) {
     for (let i = Math.max(0, Math.floor(gx - r)); i <= Math.min(NEVOA_COLUNAS - 1, Math.ceil(gx + r)); i += 1) {
-      const d = Math.hypot(i + 0.5 - gx, j + 0.5 - gy);
-      if (d >= r) continue;
-      const v = d <= cheio ? 255 : Math.round(255 * (r - d) / (r - cheio));
+      if (Math.hypot(i + 0.5 - gx, j + 0.5 - gy) > r) continue;
       const k = j * NEVOA_COLUNAS + i;
-      if (v > nevoa[k]) { nevoa[k] = v; mudou = true; }
+      if (nevoa[k] !== 255) { nevoa[k] = 255; mudou = true; }
     }
   }
   return mudou;
@@ -140,7 +145,8 @@ export function nevoaDoTexto(texto) {
     for (let p = 0; p + 1 < s.length; p += 2) {
       const v = s.charCodeAt(p), n = s.charCodeAt(p + 1);
       if (k + n > nevoa.length) return criarNevoa();
-      nevoa.fill(v, k, k + n); k += n;
+      // jogo guardado antes de 21/12/2026 tinha células parciais: o que já contava como visto (>= 128) abre de vez
+      nevoa.fill(v >= VISTA ? 255 : 0, k, k + n); k += n;
     }
     return k === nevoa.length ? nevoa : criarNevoa();
   } catch { return criarNevoa(); }

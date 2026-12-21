@@ -32,7 +32,60 @@ function idNovo() {
   return globalThis.crypto.randomUUID();
 }
 
-export default function KidsJogo({ supabase, onMenu }: { supabase: SupabaseClient | null; onMenu: () => void }) {
+// Duas abas do NAVEGADOR com o jogo aberto se sobrescreviam (cada uma grava o grupo inteiro a cada 3 s; ao recarregar,
+// as crianças de uma delas sumiam). Uma trava do navegador (Web Locks) deixa só uma aba com o jogo: a outra mostra
+// o aviso, não lê nem grava nada, e assume sozinha quando a primeira fecha ou sai do jogo.
+const TRAVA_ABA = "terra-kids-jogo";
+type Dono = "verificando" | "sim" | "outra-aba";
+
+function useTravaDaAba(): Dono {
+  // navegador sem a trava: segue como antes (uma aba só, por combinação)
+  const [dono, setDono] = useState<Dono>(() => (typeof navigator !== "undefined" && !navigator.locks ? "sim" : "verificando"));
+  useEffect(() => {
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    if (!locks) return;
+    const parar = new AbortController();
+    let ativo = true;
+    let soltar: () => void = () => {};
+    // trava concedida depois de sair do jogo (ou de o React desmontar e montar de novo): solta na hora
+    const segurar = () => {
+      if (!ativo) return Promise.resolve();
+      setDono("sim");
+      return new Promise<void>((resolve) => { soltar = resolve; });
+    };
+    void locks.request(TRAVA_ABA, { ifAvailable: true }, (trava) => {
+      if (trava) return segurar();
+      if (!ativo) return undefined;
+      setDono("outra-aba");
+      // espera a outra aba largar o jogo e assume
+      void locks.request(TRAVA_ABA, { signal: parar.signal }, segurar).catch(() => { /* saiu do jogo antes */ });
+      return undefined;
+    });
+    return () => { ativo = false; parar.abort(); soltar(); };
+  }, []);
+  return dono;
+}
+
+export default function KidsJogo(props: { supabase: SupabaseClient | null; onMenu: () => void }) {
+  const dono = useTravaDaAba();
+  if (dono === "sim") return <JogoKidsDestaAba {...props} />;
+  return (
+    <div className="kj-tela" data-kids={dono === "outra-aba" ? "outra-aba" : "verificando"}>
+      <div className="kj-cartao kj-centro">
+        {dono === "outra-aba" ? (
+          <>
+            <h2>O jogo já está aberto em outra aba</h2>
+            <p>Use a outra aba do navegador. Esta aqui não grava nada, para não apagar as crianças de lá.</p>
+            <p>Se você fechar a outra aba, o jogo abre aqui sozinho.</p>
+          </>
+        ) : <p>Abrindo o jogo…</p>}
+        <button type="button" className="secondary" data-menu-botao onClick={props.onMenu}>← Menu</button>
+      </div>
+    </div>
+  );
+}
+
+function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | null; onMenu: () => void }) {
   const repo = useMemo(() => criarRepositorioKids(supabase ? remotoKidsSupabase(supabase) : remotoKidsLocal(appStorage)), [supabase]);
   const [tentativa, setTentativa] = useState(0);
   const [carga, setCarga] = useState<Carga>({ estado: "baixando", feitos: 0, total: 0 });
@@ -88,6 +141,19 @@ export default function KidsJogo({ supabase, onMenu }: { supabase: SupabaseClien
   }, [supabase, tentativa]);
 
   useEffect(() => () => { musica?.destruir(); }, [musica]);
+  // Reabriu a página no meio do jogo: o navegador só deixa tocar depois de um gesto. A música volta no primeiro
+  // clique ou tecla da criança (o botão da música cuida de si mesmo: ali o clique é para ligar ou desligar).
+  useEffect(() => {
+    if (!musica) return;
+    const gesto = (e: Event) => {
+      const alvo = e.target as Element | null;
+      if (typeof alvo?.closest === "function" && alvo.closest("[data-kids=musica]")) return;
+      musica.noGesto();
+    };
+    window.addEventListener("pointerdown", gesto, true);
+    window.addEventListener("keydown", gesto, true);
+    return () => { window.removeEventListener("pointerdown", gesto, true); window.removeEventListener("keydown", gesto, true); };
+  }, [musica]);
   useEffect(() => () => { biblioteca?.liberar(); }, [biblioteca]);
 
   // relógio da barra de abas

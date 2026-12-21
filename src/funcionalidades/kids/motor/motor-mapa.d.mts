@@ -8,8 +8,13 @@ export type MotorMapa = {
   nevoaMudou(): void;
   readonly cenaAtual: string | null;
   irPara(cena: string, x: number, y: number): Promise<void>;
+  readonly posicao: { cena: string; x: number; y: number };
+  readonly iris: number;
+  nevoaEm(cena: string, x: number, y: number): number | null;
+  pontoDaTela(px: number, py: number): { x: number; y: number };
   destruir(): void;
 };
+export const IRIS_SEGUNDOS: number;
 export function criarEstadoMapa(inicio: { cena: string; x: number; y: number }): Mapa;
 export function revelarMapaInteiro(mapa: Mapa): void;
 export function criarMotorMapa(entrada: {

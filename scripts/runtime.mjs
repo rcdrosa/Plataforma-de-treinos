@@ -2,14 +2,18 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { pastasLocaisDoPc } from "./dependencias-locais.mjs";
 
 export const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
 
+// No Windows o cache do npm e os temporários ficam em %LOCALAPPDATA%, fora do Google Drive.
 const runtimeRoot = path.resolve(
-  process.env.SITES_RUNTIME_ROOT || path.join(projectRoot, ".sites-runtime"),
+  process.env.SITES_RUNTIME_ROOT ||
+    pastasLocaisDoPc()?.runtime ||
+    path.join(projectRoot, ".sites-runtime"),
 );
 
 export async function projectEnvironment() {

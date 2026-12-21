@@ -9,6 +9,17 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { estaNoEspelho, pastasLocaisDoPc } from "./dependencias-locais.mjs";
+
+// No Windows, rodado na pasta do Google Drive: instala na cópia de trabalho deste PC, em
+// %LOCALAPPDATA%\PlataformaTerra\trabalho (o npm ci dentro do Drive quebra; ver scripts/local.mjs).
+if (pastasLocaisDoPc() && !estaNoEspelho(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."))) {
+  const local = fileURLToPath(new URL("./local.mjs", import.meta.url));
+  const r = spawnSync(process.execPath, [local, "install:ci"], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
 import {
   duration,
   projectEnvironment,

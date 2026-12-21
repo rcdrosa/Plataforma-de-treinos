@@ -12,6 +12,22 @@ export function direcaoDoMovimento(dx, dy, atual = 0) {
   return v > 0 ? 0 : 1;
 }
 
+/** O elemento recebe texto (caixa, área de texto, lista ou campo editável): as letras são dele, não do personagem. */
+export function alvoDeTexto(el) {
+  if (!el) return false;
+  const tag = String(el.tagName || "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable === true;
+}
+
+/**
+ * O teclado está com outra coisa: foco numa caixa de texto, ou uma janela modal aberta por cima do jogo
+ * (ex.: "Registrar erro"). Nesses casos W A S D e as setas não andam o personagem.
+ */
+export function tecladoOcupado(doc) {
+  if (!doc) return false;
+  return alvoDeTexto(doc.activeElement) || Boolean(doc.querySelector('[aria-modal="true"]'));
+}
+
 /** Teclas apertadas (conjunto de nomes em minúsculas) -> vetor de direção (diagonal normalizada). */
 export function vetorDasTeclas(teclas) {
   let dx = 0, dy = 0;

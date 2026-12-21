@@ -5,10 +5,14 @@ Fonte da verdade das regras: `REGRAS-DO-JOGO.md` do pacote. O jogo inteiro mora 
 
 ## Passo a passo para o Vinicius
 
-1. **Peça ao Claude do projeto para aplicar a migração 005.** Cole: *"Aplique no Supabase a migração
+> **Atualização de 21/12/2026:** os passos 1 e 2 já foram feitos. A migração 005 foi **aplicada no Supabase real
+> em 20/12/2026 e conferida**, e os arquivos do jogo **já foram enviados** ao depósito `kids`. No Windows, com o
+> projeto no Drive, os comandos rodam por `node scripts/local.mjs <comando>` (ver `CLAUDE.md`).
+
+1. ~~**Peça ao Claude do projeto para aplicar a migração 005.**~~ Feito em 20/12/2026. (Era: *"Aplique no Supabase a migração
    `supabase/migrations/005_kids.sql` da branch `kids-jogo-completo` e confira com as consultas do fim do arquivo."*
-   Ela cria o depósito privado `kids` e as 3 tabelas. Não apaga nada.
-2. **Envie os arquivos do jogo** (no PowerShell, na pasta do projeto, depois do passo 1):
+   Ela cria o depósito privado `kids` e as 3 tabelas. Não apaga nada.)
+2. ~~**Envie os arquivos do jogo**~~ Feito (só repita para trocar um arquivo; hoje: `node scripts/local.mjs kids:enviar "<pasta>"`):
    ```
    npm.cmd run kids:enviar -- "G:\My Drive\Claude Projects\Jogo Kids pacote\jogo-kids-pacote\arquivos-do-jogo"
    ```
@@ -91,7 +95,7 @@ O commit deste relatório vem depois.
 - "+ Adicionar praticante" a qualquer hora (Ricardo → criança → dado → aba nova).
 
 **Etapa 6. Supabase e envio**
-- **`supabase/migrations/005_kids.sql`** (não aplicada, sem DROP, idempotente):
+- **`supabase/migrations/005_kids.sql`** (aplicada no Supabase real em 20/12/2026 e conferida; sem DROP, idempotente):
   - depósito privado `kids` (20 MB; png, webp, jpeg, mp3) com leitura, envio e troca só para a equipe;
   - 3 tabelas com RLS; nada para anon; ninguém apaga; sessão não se edita.
 - **Arquivos do jogo:**
