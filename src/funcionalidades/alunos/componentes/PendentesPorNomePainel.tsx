@@ -103,7 +103,7 @@ export function PendentesPorNomePainel({ authorized, alunos }: { authorized: boo
     <section className="data-security-panel" aria-labelledby="pendentes-por-nome-title">
       <header>
         <h2 id="pendentes-por-nome-title" className="gr-pt">Dados guardados pelo nome</h2>
-        <p>Dados antigos que não puderam ser ligados a um aluno: o nome guardado é de mais de um aluno, ou de nenhum aluno cadastrado. Escolha o aluno certo ou descarte o que não serve. Só para o professor administrador.</p>
+        <p>Dados antigos que não puderam ser ligados a um aluno: o nome guardado é de mais de um aluno, ou de nenhum aluno cadastrado. Escolha o aluno certo ou descarte o que não serve. Só para o administrador.</p>
       </header>
       {aviso && <p className="data-security-help" role="status">{aviso}</p>}
       <div className="data-security-operations">

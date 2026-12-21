@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connectBrowser, startViteApp } from "./helpers/browser.mjs";
+import { aluno as alunoSemeado, scriptGravarLocal } from "./helpers/semente-teste.mjs";
 
 let appUrl = process.env.TERRA_E2E_URL;
 
@@ -34,11 +35,17 @@ test("rotas novas abrem direto (F5) e links antigos viram o endereço novo", { t
     const esperar = async (expr, ms = 30000) => { try { await browser.waitFor(expr, ms); } catch (error) { throw new Error(`${error.message}\nem ${await browser.evaluate("location.href")}: ${await browser.evaluate("document.body.innerText.slice(0,300)")}`); } };
     const endereco = () => browser.evaluate("location.pathname.replace(" + JSON.stringify(prefixo) + ",'')+location.search");
 
-    // raiz: seleção de perfil; e descobre um aluno da demonstração
+    // base zerada: o app não cria mais alunos de demonstração; o teste grava o próprio aluno antes da 1ª abertura
+    // (só se ainda não houver lista guardada, para não desfazer o que o app gravar nas navegações seguintes)
+    const semeado = alunoSemeado("practitioner-rotas-e2e", "Rotasemeado E2E"); // o cartão mostra só o primeiro nome
+    const sementeAluno = await browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `if(!localStorage.getItem('terra-alunos')){${scriptGravarLocal({ "terra-alunos": JSON.stringify([semeado]) })}}` });
+    // raiz: seleção de perfil; e descobre o aluno ativo guardado (o semeado)
     await abrir("/");
     await esperar(tela.selecao, 60000);
+    await browser.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: sementeAluno.identifier });
     const aluno = await browser.evaluate("JSON.parse(localStorage.getItem('terra-alunos')||'[]').find(item=>item.active&&!item.quarantined)?.id||''");
-    assert.ok(aluno, "há um aluno de demonstração");
+    assert.equal(aluno, semeado.id, "o aluno semeado está guardado e ativo");
+    await esperar(`document.querySelector('.select-screen').innerText.includes(${JSON.stringify(semeado.name.split(" ")[0])})`, 30000); // o aluno semeado aparece na seleção de perfil
 
     // rota desconhecida e /administacao (reservada): seleção de perfil, endereço volta para a raiz
     for (const caminho of ["/qualquer-coisa", "/administracao"]) {

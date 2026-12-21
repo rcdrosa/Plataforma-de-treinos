@@ -6,14 +6,14 @@
 export const CRIADOR_ADMINISTRADOR = "guild-master";
 
 /** F5: quem pode remover treino da biblioteca (não mudou: só o professor administrador). */
-export const MENSAGEM_REMOVER_TREINO = "Só o professor administrador pode remover treinos.";
+export const MENSAGEM_REMOVER_TREINO = "Só o administrador pode remover treinos.";
 /** @param {string|null|undefined} role */
 export function podeRemoverTreino(role) {
   return role === "guild-master";
 }
 
 /** Aviso na tela quando o professor tenta editar um treino que não criou. */
-export const MENSAGEM_TREINO_DE_OUTRO_PROFESSOR = "Este treino foi criado por outro professor. Só quem o criou ou o professor administrador pode editá-lo. Use Duplicar para ter uma cópia sua.";
+export const MENSAGEM_TREINO_DE_OUTRO_PROFESSOR = "Este treino foi criado por outro treinador. Só quem o criou ou o administrador pode editá-lo. Use Duplicar para ter uma cópia sua.";
 
 /**
  * Quem está usando o painel: o professor administrador (guild-master) ou o professor (counselor) pelo id do perfil.

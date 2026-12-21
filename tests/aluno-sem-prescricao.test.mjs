@@ -36,7 +36,7 @@ test("situação da prescrição: aguardando quando não há treino prescrito", 
     ativa = situacaoPrescricaoAluno({ totalCycles: 2, workoutIds: ["x"], completed: [] });
   } finally { armadilha.desarmar(); }
   assert.deepEqual(armadilha.acessos, []);
-  assert.equal(MENSAGEM_AGUARDANDO_PRESCRICAO, "Aguardando a prescrição do seu professor");
+  assert.equal(MENSAGEM_AGUARDANDO_PRESCRICAO, "Aguardando a prescrição do seu treinador");
   assert.deepEqual(semPlano, { estado: "aguardando", mensagem: MENSAGEM_AGUARDANDO_PRESCRICAO });
   assert.deepEqual(vazio, { estado: "aguardando", mensagem: MENSAGEM_AGUARDANDO_PRESCRICAO });
   assert.equal(ativa.estado, "ativa");

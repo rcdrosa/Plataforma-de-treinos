@@ -12,7 +12,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import { signInEquipe } from "../autenticacao-nuvem.mjs";
 import { membershipWithLimit } from "../limite-carga-nuvem.mjs";
 import { syncStatusMessage } from "../sincronizacao-nuvem.mjs";
-import { getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../cliente-sincronizacao";
+import { cloudSyncEngine, getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../cliente-sincronizacao";
 import { getSupabase } from "../cliente-supabase";
 import { SlowLoadingActions } from "./SlowLoadingActions";
 import { RelatarErro } from "../../relatos/componentes/RelatarErro";
@@ -35,6 +35,21 @@ function CloudSyncNotice() {
   const text = syncStatusMessage(status);
   if (!text || text === dismissed) return null;
   return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(text)}>{text}</p>;
+}
+
+// Item 3 (modo-base-real): aviso mostrado até o "Entendi" depois que a base foi zerada e os dados antigos deste aparelho
+// foram guardados à parte. Usa só classes que já existiam (modal-backdrop, practitioner-removal-modal, primary).
+function AvisoBaseZerada() {
+  const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
+  if (!status.avisoZerado) return null;
+  return (
+    <div className="modal-backdrop">
+      <section className="practitioner-removal-modal initial-step" role="alertdialog" aria-modal="true" aria-labelledby="aviso-base-zerada-texto">
+        <p id="aviso-base-zerada-texto" className="practitioner-removal-copy">{status.avisoZerado.texto}</p>
+        <div className="practitioner-removal-actions"><button type="button" className="primary" onClick={() => { cloudSyncEngine()?.reconhecerZerado(); }}>Entendi</button></div>
+      </section>
+    </div>
+  );
 }
 
 // F2: a versão mínima guardada (pela nuvem ou por outra aba com a versão nova) é maior que a deste site.
@@ -125,7 +140,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   const retry = () => window.location.reload();
 
   if (desatualizada) return <VersaoDesatualizada />;
-  if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{children}<RelatarErro /></>;
+  if (stage === "ready") return <>{supabase && <CloudSyncNotice />}{supabase && <AvisoBaseZerada />}{children}<RelatarErro /></>;
   if (stage === "checking") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Conectando à nuvem…</p><SlowLoadingActions key="checking" onRetry={retry} onLocal={openLocal} /></main>;
   if (stage === "syncing") return <main className="restoration-maintenance" role="status"><h1>RPG TERRA</h1><p>Carregando os dados da equipe…</p><SlowLoadingActions key="syncing" onRetry={retry} onLocal={openLocal} /></main>;
   return (

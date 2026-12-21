@@ -48,7 +48,7 @@ export function nomeCompletoComApelido(perfil) {
 export function prepareAlunoPinChange({ access, profiles: perfis = [], practitionerId, pin, confirmation } = {}) {
   if (!canManageCadastroAluno(access)) return { ok: false, errors: { form: "Acesso negado." } };
   const profile = perfis.find(item => item.id === practitionerId && item.active && !item.quarantined);
-  if (!profile) return { ok: false, errors: { form: "Praticante ativo não encontrado." } };
+  if (!profile) return { ok: false, errors: { form: "Aluno ativo não encontrado." } };
   if (!/^\d{4}$/.test(String(pin ?? ""))) return { ok: false, errors: { pin: "O PIN deve ter exatamente quatro dígitos." } };
   if (pin !== confirmation) return { ok: false, errors: { confirmation: "Os PINs informados não coincidem." } };
   return { ok: true, profiles: perfis.map(item => item.id === practitionerId ? { ...item, pin } : item) };

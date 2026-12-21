@@ -45,6 +45,8 @@ test("Registrar erro: abre a caixa, grava o relato e mostra a confirmação", as
   assert.match(relato.tela, /Quem vai treinar hoje/);
   assert.ok(relato.url.startsWith("http://127.0.0.1"));
   assert.equal(relato.perfil, null, "ninguém entrou ainda");
+  // item 5 (modo-base-real): a coluna versao_app chegava vazia em todos os relatos; agora leva a versão do app (package.json + hash do commit quando há git)
+  assert.match(relato.versao_app, /^\d+\.\d+\.\d+(\+[0-9a-f]{4,40})?$/, "o relato leva a versão do app");
   assert.ok(relato.navegador.userAgent && relato.navegador.janela);
   assert.ok(relato.console_erros.some((e) => e.texto.includes("erro de teste do console")), "o erro do console vai junto");
   assert.equal(await b.evaluate("document.querySelector('#relato-texto').value"), "", "a caixa esvazia depois de registrar");

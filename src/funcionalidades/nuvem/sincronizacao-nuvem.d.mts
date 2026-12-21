@@ -15,7 +15,8 @@ export declare function isNetworkFailure(error: unknown): boolean;
 export declare function isAuthFailure(error: unknown): boolean;
 
 export type CloudSyncState = "idle" | "synced" | "pending" | "offline" | "auth" | "conflict" | "initial-upload" | "error" | "outdated";
-export type CloudSyncStatus = { state: CloudSyncState; pending: number; conflicts: string[]; savedConflicts: number; notices: string[] };
+export type CloudAvisoZerado = { epoca: string; zeradoEm: string; texto: string };
+export type CloudSyncStatus = { state: CloudSyncState; pending: number; conflicts: string[]; savedConflicts: number; notices: string[]; avisoZerado?: CloudAvisoZerado | null };
 export declare const SYNC_MESSAGES: Readonly<Record<"offline" | "auth" | "error" | "initial-upload" | "conflict", string>>;
 export declare function syncStatusMessage(status: CloudSyncStatus | null | undefined): string;
 export type CloudRemoteDocument = { key: string; value: unknown; version: number };
@@ -50,6 +51,8 @@ export interface CloudSyncEngine {
   flush(): Promise<void>;
   markDirty(key: string): void;
   markSpecialDirty(): void;
+  /** Botão "Entendi" do aviso "A base de dados foi zerada…". */
+  reconhecerZerado(): CloudSyncStatus;
   status(): CloudSyncStatus;
   afterInitialUpload(): Promise<CloudHydrateResult>;
   isApplyingRemote(): boolean;

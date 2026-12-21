@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import vinext from "vinext";
 import { defineConfig, loadEnv } from "vite";
 import hostingConfig from "./.openai/hosting.json";
@@ -8,6 +10,19 @@ const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
 
 const { d1, r2 } = hostingConfig;
+
+// Item 5 (modo-base-real): a versão do app que vai no relato de erro (coluna versao_app): a versão do package.json e, quando
+// há git (GitHub Actions, notebook), o hash curto do commit. Vale no dev, no build do Pages e nos testes; sem git, só a versão.
+function versaoDoApp() {
+  const versao = (JSON.parse(readFileSync("package.json", "utf8")) as { version?: string }).version || "0.0.0";
+  try {
+    const hash = execFileSync("git", ["rev-parse", "--short", "HEAD"], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return /^[0-9a-f]{4,40}$/.test(hash) ? `${versao}+${hash}` : versao;
+  } catch {
+    return versao;
+  }
+}
+process.env.NEXT_PUBLIC_TERRA_VERSAO ??= versaoDoApp();
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";

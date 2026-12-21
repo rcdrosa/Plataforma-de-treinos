@@ -1,9 +1,12 @@
+import { rotuloCargoExibicao } from "../../compartilhado/utilitarios/rotulos-exibicao.mjs";
+
 export const guildMasterProfile = {
     id: "guild-master",
-    name: "Mestre",
+    // Texto de exibição (este perfil não é gravado; o id "guild-master" é que identifica o administrador).
+    name: "Administrador",
     role: "guild-master",
-    roleLabel: "Mestre da Terra",
-    className: "Mestre da Terra",
+    roleLabel: "Administrador",
+    className: "Administrador",
     level: 1,
     initials: "MG",
     color: "ember",
@@ -39,6 +42,6 @@ export function sortPerfisSelecao(perfis) {
 export function filterPerfisSelecao(perfis, query) {
   const normalized = String(query || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   if (!normalized) return perfis;
-  // A3: o aluno é achado pelo nome e pelo apelido.
-  return perfis.filter(profile => `${profile.name} ${typeof profile.nickname === "string" ? profile.nickname : ""} ${profile.roleLabel || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
+  // A3: o aluno é achado pelo nome e pelo apelido. O cargo vale como está gravado e como aparece na tela.
+  return perfis.filter(profile => `${profile.name} ${typeof profile.nickname === "string" ? profile.nickname : ""} ${profile.roleLabel || ""} ${profile.roleLabel ? rotuloCargoExibicao(profile.roleLabel) : ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized));
 }

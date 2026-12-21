@@ -318,7 +318,7 @@ async function f4Prescricao() {
     await b.ev(`(()=>{const v=JSON.stringify([${JSON.stringify({ ...conselheiro, practitionerIds: [] })}]);localStorage.setItem('terra-treinadores-v1',v);window.dispatchEvent(new StorageEvent('storage',{key:'terra-treinadores-v1',newValue:v}));})()`);
     await delay(300);
     await b.clicar("document.querySelector('.prescription-confirmation-actions button.primary')");
-    await b.esperar("/responsabilidade por este praticante mudou/.test(document.querySelector('.prescription-confirmation-modal')?.textContent||'')");
+    await b.esperar("/responsabilidade por este aluno mudou/.test(document.querySelector('.prescription-confirmation-modal')?.textContent||'')");
     assert.equal(await b.bruto("terra-planos-ciclo"), planoDoConselheiro, "vínculo desfeito: nada gravado");
   } finally { await b.fechar(); }
 }

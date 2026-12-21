@@ -42,7 +42,7 @@ export type ModeloTreino = {
   createdById?: string;
   blocks: BlocoTreino[];
 };
-export type TreinoQuarentenado = { workout: ModeloTreino; archivedAt: string; essential: boolean };
+export type TreinoQuarentenado = { workout: ModeloTreino; archivedAt: string; essential?: boolean /* só em registros antigos; ignorado */ };
 export type ConclusaoCiclo = { workout: LetraTreino; workoutId?: string; workoutName?: string; date: string; historyEntryId?: string };
 export type FreeTreinoSelection = { schemaVersion: number; practitionerId: string; prescriptionSignature: string; workoutId: string };
 export type PlanoCiclo = { totalCycles: number; workoutIds: string[]; workoutSnapshots?: Record<string, ModeloTreino>; completed: ConclusaoCiclo[]; assignedAt: string; updatedAt?: string; nextWorkoutSelection?: FreeTreinoSelection };

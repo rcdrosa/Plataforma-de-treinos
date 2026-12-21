@@ -17,6 +17,7 @@ import { RESTORATION_CONFIRMATION_PHRASE } from "../src/funcionalidades/backup/r
 import { CONCESSAO_CONSULTA_ADMINISTRADOR, CONSULTA_ADMINISTRADOR_READY } from "../src/funcionalidades/acompanhamento/consulta-calendario-administrador.mjs";
 import { MARCA_MIGRACAO, chaveAntiga } from "../src/compartilhado/armazenamento/mapa-legado.mjs";
 import { connectBrowser, delay, startViteApp } from "./helpers/browser.mjs";
+import { comTreinadorInicial } from "./helpers/semente-teste.mjs";
 
 // TERRA_E2E_FLUXO=F2 (ou F1,F3) roda só esses fluxos (útil nas provas por mutação).
 const SO = process.env.TERRA_E2E_FLUXO;
@@ -91,7 +92,8 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
     });
 
     await t.test("F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console", { skip: SO && !SO.split(",").includes("F2") && "TERRA_E2E_FLUXO" }, async () => {
-      await abrirCom("/treinador/seguranca-dados?perfil=counselor-initial", semente({ sessao: { [SESSAO]: JSON.stringify({ role: "counselor", profileId: "counselor-initial" }) } }));
+      // base zerada: o app não cria mais o treinador modelo "counselor-initial"; o teste o grava antes de o app montar
+      await abrirCom("/treinador/seguranca-dados?perfil=counselor-initial", semente({ local: comTreinadorInicial(), sessao: { [SESSAO]: JSON.stringify({ role: "counselor", profileId: "counselor-initial" }) } }));
       await esperar("document.querySelector('.admin-tabs')!==null", 120000);
       assert.equal(await browser.evaluate(`[...document.querySelectorAll('.admin-tabs button')].some(item=>item.textContent.includes('Segurança dos dados'))`), false, "o treinador não tem a aba Segurança dos dados");
       for (const frase of ["Gerar backup", "Verificar backup", "Restaurar dados", "Enviar os dados deste computador para a nuvem"]) assert.equal(await browser.evaluate(temTexto(frase)), false, `o treinador não vê "${frase}"`);
@@ -204,7 +206,7 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await esperar("document.querySelector('.assisted-master-entry input')!==null", 60000);
       for (let i = 0; i < 4; i += 1) { assert.ok(await browser.evaluate(preencher(".assisted-master-entry input", "0", i))); await delay(100); }
       await abrirRegistros();
-      assert.ok(await browser.evaluate(temTexto("Modo Mestre: este registro pode ser excluído.")));
+      assert.ok(await browser.evaluate(temTexto("Modo administrador: este registro pode ser excluído.")));
       await clicar(botaoComTexto("Excluir registro"));
       await esperar("document.querySelector('.history-delete-modal')!==null");
       await clicar("[...document.querySelectorAll('.history-delete-modal button')].find(item=>item.textContent.trim()==='Cancelar')");

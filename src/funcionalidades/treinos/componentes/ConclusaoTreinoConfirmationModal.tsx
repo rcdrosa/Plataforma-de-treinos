@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { contar } from "../../../compartilhado/utilitarios/plural.mjs";
 import { PERGUNTA_CARGAS_NAO_CONCLUIDAS } from "../conclusao-parcial-treino.mjs";
 import type { AppController } from "../../../app/hooks/use-app-controller";
 
@@ -44,7 +45,7 @@ function JanelaConclusaoTreino({ ctx }: { ctx: AppController }) {
             <div className="library-exercise-actions"><button type="button" className="secondary" disabled={conclusaoTreinoSubmitting} onClick={() => void completeTreino({ salvarCargasNaoConcluidas: false })}>Descartar</button><button type="button" className="primary" autoFocus disabled={conclusaoTreinoSubmitting} onClick={() => void completeTreino({ salvarCargasNaoConcluidas: true })}>Salvar</button></div>
           </> : <>
             <h2 id="workout-completion-title">{conclusaoBloco.kind === "partial" ? "Encerrar treino parcial?" : "Concluir treino?"}</h2>
-            {conclusaoBloco.kind === "partial" && <div className="partial-completion-review"><strong>{completedBlocos} de {currentBlocos.length} blocos concluídos</strong><dl><dt>Concluídos</dt><dd>{conclusaoBloco.completedBlocks.map(bloco => bloco.name).join(", ")}</dd><dt>Não concluídos</dt><dd>{conclusaoBloco.incompleteBlocks.map(bloco => bloco.name).join(", ")}</dd></dl><p>Somente os blocos concluídos contarão para métricas, cargas e conquistas de grupo. O treino continuará contando para 900 pontos, frequência e avanço da prescrição.</p></div>}
+            {conclusaoBloco.kind === "partial" && <div className="partial-completion-review"><strong>{completedBlocos} de {contar(currentBlocos.length, "bloco", "blocos")} concluídos</strong><dl><dt>Concluídos</dt><dd>{conclusaoBloco.completedBlocks.map(bloco => bloco.name).join(", ")}</dd><dt>Não concluídos</dt><dd>{conclusaoBloco.incompleteBlocks.map(bloco => bloco.name).join(", ")}</dd></dl><p>Somente os blocos concluídos contarão para métricas, cargas e conquistas de grupo. O treino continuará contando para 900 pontos, frequência e avanço da prescrição.</p></div>}
             <p>Registro opcional. Marque o que acompanhou este treino.</p>
             <label className="workout-beverage-option"><input type="checkbox" checked={hadCafe} disabled={conclusaoTreinoSubmitting} onChange={event => setHadCafe(event.target.checked)} /> Tomei caf&eacute;</label>
             <label className="workout-beverage-option"><input type="checkbox" checked={hadCha} disabled={conclusaoTreinoSubmitting} onChange={event => setHadCha(event.target.checked)} /> Tomei ch&aacute;</label>

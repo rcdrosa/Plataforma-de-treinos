@@ -22,7 +22,7 @@ export function TrocaPinAdministrador({ ctx }: { ctx: AppController }) {
     <div className="modal-backdrop">
       <section className="practitioner-pin-modal" role="dialog" aria-modal="true" aria-labelledby="troca-pin-admin-titulo" onKeyDown={event => { if (event.key === "Escape") cancelarTrocaPinAdministrador(); }}>
         <p className="eyebrow">Primeira entrada</p>
-        <h2 id="troca-pin-admin-titulo">Crie o PIN do professor administrador</h2>
+        <h2 id="troca-pin-admin-titulo">Crie o PIN do administrador</h2>
         <p>O PIN inicial 0000 precisa ser trocado antes de entrar.</p>
         <form onSubmit={salvarTrocaPinAdministrador} noValidate>
           <label htmlFor="troca-pin-admin-novo">Novo PIN</label>

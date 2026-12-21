@@ -11,6 +11,7 @@ import {
 } from "../src/funcionalidades/treinadores/perfis-treinador.mjs";
 import { isPerfilPinValid } from "../src/funcionalidades/alunos/pin-perfil.mjs";
 import { TREINADOR_AVATARS } from "../src/funcionalidades/gamificacao/catalogo-avatares-equipe.mjs";
+import { descricaoConquistaExibicao, rotuloCargoExibicao } from "../src/compartilhado/utilitarios/rotulos-exibicao.mjs";
 
 test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () => {
   const alunos = [
@@ -19,7 +20,7 @@ test("prioriza Mestre, Conselheiro e depois praticantes por nível e nome", () =
     { name: "Bia", level: 8, active: true },
   ];
   assert.deepEqual(sortPerfisSelecao([...alunos, ...administrativePerfis, ...initialPerfisTreinador]).map(item => item.name), [
-    "Mestre", "Treinadora", "Ana", "Bia", "Zeca",
+    "Administrador", "Treinadora", "Ana", "Bia", "Zeca",
   ]);
   assert.deepEqual(filterPerfisSelecao(initialPerfisTreinador, "treinadora").map(item => item.name), ["Treinadora"]);
 });
@@ -236,9 +237,9 @@ test("remoção de vínculo elimina ciclos, contadores derivados e indicadores d
 });
 
 test("pluralização de vínculos cobre zero, singular e plural", () => {
-  assert.equal(alunoLinkLabel(0), "Nenhum praticante vinculado");
-  assert.equal(alunoLinkLabel(1), "1 praticante vinculado");
-  assert.equal(alunoLinkLabel(2), "2 praticantes vinculados");
+  assert.equal(alunoLinkLabel(0), "Nenhum aluno vinculado");
+  assert.equal(alunoLinkLabel(1), "1 aluno vinculado");
+  assert.equal(alunoLinkLabel(2), "2 alunos vinculados");
   assert.equal(alunoLinkLabel(0, true), "Nenhum vínculo preservado");
   assert.equal(alunoLinkLabel(1, true), "1 vínculo preservado");
   assert.equal(alunoLinkLabel(2, true), "2 vínculos preservados");
@@ -259,7 +260,34 @@ test("ordena vários professores alfabeticamente antes dos praticantes e busca p
     createPerfilTreinador({ name: "André" }, () => "a", "guild-master"),
   ];
   const sorted = sortPerfisSelecao([...treinadores, { name: "Davi", role: "practitioner", level: 50 }, ...administrativePerfis]);
-  assert.deepEqual(sorted.map(item => item.name), ["Mestre", "André", "Zuleica", "Davi"]);
+  assert.deepEqual(sorted.map(item => item.name), ["Administrador", "André", "Zuleica", "Davi"]);
   assert.equal(filterPerfisSelecao(treinadores, "professor").length, 2, "\"professor\" acha todos os professores");
   assert.equal(filterPerfisSelecao(treinadores, "treinadora").length, 0, "não há mais rótulo por gênero");
+  // Lote modo-base-real (cargos): o rótulo gravado continua "Professor", mas a tela mostra "Treinador";
+  // a busca acha pelo que aparece, e o cartão do administrador pelo cargo "Administrador".
+  assert.equal(treinadores[0].roleLabel, "Professor", "o valor gravado não muda");
+  assert.equal(filterPerfisSelecao(treinadores, "treinador").length, 2, "\"treinador\" acha todos os treinadores");
+  assert.deepEqual(filterPerfisSelecao([...treinadores, ...administrativePerfis], "administrador").map(item => item.id), ["guild-master"]);
+});
+
+test("lote modo-base-real (cargos): valor gravado antigo aparece como administrador, treinador ou aluno", () => {
+  const casos = {
+    "Mestre": "Administrador", "Mestre da Guilda": "Administrador", "Mestre da Terra": "Administrador",
+    "Comandante da Forja": "Administrador", "Professor administrador": "Administrador",
+    "Professor": "Treinador", "Professora": "Treinador", "Conselheiro": "Treinador", "Conselheira": "Treinador",
+    "Mentor": "Treinador", "Mentora": "Treinador", "Mentor da Guilda": "Treinador", "Mentora da Guilda": "Treinador",
+    "Treinadora": "Treinador", "Praticante": "Aluno",
+  };
+  for (const [gravado, exibido] of Object.entries(casos)) assert.equal(rotuloCargoExibicao(gravado), exibido, gravado);
+  // valor desconhecido (um nome digitado, o "Marcos" de teste) e chave herdada do objeto voltam como estão
+  for (const valor of ["Marcos", "Ana", "toString", "constructor", "", undefined]) assert.equal(rotuloCargoExibicao(valor), valor);
+  // perfis normalizados continuam gravando "Professor"; a tela mostra "Treinador"
+  const [perfil] = normalizePerfisTreinador([{ id: "c9", role: "counselor", name: "Rui", roleLabel: "Conselheira", presentation: "Conselheira" }]);
+  assert.equal(perfil.roleLabel, "Professor");
+  assert.equal(rotuloCargoExibicao(perfil.roleLabel), "Treinador");
+  // o cartão do administrador não depende de valor gravado
+  assert.deepEqual([administrativePerfis[0].name, administrativePerfis[0].roleLabel], ["Administrador", "Administrador"]);
+  // descrição de conquista já gravada no navegador ("o praticante", "da família") aparece com o texto novo
+  assert.equal(descricaoConquistaExibicao("Treinos em que o praticante marcou Tomei café."), "Treinos em que o aluno marcou Tomei café.");
+  assert.equal(descricaoConquistaExibicao("Tonelagem acumulada da família Swing."), "Tonelagem acumulada do grupo Swing.");
 });
