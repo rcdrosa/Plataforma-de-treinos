@@ -24,7 +24,7 @@ const planoAntigo = { totalCycles: 3, workoutIds: ["w-a"], completed: [{ workout
 const planoDaLuiza2 = { totalCycles: 5, workoutIds: ["w-b"], completed: [], assignedAt: "2026-10-01", updatedAt: "2026-10-01" };
 const treino = (id, studentId, studentName, date) => ({ id, studentId, studentName, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w-a", workoutName: "Treino A", letter: "A" });
 
-async function computador(cloud, { versaoApp = 2 } = {}) {
+async function computador(cloud, { versaoApp = 3 } = {}) {
   const raw = memoryStorage();
   const engine = createCloudSync({ storage: raw, remote: cloud.remote, timers: noTimers, versaoApp });
   const hidratou = await engine.hydrate();
@@ -104,11 +104,11 @@ test("ensaio do segundo lote: duas Luizas, atribuição com plano existente, exc
   assert.equal(JSON.stringify([...cloud.state.history.values()]).includes("Carlos"), false);
   assert.equal(JSON.stringify(listaNuvem).includes("Carlos"), false);
 
-  // 4. a nuvem passa a exigir a versão 3 (um computador com o site novo abriu); este app é a 2
-  const novo = await computador(cloud, { versaoApp: 3 });
-  assert.equal(garantirVersaoMinima(novo.app, 3), "gravou");
+  // 4. a nuvem passa a exigir a versão 4 (um computador com o site ainda mais novo abriu); este app é a 3
+  const novo = await computador(cloud, { versaoApp: 4 });
+  assert.equal(garantirVersaoMinima(novo.app, 4), "gravou");
   await novo.engine.flush();
-  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: 3 });
+  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: 4 });
   esquecerVersaoDesatualizadaParaTeste();
   const antesDoA = JSON.stringify(cloud.state.docs.get(ALUNOS).value);
   a.app.setItem(ALUNOS, JSON.stringify(a.json(ALUNOS).map((x) => (x.id === ana.id ? { ...x, nickname: "Aninha" } : x))));
@@ -119,7 +119,7 @@ test("ensaio do segundo lote: duas Luizas, atribuição com plano existente, exc
   const tardio = await computador(cloud);
   assert.equal(tardio.hidratou.status, "outdated");
   assert.equal(tardio.raw.dump ? Object.keys(tardio.raw.dump()).length : 0, 0, "nada gravado neste navegador");
-  //    o portão, num navegador que já guardou a versão 3, marca desatualizado sem gravar
+  //    o portão, num navegador que já guardou a versão 4, marca desatualizado sem gravar
   esquecerVersaoDesatualizadaParaTeste();
   assert.equal(conferirVersaoMinimaGuardada(memoryStorage({ [VERSAO_MINIMA_KEY]: JSON.stringify({ versao: 3 }) }), 2), "desatualizada");
   esquecerVersaoDesatualizadaParaTeste();
