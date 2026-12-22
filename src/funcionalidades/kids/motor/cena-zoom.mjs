@@ -2,7 +2,8 @@
 // entra pela trilha, a câmera aproxima, o baú ou o monstro aparece com tremida, e a maldição escurece a cena
 // (cross-fade para a imagem amaldiçoada, olhos no escuro, névoa roxa). Sem os chips de efeito e sem a trivia.
 // Sem a arte de zoom do lugar, o fundo é um recorte ampliado do cenário em volta da parada (feito por quem chama).
-import { desenharBau, desenharFigurinha, desenharMonstro, desenharPersonagem } from "./desenhos.mjs";
+import { desenharBau, desenharFigurinha, desenharMonstro, desenharPersonagem, desenharQuadro } from "./desenhos.mjs";
+import { ALTURA_MONSTRO, QUADROS, quadroDoMonstroNaCena } from "./sprites.mjs";
 
 const LARGURA = 1920, ALTURA = 1080;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -26,7 +27,10 @@ function dirOf(dx, dy) {
 
 /**
  * `fundo`/`fundoMaldito`: imagens ou canvases 1920x1080 (ou proporcionais). `parada`: { tipo, bioma }.
- * `cena`: { caminho, evento } do lugar (opcional). `atlas`: personagem. `artes`: { bau, bauAberto, monstro, figurinha }.
+ * `cena`: { caminho, evento } do lugar (opcional). `atlas`: personagem. `artes`: { bau, bauAberto, monstro, figurinha,
+ * monstroBase, monstroDerrotado } (as duas últimas: tiras do pacote v3; sem elas, o monstro provisório).
+ * A maldição entra e sai em ~1 s (cross-fade linear). O canvas recebe data-monstro="<tira>:<quadro>" e
+ * data-maldicao (0 a 1), para os testes.
  * `jaChegou`: reabrindo a parada (troca de aba): começa com o personagem parado e o evento já na tela.
  * `aoPronto()`: chamado uma vez quando a chegada termina (hora de mostrar a charada ou o exercício).
  */
@@ -38,7 +42,7 @@ export function criarCenaZoom({ canvas, fundo, fundoMaldito, parada, cena, atlas
   const cores = CORES_FOLHAS[parada.bioma] || CORES_FOLHAS.floresta;
   const S = { t: jaChegou ? 9 : 0, fase: jaChegou ? "pronto" : "entra", seg: 0, pos: jaChegou ? caminho[caminho.length - 1].slice() : caminho[0].slice(), dir: jaChegou ? "W" : "SW", ft: 0, evt: jaChegou ? 3 : 0 };
   const estado = { amaldicoado: false, bauAberto: false, monstro: "presente", tFim: 0 };
-  let curse = 0, shake = 0, raf = 0, ultimo = performance.now(), avisou = Boolean(jaChegou), vivo = true, bauBrilho = 0;
+  let curse = 0, ultimaMarca = "", shake = 0, raf = 0, ultimo = performance.now(), avisou = Boolean(jaChegou), vivo = true, bauBrilho = 0;
   const leaves = [], flies = [], dust = [];
   for (let i = 0; i < 46; i++) leaves.push({ x: rnd(0, 1920), y: rnd(-200, 1080), v: rnd(40, 110), ph: rnd(0, 6.28), sz: rnd(10, 22), c: cores[i % 5], near: i % 4 === 0, r: rnd(0, 6.28), rv: rnd(-2, 2) });
   for (let i = 0; i < 26; i++) flies.push({ x: rnd(100, 1800), y: rnd(300, 950), ph: rnd(0, 6.28), sp: rnd(0.2, 0.6), a: rnd(30, 90) });
@@ -87,7 +91,8 @@ export function criarCenaZoom({ canvas, fundo, fundoMaldito, parada, cena, atlas
     const gr = g.createRadialGradient(960, 540, 200, 960, 540, 1100); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(10,0,25,${0.7 * curse * K})`); g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080); g.restore();
   }
   function particles(dt, t) {
-    curse += ((estado.amaldicoado ? 1 : 0) - curse) * Math.min(1, dt * 1.1);
+    const alvo = estado.amaldicoado ? 1 : 0; // ~1 s de uma imagem para a outra
+    curse = alvo > curse ? Math.min(alvo, curse + dt) : Math.max(alvo, curse - dt);
     leaves.forEach((l) => { l.y += l.v * (l.near ? 1.8 : 1) * dt; l.x += Math.sin(t * 1.3 + l.ph) * 40 * dt + 12 * dt; l.r += l.rv * dt; if (l.y > 1120) { l.y = -30; l.x = rnd(0, 1920); } if (l.x > 1980) l.x = -40; });
     dust.forEach((d) => { d.y -= d.v * dt; d.x += Math.sin(t * 0.5 + d.ph) * 8 * dt; if (d.y < -10) { d.y = 1090; d.x = rnd(0, 1920); } });
   }
@@ -138,11 +143,35 @@ export function criarCenaZoom({ canvas, fundo, fundoMaldito, parada, cena, atlas
         let alpha = e, dx = 0;
         if (estado.monstro === "derrotado") alpha = Math.max(0, 1 - Math.max(0, estado.tFim - 1.2) / 0.8);
         if (estado.monstro === "foi-embora") { dx = -estado.tFim * 420; alpha = Math.max(0, 1 - estado.tFim / 1.6); }
-        if (alpha > 0) itens.push([ev[1], () => { g.globalAlpha = alpha; desenharMonstro(g, ev[0] + dx, ev[1] + (1 - e) * -60, S.t, parada.bioma, estado.monstro === "derrotado" ? "derrotado" : "presente", artes?.monstro); g.globalAlpha = 1; }]);
+        const base = artes?.monstroBase, derrota = artes?.monstroDerrotado;
+        if (base) {
+          const q = quadroDoMonstroNaCena(estado.monstro, estado.monstro === "presente" ? S.evt : estado.tFim, parada.bioma);
+          const img = q.tira === "derrotado" && derrota ? derrota : base;
+          const quadro = q.tira === "derrotado" && !derrota ? 5 : q.quadro; // sem a tira "derrotado": a versão fofa da base
+          marcar(`${img === derrota ? "derrotado" : "base"}:${quadro}`);
+          const a = (estado.monstro === "presente" ? e : 1) * q.alpha;
+          if (a > 0) itens.push([ev[1], () => {
+            g.save(); g.globalAlpha = a; g.fillStyle = "#0004"; g.beginPath(); g.ellipse(ev[0] + dx, ev[1] + 6, 120, 24, 0, 0, 7); g.fill(); g.restore();
+            desenharQuadro(g, img, QUADROS.monstro_base, quadro, ev[0] + dx, ev[1] + 12 + (1 - e) * -60, ALTURA_MONSTRO, a);
+            if (q.poeira > 0) poeira(ev[0], ev[1], q.poeira, estado.tFim);
+          }]);
+        } else if (alpha > 0) itens.push([ev[1], () => { marcar("provisorio"); g.globalAlpha = alpha; desenharMonstro(g, ev[0] + dx, ev[1] + (1 - e) * -60, S.t, parada.bioma, estado.monstro === "derrotado" ? "derrotado" : "presente", artes?.monstro); g.globalAlpha = 1; }]);
       }
     }
     itens.push([uy, () => desenharPersonagem(g, atlas, ux, uy, 300 / 29.7, DIRECAO[S.dir], andando ? Math.floor(S.ft) % 6 : 0, null)]);
     itens.sort((a, b) => a[0] - b[0]).forEach((i) => i[1]());
+  }
+  function marcar(m) { if (m !== ultimaMarca) { ultimaMarca = m; canvas.dataset.monstro = m; } }
+  /** Nuvem de areia desenhada por código (o deserto não tem os quadros da transformação). */
+  function poeira(x, y, forca, t) {
+    g.save();
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4 + t * 1.5, r = 60 + (i % 5) * 28 + t * 40;
+      const px = x + Math.cos(a) * r * 1.4, py = y - 120 + Math.sin(a) * r * 0.6, rr = 50 + (i % 3) * 22;
+      const gr = g.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, `rgba(226,190,120,${0.55 * forca})`); gr.addColorStop(1, "rgba(226,190,120,0)");
+      g.fillStyle = gr; g.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+    }
+    g.restore();
   }
   function quadro(agora) {
     if (!vivo) return;
@@ -161,6 +190,7 @@ export function criarCenaZoom({ canvas, fundo, fundoMaldito, parada, cena, atlas
     leaves.filter((l) => l.near).forEach(drawLeaf);
     g.restore();
     cursedOverlay();
+    const m = curse.toFixed(2); if (canvas.dataset.maldicao !== m) canvas.dataset.maldicao = m;
     const gr = g.createRadialGradient(960, 540, 300, 960, 540, 1150); gr.addColorStop(0, "rgba(255,200,120,0)"); gr.addColorStop(1, "rgba(20,10,0,.55)"); g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
     g.fillStyle = "rgba(255,170,60,.06)"; g.fillRect(0, 0, 1920, 1080);
   }

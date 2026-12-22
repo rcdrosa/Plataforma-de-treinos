@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { registroDaSessao } from "../src/funcionalidades/kids/registro-sessao.mjs";
+import { linhaSem006 } from "../src/funcionalidades/kids/repositorio-kids.mjs";
 import { concluirSessao, confirmarDado, criarSessao, entrarParada, reservarExercicio, terminarParada } from "../src/funcionalidades/kids/sessao.mjs";
 
 const ler = (caminho) => readFile(new URL(caminho, import.meta.url), "utf8");
@@ -125,7 +126,7 @@ test("arquivos do jogo: a equipe envia, lê e substitui; anon e quem não é da 
 
 test("tabelas: a equipe cadastra, grava o treino e a sessão como o app manda; a sessão gravada 2 vezes fica 1; o resumo soma", async () => {
   const db = await banco();
-  const sessao = registroDaSessao(sessaoTerminada());
+  const sessao = linhaSem006(registroDaSessao(sessaoTerminada())); // o banco só com o 005: o app grava sem as colunas do 006
   await equipe(db, async () => {
     await inserirSeNovo(db, "kids_praticantes", lia);
     await inserirSeNovo(db, "kids_praticantes", lia); // duplo clique no "Pronto!"
@@ -147,7 +148,7 @@ test("tabelas: a equipe cadastra, grava o treino e a sessão como o app manda; a
 
 test("tabelas: anon e quem não é da equipe não leem nem gravam; ninguém edita sessão nem apaga linha", async () => {
   const db = await banco();
-  const sessao = registroDaSessao(sessaoTerminada());
+  const sessao = linhaSem006(registroDaSessao(sessaoTerminada())); // o banco só com o 005: o app grava sem as colunas do 006
   await equipe(db, async () => { await inserirSeNovo(db, "kids_praticantes", lia); await inserirSeNovo(db, "kids_sessoes", sessao); });
   for (const [quem, fn] of [["anon", anonimo], ["fora da equipe", estranho]]) {
     const lidas = await fn(db, () => linhas(db, "select id from public.kids_sessoes").then((r) => r.length, () => 0));

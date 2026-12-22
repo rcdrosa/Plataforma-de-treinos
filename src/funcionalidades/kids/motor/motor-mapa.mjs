@@ -6,7 +6,7 @@
 //
 // O estado do mapa (`mapa`) é da aba da criança e é ALTERADO aqui (posição, névoa, cenas visitadas); quem cria o motor
 // guarda esse objeto. Eventos para fora: aoEvento({ tipo: "parada", id }) | { tipo: "professor" } | { tipo: "cena", cena }.
-import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS } from "../config/temporada-1.mjs";
+import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS, VEU_ROXO_NO_MAPA } from "../config/temporada-1.mjs";
 import { mascarasDaCena } from "../mapa.mjs";
 import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } from "../mascara.mjs";
 import { conferirTravessia, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
@@ -16,6 +16,8 @@ import { desenharPersonagem, desenharProfessor, desenharMarcaParada } from "./de
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
 import { layoutMinimapa } from "./minimapa.mjs";
+import { quadroDoProfessor } from "./professor.mjs";
+import { QUADROS } from "./sprites.mjs";
 
 const ZOOM = 3; // px de tela (CSS) por px do cenário, como o padrão do protótipo
 const TECLAS = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
@@ -61,6 +63,7 @@ export function revelarMapaInteiro(mapa) {
 export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
+  let veu = 0, profQuadro = "";
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
   // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
@@ -305,7 +308,13 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     // personagem e Professor Terra, do fundo para a frente
     const figuras = [];
     const prof = cena.id === PROFESSOR_TERRA.cena && professorVisivel();
-    if (prof) figuras.push([PROFESSOR_TERRA.y, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor)]);
+    if (prof) {
+      // tiras do pacote v3 (terrinha_*): ciclo de exercícios longe, acena perto, fala na conversa
+      const q = quadroDoProfessor(t, Math.hypot(PROFESSOR_TERRA.x - mapa.x, PROFESSOR_TERRA.y - mapa.y), PROFESSOR_TERRA.raioConversa, !professorArmado);
+      const img = opcoes().professorTiras?.[q.tira] ?? null;
+      profQuadro = img ? `${q.tira}:${q.quadro}` : "provisorio";
+      figuras.push([PROFESSOR_TERRA.y, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor, img ? { img, quadros: QUADROS[q.tira] ?? 6, quadro: q.quadro } : null)]);
+    }
     const desenharEu = (sil) => desenharPersonagem(ctx, atlas(), ox + mapa.x * sc, oy + (mapa.y + 0.4) * sc, sc, mapa.direcao, andando ? Math.floor(tAnim * 10) % 6 : 0, sil);
     figuras.push([mapa.y, () => {
       desenharEu(null);
@@ -317,6 +326,9 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
       }
     }]);
     figuras.sort((a, b) => a[0] - b[0]).forEach((f) => f[1]());
+    // véu roxo: o bioma tem um monstro ainda não enfrentado (some quando ele é derrotado ou vai embora)
+    veu = paradas(cena.id).some((p) => p.tipo === "monstro") ? VEU_ROXO_NO_MAPA : 0;
+    if (veu > 0) { ctx.save(); ctx.fillStyle = `rgba(96,40,160,${veu})`; ctx.fillRect(ox, oy, Math.round(W * sc), Math.round(H * sc)); ctx.restore(); }
     desenharNevoaPrincipal(ox, oy, sc, t);
     desenharSeta(x0, y0, sc, dpr);
     desenharMinimapa(dpr);
@@ -357,6 +369,10 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     /** Só para os testes do servidor de desenvolvimento: posição, íris e névoa de um ponto da tela (px do canvas). */
     get posicao() { return { cena: mapa.cena, x: mapa.x, y: mapa.y }; },
     get iris() { return iris; },
+    /** Opacidade do véu roxo na cena atual (0 sem monstro pendente). */
+    get veuRoxo() { return veu; },
+    /** O quadro do Professor no último desenho ("terrinha_<tira>:<quadro>" ou "provisorio"). */
+    get professorQuadro() { return profQuadro; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
     pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {

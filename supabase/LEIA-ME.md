@@ -74,3 +74,24 @@ Criado para o Jogo Kids (Temporada 1). **Aplicada no Supabase real em 20/12/2026
 Sem DROP e idempotente: pode rodar de novo sem mudar nada. Testado só em Postgres em memória
 (`tests/kids-supabase.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004.
 Para conferir depois de aplicar: as consultas comentadas no fim do arquivo.
+
+## Planeta Terrinha: `migrations/006_kids_admin.sql` — AINDA NÃO APLICADO
+
+Administração do Planeta Terrinha (o jogo Kids). **Ainda não foi aplicado no Supabase real.** Quem aplica: o Claude do
+Vinicius, pelo conector do Supabase, **um comando por vez, na ordem dos números (1 a 18)**, e depois confere com as
+consultas comentadas no fim do arquivo. Enquanto ele não for aplicado, o site publicado continua funcionando como hoje:
+a administração mostra a faixa "Falta aplicar a atualização 006 do banco" e as partes novas ficam desligadas.
+
+| Parte | Para que serve | Quem pode |
+|---|---|---|
+| `kids_exercicios` (nova) | A biblioteca de exercícios Kids: nome (1 a 40 letras, sem repetir) e medida (repetições ou segundos); "aposentar" tira da escolha sem apagar | A equipe lê, cria e edita. Ninguém apaga. |
+| `kids_treinos.arquivado` (coluna nova) | "Excluir" um treino = arquivar | A equipe edita. |
+| `kids_filas` (nova) | A fila de treinos de cada criança (`itens` = [{ id, treino_id }]) e a `versao` (gravação só se ninguém gravou antes) | A equipe lê, cria e edita. Ninguém apaga. |
+| `kids_sessoes.resultado` e `.fila_item_id` (colunas novas) | Concluída ou abandonada, e o item da fila que a sessão jogou (a fila anda quando o item tem uma sessão concluída) | A equipe grava uma vez. |
+| `kids_partidas_salvas` (nova) | A partida salva de cada criança ("Continuar mais tarde"); descartar = `estado` null | A equipe lê, cria e edita. Ninguém apaga. |
+| semente | Os nomes de exercício dos treinos antigos viram exercícios Kids (em repetições), sem duplicar | — |
+
+Só comandos que não destroem (nenhum drop, delete, truncate, revoke nem rename). RLS ligada em todas as tabelas novas,
+políticas só para quem fez login e está em `team_members`; nada para `anon`. Testado só em Postgres em memória
+(`tests/kids-supabase-006.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004 + 005, rodado duas vezes.
+

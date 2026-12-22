@@ -6,6 +6,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = "https://teste-terra.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_chave_de_teste";
 const { connectBrowser, delay, startViteApp } = await import("./helpers/browser.mjs");
 const { ligarSupabaseFalso, semearSessao } = await import("./helpers/supabase-falso-http.mjs");
+const { criarKidsFalso } = await import("./helpers/kids-postgrest-falso.mjs");
 
 let appUrl = process.env.TERRA_E2E_URL;
 let stopApp = async () => {};
@@ -30,7 +31,7 @@ test("com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); 
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 90000);
   assert.equal(await b.evaluate("document.querySelector('.select-screen')"), null, "o menu vem antes da escolha de perfil");
   assert.equal(await b.evaluate("document.querySelector('[data-modulo=kids] button').disabled"), false, "Kids abre o jogo");
-  assert.match(await b.evaluate("document.querySelector('[data-modulo=kids]').innerText"), /Jogo da Vila Terra para as crianças/);
+  assert.match(await b.evaluate("document.querySelector('[data-modulo=kids]').innerText"), /Planeta Terrinha/);
   assert.ok(await clicarTexto(".al-card button", "Abrir Treinos"));
   await b.waitFor("document.querySelector('.select-screen')!==null", 60000);
   assert.ok(await clicarTexto("[data-menu-botao]", "← Menu"));
@@ -54,19 +55,38 @@ test("endereço de dentro do app entra direto em Treinos, sem passar pelo menu, 
   assert.equal(await b.evaluate("sessionStorage.getItem('terra-sessao-acesso-v1')"), null);
 });
 
-test("Kids: abre o jogo com a sessão da equipe (depósito privado); sem arquivos, explica, tem Tentar de novo e ← Menu volta", async () => {
+test("Planeta Terrinha: PIN e administração sem baixar o jogo; ao começar, sem arquivos no depósito, explica, tem Tentar de novo e ← Menu volta", async () => {
+  // uma criança com um treino na fila (tabelas kids_* do Supabase falso), para dar para começar o jogo
+  const crianca = "00000000-0000-4000-8000-0000000000c1", treino = "00000000-0000-4000-8000-0000000000d1";
+  await ligarSupabaseFalso(b, { docs: [], history: [], kids: criarKidsFalso({ linhas: {
+    kids_praticantes: [{ id: crianca, nome: "Lia", personagem: "unicornio", temporada: 1 }],
+    kids_treinos: [{ id: treino, nome: "Treino 1", nevoa: 15, arquivado: false, itens: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 10 }] }],
+    kids_filas: [{ crianca_id: crianca, versao: 1, itens: [{ id: "00000000-0000-4000-8000-0000000000e1", treino_id: treino }] }],
+  } }) });
   await b.navigate(appUrl);
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 90000);
-  assert.ok(await clicarTexto(".al-card button", "Abrir Kids"));
+  assert.ok(await clicarTexto(".al-card button", "Abrir Planeta Terrinha"));
+  await b.waitFor("document.querySelector('[data-kids=pin-ricardo] input')!==null", 60000);
+  for (let i = 0; i < 4; i += 1) {
+    await b.evaluate(`(()=>{const el=document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}];const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,'0');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    if (i < 3) await b.waitFor(`document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}].value==='0'`);
+  }
+  await b.waitFor("document.querySelector('[data-kids=cartao-crianca][data-crianca=Lia]')!==null", 60000);
+  const lista = () => b.__supabaseFalso.estado.requisicoes.filter((r) => r.includes("/storage/v1/object/list/kids")).length;
+  assert.equal(lista(), 0, "a administração não baixa os arquivos do jogo");
+  await b.evaluate("document.querySelector('[data-kids=comecar-jogo]').click()");
+  await b.waitFor("document.querySelector('[data-kids=escolha-crianca][data-crianca=Lia] input')!==null", 30000);
+  await b.evaluate("document.querySelector('[data-kids=escolha-crianca][data-crianca=Lia] input').click()");
+  await b.waitFor("document.querySelector('[data-kids=escolha-crianca][data-crianca=Lia] input').checked");
+  await b.evaluate("document.querySelector('[data-kids=comecar]').click()");
   await b.waitFor("document.querySelector('[data-kids=erro-carga]')!==null", 60000);
   assert.match(await b.evaluate("document.querySelector('[data-kids=erro-carga]').innerText"), /Faltam arquivos do jogo no depósito/);
-  assert.ok(b.__supabaseFalso.estado.requisicoes.some((r) => r.includes("/storage/v1/object/list/kids")), "pede a lista ao depósito kids");
-  const pedidos = b.__supabaseFalso.estado.requisicoes.filter((r) => r.includes("/storage/v1/object/list/kids")).length;
+  assert.ok(lista() > 0, "pede a lista ao depósito kids");
+  const pedidos = lista();
   assert.ok(await clicarTexto("[data-kids=tentar-de-novo]", "Tentar de novo"));
   // as requisições ficam do lado do Node (Supabase falso): espera a contagem crescer, sem pausa fixa
-  const contar = () => b.__supabaseFalso.estado.requisicoes.filter((r) => r.includes("/storage/v1/object/list/kids")).length;
-  for (const limite = Date.now() + 60000; contar() <= pedidos && Date.now() < limite;) await new Promise((r) => setImmediate(r));
-  assert.ok(contar() > pedidos, "Tentar de novo pede a lista de novo");
+  for (const limite = Date.now() + 60000; lista() <= pedidos && Date.now() < limite;) await new Promise((r) => setImmediate(r));
+  assert.ok(lista() > pedidos, "Tentar de novo pede a lista de novo");
   await b.waitFor("document.querySelector('[data-kids=erro-carga]')!==null", 60000);
   assert.ok(await clicarTexto("[data-kids=erro-carga] [data-menu-botao]", "← Menu"));
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 60000);

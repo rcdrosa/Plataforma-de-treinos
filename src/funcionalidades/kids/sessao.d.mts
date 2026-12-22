@@ -1,8 +1,9 @@
 import type { EstadoMonstro } from "./encontros.mjs";
+import type { ItemTreinoNovo } from "./itens-treino.mjs";
 
 export type Praticante = { id: string; nome: string; personagem: string };
-export type ItemTreino = { tipo: string; exercicio: string; repeticoes: number };
-export type Treino = { id: string; nome: string; itens: ItemTreino[]; nevoa: number };
+export type ItemTreino = ItemTreinoNovo;
+export type Treino = { id: string; nome: string; itens: ItemTreino[]; nevoa: number; arquivado?: boolean };
 export type Opcoes = { velocidade: number; modoTeste: boolean };
 export type TipoParada = "bau" | "monstro" | "figurinha";
 export type Parada = { id: string; tipo: TipoParada; bioma: string; n: number; x: number; y: number; lugarReal?: string; sequencia?: number; tarefinha?: number };
@@ -12,7 +13,7 @@ export type ResultadoParada = "aberto" | "derrotado" | "foi-embora" | "achada";
 export type Evento = { t: number; tipo: string; bioma: string; lugar?: number; resultado?: string; exercicio?: number };
 export type Mapa = { cena: string; x: number; y: number; direcao: number; nevoas: Record<string, Uint8Array>; visitadas: Record<string, boolean> };
 export type Sessao = {
-  id: string; praticante: Praticante; treino: Treino; opcoes: Opcoes; missao: Missao;
+  id: string; praticante: Praticante; treino: Treino; filaItemId: string | null; opcoes: Opcoes; missao: Missao;
   fase: "dado" | "jogo" | "fim";
   estados: Record<string, { feita: boolean; resultado: ResultadoParada; exercicio: number | null }>;
   proximoExercicio: number; encontro: Encontro | null; eventos: Evento[];
@@ -29,7 +30,7 @@ export type ResumoConclusao = { porcentagemTreino: number; bausAbertos: number; 
 
 export const NOME_BIOMA: Readonly<Record<string, string>>;
 export const ORDEM_BIOMAS: readonly string[];
-export function criarSessao(entrada: { id: string; praticante: Praticante; treino: Treino; opcoes?: Partial<Opcoes>; semente: number }): Sessao;
+export function criarSessao(entrada: { id: string; praticante: Praticante; treino: Treino | { id: string; nome: string; nevoa: number; itens: unknown[] }; opcoes?: Partial<Opcoes>; semente: number; filaItemId?: string | null }): Sessao;
 export function confirmarDado(sessao: Sessao, agora: number): Sessao;
 export function pausarRelogio(sessao: Sessao, agora: number): Sessao;
 export function retomarRelogio(sessao: Sessao, agora: number): Sessao;

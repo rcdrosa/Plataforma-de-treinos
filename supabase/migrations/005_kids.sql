@@ -1,9 +1,9 @@
 -- =====================================================================
 -- TERRA — 005_kids: Jogo Kids (Temporada 1). Depósito privado dos arquivos do jogo e as 3 tabelas.
 --
--- AINDA NÃO FOI APLICADO NO SUPABASE REAL. Testado só em Postgres em memória (tests/kids-supabase.test.mjs),
--- partindo do 001 como foi aplicado (tests/fixtures) + 002 + 003 + 004.
--- Quem aplica: o Claude do projeto, pelo conector do Supabase, quando o Vinicius pedir (docs/kids/RELATORIO.md).
+-- APLICADO NO SUPABASE REAL EM 20/12/2026 E CONFERIDO. Não rodar de novo (é idempotente, mas não há motivo) e não
+-- alterar: este arquivo é o registro do que está no banco. Testado antes em Postgres em memória
+-- (tests/kids-supabase.test.mjs), partindo do 001 como foi aplicado (tests/fixtures) + 002 + 003 + 004.
 --
 -- Sem DROP: não apaga tabela, coluna, linha nem política. Idempotente: rodar de novo não muda nada
 -- (create ... if not exists; políticas criadas só quando ainda não existem; o depósito, se já existir,

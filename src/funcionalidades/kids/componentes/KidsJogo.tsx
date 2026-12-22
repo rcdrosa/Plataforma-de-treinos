@@ -1,24 +1,32 @@
 "use client";
-// Jogo Kids (Temporada 1): tela cheia dentro do cartão Kids da área logada.
-// Fluxo: carregando os arquivos -> tela do Ricardo (PIN) -> criança -> dado -> jogo -> Professor Terra -> conclusão.
-// Várias crianças: uma aba para cada; trocar de aba pausa a outra e guarda tudo (sem PIN).
-// "+ Adicionar praticante" passa de novo pela tela do Ricardo, pela criança e pelo dado.
+// Planeta Terrinha (Jogo Kids, Temporada 1): tela cheia dentro do cartão da área logada.
+// Fluxo: PIN do Professor -> administração (não precisa dos arquivos do jogo) -> "▶ Começar o jogo" -> "Quem vai
+// jogar agora?" -> carregando (os arquivos ficam na memória pelo resto da visita) -> o bichinho de cada criança ->
+// dado -> jogo -> Professor Terrinha -> conclusão.
+// Várias crianças: uma aba para cada; trocar de aba pausa a outra e guarda tudo (sem PIN). Voltar do jogo para a
+// administração pede o PIN. "+ Adicionar criança" passa pelo PIN e pela janela "Quem vai jogar agora?".
+// Recarregou a página no meio do jogo: volta direto para o jogo (grupo guardado neste navegador), sem PIN.
+// Partida salva (D6): sozinha ao fim de cada parada, no OK do dado e ao trocar de aba (silenciosa: se falha, tenta de
+// novo na próxima e mostra um aviso discreto), e no "Sair › Continuar mais tarde". "Sair" vale para todas as abas.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import { baseDoSite } from "../../../app/rotas.mjs";
 import { PERSONAGENS } from "../config/temporada-1.mjs";
-import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, type Grupo } from "../abas.mjs";
+import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, tirarAba, type Grupo } from "../abas.mjs";
 import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblioteca } from "../arquivos-kids.mjs";
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
 import { sementeNova } from "../missao.mjs";
 import { revelarMapaInteiro } from "../motor/motor-mapa.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
-import { criarMusica } from "../motor/musica.mjs";
+import { CHAVE_MUSICA, criarMusica } from "../motor/musica.mjs";
+import { AdminKids } from "./admin/AdminKids";
+import type { EscolhaJogo } from "./admin/JanelaQuemJoga";
 import { CarregandoKids } from "./CarregandoKids";
-import { TelaRicardo } from "./TelaRicardo";
-import { TelaCrianca } from "./TelaCrianca";
+import { JanelaSair } from "./JanelaSair";
+import { TelaPinKids } from "./TelaPinKids";
+import { TelaPersonagem } from "./TelaPersonagem";
 import { TelaDado } from "./TelaDado";
 import { JogoMapa } from "./JogoMapa";
 import { TelaConclusao } from "./TelaConclusao";
@@ -26,7 +34,20 @@ import { MiniPersonagem } from "./MiniPersonagem";
 // o estilo (kids.css) é carregado em src/app/layout.tsx, como os outros
 
 type Carga = { estado: "baixando"; feitos: number; total: number } | { estado: "erro"; mensagem: string } | { estado: "pronto" };
-type Fluxo = null | { etapa: "ricardo" } | { etapa: "crianca"; treino: Treino; opcoes: Opcoes; revelar: boolean };
+/** O que vai entrar no jogo depois da carga: partidas para continuar e crianças novas (que ainda escolhem o bichinho). */
+type Pendente = {
+  continuar: Sessao[];
+  novas: Array<{ crianca: Praticante; treino: Treino; filaItemId: string | null; personagem: string }>;
+  opcoes: Opcoes; revelar: boolean;
+};
+type Tela =
+  | { t: "pin"; depois: "admin" | "quem-joga" }
+  | { t: "admin"; quemJoga: boolean }
+  | { t: "carregando"; pendente: Pendente | null }
+  | { t: "personagens"; pendente: Pendente; indice: number }
+  | { t: "jogo" };
+
+export const TITULO_KIDS = "Planeta Terrinha";
 
 function idNovo() {
   return globalThis.crypto.randomUUID();
@@ -68,41 +89,62 @@ function useTravaDaAba(): Dono {
 
 export default function KidsJogo(props: { supabase: SupabaseClient | null; onMenu: () => void }) {
   const dono = useTravaDaAba();
+  // título da aba do navegador enquanto o Planeta Terrinha está aberto
+  useEffect(() => { const antes = document.title; document.title = TITULO_KIDS; return () => { document.title = antes; }; }, []);
   if (dono === "sim") return <JogoKidsDestaAba {...props} />;
   return (
     <div className="kj-tela" data-kids={dono === "outra-aba" ? "outra-aba" : "verificando"}>
       <div className="kj-cartao kj-centro">
         {dono === "outra-aba" ? (
           <>
-            <h2>O jogo já está aberto em outra aba</h2>
+            <h2>O Planeta Terrinha já está aberto em outra aba</h2>
             <p>Use a outra aba do navegador. Esta aqui não grava nada, para não apagar as crianças de lá.</p>
             <p>Se você fechar a outra aba, o jogo abre aqui sozinho.</p>
           </>
-        ) : <p>Abrindo o jogo…</p>}
+        ) : <p>Abrindo o Planeta Terrinha…</p>}
         <button type="button" className="secondary" data-menu-botao onClick={props.onMenu}>← Menu</button>
       </div>
     </div>
   );
 }
 
+/** A última escolha de bichinho da criança (guardada na cópia da sessão), para vir marcada. */
+function ultimoPersonagem(linhas: Array<{ fim?: string | null; missao?: unknown }>, padrao: string) {
+  let melhor: { fim: string; personagem: string } | null = null;
+  for (const l of linhas) {
+    const p = (l.missao as { personagem?: unknown } | null | undefined)?.personagem;
+    if (typeof p === "string" && typeof l.fim === "string" && (!melhor || l.fim > melhor.fim)) melhor = { fim: l.fim, personagem: p };
+  }
+  return melhor?.personagem ?? padrao;
+}
+
 function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | null; onMenu: () => void }) {
   const repo = useMemo(() => criarRepositorioKids(supabase ? remotoKidsSupabase(supabase) : remotoKidsLocal(appStorage)), [supabase]);
+  const fonte = useMemo(() => (supabase ? fonteSupabase(supabase) : fonteLocal(baseDoSite())), [supabase]);
+  // O jogo guardado é lido JÁ na abertura (antes de qualquer gravação: gravar o grupo vazio apagaria as crianças).
+  const [inicial] = useState(() => grupoDoTexto(appStorage.getItem(CHAVE_JOGO) || ""));
+  const [grupo, setGrupoEstado] = useState<Grupo>(inicial);
+  const grupoRef = useRef<Grupo>(inicial);
+  const [tela, setTela] = useState<Tela>(() => (inicial.abas.length ? { t: "carregando", pendente: null } : { t: "pin", depois: "admin" }));
+  // o que entra no jogo quando a carga terminar (lido no fim do download, fora do desenho da tela)
+  const pendenteDaCarga = useRef<Pendente | null>(null);
+  const [jogadores, setJogadores] = useState<string[]>([]);
+  const [avisoAdmin, setAvisoAdmin] = useState("");
+  const [chaveAdmin, setChaveAdmin] = useState(0);
+  const travaComecar = useRef(false);
   const [tentativa, setTentativa] = useState(0);
   const [carga, setCarga] = useState<Carga>({ estado: "baixando", feitos: 0, total: 0 });
   const [biblioteca, setBiblioteca] = useState<Biblioteca | null>(null);
-  const [grupo, setGrupoEstado] = useState<Grupo>(criarGrupo);
-  const grupoRef = useRef<Grupo>(grupo);
-  const [fluxo, setFluxo] = useState<Fluxo>(null);
+  const [vila, setVila] = useState<HTMLImageElement | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
+  const [sair, setSair] = useState(false);
+  const [avisoPartida, setAvisoPartida] = useState("");
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
-  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome)) : null), [biblioteca]);
+  // a escolha do botão da música é lembrada neste navegador (G2; chave "exclude" do catálogo do backup)
+  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome), { ler: () => appStorage.getItem(CHAVE_MUSICA), gravar: (v) => appStorage.setItem(CHAVE_MUSICA, v) }) : null), [biblioteca]);
 
-  // Só grava depois de ler o jogo guardado: antes disso o grupo na memória está vazio, e gravá-lo (relógio de 3 s,
-  // "← Menu" durante a carga, carga que falha) apagaria as crianças em andamento.
-  const restaurado = useRef(false);
   const guardar = useCallback((g: Grupo) => {
-    if (!restaurado.current) return;
     try { appStorage.setItem(CHAVE_JOGO, grupoParaTexto(g, Date.now())); } catch { /* armazenamento cheio: o jogo continua, só não guarda */ }
   }, []);
   const setGrupo = useCallback((mudar: (g: Grupo) => Grupo) => {
@@ -112,20 +154,71 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     guardar(novo);
   }, [guardar]);
 
-  // 1) baixar os arquivos do jogo (depósito privado com a sessão da equipe, ou a pasta local do .env.local)
+  const entrarNoJogo = useCallback((p: Pendente) => {
+    setGrupo((g0) => {
+      let g = pausarTudo(g0, Date.now());
+      let primeira: string | null = null;
+      for (const s of p.continuar) {
+        if (g.abas.some((x) => x.praticante.id === s.praticante.id)) continue;
+        g = adicionarAba(g, s, Date.now()); primeira ??= s.id;
+      }
+      for (const n of p.novas) {
+        if (g.abas.some((x) => x.praticante.id === n.crianca.id)) continue;
+        const sessao = criarSessao({ id: idNovo(), praticante: { id: n.crianca.id, nome: n.crianca.nome, personagem: n.personagem }, treino: n.treino, filaItemId: n.filaItemId, opcoes: p.opcoes, semente: sementeNova() });
+        if (p.revelar) revelarMapaInteiro(sessao.mapa);
+        g = adicionarAba(g, sessao, Date.now()); primeira ??= sessao.id;
+      }
+      if (primeira) g = ativarAba({ ...g, ativa: null }, primeira, Date.now());
+      return retomarAtiva(g, Date.now());
+    });
+    setTela({ t: "jogo" });
+  }, [setGrupo]);
+
+  // Reabriu a página com o jogo guardado: a sessão de alguma aba já tem linha (encerrada ou começada de novo em outro
+  // aparelho)? Confere enquanto os arquivos baixam; essa aba não volta para o jogo. Sem resposta da nuvem, a aba fica.
+  const conferencia = useRef<Promise<string[]> | null>(null);
   useEffect(() => {
+    if (!inicial.abas.length || conferencia.current) return;
+    conferencia.current = (async () => {
+      const encerradas: string[] = [];
+      for (const s of inicial.abas) {
+        if (s.fase === "fim") continue;
+        try { if ((await repo.listarSessoes(s.praticante.id)).some((r) => r.id === s.id)) encerradas.push(s.id); } catch { /* fica */ }
+      }
+      return encerradas;
+    })();
+  }, [inicial, repo]);
+  const voltarAoJogoGuardado = useCallback(async () => {
+    const encerradas = (await conferencia.current) ?? [];
+    if (encerradas.length) {
+      const nomes = grupoRef.current.abas.filter((s) => encerradas.includes(s.id)).map((s) => s.praticante.nome);
+      setGrupo((g) => encerradas.reduce((x, id) => tirarAba(x, id, Date.now()), g));
+      if (nomes.length) setAvisoAdmin(`A partida de ${nomes.join(" e ")} já foi encerrada em outro aparelho.`);
+    }
+    if (!grupoRef.current.abas.length) { setTela({ t: "pin", depois: "admin" }); return; }
+    setGrupo((g) => retomarAtiva(g, Date.now()));
+    setTela({ t: "jogo" });
+  }, [setGrupo]);
+
+  /** Depois da carga: crianças novas escolhem o bichinho; senão, direto para o jogo. */
+  const seguirDepoisDaCarga = useCallback((p: Pendente | null) => {
+    if (p && p.novas.length) { setTela({ t: "personagens", pendente: p, indice: 0 }); return; }
+    if (p) entrarNoJogo(p);
+    else void voltarAoJogoGuardado();
+  }, [entrarNoJogo, voltarAoJogoGuardado]);
+
+  // 1) baixar os arquivos do jogo (depósito privado com a sessão da equipe, ou a pasta local do .env.local), só quando
+  //    alguém vai jogar; uma vez baixados, ficam na memória até sair do Planeta Terrinha.
+  const precisaBaixar = tela.t === "carregando" && !biblioteca;
+  useEffect(() => {
+    if (!precisaBaixar) return;
     let vivo = true;
-    const fonte = supabase ? fonteSupabase(supabase) : fonteLocal(baseDoSite());
     baixarArquivos(fonte, ({ feitos, total }) => { if (vivo) setCarga({ estado: "baixando", feitos, total }); })
       .then((blobs) => {
         if (!vivo) return;
         setBiblioteca(criarBiblioteca(blobs));
-        // abas guardadas (recarregou a página no meio): voltam pausadas, a da frente retoma
-        const guardado = grupoDoTexto(appStorage.getItem(CHAVE_JOGO) || "");
-        const g = retomarAtiva(guardado, Date.now());
-        grupoRef.current = g; setGrupoEstado(g); restaurado.current = true;
-        setFluxo(g.abas.length ? null : { etapa: "ricardo" });
         setCarga({ estado: "pronto" });
+        seguirDepoisDaCarga(pendenteDaCarga.current);
       })
       .catch((erro) => {
         if (!vivo) return;
@@ -138,7 +231,25 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
         setCarga({ estado: "erro", mensagem });
       });
     return () => { vivo = false; };
-  }, [supabase, tentativa]);
+  }, [precisaBaixar, fonte, tentativa, seguirDepoisDaCarga]);
+
+  // a foto da Vila para a prévia da névoa da administração: da biblioteca, se já baixou; senão só ela, do depósito
+  useEffect(() => {
+    if (tela.t !== "admin" || vila) return;
+    let vivo = true;
+    let url = "";
+    (async () => {
+      if (biblioteca) return (await biblioteca.imagem("vila_ia.webp")) || (await biblioteca.imagem("thumb_vila.jpg"));
+      const blob = await fonte.baixar("thumb_vila.jpg");
+      if (!blob) return null;
+      url = URL.createObjectURL(blob);
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      return im;
+    })().then((im) => { if (vivo && im) setVila(im); }, () => { /* sem a foto: a prévia mostra um fundo liso */ });
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+  }, [tela.t, vila, biblioteca, fonte]);
 
   useEffect(() => () => { musica?.destruir(); }, [musica]);
   // Reabriu a página no meio do jogo: o navegador só deixa tocar depois de um gesto. A música volta no primeiro
@@ -185,43 +296,135 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   // Cada tela muda SÓ a sessão dela (pelo id), mesmo que a resposta chegue depois de trocar de aba: nada se mistura.
   // A função fica presa ao id da aba aberta (as telas são recriadas ao trocar de aba, pela key).
   const ativaId = ativa?.id ?? "";
-  const atualizarAtiva = useMemo(() => (mudar: (s: Sessao) => Sessao) =>
-    setGrupo((g) => { const s = g.abas.find((x) => x.id === ativaId); return s ? atualizarAba(g, mudar(s)) : g; }), [ativaId, setGrupo]);
+
+  /** Salva a partida da criança sem atrapalhar o jogo (só com o 006); se falha, avisa de leve e tenta na próxima. */
+  const autosalvar = useCallback((s: Sessao) => {
+    if (s.fase !== "jogo") return;
+    void repo.estado006()
+      .then((com006) => (com006 ? repo.salvarPartida(s, Date.now()) : undefined))
+      .then(() => setAvisoPartida(""), () => setAvisoPartida("⚠ A partida não foi salva agora; tento de novo na próxima parada."));
+  }, [repo]);
+  const feitas = (s: Sessao) => Object.values(s.estados).filter((e) => e.feita).length;
+
+  const atualizarAtiva = useMemo(() => (mudar: (s: Sessao) => Sessao) => {
+    let antes: Sessao | null = null, depois: Sessao | null = null;
+    setGrupo((g) => { const s = g.abas.find((x) => x.id === ativaId); if (!s) return g; antes = s; depois = mudar(s); return atualizarAba(g, depois); });
+    const a = antes as Sessao | null, d = depois as Sessao | null;
+    // fim de uma parada (baú, monstro ou figurinha) ou o OK do dado: salva a partida
+    if (a && d && d.fase === "jogo" && (a.fase !== "jogo" || feitas(d) > feitas(a))) autosalvar(d);
+  }, [ativaId, setGrupo, autosalvar]);
 
   function trocarAba(id: string) {
-    setFluxo(null);
+    const saindo = abaAtiva(grupoRef.current);
     setGrupo((g) => retomarAtiva(ativarAba(g, id, Date.now()), Date.now()));
-  }
-  function adicionarPraticante() {
-    setGrupo((g) => pausarTudo(g, Date.now()));
-    setFluxo({ etapa: "ricardo" });
-  }
-  function cancelarFluxo() {
-    setFluxo(null);
-    setGrupo((g) => retomarAtiva(g, Date.now()));
-  }
-  function comecarSessao(praticante: Praticante) {
-    if (!fluxo || fluxo.etapa !== "crianca") return;
-    // a mesma criança não ganha duas abas (grupoRef muda na hora, antes de a tela redesenhar)
-    if (grupoRef.current.abas.some((s) => s.praticante.id === praticante.id)) return;
-    const sessao = criarSessao({ id: idNovo(), praticante, treino: fluxo.treino, opcoes: fluxo.opcoes, semente: sementeNova() });
-    if (fluxo.revelar) revelarMapaInteiro(sessao.mapa);
-    setGrupo((g) => adicionarAba(pausarTudo(g, Date.now()), sessao, Date.now()));
-    setFluxo(null);
+    // trocar de aba: salva a partida de quem fica para trás (a gravação já pausa o relógio na cópia)
+    if (saindo && saindo.id !== id) autosalvar(saindo);
   }
 
-  if (carga.estado !== "pronto" || !biblioteca) {
-    return <div className="kj-tela" data-kids="carregando"><CarregandoKids carga={carga} onTentar={() => { setCarga({ estado: "baixando", feitos: 0, total: 0 }); setTentativa((t) => t + 1); }} onMenu={onMenu} /></div>;
+  /** Sair › Continuar mais tarde: salva a partida de cada criança em jogo e volta à administração (com PIN). */
+  async function continuarDepois() {
+    const agoraSair = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraSair);
+    if (!(await repo.estado006())) {
+      // sem o 006 não há partida salva no banco: o jogo continua guardado só neste navegador
+      setGrupo(() => g);
+      setSair(false); setTela({ t: "pin", depois: "admin" });
+      return;
+    }
+    for (const s of g.abas) {
+      if (s.fase === "jogo") await repo.salvarPartida(s, agoraSair);
+      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); await repo.descartarPartida(s.praticante.id); }
+    }
+    setGrupo(() => criarGrupo());
+    setSair(false); setTela({ t: "pin", depois: "admin" });
   }
+  /** Sair › Encerrar partida: cada criança em jogo vira "abandonada" (o treino volta), sem partida salva. */
+  async function encerrar() {
+    const agoraSair = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraSair);
+    const com006 = await repo.estado006();
+    // cada aba sai do grupo LOGO que a sua sessão está gravada: se algo falhar depois (a próxima criança, o descartar),
+    // o "Voltar ao jogo" não deixa jogar uma sessão já abandonada (a partida salva que sobrar não volta: lerPartida)
+    for (const s of g.abas) {
+      if (s.fase === "jogo") { await repo.abandonarSessao(s, agoraSair); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
+      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
+    }
+    setGrupo(() => criarGrupo());
+    setSair(false); setTela({ t: "pin", depois: "admin" });
+  }
+  function adicionarCrianca() {
+    setGrupo((g) => pausarTudo(g, Date.now()));
+    setTela({ t: "pin", depois: "quem-joga" });
+  }
+  function voltarAoJogo() {
+    setGrupo((g) => retomarAtiva(g, Date.now()));
+    setTela({ t: "jogo" });
+  }
+
+  /** "▶ Começar" na janela: descarta (e registra como abandonada) a partida salva de quem vai começar de novo. */
+  async function comecar(escolhas: EscolhaJogo[], opcoes: Opcoes, revelar: boolean) {
+    if (travaComecar.current) return;
+    travaComecar.current = true;
+    setAvisoAdmin("");
+    try {
+      const p: Pendente = { continuar: [], novas: [], opcoes, revelar };
+      for (const e of escolhas) {
+        if (grupoRef.current.abas.some((s) => s.praticante.id === e.crianca.id)) continue; // já está jogando
+        const linhas = await repo.listarSessoes(e.crianca.id);
+        if (e.continuar) {
+          // a partida salva já virou sessão registrada (terminou em outro aparelho): não volta, para não contar duas vezes
+          if (linhas.some((l) => l.id === e.continuar?.sessao.id)) {
+            await repo.descartarPartida(e.crianca.id);
+            throw new Error(`A partida salva de ${e.crianca.nome} já tinha terminado. Abra o "Começar o jogo" de novo.`);
+          }
+          p.continuar.push(e.continuar.sessao);
+          continue;
+        }
+        if (e.descartar) {
+          await repo.abandonarSessao(e.descartar.sessao, Date.now());
+          await repo.descartarPartida(e.crianca.id);
+        }
+        p.novas.push({ crianca: e.crianca, treino: e.treino, filaItemId: e.filaItemId, personagem: ultimoPersonagem(linhas, e.crianca.personagem) });
+      }
+      if (!p.continuar.length && !p.novas.length) throw new Error("Essas crianças já estão jogando.");
+      setJogadores([...p.continuar.map((s) => s.praticante.nome), ...p.novas.map((n) => n.crianca.nome)]);
+      // arquivos já baixados nesta visita: segue direto; senão, a carga (que segue sozinha no fim)
+      if (biblioteca) seguirDepoisDaCarga(p);
+      else { pendenteDaCarga.current = p; setCarga({ estado: "baixando", feitos: 0, total: 0 }); setTela({ t: "carregando", pendente: p }); }
+    } catch (erro) {
+      setAvisoAdmin((erro as Error).message || "Não deu para começar.");
+      setChaveAdmin((k) => k + 1); // fecha a janela e mostra o aviso
+    } finally { travaComecar.current = false; }
+  }
+
+  // ---- telas antes do jogo
+  if (tela.t === "pin") {
+    const temJogo = grupo.abas.length > 0;
+    return <TelaPinKids onOk={() => setTela({ t: "admin", quemJoga: tela.depois === "quem-joga" })} onCancelar={temJogo ? voltarAoJogo : undefined} rotuloCancelar="Voltar ao jogo" onMenu={onMenu} />;
+  }
+  if (tela.t === "admin") {
+    return (
+      <>
+        {avisoAdmin && <div className="kj-ad-faixa" role="alert" style={{ position: "fixed", zIndex: 70, left: 0, right: 0, bottom: 0 }} data-kids="aviso-comecar">{avisoAdmin}</div>}
+        <AdminKids key={chaveAdmin} repo={repo} vila={vila} jaJogando={grupo.abas.map((s) => s.praticante.id)} abrirQuemJoga={tela.quemJoga && !avisoAdmin}
+          onComecar={(e, o, r) => void comecar(e, o, r)} onVoltarAoJogo={grupo.abas.length ? voltarAoJogo : undefined} onMenu={onMenu} />
+      </>
+    );
+  }
+  if (tela.t === "carregando" && (carga.estado !== "pronto" || !biblioteca)) {
+    return <div className="kj-tela" data-kids="carregando"><CarregandoKids carga={carga} jogadores={jogadores} onTentar={() => { setCarga({ estado: "baixando", feitos: 0, total: 0 }); setTentativa((t) => t + 1); }} onMenu={onMenu} /></div>;
+  }
+  if (!biblioteca) return null;
 
   const tp = tempos(grupo, agora);
+  const escolhendo = tela.t === "personagens" ? tela.pendente.novas[tela.indice] ?? null : null;
   return (
     <div className="kj-tela" data-kids="jogo">
-      <nav className="kj-abas" aria-label="Crianças nesta sessão">
+      <nav className="kj-abas" aria-label="Crianças jogando no Planeta Terrinha">
         <button type="button" className="kj-menu" data-menu-botao onClick={onMenu}>← Menu</button>
         <div className="kj-lista-abas" role="tablist">
           {grupo.abas.map((s) => (
-            <button key={s.id} type="button" role="tab" aria-selected={!fluxo && s.id === grupo.ativa} className={`kj-aba${!fluxo && s.id === grupo.ativa ? " kj-aba-on" : ""}`} data-aba={s.praticante.nome} onClick={() => trocarAba(s.id)}>
+            <button key={s.id} type="button" role="tab" aria-selected={!escolhendo && s.id === grupo.ativa} className={`kj-aba${!escolhendo && s.id === grupo.ativa ? " kj-aba-on" : ""}`} data-aba={s.praticante.nome} disabled={Boolean(escolhendo)} onClick={() => trocarAba(s.id)}>
               <MiniPersonagem atlas={atlasDe(s.praticante.personagem)} />
               <span className="kj-aba-nome">{s.praticante.nome}</span>
               <small>{s.fase === "fim" ? "✓" : textoDuracao(tp.porAba[s.id] || 0)}</small>
@@ -229,27 +432,36 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
           ))}
         </div>
         {grupo.abas.length > 0 && <span className="kj-total" data-kids="tempo-total">Tempo total: {textoDuracao(tp.total)}</span>}
-        <button type="button" className="kj-adicionar" data-kids="adicionar" onClick={adicionarPraticante} disabled={Boolean(fluxo)}>+ Adicionar praticante</button>
+        {avisoPartida && <small className="kj-aviso-partida" role="status" data-kids="aviso-partida">{avisoPartida}</small>}
+        <button type="button" className="kj-adicionar" data-kids="adicionar" onClick={adicionarCrianca} disabled={Boolean(escolhendo)}>+ Adicionar criança</button>
+        <button type="button" className="kj-sair" data-kids="sair" onClick={() => setSair(true)} disabled={Boolean(escolhendo)}>Sair</button>
       </nav>
+      {sair && (
+        <JanelaSair nomes={grupo.abas.filter((s) => s.fase !== "fim" || !s.salva).map((s) => s.praticante.nome)}
+          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)} />
+      )}
       <section className="kj-palco">
-        {fluxo?.etapa === "ricardo" && (
-          <TelaRicardo repo={repo} biblioteca={biblioteca} onCancelar={grupo.abas.length ? cancelarFluxo : undefined}
-            onConfirmar={(treino, opcoes, revelar) => setFluxo({ etapa: "crianca", treino, opcoes, revelar })} />
+        {escolhendo && tela.t === "personagens" && (
+          <TelaPersonagem key={`${tela.indice}-${escolhendo.crianca.id}`} nome={escolhendo.crianca.nome} inicial={escolhendo.personagem} atlasDe={atlasDe}
+            numero={tela.indice + 1} total={tela.pendente.novas.length}
+            onPronto={(personagem) => {
+              const p = { ...tela.pendente, novas: tela.pendente.novas.map((n, i) => (i === tela.indice ? { ...n, personagem } : n)) };
+              if (tela.indice + 1 < p.novas.length) setTela({ t: "personagens", pendente: p, indice: tela.indice + 1 });
+              else entrarNoJogo(p);
+            }} />
         )}
-        {fluxo?.etapa === "crianca" && (
-          <TelaCrianca repo={repo} atlasDe={atlasDe} jaJogando={grupo.abas.map((s) => s.praticante.id)} onVoltar={() => setFluxo({ etapa: "ricardo" })} onComecar={comecarSessao} novoId={idNovo} />
+        {!escolhendo && ativa && ativa.fase === "dado" && (
+          <TelaDado key={ativa.id} sessao={ativa} onOk={(s) => { musica?.noGesto(); atualizarAtiva(() => s); }} />
         )}
-        {!fluxo && ativa && ativa.fase === "dado" && (
-          <TelaDado key={ativa.id} sessao={ativa} onOk={(s) => { musica?.ligar(); atualizarAtiva(() => s); }} />
-        )}
-        {!fluxo && ativa && ativa.fase === "jogo" && (
+        {!escolhendo && ativa && ativa.fase === "jogo" && (
           <JogoMapa key={ativa.id} sessao={ativa} biblioteca={biblioteca} atlas={atlasDe(ativa.praticante.personagem)} musica={musica} aoAtualizar={atualizarAtiva} />
         )}
-        {!fluxo && ativa && ativa.fase === "fim" && (
-          <TelaConclusao key={ativa.id} sessao={ativa} repo={repo} aoAtualizar={atualizarAtiva} onFechar={() => setGrupo((g) => fecharAba(g, ativa.id, Date.now()))} />
+        {!escolhendo && ativa && ativa.fase === "fim" && (
+          <TelaConclusao key={ativa.id} sessao={ativa} repo={repo} biblioteca={biblioteca} ultima={grupo.abas.length <= 1} aoAtualizar={atualizarAtiva}
+            onFechar={() => { setGrupo((g) => fecharAba(g, ativa.id, Date.now())); if (grupoRef.current.abas.length === 0) setTela({ t: "pin", depois: "admin" }); }} />
         )}
-        {!fluxo && !ativa && (
-          <div className="kj-cartao kj-centro"><p>Nenhuma criança jogando agora.</p><button type="button" className="primary" onClick={adicionarPraticante}>+ Adicionar praticante</button></div>
+        {!escolhendo && !ativa && (
+          <div className="kj-cartao kj-centro"><p>Nenhuma criança jogando agora.</p><button type="button" className="primary" onClick={() => setTela({ t: "pin", depois: "admin" })}>Voltar à administração</button></div>
         )}
       </section>
     </div>

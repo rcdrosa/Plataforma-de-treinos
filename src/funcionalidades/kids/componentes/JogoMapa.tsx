@@ -1,6 +1,6 @@
 "use client";
 // Jogo Kids: o mapa de uma criança (o motor no canvas), o placar no canto, o botão da música e, ao chegar numa
-// parada, a área de zoom por cima (o mapa pausa). Falar com o Professor Terra encerra a sessão.
+// parada, a área de zoom por cima (o mapa pausa). Falar com o Professor Terrinha encerra a sessão.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CENAS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
@@ -26,6 +26,12 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
   useEffect(() => { sessaoRef.current = sessao; }, [sessao]);
   useEffect(() => { atlasRef.current = atlas; }, [atlas]);
   useEffect(() => { void biblioteca.imagem("professor_terra.png").then((im) => { profRef.current = im; }); }, [biblioteca]);
+  // as tiras do Professor Terrinha (pacote v3); sem elas, o professor desenhado de antes
+  const tirasProfRef = useRef<Record<string, HTMLImageElement | null> | null>(null);
+  useEffect(() => {
+    const nomes = ["terrinha_base", "terrinha_flexao", "terrinha_polichinelo", "terrinha_barra", "terrinha_agua"];
+    void Promise.all(nomes.map((n) => biblioteca.imagem(`${n}.png`))).then((imgs) => { tirasProfRef.current = Object.fromEntries(nomes.map((n, i) => [n, imgs[i]])); });
+  }, [biblioteca]);
 
   const aoEvento = useCallback((ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => {
     if (ev.tipo === "cena" && ev.cena) setCena(ev.cena);
@@ -52,7 +58,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
       canvas, mapa: sessaoRef.current.mapa,
       arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
       atlas: () => atlasRef.current,
-      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current }),
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current, professorTiras: tirasProfRef.current }),
       paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
       professorVisivel: () => professorVisivel(sessaoRef.current),
       aoEvento,
@@ -62,7 +68,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
-      get posicao() { return motor.posicao; }, get iris() { return motor.iris; },
+      get posicao() { return motor.posicao; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };
@@ -90,7 +96,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
           </ul>
         )}
         {pl.ultimoFaltando && <p className="kj-dica" data-kids="ultimo">Falta 1: {ROTULO[pl.ultimoFaltando.tipo as keyof typeof ROTULO]} no {NOME_BIOMA[pl.ultimoFaltando.bioma]}</p>}
-        {pl.tudoFeito && <p className="kj-dica" data-kids="volte-vila">Volte à Vila e fale com o Professor Terra!</p>}
+        {pl.tudoFeito && <p className="kj-dica" data-kids="volte-vila">Volte à Vila e fale com o Professor Terrinha!</p>}
         {sessao.opcoes.modoTeste && <button type="button" className="secondary kj-pequeno" onClick={() => { revelarMapaInteiro(sessao.mapa); motorRef.current?.nevoaMudou(); }}>Revelar o mapa (teste)</button>}
       </aside>
       {musica && (

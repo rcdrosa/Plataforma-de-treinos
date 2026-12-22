@@ -4,18 +4,23 @@
 import { BIOMAS, CENAS, INICIO } from "./config/temporada-1.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { criarMissao } from "./missao.mjs";
+import { itensLidos } from "./itens-treino.mjs";
 import { NEVOA_COLUNAS, NEVOA_LINHAS, criarNevoa, nevoaDoTexto, nevoaParaTexto } from "./nevoa.mjs";
 
 export const NOME_BIOMA = Object.freeze(Object.fromEntries(CENAS.map((c) => [c.id, c.nome])));
 
-/** Sessão nova (fase "dado": falta a criança rolar o dado e dar OK). */
-export function criarSessao({ id, praticante, treino, opcoes, semente }) {
+/**
+ * Sessão nova (fase "dado": falta a criança rolar o dado e dar OK). `filaItemId`: o item da fila da criança que esta
+ * sessão joga (Planeta Terrinha, D2); null quando o jogo não veio da fila (sem o 006).
+ */
+export function criarSessao({ id, praticante, treino, opcoes, semente, filaItemId = null }) {
   const nevoas = {};
   for (const c of CENAS) nevoas[c.id] = criarNevoa();
+  const copia = { ...treino, itens: itensLidos(treino.itens) };
   return {
-    id, praticante, treino,
+    id, praticante, treino: copia, filaItemId,
     opcoes: { velocidade: opcoes?.velocidade ?? 70, modoTeste: Boolean(opcoes?.modoTeste) },
-    missao: criarMissao(treino, semente),
+    missao: criarMissao(copia, semente),
     fase: "dado",
     estados: {},
     proximoExercicio: 0,
@@ -184,5 +189,12 @@ export function sessaoDoJson(obj) {
     const n = typeof texto === "string" ? nevoaDoTexto(texto) : criarNevoa();
     nevoas[c.id] = n.length === NEVOA_COLUNAS * NEVOA_LINHAS ? n : criarNevoa();
   }
-  return { ...obj, estados: obj.estados && typeof obj.estados === "object" ? obj.estados : {}, eventos: Array.isArray(obj.eventos) ? obj.eventos : [], mapa: { ...obj.mapa, nevoas, visitadas: obj.mapa.visitadas || { vila: true } } };
+  return {
+    ...obj,
+    // treino guardado antes do Planeta Terrinha ({ tipo, exercicio, repeticoes }) volta no formato novo (D3)
+    treino: { ...obj.treino, itens: itensLidos(obj.treino.itens) },
+    filaItemId: typeof obj.filaItemId === "string" ? obj.filaItemId : null,
+    estados: obj.estados && typeof obj.estados === "object" ? obj.estados : {}, eventos: Array.isArray(obj.eventos) ? obj.eventos : [],
+    mapa: { ...obj.mapa, nevoas, visitadas: obj.mapa.visitadas || { vila: true } },
+  };
 }

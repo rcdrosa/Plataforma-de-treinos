@@ -15,6 +15,11 @@ export const LUGARES_PARADA: Readonly<Record<"gelo" | "floresta" | "deserto" | "
 export const RAIO_PARADA: number;
 export const TIPOS_EXERCICIO: Readonly<Record<"Força" | "Agilidade" | "Coordenação", readonly string[]>>;
 export const MAX_EXERCICIOS: number;
+export const DADO_FACES: number;
+export const DIVISAO_MISSAO: Readonly<{ fracaoBaus: number }>;
+export const AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA: boolean;
+export const VEU_ROXO_NO_MAPA: number;
+export const CICLO_TERRINHA: Readonly<{ exercicios: readonly string[]; voltas: number; quadrosPorSegundo: number }>;
 export const PERSONAGENS: readonly Personagem[];
 export const LUGARES_REAIS: readonly LugarReal[];
 export const TAREFINHAS: readonly string[];

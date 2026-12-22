@@ -3,18 +3,23 @@
 //   Baú: charada -> teclado numérico (senha de 2 dígitos; errou: "Quase! Procure de novo", sem limite) -> exercício
 //        -> "Acabei o exercício". Sem gemas. Dá para sair antes da senha ("Volto depois").
 //   Monstro: a cena fica amaldiçoada e a música troca para a do monstro do bioma; exercício -> "Acabei o exercício"
-//        -> pedra, papel e tesoura (no máximo 2 partidas; perdeu a 1ª: tarefinha e "Fiz!").
+//        -> pedra, papel e tesoura (no máximo 2 partidas; perdeu a 1ª: tarefinha e "Fiz!"). O monstro de cada bioma
+//        vem das tiras monstro_<bioma>_{base,jokenpo,reacoes,derrotado}.png (sem elas, o monstro provisório). A
+//        maldição sai ao derrotar o monstro e, se AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA, também quando ele vai embora.
 //   Figurinha: "Você encontrou uma figurinha!" com X.
 // Arte: zoom_<bioma>_<n>.jpg e zoom_<bioma>_<n>_maldito.jpg; sem elas, um recorte ampliado do cenário.
 import { useEffect, useRef, useState } from "react";
-import { CENAS, LUGARES_PARADA } from "../config/temporada-1.mjs";
+import { AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA, CENAS, LUGARES_PARADA, PERSONAGENS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
 import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, lugarReal, novoEncontroMonstro, textoTarefinha, type EstadoMonstro } from "../encontros.mjs";
 import { criarCenaZoom, recorteDoCenario, versaoMaldita, type CenaZoom } from "../motor/cena-zoom.mjs";
 import type { Musica } from "../motor/musica.mjs";
+import { atlasProvisorio } from "../motor/desenhos.mjs";
+import { arquivosDoMonstro } from "../motor/sprites.mjs";
 import { atualizarEncontro, NOME_BIOMA, reservarExercicio, sairDaParada, terminarParada, type Parada, type Sessao } from "../sessao.mjs";
+import { textoQuantidade } from "../itens-treino.mjs";
 import { Iris } from "./Iris";
-import { PedraPapelTesoura } from "./PedraPapelTesoura";
+import { PedraPapelTesoura, type TirasJokenpo } from "./PedraPapelTesoura";
 
 type Fundo = { fundo: CanvasImageSource; maldito: CanvasImageSource | null };
 
@@ -32,10 +37,11 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   const [aviso, setAviso] = useState("");
   const jaChegou = useRef(Boolean(enc.chegou));
   const monstro: EstadoMonstro | null = parada.tipo === "monstro" ? (enc.monstro || novoEncontroMonstro(parada.sequencia ?? 0)) : null;
-  const amaldicoado = parada.tipo === "monstro" && monstro?.fase !== "fim";
+  const amaldicoado = parada.tipo === "monstro" && (monstro?.fase !== "fim" || (monstro.resultado === "foi-embora" && !AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA));
+  const [tiras, setTiras] = useState<TirasJokenpo | null>(null);
   const bioma = CENAS.find((c) => c.id === parada.bioma);
   const item = enc.exercicio !== null && enc.exercicio !== undefined ? sessao.treino.itens[enc.exercicio] : null;
-  const textoExercicio = item ? `${item.repeticoes} × ${item.exercicio}` : "";
+  const textoExercicio = item ? textoQuantidade(item) : "";
 
   // 1) a arte do lugar (ou o recorte do cenário)
   useEffect(() => {
@@ -58,9 +64,10 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas || !fundo) return;
     let vivo = true;
-    const artes = { bau: null as HTMLImageElement | null, bauAberto: null as HTMLImageElement | null, monstro: null as HTMLImageElement | null, figurinha: null as HTMLImageElement | null };
-    void Promise.all([biblioteca.imagem("bau.png"), biblioteca.imagem("bau_aberto.png"), biblioteca.imagem(`monstro_${parada.bioma}.png`), biblioteca.imagem("figurinha.png")])
-      .then(([a, b, c, d]) => { artes.bau = a; artes.bauAberto = b; artes.monstro = c; artes.figurinha = d; });
+    const artes = { bau: null as HTMLImageElement | null, bauAberto: null as HTMLImageElement | null, monstro: null as HTMLImageElement | null, figurinha: null as HTMLImageElement | null, monstroBase: null as HTMLImageElement | null, monstroDerrotado: null as HTMLImageElement | null };
+    const tirasMonstro = arquivosDoMonstro(parada.bioma);
+    void Promise.all([biblioteca.imagem("bau.png"), biblioteca.imagem("bau_aberto.png"), biblioteca.imagem(`monstro_${parada.bioma}.png`), biblioteca.imagem("figurinha.png"), biblioteca.imagem(tirasMonstro.base), biblioteca.imagem(tirasMonstro.derrotado)])
+      .then(([a, b, c, d, e, f]) => { artes.bau = a; artes.bauAberto = b; artes.monstro = c; artes.figurinha = d; artes.monstroBase = e; artes.monstroDerrotado = f; });
     const lugar = (LUGARES_PARADA[parada.bioma as keyof typeof LUGARES_PARADA] || []).find((l) => l.n === parada.n) as { cena?: { caminho: number[][]; evento: number[] } } | undefined;
     const cena = criarCenaZoom({
       canvas, fundo: fundo.fundo, fundoMaldito: fundo.maldito, parada, cena: lugar?.cena, atlas, artes, jaChegou: jaChegou.current,
@@ -69,6 +76,21 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
     cenaRef.current = cena;
     return () => { vivo = false; cena.destruir(); cenaRef.current = null; };
   }, [fundo, biblioteca, parada, atlas, aoAtualizar]);
+
+  // 2b) as tiras do pedra, papel e tesoura (monstro do bioma e unicórnio na cor do personagem)
+  const personagem = sessao.praticante.personagem;
+  useEffect(() => {
+    if (parada.tipo !== "monstro") return;
+    let vivo = true;
+    const t = arquivosDoMonstro(parada.bioma);
+    const matiz = PERSONAGENS.find((p) => p.id === personagem)?.provisorio.matiz ?? 0;
+    void Promise.all([biblioteca.imagem(t.jokenpo), biblioteca.imagem(t.reacoes), biblioteca.imagem("unicornio_jokenpo.png"), biblioteca.imagem("unicornio_reacoes.png")])
+      .then(([mj, mr, uj, ur]) => {
+        if (!vivo || !mj || !mr || !uj || !ur) return; // falta alguma: fica o jokenpô de mãozinhas
+        setTiras({ monstroJokenpo: mj, monstroReacoes: mr, uniJokenpo: atlasProvisorio(uj, matiz) ?? uj, uniReacoes: atlasProvisorio(ur, matiz) ?? ur });
+      }, () => {});
+    return () => { vivo = false; };
+  }, [biblioteca, parada.tipo, parada.bioma, personagem]);
 
   // 3) maldição, baú aberto, monstro saindo — e a música
   const bauAberto = parada.tipo === "bau" && enc.etapa === "exercicio";
@@ -150,7 +172,7 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
         </div>
       )}
       {pronto && monstro && monstro.fase === "jogar" && (
-        <PedraPapelTesoura estado={monstro} onTerminar={mudarMonstro} />
+        <PedraPapelTesoura estado={monstro} tiras={tiras} onTerminar={mudarMonstro} />
       )}
       {pronto && monstro && monstro.fase === "tarefinha" && (
         <div className="kj-painel kj-painel-monstro" data-kids="tarefinha">

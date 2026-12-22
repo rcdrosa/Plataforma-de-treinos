@@ -1,0 +1,61 @@
+Revisão só de leitura. Base `3984c18`. As linhas são do HEAD. Encontrei 1 problema confirmado de gravidade ALTA e 4 menores; nas categorias (c) e (d) não achei nada grave.
+
+**(a) e (b): a fila andar errado ou a partida se perder**
+
+1. **ALTA (confirmado lendo o código): "Encerrar partida" que falha no meio faz a conclusão seguinte se perder.**
+   - Onde: `KidsJogo.tsx:321`, junto com `repositorio-kids.mjs:159` (o conjunto `salvas`) e `:84` (o banco ignora id repetido).
+   - Passo a passo:
+     1. A criança está em jogo e o Ricardo clica Sair › Encerrar › "Sim, encerrar".
+     2. O `abandonarSessao` grava a linha X como 'abandonada' e o id X entra em `salvas`.
+     3. Em seguida o `descartarPartida` falha (rede). Com duas crianças, basta a gravação da segunda falhar.
+     4. A `JanelaSair` mostra o erro; o Ricardo clica "Não" e depois "Voltar ao jogo" (linhas 39 e 32).
+     5. A criança continua a mesma sessão X, que ainda está no grupo, e conclui.
+     6. O `salvarSessao` cai em `salvas.has(X)` e devolve "jaSalva" sem gravar. Mesmo sem esse atalho, o banco ignoraria o id repetido.
+   - Resultado: a tela diz "Guardado ✓", mas a única linha de X é 'abandonada' e a fila não anda. Além disso, a gravação automática seguinte recria a partida salva de uma sessão já abandonada.
+   - Correção mínima: assim que o abandono de uma criança gravar, fechar a aba dela (`fecharAba`) antes da próxima chamada à rede. Outra saída: impedir "Voltar ao jogo" depois de um abandono parcial. Além disso, a trava `salvas` deve valer por id e resultado (`id+resultado`), não só por id.
+
+2. **ALTA, mas só plausível (exige dois aparelhos): o mesmo problema entre aparelhos.**
+   - Onde: `KidsJogo.tsx:125` e `:355-358`, mais `repositorio-kids.mjs:84` e `:89`.
+   - Passo a passo:
+     1. No aparelho A a criança joga a sessão X, que fica guardada no navegador.
+     2. O navegador fecha sem "Sair".
+     3. No aparelho B, a janela "Quem vai jogar agora?" mostra a partida salva de X e o Ricardo escolhe "Começar nova": X é gravada como abandonada e a partida salva é descartada.
+     4. O aparelho A reabre direto no jogo com X; a criança conclui e a conclusão é ignorada (id repetido), então a fila não anda.
+     5. As gravações automáticas de A também gravam por cima da partida salva da nova sessão de B (estado velho por cima).
+     6. Se em B o Ricardo escolher "Continuar partida" em vez de "Começar nova", os dois aparelhos gravam a mesma linha alternadamente.
+   - Correção sugerida:
+     - ao reabrir o grupo guardado no navegador (com o 006), conferir se X já tem linha em `kids_sessoes`; se tiver, fechar a aba;
+     - na conclusão, se o id já existe como 'abandonada', avisar em vez de mostrar "✓";
+     - descartar ou gravar a partida só se o `estado.sessao.id` dela for o esperado.
+
+3. **BAIXA (perda de partida salva): falha ao ler as partidas salvas não bloqueia o "Começar".**
+   - Onde: `JanelaQuemJoga.tsx:39` e `:124`.
+   - Passo a passo:
+     1. O `lerPartida` falha (rede); a janela mostra o erro e trata como se ninguém tivesse partida salva.
+     2. O "▶ Começar" continua ativo; a criança começa uma sessão nova Y do mesmo treino.
+     3. A primeira gravação automática de Y grava por cima da partida salva antiga X, sem registrar X como abandonada.
+   - Correção: desabilitar o "Começar" (ou só as crianças afetadas) quando a leitura falhar, com um botão "Tentar de novo".
+
+4. **BAIXA (só plausível): ordem das gravações da partida na primeira consulta.**
+   - Onde: `repositorio-kids.mjs:148-151` e `:288-295`.
+   - Cenário: a página foi recarregada no meio do jogo, então a administração não abriu e a resposta "tem o 006?" ainda não está guardada. Duas gravações seguidas (a automática e o Encerrar, ou duas automáticas) fazem cada uma a sua consulta. Se as respostas voltarem fora de ordem, a foto mais velha da partida, ou uma gravação depois do descarte, entra na fila de gravações depois da mais nova.
+   - Efeito: a partida descartada volta a aparecer. O "Continuar partida" percebe isso pela linha 348 e só mostra um aviso, mas a gravação mais nova da partida pode ficar por baixo da mais velha.
+   - Correção: guardar a promessa da consulta (uma só em andamento) e entrar na fila de gravações (`emOrdem`) antes de qualquer `await`.
+
+5. **BAIXA: o mesmo treino pode ser repetido se os dados da administração estiverem velhos.**
+   - Onde: `JanelaQuemJoga.tsx:48`. O `comecar` em `KidsJogo.tsx:345` busca as sessões de novo, mas não recalcula o próximo item.
+   - Cenário: a janela está aberta enquanto a criança conclui esse item em outro aparelho; o treino seguinte é repetido (a fila em si não se corrompe).
+   - Correção: no `comecar`, recalcular `proximoItem` com as sessões que acabou de buscar e recusar se o item mudou.
+
+**(c) SQL do 006: nada encontrado.**
+- Não há drop, delete, truncate nem update em massa.
+- Nenhuma política para anon e nenhuma política de delete; os grants do arquivo são só select, insert e update para `authenticated`.
+- Tudo é idempotente: `if not exists`, políticas dentro de `do $$` que confere `pg_policies`, e `on conflict do nothing` (sem alvo, cobre o índice por `lower(btrim(nome))`).
+- O `jsonb_array_elements` é seguro, porque o 005 já obriga `itens` a ser um array.
+- Observação, não é achado: o delete e o acesso de anon vindos do privilégio padrão do esquema ficam barrados só pelo RLS. O próprio arquivo diz isso.
+
+**(d) Site sem o 006: nada grave.** Todos os caminhos novos passam pela detecção ou estão dentro de try/catch. Há uma ressalva BAIXA para o período em que o 006 estiver sendo aplicado:
+- Onde: `repositorio-kids.mjs:61` (a checagem olha só `kids_filas`, criada no passo 7) e `:266-271`.
+- Cenário: se a aplicação parar entre os passos 7 e 11 ou 12, o app acha que o 006 existe e manda `resultado`/`fila_item_id`. O banco responde PGRST204 e a sessão concluída não grava, nem tentando de novo. O botão "Continuar" nunca aparece e o Sair também falha: a criança fica presa na tela de conclusão.
+- Correção: a checagem testar também as peças finais (`kids_sessoes.select("resultado,fila_item_id")` e `kids_partidas_salvas`); ou, no `salvarSessao`, tentar de novo sem as colunas novas (`linhaSem006`) quando vier o erro "falta006".
+</agent-message>

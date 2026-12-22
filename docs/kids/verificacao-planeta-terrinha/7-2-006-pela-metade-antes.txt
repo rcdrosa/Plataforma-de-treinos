@@ -1,0 +1,46 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-repositorio-admin.test.mjs
+
+✔ Supabase falso: o 006 está lá (local: sempre) (0.8494ms)
+✔ Supabase falso: exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (6.4075ms)
+✔ Supabase falso: treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (6.2036ms)
+✔ Supabase falso: filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.467ms)
+✔ Supabase falso: ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (1.3566ms)
+✔ Supabase falso: partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (2.0171ms)
+✔ Supabase falso: partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (0.8019ms)
+✔ local (appStorage): o 006 está lá (local: sempre) (0.2443ms)
+✔ local (appStorage): exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (0.3376ms)
+✔ local (appStorage): treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (0.3905ms)
+✔ local (appStorage): filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.1844ms)
+✔ local (appStorage): ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (0.4502ms)
+✔ local (appStorage): partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (0.8791ms)
+✔ local (appStorage): partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (1.057ms)
+✔ falta o 006 (site no ar antes do banco novo): detecta, as partes novas avisam, e o resto funciona como hoje (0.5152ms)
+✖ 006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_sessoes ainda não): a sessão concluída grava sem elas (0.2706ms)
+✔ faltaO006: tabela ou coluna que falta (42P01, 42703, PGRST204, PGRST205) e mensagens desses casos; o resto não (0.0663ms)
+✔ texto da quantidade (tela do exercício): repetições ou segundos, com o singular (0.0675ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165.0726
+
+✖ failing tests:
+
+test at tests\kids-repositorio-admin.test.mjs:185:1
+✖ 006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_sessoes ainda não): a sessão concluída grava sem elas (0.2706ms)
+  Error: Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.
+      at erroTipado (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:41:54)
+      at falta006 (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:42:24)
+      at erroDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:47:32)
+      at ok (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:57:93)
+      at async tentar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:58:47) {
+    tipo: 'falta006'
+  }
+exit 1

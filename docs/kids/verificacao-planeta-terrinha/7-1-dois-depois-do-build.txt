@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 1 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/titulo-pagina.test.mjs tests/html-renderizado.test.mjs
+
+✔ renders development preview metadata (116.5477ms)
+✔ o index.html gerado pelo build tem o título e a descrição certos (85.9151ms)
+﹣ o index.html do GitHub Pages (quando gerado) tem o título e a descrição certos (0.0621ms) # dist/client/index.html ausente (rode build:pages)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 270.5033
+exit 0

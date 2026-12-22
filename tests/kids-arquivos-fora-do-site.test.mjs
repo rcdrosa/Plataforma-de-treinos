@@ -13,9 +13,10 @@ import { fileURLToPath } from "node:url";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const PULAR = new Set(["node_modules", ".git", "dist", ".vinext", ".wrangler", ".next", ".sites-runtime"]);
-// "Jogo Kids" e "arquivos-do-jogo" NA RAIZ: pastas de trabalho do Vinicius que podem existir na cópia do Drive; estão
-// no .gitignore (nunca vão para o GitHub nem para o site). Em qualquer outro lugar (public/Jogo Kids/…) contam.
-const PULAR_NA_RAIZ = new Set(["Jogo Kids", "arquivos-do-jogo"]);
+// "arquivos-do-jogo" NA RAIZ: pasta de trabalho do Vinicius que pode existir na cópia do Drive; está no .gitignore
+// (nunca vai para o GitHub nem para o site). Em qualquer outro lugar (public/arquivos-do-jogo/…) conta. "Jogo Kids"
+// saiu do .gitignore (G3, Planeta Terrinha): uma pasta com esse nome no repositório passa a ser conferida também.
+const PULAR_NA_RAIZ = new Set(["arquivos-do-jogo"]);
 
 // nomes dos arquivos do jogo (o pacote de hoje e as artes que vão chegar: docs/kids/ARTES.md)
 const ARQUIVO_DO_JOGO = [
@@ -24,6 +25,7 @@ const ARQUIVO_DO_JOGO = [
   /^(zoom|thumb)_[a-z0-9_]+\.(jpe?g|png|webp)$/,
   /^(uni|aves|fox_192|erm_192|vila_walk|bau|bau_aberto|professor_terra|figurinha)\.(png|webp)$/,
   /^(personagem|monstro)_[a-z0-9_-]+\.(png|webp)$/,
+  /^(terrinha|unicornio)_[a-z0-9_-]+\.(png|webp)$/, // tiras do pacote v3 (Professor Terrinha, unicórnio, comemoração)
 ];
 // depois do build o Vite pode acrescentar um código ao nome (vila_ia-AbC123.webp)
 const semCodigo = (nome) => nome.replace(/-[A-Za-z0-9_]{6,12}(\.[a-z0-9]+)$/, "$1");

@@ -1,0 +1,14 @@
+✖ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (54123.9784ms)
+✖ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (30052.6491ms)
+✖ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (30032.1734ms)
+✖ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (0.7771ms)
+✖ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (30030.4863ms)
+✖ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (15065.2512ms)
+ℹ tests 6
+ℹ pass 0
+ℹ fail 6
+✖ failing tests:
+✖ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (54123.9784ms)
+  Error: Timed out waiting for (()=>{const x=JSON.parse(localStorage.getItem('terra-kids-partidas-v1')||'[]').find(p=>p.crianca_id==="b2e0c854-45f3-4221-b889-1351e911598a");return Boolean(x&&x.estado&&x.estado.sessao.estados["deserto-2"]?.feita)})()
+✖ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (30052.6491ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=marcar]")!==null

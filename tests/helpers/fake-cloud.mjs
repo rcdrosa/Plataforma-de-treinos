@@ -76,46 +76,94 @@ export function fakeCloud({ docs = {}, history = [] } = {}) {
  * Supabase FALSO do Jogo Kids, com a mesma cara do cliente supabase-js (from().select/eq/order/upsert e storage), em
  * memória e sem rede. Regras do banco real (supabase/migrations/005_kids.sql): só quem está logado (equipe) lê e
  * grava; upsert com ignoreDuplicates não sobrescreve um id que já existe; não há DELETE.
+ * Planeta Terrinha (006_kids_admin.sql): kids_exercicios (nome único sem diferenciar maiúscula/espaço), kids_filas e
+ * kids_partidas_salvas (chave crianca_id), insert (recusa chave repetida com 23505), update com filtros (eq) e
+ * .select() devolvendo as linhas mudadas. `com006: false` = o banco de hoje: as tabelas novas não existem (PGRST205)
+ * e as colunas novas (resultado, fila_item_id, arquivado) também não (PGRST204 ao gravar, 42703 ao pedir no select).
  */
-export function fakeSupabaseKids({ autenticado = true } = {}) {
-  const state = { autenticado, offline: false, tabelas: { kids_praticantes: new Map(), kids_treinos: new Map(), kids_sessoes: new Map() }, objetos: new Map(), chamadas: [] };
+const TABELAS_006 = ["kids_exercicios", "kids_filas", "kids_partidas_salvas"];
+const COLUNAS_006 = ["resultado", "fila_item_id", "arquivado"];
+const CHAVE_DA_TABELA = { kids_filas: "crianca_id", kids_partidas_salvas: "crianca_id" };
+export function fakeSupabaseKids({ autenticado = true, com006 = true } = {}) {
+  const state = { autenticado, offline: false, com006, tabelas: { kids_praticantes: new Map(), kids_treinos: new Map(), kids_sessoes: new Map(), kids_exercicios: new Map(), kids_filas: new Map(), kids_partidas_salvas: new Map() }, objetos: new Map(), chamadas: [] };
   const erroDeAcesso = () => {
     if (state.offline) return { message: "TypeError: Failed to fetch" };
     if (!state.autenticado) return { message: "JWT expired", code: "PGRST301", status: 401 };
     return null;
   };
+  const faltaTabela = (tabela) => (!state.com006 && TABELAS_006.includes(tabela) ? { code: "PGRST205", message: `Could not find the table 'public.${tabela}' in the schema cache` } : null);
+  const faltaColuna = (tabela, linhas) => {
+    if (state.com006) return null;
+    for (const l of linhas) for (const c of COLUNAS_006) if (l && Object.prototype.hasOwnProperty.call(l, c)) return { code: "PGRST204", message: `Could not find the '${c}' column of '${tabela}' in the schema cache` };
+    return null;
+  };
+  const chave = (tabela) => CHAVE_DA_TABELA[tabela] || "id";
+  const nomeRepetido = (tabela, l) => tabela === "kids_exercicios" && [...state.tabelas[tabela].values()].some((x) => x.id !== l.id && String(x.nome).trim().toLowerCase() === String(l.nome).trim().toLowerCase());
   const resposta = (dados, extra = {}) => Promise.resolve({ data: dados, error: null, ...extra });
-  function consulta(tabela) {
+  function filtravel(executar) {
     const filtros = []; let ordem = null;
-    const executar = () => {
-      state.chamadas.push(`select:${tabela}`);
-      const erro = erroDeAcesso(); if (erro) return Promise.resolve({ data: null, error: erro });
-      let linhas = [...state.tabelas[tabela].values()].map(clone);
-      for (const [c, v] of filtros) linhas = linhas.filter((l) => l[c] === v);
-      if (ordem) linhas.sort((a, b) => String(a[ordem]).localeCompare(String(b[ordem])));
-      return resposta(linhas);
-    };
     const q = {
       eq(c, v) { filtros.push([c, v]); return q; },
       order(c) { ordem = c; return q; },
       limit() { return q; },
-      then(ok, falha) { return executar().then(ok, falha); },
+      select() { q.devolver = true; return q; },
+      then(ok, falha) { return executar(filtros, ordem, q.devolver).then(ok, falha); },
     };
     return q;
   }
+  function consulta(tabela, colunas = "*") {
+    return filtravel((filtros, ordem) => {
+      state.chamadas.push(`select:${tabela}`);
+      const erro = erroDeAcesso() || faltaTabela(tabela); if (erro) return Promise.resolve({ data: null, error: erro });
+      const pedida = !state.com006 && String(colunas).split(",").map((c) => c.trim()).find((c) => COLUNAS_006.includes(c));
+      if (pedida) return Promise.resolve({ data: null, error: { code: "42703", message: `column ${tabela}.${pedida} does not exist` } });
+      let linhas = [...state.tabelas[tabela].values()].map(clone);
+      for (const [c, v] of filtros) linhas = linhas.filter((l) => l[c] === v);
+      if (ordem) linhas.sort((a, b) => String(a[ordem]).localeCompare(String(b[ordem])));
+      return resposta(linhas);
+    });
+  }
   const from = (tabela) => {
     if (!state.tabelas[tabela]) throw new Error(`tabela desconhecida: ${tabela}`);
+    const k = chave(tabela);
     return {
-      select() { return consulta(tabela); },
+      select(colunas) { return consulta(tabela, colunas); },
       upsert(linhas, opcoes = {}) {
-        state.chamadas.push(`upsert:${tabela}:${(Array.isArray(linhas) ? linhas : [linhas]).map((l) => l.id).join(",")}:${opcoes.onConflict || ""}:${opcoes.ignoreDuplicates ? "ignora" : "sobrescreve"}`);
-        const erro = erroDeAcesso(); if (erro) return Promise.resolve({ data: null, error: erro });
-        for (const l of Array.isArray(linhas) ? linhas : [linhas]) {
-          if (!l.id) return Promise.resolve({ data: null, error: { message: "null value in column id" } });
-          if (state.tabelas[tabela].has(l.id) && opcoes.ignoreDuplicates) continue;
-          state.tabelas[tabela].set(l.id, clone(l));
+        const lista = Array.isArray(linhas) ? linhas : [linhas];
+        state.chamadas.push(`upsert:${tabela}:${lista.map((l) => l[k]).join(",")}:${opcoes.onConflict || ""}:${opcoes.ignoreDuplicates ? "ignora" : "sobrescreve"}`);
+        const erro = erroDeAcesso() || faltaTabela(tabela) || faltaColuna(tabela, lista); if (erro) return Promise.resolve({ data: null, error: erro });
+        for (const l of lista) {
+          if (!l[k]) return Promise.resolve({ data: null, error: { message: `null value in column ${k}` } });
+          if (state.tabelas[tabela].has(l[k]) && opcoes.ignoreDuplicates) continue;
+          if (nomeRepetido(tabela, l)) return Promise.resolve({ data: null, error: { code: "23505", message: "duplicate key value violates unique constraint \"kids_exercicios_nome_unico\"" } });
+          state.tabelas[tabela].set(l[k], { ...(state.tabelas[tabela].get(l[k]) || {}), ...clone(l) });
         }
         return resposta(null);
+      },
+      insert(linhas) {
+        const lista = Array.isArray(linhas) ? linhas : [linhas];
+        state.chamadas.push(`insert:${tabela}:${lista.map((l) => l[k]).join(",")}`);
+        const erro = erroDeAcesso() || faltaTabela(tabela) || faltaColuna(tabela, lista); if (erro) return Promise.resolve({ data: null, error: erro });
+        for (const l of lista) {
+          if (state.tabelas[tabela].has(l[k]) || nomeRepetido(tabela, l)) return Promise.resolve({ data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } });
+        }
+        for (const l of lista) state.tabelas[tabela].set(l[k], clone(l));
+        return resposta(null);
+      },
+      update(mudanca) {
+        return filtravel((filtros, _ordem, devolver) => {
+          state.chamadas.push(`update:${tabela}:${filtros.map(([c, v]) => `${c}=${v}`).join("&")}`);
+          const erro = erroDeAcesso() || faltaTabela(tabela) || faltaColuna(tabela, [mudanca]); if (erro) return Promise.resolve({ data: null, error: erro });
+          const mudadas = [];
+          for (const [id, l] of state.tabelas[tabela]) {
+            if (!filtros.every(([c, v]) => l[c] === v)) continue;
+            const nova = { ...l, ...clone(mudanca) };
+            if (nomeRepetido(tabela, nova)) return Promise.resolve({ data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } });
+            state.tabelas[tabela].set(id, nova);
+            mudadas.push(clone(nova));
+          }
+          return resposta(devolver ? mudadas : null);
+        });
       },
     };
   };

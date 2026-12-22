@@ -1,0 +1,89 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-regras.test.mjs tests/kids-repositorio-admin.test.mjs
+
+file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-regras.test.mjs:10
+import { abaAtiva, adicionarAba, ativarAba, atualizarAba, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, tempos, tirarAba } from "../src/funcionalidades/kids/abas.mjs";
+                                                                                                                       ^^^^^^^^
+SyntaxError: The requested module '../src/funcionalidades/kids/abas.mjs' does not provide an export named 'tirarAba'
+    at ModuleJobSync.instantiateSync (node:internal/modules/esm/module_job:635:19)
+    at node:internal/modules/esm/loader:375:11
+    at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+    at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v26.14.0
+✖ tests\kids-regras.test.mjs (120.2835ms)
+✔ Supabase falso: o 006 está lá (local: sempre) (1.0578ms)
+✔ Supabase falso: exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (7.2199ms)
+✔ Supabase falso: treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (6.8651ms)
+✔ Supabase falso: filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.5206ms)
+✔ Supabase falso: ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (1.4799ms)
+✖ Supabase falso: partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (3.0695ms)
+✔ Supabase falso: partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (2.101ms)
+✔ local (appStorage): o 006 está lá (local: sempre) (0.2305ms)
+✔ local (appStorage): exercícios Kids: criar, listar, nome repetido recusado (maiúscula e espaço), medida só repetições ou segundos, aposentar (0.4971ms)
+✔ local (appStorage): treinos: formato novo ao salvar; o antigo é lido convertido; editar troca; arquivar recusa se está em fila pendente e diz em qual criança (0.5291ms)
+✔ local (appStorage): filas: criar (versão 1), gravar com a versão certa sobe; a gravação velha é recusada ("a fila mudou em outro aparelho") (0.2482ms)
+✔ local (appStorage): ponta a ponta da fila: concluir anda, abandonar não anda; cada criança na sua fila (0.487ms)
+✖ local (appStorage): partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (0.5297ms)
+✔ local (appStorage): partida salva: uma por criança; gravar troca; ler volta igual; descartar = vazia (sem apagar a linha) (0.5874ms)
+✔ falta o 006 (site no ar antes do banco novo): detecta, as partes novas avisam, e o resto funciona como hoje (0.7649ms)
+✔ faltaO006: tabela ou coluna que falta (42P01, 42703, PGRST204, PGRST205) e mensagens desses casos; o resto não (0.0842ms)
+✔ texto da quantidade (tela do exercício): repetições ou segundos, com o singular (0.0864ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 15
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 221.968
+
+✖ failing tests:
+
+test at tests\kids-regras.test.mjs:1:1
+✖ tests\kids-regras.test.mjs (120.2835ms)
+  'test failed'
+
+test at tests\kids-repositorio-admin.test.mjs:114:3
+✖ Supabase falso: partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (3.0695ms)
+  AssertionError [ERR_ASSERTION]: a sessão abandonada não volta como partida salva
+  + actual - expected
+  
+  + '00000051-0000-4000-8000-000000000000'
+  - null
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '00000051-0000-4000-8000-000000000000',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-repositorio-admin.test.mjs:114:3
+✖ local (appStorage): partida salva cuja sessão já tem linha (abandonada ou concluída, aqui ou em outro aparelho) não volta (0.5297ms)
+  AssertionError [ERR_ASSERTION]: a sessão abandonada não volta como partida salva
+  + actual - expected
+  
+  + '00000051-0000-4000-8000-000000000000'
+  - null
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '00000051-0000-4000-8000-000000000000',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit 1

@@ -47,7 +47,21 @@ export function desenharMarcaParada(ctx, x, y, sc, t) {
 }
 
 /** Professor Terra (pés em x, y da tela). Com `img` (professor_terra.png) usa a arte; senão, figura provisória. */
-export function desenharProfessor(ctx, x, y, sc, t, img) {
+/**
+ * O Professor Terrinha. `img`: professor_terra.png antigo (opcional). `tira`: { img, quadros, quadro } de uma tira do
+ * pacote v3 (terrinha_*): desenhada com 32 px do cenário para um quadro de 480 px de altura (um pouco maior que o
+ * personagem), pés no chão, sem o "!" (a tira já mostra que ele chama).
+ */
+export function desenharProfessor(ctx, x, y, sc, t, img, tira = null) {
+  if (tira?.img) {
+    const h = tira.img.naturalHeight || tira.img.height;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 8 * sc, 2.6 * sc, 0, 0, 7); ctx.fill();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    desenharQuadro(ctx, tira.img, tira.quadros, tira.quadro, x, y + 0.5 * sc, 32 * sc * (h / 480));
+    ctx.restore();
+    return;
+  }
   const alt = 32 * sc;
   ctx.save();
   ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 7 * sc, 2.4 * sc, 0, 0, 7); ctx.fill();
@@ -126,3 +140,17 @@ export function desenharFigurinha(g, x, y, t, img) {
   g.fillStyle = "#7a4a10"; g.font = "bold 22px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("Terra", 0, 85);
   g.restore();
 }
+
+/**
+ * Um quadro de uma tira (motor/sprites.mjs) com os pés em (x, yPes) e `altura` px de altura; a largura segue a
+ * proporção do quadro. `alpha` opcional.
+ */
+export function desenharQuadro(g, img, quadros, i, x, yPes, altura, alpha = 1) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const sw = w / quadros, q = Math.max(0, Math.min(quadros - 1, Math.floor(i)));
+  const larg = altura * sw / h;
+  g.save(); g.globalAlpha *= alpha;
+  g.drawImage(img, q * sw, 0, sw, h, x - larg / 2, yPes - altura, larg, altura);
+  g.restore();
+}
+

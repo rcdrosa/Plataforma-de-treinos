@@ -1,9 +1,10 @@
-// Jogo Kids: o dado da missão e o sorteio das paradas. Regras puras (sem navegador), testadas em
+// Planeta Terrinha: o dado da missão e o sorteio das paradas. Regras puras (sem navegador), testadas em
 // tests/kids-regras.test.mjs.
 //
-// Regra do Circo (20/12): o dado SÓ divide os N exercícios do treino entre baús e monstros (1 exercício por parada),
-// com pelo menos 1 de cada quando N >= 2, e sempre +1 figurinha. Cada criança tem o próprio sorteio.
-import { BIOMAS, LUGARES_PARADA, LUGARES_REAIS, SEQUENCIAS_MONSTRO, TAREFINHAS } from "./config/temporada-1.mjs";
+// Dado (REGRAS v3, seções 7 e 12): sempre um D20 com as faces 1..N+2 repetidas (N = exercícios do treino da vez), e
+// o resultado é SEMPRE N. A divisão saiu do dado: DIVISAO_MISSAO (baús = arredondar para cima N/2, monstros = o
+// resto), +1 figurinha. A semente só sorteia os lugares das paradas.
+import { BIOMAS, DADO_FACES, DIVISAO_MISSAO, LUGARES_PARADA, LUGARES_REAIS, MAX_EXERCICIOS, SEQUENCIAS_MONSTRO, TAREFINHAS } from "./config/temporada-1.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 
 /** Gerador de números (mulberry32) a partir de uma semente inteira: o mesmo sorteio se repete com a mesma semente. */
@@ -25,21 +26,34 @@ export function sementeNova(cripto = globalThis.crypto) {
   return v[0] || 1;
 }
 
-/** Face do dado (1 a 6). */
-export function rolarDado(aleatorio) {
-  return 1 + Math.floor(aleatorio() * 6);
+function totalDeExercicios(n) {
+  const total = Math.floor(Number(n));
+  if (!(total >= 1)) throw new Error("o treino precisa de pelo menos 1 exercício");
+  if (total > MAX_EXERCICIOS) throw new Error(`o treino tem no máximo ${MAX_EXERCICIOS} exercícios`);
+  return total;
 }
 
 /**
- * Divide N exercícios entre baús e monstros pela face do dado. N >= 2: baús = 1 + ((dado - 1) mod (N - 1)) (entre 1 e
- * N - 1), monstros = o resto. N = 1: face ímpar = baú, par = monstro. Sempre 1 figurinha.
+ * As 20 faces do dado para um treino de N exercícios: os números 1..N+2 (no máximo 1..20) repetidos por igual até
+ * encher as 20 faces. O N aparece pelo menos uma vez.
  */
-export function dividirMissao(n, dado) {
-  const total = Math.floor(Number(n));
-  if (!(total >= 1)) throw new Error("o treino precisa de pelo menos 1 exercício");
-  const face = Math.min(6, Math.max(1, Math.floor(Number(dado)) || 1));
-  if (total === 1) return face % 2 ? { baus: 1, monstros: 0, figurinha: 1 } : { baus: 0, monstros: 1, figurinha: 1 };
-  const baus = 1 + ((face - 1) % (total - 1));
+export function facesDoDado(n) {
+  const total = totalDeExercicios(n);
+  const maior = Math.min(total + 2, DADO_FACES);
+  return Array.from({ length: DADO_FACES }, (_, i) => (i % maior) + 1);
+}
+
+/** Índice da face em que o dado para: a primeira que mostra N (o resultado é sempre N). */
+export function faceDoResultado(faces, n) {
+  const i = faces.indexOf(Math.floor(Number(n)));
+  if (i < 0) throw new Error(`o dado não tem a face ${n}`);
+  return i;
+}
+
+/** Divide N exercícios entre baús e monstros (DIVISAO_MISSAO) e sempre +1 figurinha. N = 1: 1 baú, 0 monstro. */
+export function dividirMissao(n) {
+  const total = totalDeExercicios(n);
+  const baus = Math.min(total, Math.max(1, Math.ceil(total * DIVISAO_MISSAO.fracaoBaus)));
   return { baus, monstros: total - baus, figurinha: 1 };
 }
 
@@ -80,10 +94,10 @@ export function sortearParadas({ baus, monstros, figurinha = 1 }, aleatorio, lug
   return paradas;
 }
 
-/** Missão completa de uma criança: dado, divisão e paradas. `semente` permite refazer o mesmo sorteio. */
+/** Missão completa de uma criança: o dado (sempre N), a divisão e as paradas. `semente` refaz o mesmo sorteio de lugares. */
 export function criarMissao(treino, semente) {
   const aleatorio = criarAleatorio(semente);
-  const dado = rolarDado(aleatorio);
-  const divisao = dividirMissao(treino.itens.length, dado);
-  return { semente, dado, ...divisao, paradas: sortearParadas(divisao, aleatorio) };
+  const n = treino.itens.length;
+  const divisao = dividirMissao(n);
+  return { semente, dado: n, ...divisao, paradas: sortearParadas(divisao, aleatorio) };
 }
