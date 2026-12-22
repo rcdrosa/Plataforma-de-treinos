@@ -9,13 +9,14 @@
 import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS, VEU_ROXO_NO_MAPA } from "../config/temporada-1.mjs";
 import { mascarasDaCena } from "../mapa.mjs";
 import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } from "../mascara.mjs";
-import { conferirTravessia, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
+import { conferirTravessia, intervaloDoQuadro, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
 import { aplicarNevoaGentil, celulaDoPonto, criarNevoa, NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH, revelarEmVolta, revelarTudo } from "../nevoa.mjs";
 import { propriaDe } from "../../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { desenharPersonagem, desenharProfessor, desenharMarcaParada } from "./desenhos.mjs";
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
 import { layoutMinimapa } from "./minimapa.mjs";
+import { criarProtecao } from "./protecao.mjs";
 import { quadroDoProfessor } from "./professor.mjs";
 import { QUADROS } from "./sprites.mjs";
 
@@ -74,6 +75,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   const thumbs = {};
   const nevoaCanvases = {};
   const nevoaSujas = {};
+  const protegido = criarProtecao(); // efeitos que falham são pulados (aviso no console uma vez por efeito)
   const nevoaVista = document.createElement("canvas"); nevoaVista.width = FW * 2; nevoaVista.height = FH * 2;
   const nevoaMascara = document.createElement("canvas"); nevoaMascara.width = FW * 2; nevoaMascara.height = FH * 2;
 
@@ -281,7 +283,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   function quadro(agora) {
     if (!rodando || destruido) return;
     raf = requestAnimationFrame(quadro);
-    const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+    const dt = intervaloDoQuadro(agora, ultimo); ultimo = agora;
     const dpr = redimensionar();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#101214"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!cena) return;
@@ -297,8 +299,9 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     vista = { ox, oy, sc };
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.drawImage(cena.img, 0, 0, cena.img.naturalWidth, cena.img.naturalHeight, ox, oy, Math.round(W * sc), Math.round(H * sc));
-    if (cena.efeitos) cena.efeitos.desenhar(ctx, canvas, ox, oy, sc, t, dt, mapa.x, mapa.y);
-    if (cena.fauna) cena.fauna.desenhar(ctx, ox, oy, sc, dt, mapa.x, mapa.y);
+    // efeitos animados (a Vila protege cada um por dentro): um erro neles não para o quadro (névoa, personagem...)
+    if (cena.efeitos) protegido("efeitos da Vila", () => cena.efeitos.desenhar(ctx, canvas, ox, oy, sc, t, dt, mapa.x, mapa.y));
+    if (cena.fauna) protegido("bichos do Gelo", () => { ctx.save(); try { cena.fauna.desenhar(ctx, ox, oy, sc, dt, mapa.x, mapa.y); } finally { ctx.restore(); } });
     // marcas das paradas que já foram vistas (debaixo da névoa)
     const n = mapa.nevoas[cena.id];
     for (const p of paradas(cena.id)) {

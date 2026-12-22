@@ -2,6 +2,21 @@
 // Regras puras portadas do protótipo (prototipo-referencia.html: frame0 e tickTravel).
 import { andavel, ALTURA_CENA, LARGURA_CENA } from "./mascara.mjs";
 
+/** Maior intervalo de um quadro (aba escondida, computador ocupado): o personagem não "pula". */
+const INTERVALO_MAXIMO = 0.05;
+
+/**
+ * Intervalo do quadro em segundos, entre 0 e 0,05. `agora` = horário que o navegador passa ao requestAnimationFrame;
+ * `ultimo` = o do quadro anterior (ou o performance.now() lido ao continuar). O horário do quadro é o do COMEÇO do
+ * quadro e pode ser anterior ao performance.now() lido em continuar(): sem este piso o primeiro quadro tinha
+ * intervalo negativo, e a fumaça da Vila fazia Math.pow(idade negativa, 0.8) = NaN no raio do gradiente
+ * (relatos de 21/12/2026). NaN (ou valor que falta) também vira 0.
+ */
+export function intervaloDoQuadro(agora, ultimo) {
+  const dt = (agora - ultimo) / 1000;
+  return Number.isFinite(dt) ? Math.max(0, Math.min(INTERVALO_MAXIMO, dt)) : 0;
+}
+
 /** Direções do atlas do personagem (linhas do uni.png): 0 S, 1 N, 2 E, 3 W, 4 SE, 5 SW, 6 NE, 7 NW. */
 export function direcaoDoMovimento(dx, dy, atual = 0) {
   if (!dx && !dy) return atual;

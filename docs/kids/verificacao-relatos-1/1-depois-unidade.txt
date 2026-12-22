@@ -1,0 +1,15 @@
+✔ intervalo do quadro: horário do quadro anterior ao último lido dá 0 (nunca negativo); NaN dá 0; mais de 50 ms fica 50 ms (0.4169ms)
+✔ proteção dos efeitos: o que lança é pulado, avisa UMA vez por efeito (com o erro) e os seguintes continuam (4.2329ms)
+✔ névoa da cena vila: andando por todo o caminho alcançável, com o raio mínimo (6), toda célula de caminho alcançável abre (830.4837ms)
+✔ névoa da cena gelo: andando por todo o caminho alcançável, com o raio mínimo (6), toda célula de caminho alcançável abre (879.7456ms)
+✔ névoa da cena floresta: andando por todo o caminho alcançável, com o raio mínimo (6), toda célula de caminho alcançável abre (722.3562ms)
+✔ névoa da cena deserto: andando por todo o caminho alcançável, com o raio mínimo (6), toda célula de caminho alcançável abre (600.2427ms)
+✔ névoa da cena pantano: andando por todo o caminho alcançável, com o raio mínimo (6), toda célula de caminho alcançável abre (554.7045ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3788.6282

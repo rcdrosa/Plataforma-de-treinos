@@ -1,6 +1,7 @@
 import type { Mascara } from "./mascara.mjs";
 import type { Saida } from "./config/temporada-1.mjs";
 
+export function intervaloDoQuadro(agora: number, ultimo: number | undefined): number;
 export function direcaoDoMovimento(dx: number, dy: number, atual?: number): number;
 export function vetorDasTeclas(teclas: Set<string>): { dx: number; dy: number };
 export function alvoDeTexto(el: { tagName?: string; isContentEditable?: boolean } | Element | null | undefined): boolean;

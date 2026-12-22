@@ -1,0 +1,26 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 --test-name-pattern=no jogo tests/navegador-kids-relatos.test.mjs
+
+foco ao chegar no mapa: BODY  
+✖ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (31471.5543ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32667.7346
+
+✖ failing tests:
+
+test at tests\navegador-kids-relatos.test.mjs:71:1
+✖ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (31471.5543ms)
+  Error: Timed out waiting for window.__terraKids.posicao.x>846
+  estado: {"pos":{"cena":"vila","x":836,"y":600},"iris":1,"modal":"Unhandled Script Error‹50 of 50›–×Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite.TypeError: The provided double value is non-finite.drawFumacahttp://127.0.0.1:57404/src/funcionalidades/kids/motor/efeitos-vila.mjs:912:18Object.desenharhttp://127.0.0.1:57404/src/funcionalidades/kids/motor/efeitos-vila.mjs:933:4quadrohttp://127.0.0.1:57404/src/funcionalidades/kids/motor/motor-mapa.mjs:563:34","foco":"BODY","erros":58,"primeiro":"TypeError: The provided double value is non-finite.\n    at drawFumaca (http://127.0.0.1:57404/src/funcionalidades/kids/motor/efeitos-vila.mjs:912:18)\n    at Object.desenhar (http://127.0.0.1:57404/src/funcionalidades/kids/motor/efeitos-vila.mjs:933:4)\n    at quadro (http://127.0.0.1:57404/src/funcionalidades/kids/motor/motor-mapa.mjs:563:34)"}
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-relatos.test.mjs:86:13)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

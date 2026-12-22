@@ -2,6 +2,7 @@
 // cachoeira). Portado do protótipo (prototipo-referencia.html, "EFEITOS" e "EFEITOS 2"), sem o painel de teste.
 // Coordenadas em pixels do cenário (1672 x 941). Só roda no navegador (usa canvas).
 import { ALTURA_CENA as H, LARGURA_CENA as W } from "../mascara.mjs";
+import { criarProtecao } from "./protecao.mjs";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -51,6 +52,7 @@ void main(){
  */
 export function criarEfeitosVila(src, aves) {
   const ss = src.naturalWidth / W;
+  const protegido = criarProtecao();
   const drops = [], smoke = [], rings = [], leaves = [], mist = [];
   let tDrop = 0, tRing = 0, tLeaf = 0, tMist = 0;
   const tSmoke = CHIM.map((_, i) => i * 0.19);
@@ -376,15 +378,20 @@ export function criarEfeitosVila(src, aves) {
   }
 
   return {
-    desenhar(c2d, canvas, ox, oy, scp, t, dt, px, py) {
+    desenhar(c2d, canvas, ox, oy, scp, t, dtQuadro, px, py) {
       ctx = c2d; cv = canvas; ox_ = ox; oy_ = oy; sc = scp;
-      drawFonte(t, dt);
-      drawFlowers(t);
-      drawFlags(t);
-      drawRio(t, dt);
-      drawFumaca(dt);
-      drawLeaves(t, dt);
-      drawBirds(dt, px, py);
+      // intervalo nunca negativo nem NaN: com intervalo negativo, a fumaça recém-nascida ficava com idade negativa e
+      // Math.pow(idade, 0.8) = NaN no raio do gradiente (relatos de 21/12/2026). O motor já manda >= 0; isto é a garantia.
+      const dt = Number.isFinite(dtQuadro) ? Math.max(0, Math.min(0.05, dtQuadro)) : 0;
+      // cada efeito é protegido: um que falha é pulado (aviso no console uma vez) e os outros continuam
+      const efeito = (nome, desenhar) => protegido(nome, () => { ctx.save(); try { desenhar(); } finally { ctx.restore(); } });
+      efeito("fonte", () => drawFonte(t, dt));
+      efeito("flores", () => drawFlowers(t));
+      efeito("bandeiras", () => drawFlags(t));
+      efeito("rio e cachoeira", () => drawRio(t, dt));
+      efeito("fumaça das chaminés", () => drawFumaca(dt));
+      efeito("folhas", () => drawLeaves(t, dt));
+      efeito("pássaros", () => drawBirds(dt, px, py));
     },
     liberar() { base = null; cropCache.clear(); water = null; rioLayer = null; glTex = null; GL = null; glCv = null; },
   };
