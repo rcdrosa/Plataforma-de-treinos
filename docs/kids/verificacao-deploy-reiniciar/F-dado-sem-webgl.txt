@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (7 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-dado.test.mjs
+
+﹣ 1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro (50669.1674ms) # parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)
+﹣ 2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros (16506.6911ms) # parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)
+✔ 3. sem WebGL: o dado 2D mostra o mesmo N e o jogo segue (5548.1835ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 74137.3519
+exit 0

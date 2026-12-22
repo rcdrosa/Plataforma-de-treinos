@@ -107,10 +107,28 @@ export async function startViteApp({ readyTimeoutMs = 120_000 } = {}) {
   throw Error("Vite did not start");
 }
 
+/**
+ * Opções de desenho do Chrome:
+ *   - fora do CI (laptop): como sempre, --disable-gpu (no Windows o WebGL vem do desenho por software do próprio
+ *     Windows, "Microsoft Basic Render Driver");
+ *   - com CI ligada (GitHub Actions, que liga CI=true): no Linux, com --disable-gpu, o Chrome sem tela não tem WebGL
+ *     e o dado do Planeta Terrinha cairia no 2D. --enable-unsafe-swiftshader libera o WebGL por software (SwiftShader;
+ *     conferido aqui: o renderizador passa a ser "SwiftShader Device"). O --disable-gpu fica: com
+ *     --use-gl=angle --use-angle=swiftshader o Chrome passava a compor a tela e o canvas 2D do mapa pelo SwiftShader e
+ *     caía de ~47 para ~13 quadros por segundo (os testes do mapa estouravam o tempo); assim fica em ~51;
+ *   - TERRA_CHROME_SEM_WEBGL=1: Chrome SEM WebGL (reproduz aqui o Chrome sem tela do GitHub Actions); só para ensaio.
+ */
+export function opcoesDeDesenho(env = process.env) {
+  const ci = Boolean(env.CI) && env.CI !== "false" && env.CI !== "0";
+  const opcoes = ci ? ["--disable-gpu", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--disable-gpu"];
+  if (env.TERRA_CHROME_SEM_WEBGL === "1") opcoes.push("--disable-3d-apis", "--disable-webgl");
+  return opcoes;
+}
+
 /** Abre o Chrome headless com um perfil temporário e conecta pelo DevTools. */
 export async function connectBrowser(perfilPrefix = "terra-browser-") {
   const perfilDir = await mkdtemp(join(tmpdir(), perfilPrefix));
-  const browser = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${perfilDir}`, "about:blank"], { stdio: "ignore" });
+  const browser = spawn(chromePath, ["--headless=new", ...opcoesDeDesenho(), "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${perfilDir}`, "about:blank"], { stdio: "ignore" });
   let socket;
   const close = async () => {
     try { if (socket?.readyState === WebSocket.OPEN) await Promise.race([send("Browser.close"), delay(1000)]); } catch { /* já fechado */ }

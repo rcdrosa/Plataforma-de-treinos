@@ -1,0 +1,74 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 7 copiado(s), 0 apagado(s) (11 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-reiniciar.test.mjs
+
+✖ 1. PIN errado: nada muda (a mesma sessão, os mesmos baús feitos, nada gravado) (95740.6665ms)
+✖ 2. cancelar no "Tem certeza?": nada muda (15086.2876ms)
+✖ 3. PIN certo + Sim: abandonada; a Lia recomeça do dado com o mesmo treino, mapa e névoa do zero, e joga (15092.7525ms)
+✖ 4. recarregar depois de reiniciar: volta a sessão nova (0.5252ms)
+✖ 5. na administração: o histórico mostra Abandonado e a fila não andou (176.0447ms)
+✖ 6. duas crianças: as duas reiniciam (35578.4401ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163319.6614
+
+✖ failing tests:
+
+test at tests\navegador-kids-reiniciar.test.mjs:91:1
+✖ 1. PIN errado: nada muda (a mesma sessão, os mesmos baús feitos, nada gravado) (95740.6665ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=janela-sair] [data-kids=reiniciar]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async pedirReinicio (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:76:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:96:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at tests\navegador-kids-reiniciar.test.mjs:107:1
+✖ 2. cancelar no "Tem certeza?": nada muda (15086.2876ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=janela-sair] [data-kids=reiniciar]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async pedirReinicio (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:76:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:108:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-reiniciar.test.mjs:119:1
+✖ 3. PIN certo + Sim: abandonada; a Lia recomeça do dado com o mesmo treino, mapa e névoa do zero, e joga (15092.7525ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=janela-sair] [data-kids=reiniciar]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async pedirReinicio (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:76:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:120:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-reiniciar.test.mjs:143:1
+✖ 4. recarregar depois de reiniciar: volta a sessão nova (0.5252ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'id')
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:144:98)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-reiniciar.test.mjs:152:1
+✖ 5. na administração: o histórico mostra Abandonado e a fila não andou (176.0447ms)
+  Error: Uncaught
+      at Object.evaluate (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:155:185)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:158:16)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-reiniciar.test.mjs:162:1
+✖ 6. duas crianças: as duas reiniciam (35578.4401ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=janela-sair] [data-kids=reiniciar]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async pedirReinicio (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:76:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-reiniciar.test.mjs:171:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)

@@ -1,0 +1,6 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 21 copiado(s), 0 apagado(s) (9 s)
+
+> terra-treinos@0.1.0 typecheck
+> tsc --noEmit
+

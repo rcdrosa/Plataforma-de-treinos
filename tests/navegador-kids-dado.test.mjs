@@ -3,6 +3,9 @@
 //      depois mostra a divisão (2 baús, 1 monstro);
 //   2. treino de 7 exercícios: faces 1 a 9, para no 7 (4 baús, 3 monstros);
 //   3. sem WebGL (getContext devolve null): o dado 2D mostra o mesmo N, e o jogo segue.
+// Se o próprio navegador do teste não tiver WebGL (Chrome sem tela de um CI), 1 e 2 conferem o dado 2D com o mesmo N e
+// o jogo seguindo, e saem como PULADOS na parte 3D (com o motivo). No GitHub o Chrome sobe com SwiftShader (CI=true,
+// ver tests/helpers/browser.mjs) e tem WebGL. Para ensaiar sem WebGL aqui: TERRA_CHROME_SEM_WEBGL=1.
 // A face "virada para a tela" vem da rotação REAL do dado depois de parar (a normal que mais aponta para a câmera),
 // não do alvo pedido. Com TERRA_CAPTURAS=<pasta> grava dado-n3.png, dado-n7.png e dado-2d.png (o dado é desenhado
 // por código: as capturas não têm arte do pacote).
@@ -56,6 +59,25 @@ async function chegarNoDado(crianca, n) {
   await b.waitFor(`${existe("[data-kids=tela-dado]")}&&document.querySelector('[data-kids=tela-dado]').dataset.modo!=='carregando'`, 60000);
 }
 
+/** O navegador do teste tem WebGL? (o mesmo teste que o jogo faz: um contexto webgl de um canvas novo) */
+const temWebGL = () => b.evaluate("(()=>{try{const c=document.createElement('canvas');return Boolean(c.getContext('webgl2')||c.getContext('webgl'))}catch{return false}})()");
+
+/**
+ * Rola o dado e devolve a face que parou. Com WebGL, EXIGE o 3D (a face virada para a tela). Sem WebGL (Chrome sem
+ * tela de algum CI), confere o dado 2D como no teste 3 e marca o teste como pulado na parte 3D (aparece no resultado).
+ */
+async function rolar(t, n) {
+  if (!(await temWebGL())) {
+    assert.equal(await b.evaluate("document.querySelector('[data-kids=tela-dado]').dataset.modo"), "2d", "sem WebGL o dado é 2D");
+    await clicar("[data-kids=rolar]");
+    await b.waitFor(existe("[data-kids=dado-2d][data-face]"), 30000);
+    assert.equal(await texto("[data-kids=dado-2d]"), String(n), "o dado 2D mostra o mesmo número");
+    t.skip("parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)");
+    return b.evaluate("document.querySelector('[data-kids=dado-2d]').dataset.face");
+  }
+  return rolar3D();
+}
+
 /** Rola o dado 3D e devolve a face que ficou virada para a tela. */
 async function rolar3D() {
   assert.equal(await b.evaluate("document.querySelector('[data-kids=tela-dado]').dataset.modo"), "3d", "o navegador tem WebGL: o dado é 3D");
@@ -69,10 +91,10 @@ async function rolar3D() {
 
 const missao = () => b.evaluate("(()=>{const m=document.querySelector('[data-kids=missao]');return{face:m.dataset.face,baus:m.dataset.baus,monstros:m.dataset.monstros,texto:m.textContent}})()");
 
-test("1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro", async () => {
+test("1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro", async (t) => {
   await chegarNoDado("Bia", 3);
   assert.equal(await texto("[data-kids=faces-do-dado]"), "1,2,3,4,5,1,2,3,4,5,1,2,3,4,5,1,2,3,4,5");
-  assert.equal(await rolar3D(), "3", "a face 3 parou virada para a tela");
+  assert.equal(await rolar(t, 3), "3", "a face 3 parou virada para a tela");
   const m = await missao();
   assert.deepEqual([m.face, m.baus, m.monstros], ["3", "2", "1"]);
   assert.match(m.texto, /Saiu 3! Sua missão: 2 baús 🧰, 1 monstro 👾 e 1 figurinha ⭐/);
@@ -81,13 +103,16 @@ test("1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois m
   await b.waitFor(existe("[data-kids=mapa]"), 60000);
 });
 
-test("2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros", async () => {
+test("2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros", async (t) => {
   await chegarNoDado("Caio", 7);
   assert.equal(await texto("[data-kids=faces-do-dado]"), "1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7,8,9,1,2");
-  assert.equal(await rolar3D(), "7", "a face 7 parou virada para a tela");
+  assert.equal(await rolar(t, 7), "7", "a face 7 parou virada para a tela");
   const m = await missao();
   assert.deepEqual([m.face, m.baus, m.monstros], ["7", "4", "3"]);
   await capturar("dado-n7.png");
+  // o jogo segue (também no 2D)
+  await clicar("[data-kids=ok-dado]");
+  await b.waitFor(existe("[data-kids=mapa]"), 60000);
 });
 
 test("3. sem WebGL: o dado 2D mostra o mesmo N e o jogo segue", async () => {

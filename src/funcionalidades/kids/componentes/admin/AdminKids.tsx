@@ -3,7 +3,7 @@
 // Exercícios Kids) e o "▶ Começar o jogo" verde, grande, sempre no alto à direita. Não precisa dos arquivos do jogo:
 // só a foto da Vila para a prévia da névoa, que chega sozinha (e, sem ela, a prévia mostra um fundo liso).
 // Sem a atualização 006 do banco: a faixa amarela no alto, e o que é novo (fila, exercícios, editar treinos) desligado.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { VELOCIDADE } from "../../config/temporada-1.mjs";
 import { avisos } from "../../fila.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
@@ -18,9 +18,45 @@ import { JanelaQuemJoga, type EscolhaJogo } from "./JanelaQuemJoga";
 type Aba = "inicio" | "criancas" | "treinos" | "exercicios";
 const ABAS: Array<[Aba, string]> = [["inicio", "Início"], ["criancas", "Crianças"], ["treinos", "Treinos Kids"], ["exercicios", "Exercícios Kids"]];
 
-export function AdminKids({ repo, vila, jaJogando, abrirQuemJoga, onComecar, onVoltarAoJogo, onMenu }: {
+/**
+ * Rodapé: "Limpar jogo travado deste aparelho" (pede confirmação). Apaga só o jogo em andamento DESTE navegador; cada
+ * criança que estava jogando vira "abandonada" (o treino volta na fila). Devolve a mensagem do resultado.
+ */
+function LimparJogoTravado({ onLimpar, depois }: { onLimpar: () => Promise<string>; depois: () => void }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [estado, setEstado] = useState<"parado" | "limpando" | "feito">("parado");
+  const [mensagem, setMensagem] = useState("");
+  const trava = useRef(false);
+  async function limpar() {
+    if (trava.current) return;
+    trava.current = true;
+    setEstado("limpando");
+    try { setMensagem(await onLimpar()); }
+    catch (e) { setMensagem(`Não deu para limpar: ${(e as Error).message || "erro"}`); }
+    finally { trava.current = false; setEstado("feito"); setConfirmando(false); depois(); }
+  }
+  return (
+    <footer className="kj-ad-main" data-kids="rodape-admin" style={{ paddingTop: 0 }}>
+      {!confirmando ? (
+        <button type="button" className="kj-ad-btn kj-ad-peq" data-kids="limpar-jogo" onClick={() => { setMensagem(""); setConfirmando(true); }}>Limpar jogo travado deste aparelho</button>
+      ) : (
+        <div className="kj-ad-card" data-kids="confirmar-limpar">
+          <p className="kj-ad-aviso kj-ad-aviso-vermelho" role="alert">Isso apaga só a partida em andamento DESTE aparelho; o histórico e as filas não mudam</p>
+          <div className="kj-ad-acoes">
+            <button type="button" className="kj-ad-btn kj-ad-pri" disabled={estado === "limpando"} data-kids="sim-limpar" onClick={() => void limpar()}>Sim, limpar</button>
+            <button type="button" className="kj-ad-btn" disabled={estado === "limpando"} onClick={() => setConfirmando(false)}>Não</button>
+          </div>
+        </div>
+      )}
+      {mensagem && <p className="kj-ad-gravacao" role="status" data-kids="resultado-limpar">{mensagem}</p>}
+    </footer>
+  );
+}
+
+export function AdminKids({ repo, vila, jaJogando, abrirQuemJoga, onComecar, onVoltarAoJogo, onLimparJogo, onMenu }: {
   repo: RepositorioKids; vila: HTMLImageElement | null; jaJogando: string[]; abrirQuemJoga: boolean;
   onComecar: (escolhas: EscolhaJogo[], opcoes: Opcoes, revelar: boolean) => void; onVoltarAoJogo?: () => void; onMenu: () => void;
+  onLimparJogo?: () => Promise<string>;
 }) {
   const { dados, erro, recarregar } = useDadosAdmin(repo);
   const [aba, setAba] = useState<Aba>("inicio");
@@ -74,6 +110,7 @@ export function AdminKids({ repo, vila, jaJogando, abrirQuemJoga, onComecar, onV
           </section>
         )}
       </main>
+      {onLimparJogo && <LimparJogoTravado onLimpar={onLimparJogo} depois={recarregar} />}
       {quemJoga && dados && (
         <JanelaQuemJoga dados={dados} repo={repo} jaJogando={jaJogando} onCancelar={() => setQuemJoga(false)}
           onComecar={(e) => onComecar(e, { velocidade: modoTeste ? velocidade : VELOCIDADE.padrao, modoTeste }, modoTeste && revelar)} />

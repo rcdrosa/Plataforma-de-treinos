@@ -1,0 +1,79 @@
+== typecheck 01:43:35
+exit 0
+== lint 01:43:54
+exit 0
+== build 01:44:33
+exit 0
+== test:rapido 01:45:00
+exit 0
+ℹ tests 1461
+ℹ pass 1460
+ℹ fail 0
+ℹ skipped 1
+== navegador-kids-dado 01:48:52
+exit 0
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-reiniciar 01:50:38
+exit 0
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-relatos 01:53:22
+exit 0
+ℹ tests 4
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 1
+== navegador-kids 01:54:45
+exit 0
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-admin 01:58:07
+exit 0
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-comemoracao 01:59:18
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-fila 02:01:29
+exit 0
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+== navegador-kids-monstro 02:04:43
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ skipped 0
+== navegador-pin-teclado 02:06:33
+exit 0
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+== CI=true navegador-kids-relatos 02:09:15
+exit 0
+ℹ tests 4
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 1
+== CI=true navegador-kids 02:10:53
+exit 1
+ℹ tests 9
+ℹ pass 0
+ℹ fail 9
+ℹ skipped 0
+FIM
