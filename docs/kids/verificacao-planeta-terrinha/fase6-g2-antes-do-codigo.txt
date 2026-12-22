@@ -1,4 +1,4 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
 
 > terra-treinos@0.1.0 test:arquivo
@@ -32,7 +32,7 @@ test at tests\navegador-kids.test.mjs:319:1
   + null
   - 'desligada'
   
-      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:324:10)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:324:10)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
     generatedMessage: false,

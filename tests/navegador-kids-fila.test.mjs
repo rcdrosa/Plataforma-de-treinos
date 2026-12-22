@@ -9,7 +9,11 @@
 //   6. o Professor tira da fila o treino da partida salva -> só "Começar nova".
 // E os achados do revisor (7.2): 7. Encerrar que falha no meio; 8. partida encerrada em outro aparelho (a leitura das
 // partidas salvas que falha está em navegador-kids-admin, teste 3: no modo local a leitura não falha).
+// Com TERRA_CAPTURAS=<pasta> grava sair.png, sair-encerrar.png, quem-joga-partida-salva.png e aviso-outro-aparelho.png
+// (arquivos do jogo FALSOS: as capturas não têm arte do pacote).
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { after, before, test } from "node:test";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
 import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
@@ -45,16 +49,30 @@ async function filaNaTela() {
   await planeta.crianca("Lia");
   return b.evaluate("[...document.querySelectorAll('[data-kids=item-fila]')].map(x=>[x.dataset.treino,x.dataset.estado])");
 }
+async function capturar(nome) {
+  const pasta = process.env.TERRA_CAPTURAS;
+  if (!pasta) return;
+  await mkdir(pasta, { recursive: true });
+  // o botão "Registrar erro" dos ADULTOS fica por cima: some com ele só durante a captura
+  const esconder = "[...document.body.querySelectorAll('*')].filter(el=>!el.closest('.kj-tela,.kj-ad-modal,[data-kids=aviso-comecar]')&&getComputedStyle(el).position==='fixed')";
+  await b.evaluate(`${esconder}.forEach(el=>{el.dataset.capturaEscondido=el.style.visibility||'-';el.style.visibility='hidden'})`);
+  const { data } = await b.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  await b.evaluate("document.querySelectorAll('[data-captura-escondido]').forEach(el=>{el.style.visibility=el.dataset.capturaEscondido==='-'?'':el.dataset.capturaEscondido;delete el.dataset.capturaEscondido})");
+  await writeFile(path.join(pasta, nome), Buffer.from(data, "base64"));
+}
+let capturouSair = false;
 /** "Sair" no jogo e uma das escolhas; termina no PIN. */
 async function sair(escolha) {
   await clicar("[data-kids=sair]");
   await b.waitFor(existe("[data-kids=janela-sair]"));
+  if (!capturouSair) await capturar("sair.png");
   if (escolha === "continuar-depois") {
     await clicar("[data-kids=continuar-depois]");
   } else {
     await clicar("[data-kids=encerrar]");
     await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
     assert.match(await b.evaluate("document.querySelector('[data-kids=janela-sair]').innerText"), /Tem certeza\? O progresso desta partida será perdido/);
+    if (!capturouSair) { await capturar("sair-encerrar.png"); capturouSair = true; }
     await clicar("[data-kids=confirmar-encerrar]");
   }
   await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
@@ -149,6 +167,7 @@ test("3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado
   await clicar("[data-kids=comecar-jogo]");
   await b.waitFor(existe("[data-kids=escolha-crianca][data-crianca=Lia] [data-kids=partida-salva]"), 30000);
   assert.equal(await b.evaluate("document.querySelector('[data-kids=continuar-partida]').checked"), true, "Continuar partida é o padrão");
+  await capturar("quem-joga-partida-salva.png");
   await clicar("[data-kids=cancelar-quem-joga]");
   await comecarLia("continuar");
   const depois = await jogo.sessaoDe("Lia");
@@ -255,5 +274,6 @@ test("8. a partida deste navegador já foi encerrada em outro aparelho: ao reabr
   assert.equal((await jogo.jogoGuardado())?.abas.length ?? 0, 0);
   await planeta.pin();
   assert.match(await b.evaluate("document.querySelector('[data-kids=aviso-comecar]')?.innerText||''"), /A partida de Lia já foi encerrada em outro aparelho/);
+  await capturar("aviso-outro-aparelho.png");
   assert.equal((await partidaDaLia())?.estado ?? null, null, "a partida salva não volta");
 });

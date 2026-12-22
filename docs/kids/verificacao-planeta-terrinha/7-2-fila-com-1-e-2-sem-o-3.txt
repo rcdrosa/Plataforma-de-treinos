@@ -1,4 +1,4 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
 
 > terra-treinos@0.1.0 test:arquivo
@@ -27,18 +27,18 @@
 test at tests\navegador-kids-fila.test.mjs:237:1
 ✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (23.0954ms)
   Error: Uncaught
-      at evaluate (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:141:185)
-      at async Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:131)
-      at async comecarLia (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:67:111)
-      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:239:3)
+      at evaluate (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:141:185)
+      at async Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:131)
+      at async comecarLia (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:67:111)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:239:3)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
 
 test at tests\navegador-kids-fila.test.mjs:256:1
 ✖ 9. a leitura das partidas salvas falha: ▶ Começar fica desligado (começar apagaria a partida salva) e 'Tentar de novo' lê outra vez (30070.1559ms)
   Error: Timed out waiting for document.querySelector("[data-kids=falhou-ler-partidas]")!==null
-      at Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
-      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:261:5)
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:261:5)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
 exit 1

@@ -1,4 +1,4 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (1 s)
 
 > terra-treinos@0.1.0 test:arquivo
@@ -36,11 +36,11 @@
 test at tests\kids-repositorio-admin.test.mjs:185:1
 ✖ 006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_sessoes ainda não): a sessão concluída grava sem elas (0.2706ms)
   Error: Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.
-      at erroTipado (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:41:54)
-      at falta006 (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:42:24)
-      at erroDe (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:47:32)
-      at ok (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:57:93)
-      at async tentar (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:58:47) {
+      at erroTipado (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:41:54)
+      at falta006 (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:42:24)
+      at erroDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:47:32)
+      at ok (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:57:93)
+      at async tentar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/kids/repositorio-kids.mjs:58:47) {
     tipo: 'falta006'
   }
 exit 1

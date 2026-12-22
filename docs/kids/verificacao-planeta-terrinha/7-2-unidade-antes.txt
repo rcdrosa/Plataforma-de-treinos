@@ -1,10 +1,10 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (1 s)
 
 > terra-treinos@0.1.0 test:arquivo
 > node --test --test-timeout=120000 tests/kids-regras.test.mjs tests/kids-repositorio-admin.test.mjs
 
-file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/kids-regras.test.mjs:10
+file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-regras.test.mjs:10
 import { abaAtiva, adicionarAba, ativarAba, atualizarAba, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, tempos, tirarAba } from "../src/funcionalidades/kids/abas.mjs";
                                                                                                                        ^^^^^^^^
 SyntaxError: The requested module '../src/funcionalidades/kids/abas.mjs' does not provide an export named 'tirarAba'
@@ -57,7 +57,7 @@ test at tests\kids-repositorio-admin.test.mjs:114:3
   + '00000051-0000-4000-8000-000000000000'
   - null
   
-      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
     generatedMessage: false,
@@ -76,7 +76,7 @@ test at tests\kids-repositorio-admin.test.mjs:114:3
   + '00000051-0000-4000-8000-000000000000'
   - null
   
-      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-repositorio-admin.test.mjs:123:12)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
     generatedMessage: false,

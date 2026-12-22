@@ -1,4 +1,4 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
 
 > terra-treinos@0.1.0 test:rapido
@@ -1464,14 +1464,14 @@ rapido: 141 arquivos de teste
 test at tests\html-renderizado.test.mjs:7:1
 ✖ renders development preview metadata (26.863ms)
   TypeError [Error]: worker.fetch is not a function
-      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/html-renderizado.test.mjs:12:33)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/html-renderizado.test.mjs:12:33)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
 
 test at tests\titulo-pagina.test.mjs:18:1
 ✖ o index.html gerado pelo build tem o título e a descrição certos (37.8419ms)
   TypeError [Error]: worker.fetch is not a function
-      at TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/titulo-pagina.test.mjs:22:33)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/titulo-pagina.test.mjs:22:33)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
 test:rapido exit 1

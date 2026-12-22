@@ -1,4 +1,4 @@
-[local] cópia de trabalho: C:\Users\vinir\AppData\Local\PlataformaTerra\trabalho
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
 [local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (2 s)
 
 > terra-treinos@0.1.0 test:arquivo
@@ -25,9 +25,9 @@
 test at tests\navegador-kids-fila.test.mjs:235:1
 ✖ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (90076.1186ms)
   Error: Timed out waiting for document.querySelector("[data-kids=pin-ricardo] input")!==null
-      at Object.waitFor (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
-      at async Object.pin (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:15:5)
-      at async TestContext.<anonymous> (file:///C:/Users/vinir/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:236:3)
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async Object.pin (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:15:5)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-fila.test.mjs:236:3)
       at async Test.run (node:internal/test_runner/test:1454:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
 exit 1

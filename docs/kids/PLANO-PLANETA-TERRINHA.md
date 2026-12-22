@@ -53,7 +53,7 @@ Legenda: pendente | feito | feito com ressalva | não feito.
 | 6 | G1 | cabeçalho do 005 | `supabase/migrations/005_kids.sql` (só comentário) | teste PGlite do 005 continua passando | feito (Fase 6) |
 | 6 | G2 | música desligada lembrada ao recarregar | `motor/musica.mjs`, catálogo do backup | teste | feito (Fase 6) |
 | 6 | G3 | tirar "Jogo Kids/" do `.gitignore` | `.gitignore` | `kids-arquivos-fora-do-site` | feito (Fase 6) |
-| 7 | 7.1–7.5 | conferência, revisor, capturas, PR em rascunho, relatório | `docs/kids/RELATORIO-PLANETA-TERRINHA.md` | saídas gravadas | pendente |
+| 7 | 7.1–7.5 | conferência, revisor, capturas, PR em rascunho, relatório | `docs/kids/RELATORIO-PLANETA-TERRINHA.md` | saídas gravadas | feito (Fase 7) |
 
 ## Decisões de desenho tomadas na Fase 0 (detalhe no relatório)
 
@@ -176,3 +176,9 @@ Ressalvas da Fase 1:
 - G2: teste novo `7b` em `navegador-kids`: antes do código ℹ pass 8, ℹ fail 1 ("a escolha fica guardada", `fase6-g2-antes-do-codigo.txt`); depois ℹ pass 9, ℹ fail 0 (`fase6-g2-depois-do-codigo.txt`). A escolha fica em `terra-kids-musica-v1` pelo `appStorage` (já classificada `exclude` na Fase 1). O OK do dado passou a respeitar a escolha (antes ligava sempre).
 - G3: `Jogo Kids/` saiu do `.gitignore`. O teste de contrato `kids-arquivos-fora-do-site` deixou de pular essa pasta (agora ela é conferida como qualquer outra) e passou a reconhecer as tiras novas (`terrinha_*`, `unicornio_*`): ℹ pass 4.
 
+## Provas da Fase 7 (22/12/2026)
+
+- 7.1: typecheck 0; lint 0; build 0; build:pages 0 (pacote 1.227.039 bytes, three só no `dado-3d`); test:rapido 1441/1443 (as 2 do `build:pages` antes do `build`, que passam depois do `build`); navegador do Kids um por vez 26/26; **suíte completa `test:all`, uma vez, depois do `build`: 1530 testes, 1529 passaram, 0 falharam, 1 pulado** (o do `index.html` do Pages, que se pula sem `dist/client` e passou no test:rapido). Saídas `7-1-*.txt`.
+- 7.2: revisor novo (texto em `7-2-revisor.txt`). Corrigidos: achado 1, achado 2 (ao reabrir), achado 3 e a ressalva (d); 4 e 5 ficam no relatório com o custo. Testes vistos falhar antes e passar depois (`7-2-*antes*.txt` e `7-2-depois-da-correcao.txt`: admin + fila 11/11; unidade 47/47). Commit `827b7e1`.
+- 7.3: capturas novas sem arte (`sair`, `sair-encerrar`, `quem-joga-partida-salva`, `aviso-outro-aparelho`); as com arte ficam em `com-arte/` (fora do git).
+- 7.4 e 7.5: PR em rascunho e `docs/kids/RELATORIO-PLANETA-TERRINHA.md`.
