@@ -151,18 +151,20 @@ export function criarRepositorioKids(remoto) {
   }
   async function exige006() { if (!(await estado006())) throw falta006(); }
 
-  // Trava por id de sessão: quem chega junto (duplo clique) recebe a MESMA gravação; depois de salva, não grava de novo.
-  // Falhou: a trava sai, para "Tentar de novo" funcionar. Vale para a concluída e para o abandono.
+  // Trava por id de sessão E resultado: quem chega junto (duplo clique) recebe a MESMA gravação; depois de salva, a
+  // mesma sessão com o mesmo resultado não grava de novo. Uma sessão gravada como abandonada não bloqueia a gravação
+  // posterior de outro resultado (achado do revisor 1, 22/12/2026). Falhou: a trava sai, para "Tentar de novo" funcionar.
   const gravando = new Map();
   const salvas = new Set();
   function gravarUmaVez(linha) {
-    if (salvas.has(linha.id)) return Promise.resolve({ ok: true, jaSalva: true });
-    if (gravando.has(linha.id)) return gravando.get(linha.id);
+    const chave = `${linha.id}|${linha.resultado ?? ""}`;
+    if (salvas.has(chave)) return Promise.resolve({ ok: true, jaSalva: true });
+    if (gravando.has(chave)) return gravando.get(chave);
     const promessa = remoto.inserirSessao(linha).then(
-      () => { salvas.add(linha.id); gravando.delete(linha.id); return { ok: true }; },
-      (e) => { gravando.delete(linha.id); throw e; },
+      () => { salvas.add(chave); gravando.delete(chave); return { ok: true }; },
+      (e) => { gravando.delete(chave); throw e; },
     );
-    gravando.set(linha.id, promessa);
+    gravando.set(chave, promessa);
     return promessa;
   }
 

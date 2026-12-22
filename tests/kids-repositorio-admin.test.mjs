@@ -196,6 +196,21 @@ test("006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_
   assert.equal("resultado" in linha, false);
 });
 
+test("trava de gravação por sessão E resultado: gravada como abandonada não bloqueia a concluída; mesma sessão com o mesmo resultado continua gravando uma vez só", async () => {
+  const gravadas = [];
+  const remoto = { tem006: async () => true, inserirSessao: async (linha) => { gravadas.push(`${linha.id}:${linha.resultado}`); } };
+  const repo = criarRepositorioKids(remoto);
+  const treino = { id: uuid(24), nome: "Treino", nevoa: 15, itens: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 8 }] };
+  const base = criarSessao({ id: uuid(60), praticante: joao, treino, semente: 5 });
+  const pelaMetade = jogar(base, false);
+  assert.equal((await repo.abandonarSessao(pelaMetade, T0 + 5 * 60_000)).ok, true);
+  assert.equal((await repo.abandonarSessao(pelaMetade, T0 + 5 * 60_000)).jaSalva, true, "o mesmo abandono de novo: não grava outra vez");
+  const concluida = jogar(base, true);
+  assert.deepEqual(await repo.salvarSessao(concluida), { ok: true }, "a conclusão depois do abandono grava (antes: jaSalva, e não gravava)");
+  assert.deepEqual(await repo.salvarSessao(concluida), { ok: true, jaSalva: true }, "a mesma conclusão de novo: idempotente");
+  assert.deepEqual(gravadas, [`${uuid(60)}:abandonada`, `${uuid(60)}:concluida`]);
+});
+
 test("faltaO006: tabela ou coluna que falta (42P01, 42703, PGRST204, PGRST205) e mensagens desses casos; o resto não", () => {
   for (const e of [{ code: "42P01" }, { code: "42703" }, { code: "PGRST204" }, { code: "PGRST205" }, { message: "Could not find the table 'public.kids_filas' in the schema cache" }, { message: "column kids_sessoes.resultado does not exist" }, { message: "relation \"public.kids_filas\" does not exist" }]) {
     assert.equal(faltaO006(e), true, JSON.stringify(e));
