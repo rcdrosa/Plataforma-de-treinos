@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-relatos.test.mjs
+
+✔ R1/R2: efeitos da Vila no canvas de verdade, primeiro quadro com intervalo negativo perto de uma chaminé: desenha sem erro (14705.558ms)
+✔ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (7767.1956ms)
+﹣ captura: canto inferior esquerdo da Vila (só com TERRA_CAPTURAS) (0.1744ms) # SKIP
+✔ um efeito de desenho que falha não para o resto do quadro: a névoa continua desenhada, o personagem anda, o erro aparece no console uma vez por efeito (5615.168ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 29292.0438

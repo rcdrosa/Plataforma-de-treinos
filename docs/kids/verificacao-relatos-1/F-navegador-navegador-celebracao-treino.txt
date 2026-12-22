@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-celebracao-treino.test.mjs
+
+▶ fluxo real: XP, celebração, Hall e notificações do perfil
+  ✔ sem conquista (5619.0084ms)
+  ✔ uma conquista (4677.4392ms)
+  ✔ duas conquistas (5409.4566ms)
+  ✔ três conquistas (5168.7889ms)
+  ✔ três conquistas com histórico remoto lento (10295.5135ms)
+✔ fluxo real: XP, celebração, Hall e notificações do perfil (45727.4139ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46613.5388

@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-dados-locais.test.mjs
+
+▶ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro
+  ✔ F1: restauração pela metade bloqueia antes de o app montar; chaves antigas são migradas antes de o app ler (4023.8986ms)
+  ✔ F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console (1491.8568ms)
+  ✔ F3: com restauração ou migração pela metade, "Está demorando" não oferece abrir com os dados deste computador (24886.0586ms)
+  ✔ F4: restauração completa pela tela volta ao endereço do site com os dados restaurados (2415.0506ms)
+  ✔ F5: D-06 — o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura (2717.356ms)
+✔ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro (49240.2396ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50102.5834

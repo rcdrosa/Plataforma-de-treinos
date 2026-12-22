@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-acesso-alunos.test.mjs
+
+✔ F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição nem apaga histórico; carga grava uma vez (22456.0094ms)
+✔ F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclusão em duas etapas, troca de perfil e saída (7267.4849ms)
+✔ F3 — Conselheiro vê Acompanhamento e Treinos, só com os próprios praticantes; acesso assistido no Conselheiro não grava sessão (5611.3664ms)
+✔ F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, PIN e cadastro protegidos, transferência de professor e backup antes da demonstração (10199.566ms)
+✔ F5 — consulta do calendário: abre na aba filha só com a permissão do opener, somente leitura; URL copiada e mensagem forjada são negadas (17762.0373ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64342.4209
