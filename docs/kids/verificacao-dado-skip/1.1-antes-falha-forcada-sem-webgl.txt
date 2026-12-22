@@ -1,0 +1,37 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 26 copiado(s), 0 apagado(s) (9 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-dado.test.mjs
+
+﹣ 1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro (77158.1175ms) # parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)
+﹣ 2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros (5664.4082ms) # parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)
+✔ 3. sem WebGL: o dado 2D mostra o mesmo N e o jogo segue (5757.7765ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 89971.4678
+
+✖ failing tests:
+
+test at tests\navegador-kids-dado.test.mjs:94:1
+﹣ 1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro (77158.1175ms) # parte 3D pulada: este navegador não tem WebGL (o dado 2D foi conferido)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Saiu 99! Sua missão: 2 baús 🧰, 1 monstro 👾 e 1 figurinha ⭐/. Input:
+  
+  'Saiu 3! Sua missão: 2 baús 🧰, 1 monstro 👾 e 1 figurinha ⭐'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-dado.test.mjs:100:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Saiu 3! Sua missão: 2 baús 🧰, 1 monstro 👾 e 1 figurinha ⭐',
+    expected: /Saiu 99! Sua missão: 2 baús 🧰, 1 monstro 👾 e 1 figurinha ⭐/,
+    operator: 'match',
+    diff: 'simple'
+  }
+codigo de saida: 0
