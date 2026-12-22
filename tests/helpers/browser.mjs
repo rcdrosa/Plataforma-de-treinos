@@ -107,10 +107,24 @@ export async function startViteApp({ readyTimeoutMs = 120_000 } = {}) {
   throw Error("Vite did not start");
 }
 
+/**
+ * Opções de desenho do Chrome:
+ *   - fora do CI (laptop): como sempre, --disable-gpu (o Chrome do Windows ainda dá WebGL por software);
+ *   - com CI ligada (GitHub Actions, que liga CI=true): sem placa de vídeo o Chrome sem tela não teria WebGL e o dado
+ *     do Planeta Terrinha cairia no 2D; aqui ele desenha por software (SwiftShader pelo ANGLE), que permite WebGL;
+ *   - TERRA_CHROME_SEM_WEBGL=1: Chrome SEM WebGL (reproduz aqui o Chrome sem tela do GitHub Actions); só para ensaio.
+ */
+export function opcoesDeDesenho(env = process.env) {
+  const ci = Boolean(env.CI) && env.CI !== "false" && env.CI !== "0";
+  const opcoes = ci ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--disable-gpu"];
+  if (env.TERRA_CHROME_SEM_WEBGL === "1") opcoes.push("--disable-3d-apis", "--disable-webgl");
+  return opcoes;
+}
+
 /** Abre o Chrome headless com um perfil temporário e conecta pelo DevTools. */
 export async function connectBrowser(perfilPrefix = "terra-browser-") {
   const perfilDir = await mkdtemp(join(tmpdir(), perfilPrefix));
-  const browser = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${perfilDir}`, "about:blank"], { stdio: "ignore" });
+  const browser = spawn(chromePath, ["--headless=new", ...opcoesDeDesenho(), "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${perfilDir}`, "about:blank"], { stdio: "ignore" });
   let socket;
   const close = async () => {
     try { if (socket?.readyState === WebSocket.OPEN) await Promise.race([send("Browser.close"), delay(1000)]); } catch { /* já fechado */ }
