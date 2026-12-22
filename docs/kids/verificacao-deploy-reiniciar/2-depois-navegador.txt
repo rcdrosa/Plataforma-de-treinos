@@ -1,0 +1,20 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (7 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-reiniciar.test.mjs
+
+✔ 1. PIN errado: nada muda (a mesma sessão, os mesmos baús feitos, nada gravado) (71164.1433ms)
+✔ 2. cancelar no "Tem certeza?": nada muda (698.0645ms)
+✔ 3. PIN certo + Sim: abandonada; a Lia recomeça do dado com o mesmo treino, mapa e névoa do zero, e joga (11603.0478ms)
+✔ 4. recarregar depois de reiniciar: volta a sessão nova (3134.6836ms)
+✔ 5. na administração: o histórico mostra Abandonado e a fila não andou (175.4946ms)
+✔ 6. duas crianças: as duas reiniciam (20376.2868ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108563.5488

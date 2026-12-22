@@ -7,7 +7,7 @@ import { PinFields } from "../../../compartilhado/ui/PinFields";
 import { tentarPin } from "../../alunos/conferencia-pin.mjs";
 import { guildMasterProfile } from "../../alunos/perfis-selecao.mjs";
 
-export function TelaPinKids({ onOk, onCancelar, rotuloCancelar = "Cancelar", onMenu }: { onOk: () => void; onCancelar?: () => void; rotuloCancelar?: string; onMenu: () => void }) {
+export function TelaPinKids({ onOk, onCancelar, rotuloCancelar = "Cancelar", onMenu, texto = "Digite o PIN do Professor para abrir a administração." }: { onOk: () => void; onCancelar?: () => void; rotuloCancelar?: string; onMenu: () => void; texto?: string }) {
   const [pin, setPin] = useState("");
   const [erro, setErro] = useState("");
   function conferir(candidato: string) {
@@ -21,7 +21,7 @@ export function TelaPinKids({ onOk, onCancelar, rotuloCancelar = "Cancelar", onM
       <div className="kj-ad-main">
         <div className="kj-ad-card kj-pin" data-kids="pin-ricardo" style={{ margin: "40px auto", textAlign: "center" }}>
           <div className="kj-ad-logo" style={{ justifyContent: "center", marginBottom: 12 }}><div className="kj-ad-bola" aria-hidden="true">🪐</div><h1>Planeta Terrinha</h1></div>
-          <p>Digite o PIN do Professor para abrir a administração.</p>
+          <p>{texto}</p>
           <PinFields value={pin} onChange={(v) => { setErro(""); setPin(v); }} onSubmit={conferir} error={erro} label="PIN do Professor" errorId="kj-erro-pin" autoFocus />
           {erro && <p id="kj-erro-pin" className="kj-ad-gravacao kj-ad-gravacao-erro" role="alert">{erro}</p>}
           <div className="kj-ad-acoes" style={{ justifyContent: "center" }}>

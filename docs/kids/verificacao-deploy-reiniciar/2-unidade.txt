@@ -1,0 +1,17 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-reinicio.test.mjs
+
+✔ reiniciar: o abandono da Lia não grava -> ela fica como estava; o Téo reinicia com o mesmo treino e item da fila (37.6183ms)
+✔ reiniciar: a conclusão já terminada não reinicia; antes do OK do dado não há abandono a gravar (1.2107ms)
+✔ reiniciar: a conferência do banco falha -> lança e nada muda para ninguém (1.0007ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 386.9622

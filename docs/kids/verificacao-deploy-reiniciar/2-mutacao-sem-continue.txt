@@ -1,0 +1,40 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (7 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-reinicio.test.mjs
+
+✖ reiniciar: o abandono da Lia não grava -> ela fica como estava; o Téo reinicia com o mesmo treino e item da fila (20.8097ms)
+✔ reiniciar: a conclusão já terminada não reinicia; antes do OK do dado não há abandono a gravar (0.619ms)
+✔ reiniciar: a conferência do banco falha -> lança e nada muda para ninguém (0.6308ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 368.468
+
+✖ failing tests:
+
+test at tests\kids-reinicio.test.mjs:29:1
+✖ reiniciar: o abandono da Lia não grava -> ela fica como estava; o Téo reinicia com o mesmo treino e item da fila (20.8097ms)
+  AssertionError [ERR_ASSERTION]: o Téo reiniciou
+  + actual - expected
+  
+    [
+  +   'dddddddd-dddd-4ddd-8ddd-000000000001',
+      'dddddddd-dddd-4ddd-8ddd-000000000002'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-reinicio.test.mjs:44:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'dddddddd-dddd-4ddd-8ddd-000000000001', 'dddddddd-dddd-4ddd-8ddd-000000000002' ],
+    expected: [ 'dddddddd-dddd-4ddd-8ddd-000000000002' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

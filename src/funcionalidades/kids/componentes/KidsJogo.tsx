@@ -17,6 +17,7 @@ import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo
 import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblioteca } from "../arquivos-kids.mjs";
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
+import { reiniciarSessoes, sessoesParaReiniciar, trocarNoGrupo } from "../reinicio.mjs";
 import { sementeNova } from "../missao.mjs";
 import { revelarMapaInteiro } from "../motor/motor-mapa.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
@@ -138,6 +139,10 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   const [vila, setVila] = useState<HTMLImageElement | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
   const [sair, setSair] = useState(false);
+  // Sair › Reiniciar partida: primeiro o PIN do Professor, depois o "Tem certeza?"
+  const [reinicio, setReinicio] = useState<null | "pin" | "confirmar">(null);
+  // as sessões que ainda faltam reiniciar (as de quando o PIN foi conferido; depois de uma falha, só as que falharam)
+  const faltamReiniciar = useRef<string[]>([]);
   const [avisoPartida, setAvisoPartida] = useState("");
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
@@ -352,6 +357,37 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     setGrupo(() => criarGrupo());
     setSair(false); setTela({ t: "pin", depois: "admin" });
   }
+  /** Sair › Reiniciar partida: fecha a janela e pede o PIN (o jogo fica pausado e guardado). */
+  function pedirReinicio() {
+    setSair(false);
+    setGrupo((g) => pausarTudo(g, Date.now()));
+    setReinicio("pin");
+  }
+  function pinDoReinicioOk() {
+    faltamReiniciar.current = sessoesParaReiniciar(grupoRef.current).map((s) => s.id);
+    setReinicio("confirmar");
+  }
+  function cancelarReinicio() {
+    faltamReiniciar.current = [];
+    setReinicio(null);
+    voltarAoJogo();
+  }
+  /** "Sim, reiniciar": cada criança que reiniciou troca de sessão; se alguma falhou, ela fica como estava e o erro aparece. */
+  async function reiniciar() {
+    const agoraR = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraR);
+    const sessoes = g.abas.filter((s) => faltamReiniciar.current.includes(s.id));
+    const { trocas, falhas } = await reiniciarSessoes({ sessoes, repo, agora: agoraR, novoId: idNovo, novaSemente: () => sementeNova() });
+    setGrupo((x) => trocarNoGrupo(x, trocas));
+    faltamReiniciar.current = falhas.map((f) => f.sessao.id);
+    if (falhas.length) {
+      const nomes = falhas.map((f) => f.sessao.praticante.nome).join(" e ");
+      const motivo = (falhas[0].erro as Error)?.message || "erro";
+      throw new Error(`a partida de ${nomes} não foi reiniciada (${motivo}).`);
+    }
+    setReinicio(null);
+    voltarAoJogo();
+  }
   function adicionarCrianca() {
     setGrupo((g) => pausarTudo(g, Date.now()));
     setTela({ t: "pin", depois: "quem-joga" });
@@ -415,6 +451,9 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     return <div className="kj-tela" data-kids="carregando"><CarregandoKids carga={carga} jogadores={jogadores} onTentar={() => { setCarga({ estado: "baixando", feitos: 0, total: 0 }); setTentativa((t) => t + 1); }} onMenu={onMenu} /></div>;
   }
   if (!biblioteca) return null;
+  if (reinicio === "pin") {
+    return <TelaPinKids texto="Digite o PIN do Professor para reiniciar a partida." onOk={pinDoReinicioOk} onCancelar={cancelarReinicio} rotuloCancelar="Voltar ao jogo" onMenu={onMenu} />;
+  }
 
   const tp = tempos(grupo, agora);
   const escolhendo = tela.t === "personagens" ? tela.pendente.novas[tela.indice] ?? null : null;
@@ -438,7 +477,13 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
       </nav>
       {sair && (
         <JanelaSair nomes={grupo.abas.filter((s) => s.fase !== "fim" || !s.salva).map((s) => s.praticante.nome)}
-          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)} />
+          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)}
+          onPedirReinicio={pedirReinicio} onReiniciar={reiniciar} />
+      )}
+      {reinicio === "confirmar" && (
+        <JanelaSair reiniciar nomes={grupo.abas.filter((s) => faltamReiniciar.current.includes(s.id)).map((s) => s.praticante.nome)}
+          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={cancelarReinicio}
+          onPedirReinicio={pedirReinicio} onReiniciar={reiniciar} />
       )}
       <section className="kj-palco">
         {escolhendo && tela.t === "personagens" && (
