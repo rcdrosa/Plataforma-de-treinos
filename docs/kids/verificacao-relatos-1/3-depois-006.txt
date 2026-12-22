@@ -1,0 +1,23 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-006.test.mjs
+
+✔ 006 roda duas vezes seguidas sem erro e só tem comando não destrutivo (1039.5122ms)
+✔ linhas antigas: sessão vira 'concluida' com fila_item_id null; treino fica não arquivado; nada se perde (736.9075ms)
+✔ semente: os nomes dos treinos antigos viram exercícios (sem repetir maiúscula/espaço); rodar de novo não duplica nem atropela o que existe (728.9321ms)
+✔ a equipe lê e grava em cada tabela nova, como o app manda; nome repetido recusado; medida errada recusada (714.7875ms)
+✔ a versão da fila recusa a gravação velha (update ... where versao = a lida) (719.307ms)
+✔ sessão abandonada grava como o app manda; a concluída leva o item da fila; resultado fora da lista recusado; sessão não se edita (711.1933ms)
+✔ permissões (passo 19), com o 006 rodado duas vezes: anon sem NENHUM privilégio nas 6 tabelas kids_*; a equipe logada sem delete, truncate, references nem trigger (712.1443ms)
+✔ anon e quem não é da equipe não leem nem gravam nas tabelas novas; ninguém apaga linha (708.0799ms)
+✔ sem o 006 aplicado (como o site no ar hoje): as tabelas novas não existem e a sessão com as colunas novas é recusada (672.3324ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6933.23
