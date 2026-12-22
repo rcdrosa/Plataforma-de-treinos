@@ -388,6 +388,33 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     setReinicio(null);
     voltarAoJogo();
   }
+  /**
+   * Administração › "Limpar jogo travado deste aparelho": cada criança com partida no grupo deste navegador vira
+   * abandonada (o mesmo caminho do Encerrar; a concluída que não foi salva é salva) e a partida salva dela é descartada,
+   * por melhor esforço: o que não gravar é avisado, e o jogo é apagado mesmo assim (o treino volta na fila). Depois a
+   * chave do jogo sai do navegador (pelo appStorage) e o grupo em memória fica vazio. Histórico e filas não mudam.
+   */
+  async function limparJogoTravado(): Promise<string> {
+    const agoraL = Date.now();
+    const g = pausarTudo(grupoRef.current, agoraL);
+    let com006 = false;
+    try { com006 = await repo.estado006(); } catch { /* sem resposta: o abandono confere de novo e avisa */ }
+    const naoGravou: string[] = [];
+    for (const s of g.abas) {
+      if (s.fase === "fim" && s.salva) continue;
+      try {
+        if (s.fase === "fim") await repo.salvarSessao(s); else await repo.abandonarSessao(s, agoraL);
+      } catch { naoGravou.push(s.praticante.nome); }
+      if (com006) { try { await repo.descartarPartida(s.praticante.id); } catch { /* a partida que sobrar não volta: lerPartida */ } }
+    }
+    const vazio = criarGrupo();
+    grupoRef.current = vazio;
+    setGrupoEstado(vazio);
+    appStorage.removeItem(CHAVE_JOGO);
+    return naoGravou.length
+      ? `Jogo deste aparelho apagado. Não consegui registrar a partida de ${naoGravou.join(" e ")}; o treino volta na fila.`
+      : "Jogo deste aparelho apagado.";
+  }
   function adicionarCrianca() {
     setGrupo((g) => pausarTudo(g, Date.now()));
     setTela({ t: "pin", depois: "quem-joga" });
@@ -443,7 +470,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
       <>
         {avisoAdmin && <div className="kj-ad-faixa" role="alert" style={{ position: "fixed", zIndex: 70, left: 0, right: 0, bottom: 0 }} data-kids="aviso-comecar">{avisoAdmin}</div>}
         <AdminKids key={chaveAdmin} repo={repo} vila={vila} jaJogando={grupo.abas.map((s) => s.praticante.id)} abrirQuemJoga={tela.quemJoga && !avisoAdmin}
-          onComecar={(e, o, r) => void comecar(e, o, r)} onVoltarAoJogo={grupo.abas.length ? voltarAoJogo : undefined} onMenu={onMenu} />
+          onComecar={(e, o, r) => void comecar(e, o, r)} onVoltarAoJogo={grupo.abas.length ? voltarAoJogo : undefined} onLimparJogo={limparJogoTravado} onMenu={onMenu} />
       </>
     );
   }

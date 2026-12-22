@@ -6,8 +6,11 @@
 //      do zero; joga de novo;
 //   4. recarregar a página -> volta a sessão NOVA (não a antiga);
 //   5. na administração: o histórico mostra "Abandonado" e a fila não andou;
-//   6. duas crianças -> as duas reiniciam.
-// Com TERRA_CAPTURAS=<pasta> grava reiniciar-botao.png e reiniciar-confirmar.png (arquivos FALSOS: sem arte do pacote).
+//   6. duas crianças -> as duas reiniciam;
+//   7. administração › "Limpar jogo travado deste aparelho" com as duas em jogo -> 2 abandonos, sem partida salva, o
+//      "Voltar ao jogo" some e recarregar não traz a partida de volta.
+// Com TERRA_CAPTURAS=<pasta> grava reiniciar-botao.png, reiniciar-confirmar.png e limpar-jogo-confirmar.png (arquivos
+// FALSOS: sem arte do pacote).
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -181,4 +184,46 @@ test("6. duas crianças: as duas reiniciam", async () => {
     assert.equal(s.filaItemId, antes[i].filaItemId);
   }
   assert.deepEqual((await sessoesGravadas()).map((l) => l.resultado).sort(), ["abandonada", "abandonada"]);
+});
+
+test("7. administração › Limpar jogo travado deste aparelho: 2 abandonos, sem partida, sem Voltar ao jogo, e recarregar não traz de volta", async () => {
+  // as duas em jogo, com partida salva (fim de uma parada)
+  await clicar(`[data-aba=${js("Lia")}]`);
+  await jogo.rolarDado();
+  await jogo.resolverParada(await primeiraParada("Lia"));
+  await clicar(`[data-aba=${js("Téo")}]`);
+  await jogo.rolarDado();
+  await jogo.resolverParada(await primeiraParada("Téo"));
+  const emJogo = (await jogo.jogoGuardado()).abas;
+  assert.deepEqual(emJogo.map((s) => s.fase), ["jogo", "jogo"]);
+  await b.waitFor("JSON.parse(localStorage.getItem('terra-kids-partidas-v1')||'[]').filter(p=>p.estado).length===2", 30000);
+  // para a administração (pelo PIN) sem sair do jogo
+  await clicar("[data-kids=adicionar]");
+  await planeta.pin();
+  await planeta.fecharQuemJoga();
+  assert.ok(await b.evaluate(existe("[data-kids=voltar-ao-jogo]")), "antes: Voltar ao jogo");
+  await clicar("[data-kids=limpar-jogo]");
+  await b.waitFor(existe("[data-kids=confirmar-limpar]"));
+  assert.match(await b.evaluate("document.querySelector('[data-kids=confirmar-limpar]').innerText"), /Isso apaga só a partida em andamento DESTE aparelho; o histórico e as filas não mudam/);
+  await b.evaluate("document.querySelector('[data-kids=confirmar-limpar]').scrollIntoView({block:'center'})");
+  await capturar("limpar-jogo-confirmar.png");
+  await clicar("[data-kids=sim-limpar]");
+  await b.waitFor(existe("[data-kids=resultado-limpar]"), 30000);
+  assert.match(await b.evaluate("document.querySelector('[data-kids=resultado-limpar]').innerText"), /Jogo deste aparelho apagado\.$/);
+  await b.waitFor(`!(${existe("[data-kids=voltar-ao-jogo]")})`);
+  const linhas = await sessoesGravadas();
+  for (const s of emJogo) assert.equal(linhas.find((l) => l.id === s.id)?.resultado, "abandonada", `abandono de ${s.praticante.nome}`);
+  assert.equal(await b.evaluate("JSON.parse(localStorage.getItem('terra-kids-partidas-v1')||'[]').filter(p=>p.estado).length"), 0, "sem partida salva");
+  assert.equal((await jogo.jogoGuardado())?.abas.length ?? 0, 0, "o jogo deste navegador ficou vazio");
+  // o histórico da Lia: o reinício (teste 6) e a limpeza
+  await planeta.crianca("Lia");
+  await b.waitFor("document.querySelectorAll('[data-kids=linha-historico][data-resultado=abandonada]').length===2", 30000);
+  // recarregar: não volta para o jogo (pede o PIN) e ninguém tem partida para continuar
+  await b.navigate(`${appUrl}?depois-de-limpar=1#kids`);
+  await planeta.pin();
+  assert.equal(await b.evaluate(existe("[data-kids=voltar-ao-jogo]")), false);
+  assert.equal((await jogo.jogoGuardado())?.abas.length ?? 0, 0);
+  await clicar("[data-kids=comecar-jogo]");
+  await b.waitFor(existe("[data-kids=escolha-crianca][data-crianca=Téo] [data-kids=marcar]"), 30000);
+  assert.equal(await b.evaluate(existe("[data-kids=partida-salva]")), false, "ninguém com partida salva");
 });
