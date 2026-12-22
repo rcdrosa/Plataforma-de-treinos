@@ -99,7 +99,7 @@ Todos mudaram só porque o texto, a classe, a ordem ou o arquivo de CSS mudaram 
 
 ## 5. Desvios e decisões fora do pedido
 
-- Os protótipos estavam um nível abaixo do indicado: `C:\Users\vinir\estudo-design\estudo-design\redesenho\html\`.
+- Os protótipos estavam um nível abaixo do indicado: `C:\Users\<usuario>\estudo-design\estudo-design\redesenho\html\`.
 - Criei o token `--line-control` (bronze a 55%) para as bordas de controle passarem de 3:1.
 - Título e descrição de abas mudaram, por exemplo "Segurança dos dados" com o painel "Backup e restauração".
 - A aba inicial do treinador mudou para Acompanhamento (`use-app-controller.tsx:120`). É só a aba de abertura; nenhuma permissão mudou.
