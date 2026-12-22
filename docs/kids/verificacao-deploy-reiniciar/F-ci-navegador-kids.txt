@@ -1,0 +1,112 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (14 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids.test.mjs
+
+✖ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (91035.3451ms)
+✖ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (90151.5634ms)
+✖ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (86.8237ms)
+✖ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (4.0327ms)
+✖ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (60070.4944ms)
+✖ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (60156.9311ms)
+✖ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (60173.6365ms)
+✖ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (60124.5986ms)
+✖ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (60241.0578ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 483807.3781
+
+✖ failing tests:
+
+test at tests\navegador-kids.test.mjs:100:1
+✖ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (91035.3451ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=figurinha]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async resolverParada (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:95:5)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:111:42)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at tests\navegador-kids.test.mjs:128:1
+✖ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (90151.5634ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=pin-ricardo] input")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async Object.pin (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:15:5)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:129:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:158:1
+✖ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (86.8237ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'missao')
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:160:24)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:181:1
+✖ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (4.0327ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 3
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:183:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids.test.mjs:221:1
+✖ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (60070.4944ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:218:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:222:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:250:1
+✖ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (60156.9311ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:218:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:251:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:300:1
+✖ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (60173.6365ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:218:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:301:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:319:1
+✖ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (60124.5986ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:218:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:320:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:338:1
+✖ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (60241.0578ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:156:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:218:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:339:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
