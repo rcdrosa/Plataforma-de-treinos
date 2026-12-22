@@ -75,12 +75,13 @@ Sem DROP e idempotente: pode rodar de novo sem mudar nada. Testado só em Postgr
 (`tests/kids-supabase.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004.
 Para conferir depois de aplicar: as consultas comentadas no fim do arquivo.
 
-## Planeta Terrinha: `migrations/006_kids_admin.sql` — AINDA NÃO APLICADO
+## Planeta Terrinha: `migrations/006_kids_admin.sql` — APLICADO
 
-Administração do Planeta Terrinha (o jogo Kids). **Ainda não foi aplicado no Supabase real.** Quem aplica: o Claude do
-Vinicius, pelo conector do Supabase, **um comando por vez, na ordem dos números (1 a 18)**, e depois confere com as
-consultas comentadas no fim do arquivo. Enquanto ele não for aplicado, o site publicado continua funcionando como hoje:
-a administração mostra a faixa "Falta aplicar a atualização 006 do banco" e as partes novas ficam desligadas.
+Administração do Planeta Terrinha (o jogo Kids). **APLICADO NO SUPABASE REAL e conferido em 22/12/2026 (tabelas, RLS e
+permissões). Não rodar de novo e não alterar:** o arquivo é o registro do que está no banco. O passo 19 (permissões, o
+mesmo que o 005 tem) foi escrito depois, só para registrar o que o banco real já tem (anon sem nenhuma permissão nas
+tabelas `kids_*`, a equipe sem delete) e proteger quem criar o banco do zero. Num banco sem o 006, o site mostra na
+administração a faixa "Falta aplicar a atualização 006 do banco" e as partes novas ficam desligadas.
 
 | Parte | Para que serve | Quem pode |
 |---|---|---|
@@ -91,7 +92,8 @@ a administração mostra a faixa "Falta aplicar a atualização 006 do banco" e 
 | `kids_partidas_salvas` (nova) | A partida salva de cada criança ("Continuar mais tarde"); descartar = `estado` null | A equipe lê, cria e edita. Ninguém apaga. |
 | semente | Os nomes de exercício dos treinos antigos viram exercícios Kids (em repetições), sem duplicar | — |
 
-Só comandos que não destroem (nenhum drop, delete, truncate, revoke nem rename). RLS ligada em todas as tabelas novas,
-políticas só para quem fez login e está em `team_members`; nada para `anon`. Testado só em Postgres em memória
+Só comandos que não destroem: o único `revoke` (passo 19) só tira permissão; nada apaga dado (nenhum drop, delete,
+truncate nem rename). RLS ligada em todas as tabelas novas, políticas só para quem fez login e está em `team_members`;
+nada para `anon`. Testado antes em Postgres em memória
 (`tests/kids-supabase-006.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004 + 005, rodado duas vezes.
 

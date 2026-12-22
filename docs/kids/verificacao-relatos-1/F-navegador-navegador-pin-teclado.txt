@@ -1,0 +1,22 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-pin-teclado.test.mjs
+
+✔ R3: /entrar/administrador em 1920 x 1080: 4 números pela linha de cima entram no PIN e submetem, sem clicar (19027.6222ms)
+✔ R3: depois de um PIN errado, o teclado numérico (Numpad) entra e submete (1079.8214ms)
+✔ R3: voltar aos perfis e entrar de novo no administrador: o teclado continua funcionando (1114.5887ms)
+✔ R3: aberto numa aba nova (como o clique com o botão do meio na escolha de perfil): o teclado entra (2066.3262ms)
+✔ R3: foco fora dos campos (clique no fundo da tela): 0 a 9 (as duas fileiras) e Backspace ainda vão para o PIN (724.7072ms)
+✔ R3: com a caixa do «Registrar erro» aberta, os números vão para a caixa, não para o PIN (433.5738ms)
+✔ R3: Ctrl+número não digita no PIN (atalhos do navegador ficam com o navegador) (722.1814ms)
+✔ Planeta Terrinha (#kids): o PIN do Professor entra pelo teclado, também com o foco fora dos campos (783.1482ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27220.4976

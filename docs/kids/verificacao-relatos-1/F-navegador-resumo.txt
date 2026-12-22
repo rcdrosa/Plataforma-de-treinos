@@ -1,0 +1,86 @@
+== navegador-kids-relatos 11:24:15
+exit 0
+ℹ tests 4
+ℹ pass 3
+ℹ fail 0
+== navegador-pin-teclado 11:24:46
+exit 0
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+== navegador-kids 11:25:16
+exit 0
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+== navegador-kids-admin 11:27:10
+exit 0
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+== navegador-kids-comemoracao 11:27:45
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+== navegador-kids-dado 11:28:55
+exit 0
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+== navegador-kids-fila 11:29:29
+exit 0
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+== navegador-kids-monstro 11:31:03
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+== navegador-acesso-alunos 11:31:51
+exit 0
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+== navegador-area-logada 11:32:58
+exit 0
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+== navegador-celebracao-treino 11:33:28
+exit 0
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+== navegador-conquistas-mestre 11:34:16
+exit 0
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+== navegador-conquistas-reais 11:34:50
+exit 0
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+== navegador-dados-locais 11:35:39
+exit 0
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+== navegador-enderecos-forjados 11:36:31
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+== navegador-rotas 11:37:46
+exit 0
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+== navegador-treinos 11:38:20
+exit 0
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+FIM

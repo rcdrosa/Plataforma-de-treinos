@@ -93,8 +93,15 @@ function sessaoJogada(id, concluir, filaItemId = null) {
 test("006 roda duas vezes seguidas sem erro e só tem comando não destrutivo", async () => {
   const db = await banco();
   await db.exec(M006);
-  const sql = M006.replace(/--.*$/gm, "");
-  for (const proibido of [/\bdrop\b/i, /\bdelete\b/i, /\btruncate\b/i, /\brevoke\b/i, /\brename\b/i, /\bupdate\s+public\./i, /\bdrop\s+column\b/i, /\bgrant\b[^;]*\bdelete\b/i, /\bto\s+anon\b/i, /\bto\s+public\b/i]) {
+  const semComentario = M006.replace(/--.*$/gm, "");
+  // revoke (passo 19) é o único comando a mais aceito: só TIRA permissão, numa lista de tabelas kids_*, de papéis.
+  // Ele sai do texto antes da busca abaixo (as palavras "delete" e "truncate" dele são privilégios, não comandos).
+  const revokes = semComentario.match(/\brevoke\b[^;]*;/gi) ?? [];
+  for (const r of revokes) {
+    assert.match(r.replace(/\s+/g, " ").trim(), /^revoke [a-z, ]+ on (public\.kids_[a-z_]+)(, public\.kids_[a-z_]+)* from (public|anon|authenticated)(, (public|anon|authenticated))*;$/i, `revoke fora do formato aceito: ${r}`);
+  }
+  const sql = semComentario.replace(/\brevoke\b[^;]*;/gi, "");
+  for (const proibido of [/\bdrop\b/i, /\bdelete\b/i, /\btruncate\b/i, /\brename\b/i, /\bupdate\s+public\./i, /\bdrop\s+column\b/i, /\bgrant\b[^;]*\bdelete\b/i, /\bto\s+anon\b/i, /\bto\s+public\b/i]) {
     assert.doesNotMatch(sql, proibido, String(proibido));
   }
   const politicas = await linhas(db, "select tablename, cmd from pg_policies where tablename in ('kids_exercicios','kids_filas','kids_partidas_salvas') order by 1, 2");
@@ -185,6 +192,24 @@ test("sessão abandonada grava como o app manda; a concluída leva o item da fil
   assert.deepEqual(r.map((l) => [l.id, l.resultado]), [[abandono.id, "abandonada"], [concluida.id, "concluida"]]);
   await assert.rejects(() => equipe(db, () => inserir(db, "kids_sessoes", { ...concluida, id: "ffffffff-ffff-4fff-8fff-ffffffffffff", resultado: "pausada" })), /check/i);
   await assert.rejects(() => equipe(db, () => db.query("update public.kids_sessoes set resultado = 'concluida'")), "sessão não se edita (abandono não vira concluído)");
+  await db.close();
+});
+
+test("permissões (passo 19), com o 006 rodado duas vezes: anon sem NENHUM privilégio nas 6 tabelas kids_*; a equipe logada sem delete, truncate, references nem trigger", async () => {
+  // o banco de teste dá tudo a anon e authenticated em tabela nova (privilégio padrão, como num Supabase criado do zero)
+  const db = await banco();
+  await db.exec(M006);
+  const TABELAS = ["kids_praticantes", "kids_treinos", "kids_sessoes", "kids_exercicios", "kids_filas", "kids_partidas_salvas"];
+  const PRIVILEGIOS = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"];
+  const tem = async (papel, tabela, privilegio) => (await linhas(db, "select has_table_privilege($1, $2, $3) as ok", [papel, `public.${tabela}`, privilegio]))[0].ok;
+  for (const tabela of TABELAS) {
+    for (const privilegio of PRIVILEGIOS) assert.equal(await tem("anon", tabela, privilegio), false, `anon sem ${privilegio} em ${tabela}`);
+    for (const privilegio of ["DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]) assert.equal(await tem("authenticated", tabela, privilegio), false, `equipe logada sem ${privilegio} em ${tabela}`);
+    assert.equal(await tem("authenticated", tabela, "SELECT"), true, `a equipe logada continua lendo ${tabela}`);
+  }
+  for (const tabela of ["kids_exercicios", "kids_filas", "kids_partidas_salvas"]) {
+    for (const privilegio of ["INSERT", "UPDATE"]) assert.equal(await tem("authenticated", tabela, privilegio), true, `a equipe logada continua com ${privilegio} em ${tabela}`);
+  }
   await db.close();
 });
 

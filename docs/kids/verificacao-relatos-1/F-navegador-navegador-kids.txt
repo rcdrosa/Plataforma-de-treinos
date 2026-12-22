@@ -1,0 +1,23 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids.test.mjs
+
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (57818.6718ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (23145.8767ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (9045.282ms)
+✔ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (5879.3896ms)
+✔ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (1157.5477ms)
+✔ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (4284.4431ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (1370.5532ms)
+✔ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (1276.8957ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (6276.6056ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111469.1146

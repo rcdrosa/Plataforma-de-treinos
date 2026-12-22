@@ -16,7 +16,7 @@ ok 16-treinador-conquistas-1440 3999px
 ok 17-treinador-avatares-1440 1585px
 ok 18-treinador-seguranca-1440 1478px
 ok 20-janela-ajuda-backup-1440 1478px
-backup gerado em C:\Users\vinir\AppData\Local\Temp\claude\s\339751918885\scratchpad\ren\download2
+backup gerado em C:\Users\<usuario>\AppData\Local\Temp\claude\s\339751918885\scratchpad\ren\download2
 ok 19-criador-treino-1440 905px
 ok 01-selecao-perfil-390 1691px
 ok 02-pin-aluno-390 899px

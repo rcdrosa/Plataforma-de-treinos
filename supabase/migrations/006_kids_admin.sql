@@ -3,15 +3,15 @@
 --   biblioteca de exercícios Kids, treino arquivado, fila de treinos por criança, resultado da sessão
 --   (concluída ou abandonada) e a partida salva ("Continuar mais tarde").
 --
--- AINDA NÃO FOI APLICADO NO SUPABASE REAL. Testado só em Postgres em memória (tests/kids-supabase-006.test.mjs),
+-- APLICADO NO SUPABASE REAL e conferido em 22/12/2026 (tabelas, RLS e permissões). Não rodar de novo e não alterar:
+-- este arquivo é o registro do que está no banco. Testado antes em Postgres em memória (tests/kids-supabase-006.test.mjs),
 -- partindo do 001 como foi aplicado (tests/fixtures) + 002 + 003 + 004 + 005, e rodado DUAS vezes seguidas.
--- Quem aplica: o Claude do Vinicius, pelo conector do Supabase, UM COMANDO POR VEZ, na ordem dos números.
 -- Cada comando pode ser rodado de novo sem mudar nada (idempotente).
 --
 -- Só comandos que não destroem: create table if not exists; alter table ... add column if not exists;
 -- create (unique) index if not exists; alter table ... enable row level security; grant; create policy dentro de
--- "do $$" que confere pg_policies; insert ... select ... on conflict do nothing.
--- Nenhum drop, delete, truncate, revoke, rename, update em massa, nem coluna removida.
+-- "do $$" que confere pg_policies; insert ... select ... on conflict do nothing; e revoke (passo 19), que só TIRA
+-- permissão. Nada apaga dado: nenhum drop, delete, truncate, rename, update em massa, nem coluna removida.
 --
 -- Quem pode o quê (o mesmo critério do 005: login da equipe E estar em team_members; nada para anon):
 --   * kids_exercicios: a equipe lê, cria e edita (aposentar = marcar). Não apaga.
@@ -20,8 +20,8 @@
 --   * kids_sessoes: ganha "resultado" e "fila_item_id". Continua: só insere, não edita nem apaga.
 --   * kids_partidas_salvas: a equipe lê, cria e edita (descartar = estado null). Não apaga.
 -- Observação: no Supabase, tabela nova já nasce com grant amplo para anon e authenticated (privilégio padrão do
--- esquema public). Sem "revoke" (proibido aqui), quem barra é o RLS: não há política para anon nem política de
--- delete, então anon não vê nada e ninguém apaga (o delete afeta 0 linhas). O teste confere as duas coisas.
+-- esquema public). Duas barreiras: o RLS (não há política para anon nem política de delete) e o passo 19 (revoke),
+-- que tira de anon toda permissão e da equipe o delete. O teste confere as duas coisas.
 --
 -- A fila anda sozinha: um item está concluído se e somente se existe uma linha em kids_sessoes com
 -- fila_item_id = id do item e resultado = 'concluida' (o app deduz; não há campo "concluído" para esquecer).
@@ -151,6 +151,14 @@ from public.kids_treinos t, jsonb_array_elements(t.itens) as item
 where jsonb_typeof(item) = 'object' and item ? 'exercicio' and char_length(btrim(item ->> 'exercicio')) between 1 and 40
 group by lower(btrim(item ->> 'exercicio'))
 on conflict do nothing;
+
+-- ---------- 7. Permissões (o mesmo passo que o 005 tem) ----------
+-- 19) Nada para anon (nem para public) nas 3 tabelas novas, e a equipe logada sem delete, truncate, references e trigger.
+--     O banco real JÁ está assim (conferido em 22/12/2026: anon sem nenhuma permissão e authenticated sem delete); este
+--     passo só registra o que já vale e protege quem criar o banco do zero, onde o privilégio padrão do Supabase dá
+--     tudo a anon e authenticated em tabela nova. Só tira permissão: não apaga dado. Rodar de novo não muda nada.
+revoke all on public.kids_exercicios, public.kids_filas, public.kids_partidas_salvas from public, anon;
+revoke delete, truncate, references, trigger on public.kids_exercicios, public.kids_filas, public.kids_partidas_salvas from authenticated;
 
 -- Para conferir depois de aplicar (só leitura):
 --   select tablename, policyname, cmd, roles from pg_policies where tablename in ('kids_exercicios','kids_filas','kids_partidas_salvas') order by 1, 2;

@@ -1,0 +1,56 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 13 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-pin-teclado.test.mjs
+
+✔ R3: /entrar/administrador em 1920 x 1080: 4 números pela linha de cima entram no PIN e submetem, sem clicar (18869.1491ms)
+✖ R3: depois de um PIN errado, o teclado numérico (Numpad) entra e submete (15573.5922ms)
+✖ R3: voltar aos perfis e entrar de novo no administrador: o teclado continua funcionando (15907.5732ms)
+✔ R3: aberto numa aba nova (como o clique com o botão do meio na escolha de perfil): o teclado entra (1103.7519ms)
+✖ R3: foco fora dos campos (clique no fundo da tela): 0 a 9 (as duas fileiras) e Backspace ainda vão para o PIN (15623.7937ms)
+✔ R3: com a caixa do «Registrar erro» aberta, os números vão para a caixa, não para o PIN (449.8423ms)
+✔ R3: Ctrl+número não digita no PIN (atalhos do navegador ficam com o navegador) (764.6603ms)
+✖ Planeta Terrinha (#kids): o PIN do Professor entra pelo teclado, também com o foco fora dos campos (10813.8304ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 4
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80325.3799
+
+✖ failing tests:
+
+test at tests\navegador-pin-teclado.test.mjs:60:1
+✖ R3: depois de um PIN errado, o teclado numérico (Numpad) entra e submete (15573.5922ms)
+  Error: Timed out waiting for document.getElementById('profile-pin-error')!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:64:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-pin-teclado.test.mjs:69:1
+✖ R3: voltar aos perfis e entrar de novo no administrador: o teclado continua funcionando (15907.5732ms)
+  Error: depois de voltar aos perfis e entrar de novo: o PIN digitado pelo teclado não entrou (foco: INPUT terceiro número; campos: **__)
+      at esperarAceito (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:42:17)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:77:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-pin-teclado.test.mjs:102:1
+✖ R3: foco fora dos campos (clique no fundo da tela): 0 a 9 (as duas fileiras) e Backspace ainda vão para o PIN (15623.7937ms)
+  Error: com o foco fora dos campos: o PIN digitado pelo teclado não entrou (foco: INPUT terceiro número; campos: **__)
+      at esperarAceito (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:42:17)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:113:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-pin-teclado.test.mjs:140:1
+✖ Planeta Terrinha (#kids): o PIN do Professor entra pelo teclado, também com o foco fora dos campos (10813.8304ms)
+  Error: Timed out waiting for document.getElementById('kj-erro-pin')!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:142:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-pin-teclado.test.mjs:145:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)

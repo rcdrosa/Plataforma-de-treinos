@@ -114,7 +114,7 @@ O commit deste relatório vem depois.
 
 ## Verificação (saída real)
 
-Typecheck, lint, builds e testes rodaram numa cópia em `C:\Users\vinir\AppData\Local\Temp\terra-verif`. O Drive
+Typecheck, lint, builds e testes rodaram numa cópia em `C:\Users\<usuario>\AppData\Local\Temp\terra-verif`. O Drive
 `G:` não tem a junção do `node_modules`, e lá o build e o dev falham.
 
 ```

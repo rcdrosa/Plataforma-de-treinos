@@ -1,0 +1,97 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-relatos.test.mjs
+
+✖ R1/R2: efeitos da Vila no canvas de verdade, primeiro quadro com intervalo negativo perto de uma chaminé: desenha sem erro (13553.5912ms)
+foco ao chegar no mapa: BODY  
+✖ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (8839.4448ms)
+foco ao chegar no mapa: BODY  
+✔ um efeito de desenho que falha não para o resto do quadro: a névoa continua desenhada, o personagem anda, o erro aparece no console uma vez por efeito (5469.7112ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29058.2236
+
+✖ failing tests:
+
+test at tests\navegador-kids-relatos.test.mjs:55:1
+✖ R1/R2: efeitos da Vila no canvas de verdade, primeiro quadro com intervalo negativo perto de uma chaminé: desenha sem erro (13553.5912ms)
+  AssertionError [ERR_ASSERTION]: avisos de efeito que falhou:
+  [jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.
+      at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)
+      at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40
+      at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6
+      at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)
+      at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)
+      at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)
+      at <anonymous>:9:22
+  + actual - expected
+  
+  + [
+  +   '[jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.\n' +
+  +     '    at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)\n' +
+  +     '    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40\n' +
+  +     '    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6\n' +
+  +     '    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n' +
+  +     '    at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)\n' +
+  +     '    at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)\n' +
+  +     '    at <anonymous>:9:22'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-relatos.test.mjs:72:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ '[jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.\n    at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)\n    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40\n    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6\n    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n    at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)\n    at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)\n    at <anonymous>:9:22' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-relatos.test.mjs:75:1
+✖ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (8839.4448ms)
+  AssertionError [ERR_ASSERTION]: efeitos que falharam (pulados pela proteção):
+  [jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.
+      at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)
+      at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40
+      at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6
+      at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)
+      at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)
+      at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)
+      at http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:69
+      at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)
+      at quadro (http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:21)
+  + actual - expected
+  
+  + [
+  +   '[jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.\n' +
+  +     '    at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)\n' +
+  +     '    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40\n' +
+  +     '    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6\n' +
+  +     '    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n' +
+  +     '    at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)\n' +
+  +     '    at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)\n' +
+  +     '    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:69\n' +
+  +     '    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n' +
+  +     '    at quadro (http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:21)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-relatos.test.mjs:95:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ '[jogo kids] o efeito "fumaça das chaminés" falhou e foi pulado (o jogo continua; este aviso aparece uma vez): TypeError: The provided double value is non-finite.\n    at drawFumaca (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:914:18)\n    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:40\n    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:938:6\n    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n    at efeito (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:935:39)\n    at Object.desenhar (http://127.0.0.1:59578/src/funcionalidades/kids/motor/efeitos-vila.mjs:947:4)\n    at http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:69\n    at protegido (http://127.0.0.1:59578/src/funcionalidades/kids/motor/protecao.mjs:14:4)\n    at quadro (http://127.0.0.1:59578/src/funcionalidades/kids/motor/motor-mapa.mjs:566:21)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

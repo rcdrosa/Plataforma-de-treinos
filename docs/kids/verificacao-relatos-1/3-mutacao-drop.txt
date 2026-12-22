@@ -1,0 +1,35 @@
+ --   select column_name, data_type, column_default from information_schema.columns where table_name in ('kids_sessoes','kids_treinos') and column_name in ('resultado','fila_item_id','arquivado');
+ --   select count(*) from public.kids_exercicios;
++
++drop table if exists public.kids_filas;
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-name-pattern=não destrutivo tests/kids-supabase-006.test.mjs
+
+✖ 006 roda duas vezes seguidas sem erro e só tem comando não destrutivo (1063.5318ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11169.8877
+
+✖ failing tests:
+
+test at tests\kids-supabase-006.test.mjs:93:1
+✖ 006 roda duas vezes seguidas sem erro e só tem comando não destrutivo (1063.5318ms)
+  AssertionError [ERR_ASSERTION]: /\bdrop\b/i
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-006.test.mjs:105:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\ncreate table if not exists public.kids_exercicios (\n  id uuid primary key,\n  nome text not null check (char_length(btrim(nome)) between 1 and 40),\n  medida text not null check (medida in ('repeticoes', 'segundos')),\n  aposentado boolean not null default false,\n  criado_em timestamptz not null default now()\n);\n\n\ncreate unique index if not exists kids_exercicios_nome_unico on public.kids_exercicios (lower(btrim(nome)));\n\n\nalter table public.kids_exercicios enable row level security;\n\n\ngrant select, insert, update on public.kids_exercicios to authenticated;\n\n\ndo $$\nbegin\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_exercicios' and policyname = 'kids_exercicios_le') then\n    create policy kids_exercicios_le on public.kids_exercicios for select to authenticated using ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_exercicios' and policyname = 'kids_exercicios_cria') then\n    create policy kids_exercicios_cria on public.kids_exercicios for insert to authenticated with check ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_exercicios' and policyname = 'kids_exercicios_edita') then\n    create policy kids_exercicios_edita on public.kids_exercicios for update to authenticated\n      using ((select public.is_team_member())) with check ((select public.is_team_member()));\n  end if;\nend $$;\n\n\n\n\n\nalter table public.kids_treinos add column if not exists arquivado boolean not null default false;\n\n\n\n\ncreate table if not exists public.kids_filas (\n  crianca_id uuid primary key references public.kids_praticantes(id),\n  itens jsonb not null default '[]'::jsonb check (jsonb_typeof(itens) = 'array'),\n  versao integer not null default 1 check (versao >= 1),\n  atualizado_em timestamptz not null default now()\n);\n\n\nalter table public.kids_filas enable row level security;\n\n\ngrant select, insert, update on public.kids_filas to authenticated;\n\n\ndo $$\nbegin\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_filas' and policyname = 'kids_filas_le') then\n    create policy kids_filas_le on public.kids_filas for select to authenticated using ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_filas' and policyname = 'kids_filas_cria') then\n    create policy kids_filas_cria on public.kids_filas for insert to authenticated with check ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_filas' and policyname = 'kids_filas_edita') then\n    create policy kids_filas_edita on public.kids_filas for update to authenticated\n      using ((select public.is_team_member())) with check ((select public.is_team_member()));\n  end if;\nend $$;\n\n\n\n\nalter table public.kids_sessoes add column if not exists resultado text not null default 'concluida' check (resultado in ('concluida', 'abandonada'));\n\n\nalter table public.kids_sessoes add column if not exists fila_item_id uuid;\n\n\ncreate index if not exists kids_sessoes_fila_item_idx on public.kids_sessoes (fila_item_id);\n\n\n\n\ncreate table if not exists public.kids_partidas_salvas (\n  crianca_id uuid primary key references public.kids_praticantes(id),\n  estado jsonb,\n  fila_item_id uuid,\n  versao integer not null default 1,\n  atualizado_em timestamptz not null default now()\n);\n\n\nalter table public.kids_partidas_salvas enable row level security;\n\n\ngrant select, insert, update on public.kids_partidas_salvas to authenticated;\n\n\ndo $$\nbegin\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_partidas_salvas' and policyname = 'kids_partidas_le') then\n    create policy kids_partidas_le on public.kids_partidas_salvas for select to authenticated using ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_partidas_salvas' and policyname = 'kids_partidas_cria') then\n    create policy kids_partidas_cria on public.kids_partidas_salvas for insert to authenticated with check ((select public.is_team_member()));\n  end if;\n  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'kids_partidas_salvas' and policyname = 'kids_partidas_edita') then\n    create policy kids_partidas_edita on public.kids_partidas_salvas for update to authenticated\n      using ((select public.is_team_member())) with check ((select public.is_team_member()));\n  end if;\nend $$;\n\n\n\n\n\ninsert into public.kids_exercicios (id, nome, medida)\nselect gen_random_uuid(), min(btrim(item ->> 'exercicio')), 'repeticoes'\nfrom public.kids_treinos t, jsonb_array_elements(t.itens) as item\nwhere jsonb_typeof(item) = 'object' and item ? 'exercicio' and char_length(btrim(item ->> 'exercicio')) between 1 and 40\ngroup by lower(btrim(item ->> 'exercicio'))\non conflict do nothing;\n\n\n\n\n\n\n\n\n\n\n\n\n\n\ndrop table if exists public.kids_filas;\n",
+    expected: /\bdrop\b/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }

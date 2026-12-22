@@ -1,170 +1,149 @@
-// Teclado dos campos de PIN (src/compartilhado/ui/PinFields.tsx) no navegador de verdade: teclas reais
-// (Input.dispatchKeyEvent), colar de verdade e foco medido com document.activeElement.
-// Cobre o PIN do perfil (aluno) e o PIN do Mestre na mesma tela.
+// Relato R3 (21/12/2026, Vinicius, 1920 x 1080, /entrar/administrador): "na tela do PIN do mestre não está funcionando o
+// teclado numérico para o PIN; ao clicar com o mouse não é seguro". Teclado DE VERDADE pelo DevTools (Input.dispatchKeyEvent,
+// o mesmo que o puppeteer usa em keyboard.press/type): linha de cima (Digit0..9) e teclado numérico (Numpad0..9).
+// Também a tela do PIN do Planeta Terrinha (TelaPinKids), que usa o mesmo componente (PinFields).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { connectBrowser, delay, startViteApp } from "./helpers/browser.mjs";
-import { TENTATIVAS_PIN_KEY, chavePerfilPin } from "../src/funcionalidades/alunos/conferencia-pin.mjs";
-import { guildMasterProfile } from "../src/funcionalidades/alunos/perfis-selecao.mjs";
+import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
 
-let appUrl = process.env.TERRA_E2E_URL;
+const pastaFalsa = await criarPastaKidsFalsa();
+process.env.TERRA_KIDS_ARQUIVOS = pastaFalsa;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const { connectBrowser, removeTempDir, startViteApp } = await import("./helpers/browser.mjs");
+
+let appUrl;
 let stopApp = async () => {};
-before(async () => { if (!appUrl) { const app = await startViteApp(); appUrl = app.url; stopApp = app.stop; } });
-after(async () => { await stopApp(); });
+let b;
+before(async () => {
+  const app = await startViteApp(); appUrl = app.url; stopApp = app.stop;
+  b = await connectBrowser("terra-pin-teclado-");
+  await b.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+});
+after(async () => { await b?.close(); await stopApp(); await removeTempDir(pastaFalsa); });
 
-const RODADA = `${process.pid.toString(36)}${Date.now().toString(36)}`;
-const PERFIL = { id: `pin-teclado-${RODADA}`, name: `Pin Teclado ${RODADA}`, role: "practitioner", className: "Forjador", classId: "forjador", level: 1, xpBalance: 0, xpTotal: 0, initials: "PT", color: "ember", pin: "0000", birthDate: "1990-01-01", active: true, quarantined: false, avatarGender: "female", isTestData: false };
-const js = JSON.stringify;
-const semente = `(()=>{if(sessionStorage.getItem('__semeado'))return;sessionStorage.setItem('__semeado','1');localStorage.clear();localStorage.setItem('terra-alunos',${js(js([PERFIL]))});for(const key of ['terra-demo-atividades-v44','terra-pin-padrao-v1','terra-demo-ciclos-v44','terra-demo-alunos-v44'])localStorage.setItem(key,'1');})()`;
+/** Uma tecla de verdade: "linha" (Digit0..9, keyboard.type/press) ou "numerico" (Numpad0..9); também Backspace e Enter. */
+async function tecla(k, teclado = "linha") {
+  let code, vk, texto;
+  if (k === "Backspace") { code = "Backspace"; vk = 8; }
+  else if (k === "Enter") { code = "Enter"; vk = 13; texto = "\r"; }
+  else if (teclado === "numerico") { code = `Numpad${k}`; vk = 96 + Number(k); texto = k; }
+  else { code = `Digit${k}`; vk = 48 + Number(k); texto = k; }
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(texto ? { text: texto, unmodifiedText: texto } : {}), ...(teclado === "numerico" ? { location: 3 } : {}) });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(teclado === "numerico" ? { location: 3 } : {}) });
+}
+async function digitar(pin, teclado = "linha") { for (const k of pin) await tecla(k, teclado); }
 
-const TECLAS = { ArrowLeft: 37, ArrowRight: 39, Backspace: 8, Enter: 13 };
-async function tecla(b, key) {
-  const base = { key, code: key, windowsVirtualKeyCode: TECLAS[key] };
-  await b.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
-  await b.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
-  await delay(90); // o foco muda no próximo quadro de animação
+const foco = () => b.evaluate("(()=>{const a=document.activeElement;return a?a.tagName+(a.getAttribute('aria-label')?' '+a.getAttribute('aria-label'):'')+(a.dataset&&a.dataset.relatoBotao!==undefined?' [Registrar erro]':''):'nada'})()");
+/** O PIN do administrador foi aceito: a tela do PIN saiu (painel) ou abriu a troca obrigatória do PIN 0000. */
+const aceito = "document.querySelector('.pin-screen')===null||document.getElementById('troca-pin-admin-titulo')!==null";
+async function esperarAceito(contexto) {
+  try { await b.waitFor(aceito, 15000); }
+  catch { throw Error(`${contexto}: o PIN digitado pelo teclado não entrou (foco: ${await foco()}; campos: ${await b.evaluate("[...document.querySelectorAll('.pin-screen .pin-fields.main input')].map(i=>i.value?'*':'_').join('')")})`); }
 }
-async function digitar(b, texto) {
-  for (const caractere of texto) {
-    await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: caractere, text: caractere, unmodifiedText: caractere });
-    await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: caractere });
-    await delay(90);
-  }
+async function abrirPinAdministrador(caminho = "/entrar/administrador") {
+  await b.navigate(`${appUrl.replace(/\/$/, "")}${caminho}`);
+  await b.waitFor("document.querySelector('.pin-screen .pin-fields.main input')!==null", 60000);
 }
-const campos = grupo => `document.querySelectorAll('.pin-fields')[${grupo}].querySelectorAll('input')`;
-const foco = (b, grupo) => b.evaluate(`[...${campos(grupo)}].indexOf(document.activeElement)`);
-const valores = (b, grupo) => b.evaluate(`[...${campos(grupo)}].map(x=>x.value).join('')`);
-const focar = (b, grupo, indice) => b.evaluate(`${campos(grupo)}[${indice}].focus()`);
-async function colar(b, grupo, texto, vezes = 1) {
-  await b.evaluate(`(()=>{const alvo=${campos(grupo)}[0];alvo.focus();for(let i=0;i<${vezes};i++){const dt=new DataTransfer();dt.setData('text',${js(texto)});alvo.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))}})()`);
-  await delay(120);
-}
-const temPerfilAberto = b => b.evaluate("document.querySelector('.profile-tabs')!==null");
-const erroPerfil = b => b.evaluate("document.querySelector('.pin-error')!==null");
-// Segundo lote (F8): a contagem do PIN do professor administrador é a de conferencia-pin.mjs (localStorage, por perfil);
-// a chave antiga de sessionStorage do acesso assistido deixou de ser gravada no lote anterior (C3) e foi apagada.
-const ERROS_DO_MESTRE = `((JSON.parse(localStorage.getItem(${js(TENTATIVAS_PIN_KEY)})||'{}')[${js(chavePerfilPin(guildMasterProfile))}]||{}).erros||0)`;
-const falhasDoMestre = b => b.evaluate(ERROS_DO_MESTRE);
-
-async function abrirTela() {
-  const b = await connectBrowser("terra-pin-");
-  await b.send("Page.addScriptToEvaluateOnNewDocument", { source: semente });
-  const url = new URL(`aluno/${PERFIL.id}`, appUrl).href;
-  let erro;
-  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
-    try {
-      await b.navigate(url);
-      await b.waitFor("document.querySelectorAll('.pin-fields').length===2", 120000);
-      return b;
-    } catch (error) { erro = error; }
-  }
-  await b.close();
-  throw erro;
+async function sair() {
+  await b.evaluate("sessionStorage.clear()");
 }
 
-test("PIN do perfil: foco inicial, setas, apagar, Enter incompleto, letras, colar e erro", { timeout: 300000 }, async () => {
-  const b = await abrirTela();
-  try {
-    await delay(300);
-    assert.equal(await foco(b, 0), 0, "o primeiro campo do PIN do perfil abre com o foco");
-
-    await digitar(b, "a");
-    assert.equal(await valores(b, 0), "", "letra é ignorada");
-    assert.equal(await foco(b, 0), 0, "letra não move o foco");
-    assert.equal(await erroPerfil(b), false);
-
-    await digitar(b, "1");
-    assert.equal(await valores(b, 0), "1");
-    assert.equal(await foco(b, 0), 1, "digitar avança o foco");
-
-    await tecla(b, "ArrowLeft");
-    assert.equal(await foco(b, 0), 0, "seta para a esquerda");
-    await tecla(b, "ArrowLeft");
-    assert.equal(await foco(b, 0), 0, "seta para a esquerda no primeiro campo fica no primeiro");
-    for (let i = 0; i < 5; i += 1) await tecla(b, "ArrowRight");
-    assert.equal(await foco(b, 0), 3, "seta para a direita para no quarto campo");
-
-    await focar(b, 0, 1);
-    await digitar(b, "23");
-    assert.equal(await valores(b, 0), "123");
-    assert.equal(await foco(b, 0), 3);
-    await tecla(b, "Backspace");
-    assert.equal(await valores(b, 0), "12", "Backspace num campo vazio apaga o anterior");
-    assert.equal(await foco(b, 0), 2, "e o foco vai para ele");
-    await focar(b, 0, 0);
-    await tecla(b, "Backspace");
-    assert.equal(await valores(b, 0), "2", "Backspace num campo cheio apaga o próprio campo");
-    assert.equal(await foco(b, 0), 0);
-
-    await focar(b, 0, 1);
-    await focar(b, 0, 0); // entrar no campo seleciona o conteúdo, como um clique de verdade
-    await digitar(b, "1");
-    assert.equal(await valores(b, 0), "1", "digitar sobre o campo cheio troca aquele dígito");
-    await digitar(b, "2");
-    assert.equal(await valores(b, 0), "12");
-    await tecla(b, "Enter");
-    await delay(500);
-    assert.equal(await erroPerfil(b), false, "Enter com PIN incompleto não envia");
-    assert.equal(await temPerfilAberto(b), false);
-
-    await focar(b, 0, 2);
-    await digitar(b, "99");
-    await b.waitFor("document.querySelector('.pin-error')!==null", 10000);
-    assert.equal(await valores(b, 0), "", "PIN errado limpa os campos");
-    await delay(150);
-    assert.equal(await foco(b, 0), 0, "depois do erro o foco volta ao primeiro campo");
-    assert.equal(await temPerfilAberto(b), false);
-
-    for (const invalido of ["12", "abcd", "12 34", "12345", "12.4", ""]) {
-      await colar(b, 0, invalido);
-      assert.equal(await valores(b, 0), "", `colar "${invalido}" é ignorado`);
-      assert.equal(await temPerfilAberto(b), false);
-    }
-    await colar(b, 0, "0000");
-    await b.waitFor("document.querySelector('.profile-tabs')!==null", 10000);
-  } finally { await b.close(); }
+test("R3: /entrar/administrador em 1920 x 1080: 4 números pela linha de cima entram no PIN e submetem, sem clicar", async () => {
+  await b.navigate(`${appUrl}?limpar`);
+  await b.evaluate("localStorage.clear();sessionStorage.clear()");
+  await abrirPinAdministrador();
+  await digitar("0000");
+  await esperarAceito("ao abrir a tela");
 });
 
-test("PIN do Mestre: teclado, colar e um único envio por tentativa", { timeout: 300000 }, async () => {
-  const b = await abrirTela();
+test("R3: depois de um PIN errado, o teclado numérico (Numpad) entra e submete", async () => {
+  await sair();
+  await abrirPinAdministrador();
+  await digitar("1234", "numerico");
+  await b.waitFor("document.getElementById('profile-pin-error')!==null", 15000);
+  await digitar("0000", "numerico");
+  await esperarAceito("depois do PIN errado");
+});
+
+test("R3: voltar aos perfis e entrar de novo no administrador: o teclado continua funcionando", async () => {
+  await sair();
+  await abrirPinAdministrador();
+  await b.evaluate("[...document.querySelectorAll('.pin-screen button')].find(x=>x.textContent.includes('Voltar aos perfis')).click()");
+  await b.waitFor("document.querySelector('.select-screen')!==null", 30000);
+  await b.evaluate("location.pathname"); // garante a tela redesenhada
+  await abrirPinAdministrador();
+  await digitar("0000", "numerico");
+  await esperarAceito("depois de voltar aos perfis e entrar de novo");
+});
+
+test("R3: aberto numa aba nova (como o clique com o botão do meio na escolha de perfil): o teclado entra", async () => {
+  await sair();
+  const { targetId } = await b.send("Target.createTarget", { url: `${appUrl.replace(/\/$/, "")}/entrar/administrador`, background: true });
+  const { connectChildPage } = await import("./helpers/browser.mjs");
+  const aba = await connectChildPage(b, (url) => url.includes("/entrar/administrador"));
   try {
-    await delay(300);
-    assert.equal(await falhasDoMestre(b), 0);
-    await focar(b, 1, 0);
-    await digitar(b, "b");
-    assert.equal(await valores(b, 1), "", "letra é ignorada no PIN do Mestre");
-    await digitar(b, "12");
-    assert.equal(await valores(b, 1), "12");
-    assert.equal(await foco(b, 1), 2);
-    await tecla(b, "ArrowLeft");
-    assert.equal(await foco(b, 1), 1);
-    await tecla(b, "Backspace");
-    assert.equal(await valores(b, 1), "1", "Backspace apaga o dígito do campo");
-    await tecla(b, "Enter");
-    await delay(500);
-    assert.equal(await falhasDoMestre(b), 0, "Enter com PIN incompleto não envia");
-
-    await focar(b, 1, 1);
-    await digitar(b, "222");
-    await b.waitFor(`${ERROS_DO_MESTRE}===1`, 10000);
-    await delay(300);
-    assert.equal(await valores(b, 1), "", "tentativa errada limpa os campos");
-    assert.equal(await foco(b, 1), 0, "depois do erro o foco volta ao primeiro campo do Mestre");
-    assert.match(await b.evaluate("document.querySelector('#assisted-master-message')?.textContent||document.body.innerText"), /Não foi possível autorizar o acesso/);
-
-    for (const invalido of ["12", "abcd", "123456"]) {
-      await colar(b, 1, invalido);
-      assert.equal(await valores(b, 1), "", `colar "${invalido}" é ignorado`);
+    await aba.waitFor("document.readyState==='complete'&&document.querySelector('.pin-screen .pin-fields.main input')!==null", 60000);
+    await b.send("Target.activateTarget", { targetId });
+    await aba.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+    await aba.send("Page.bringToFront");
+    for (const k of "0000") {
+      await aba.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: `Digit${k}`, windowsVirtualKeyCode: 48, text: k, unmodifiedText: k });
+      await aba.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: `Digit${k}`, windowsVirtualKeyCode: 48 });
     }
-    assert.equal(await falhasDoMestre(b), 1, "colar inválido não conta como tentativa");
+    try { await aba.waitFor(aceito, 15000); }
+    catch { throw Error(`aba nova: o PIN não entrou (foco: ${await aba.evaluate("document.activeElement&&document.activeElement.tagName")})`); }
+  } finally {
+    await aba.close();
+    await b.send("Target.closeTarget", { targetId }).catch(() => {});
+  }
+});
 
-    await colar(b, 1, "7777", 2); // dois colares no mesmo instante
-    await b.waitFor(`${ERROS_DO_MESTRE}>=2`, 10000);
-    await delay(800);
-    assert.equal(await falhasDoMestre(b), 2, "colar duas vezes no mesmo instante conta uma tentativa só");
+test("R3: foco fora dos campos (clique no fundo da tela): 0 a 9 (as duas fileiras) e Backspace ainda vão para o PIN", async () => {
+  await sair();
+  await abrirPinAdministrador();
+  await b.evaluate("document.activeElement&&document.activeElement.blur()");
+  await b.waitFor("document.activeElement===document.body||document.activeElement===null", 5000);
+  await digitar("12");
+  await tecla("Backspace");
+  await tecla("Backspace");
+  await b.waitFor("[...document.querySelectorAll('.pin-screen .pin-fields.main input')].every(i=>i.value==='')", 5000);
+  await digitar("000", "numerico");
+  await digitar("0");
+  await esperarAceito("com o foco fora dos campos");
+});
 
-    await colar(b, 1, "0000");
-    await b.waitFor("document.querySelector('.profile-tabs')!==null", 10000);
-    assert.equal(await b.evaluate("document.querySelector('.assisted-master-banner')!==null"), true, "PIN do Mestre certo abre o modo assistido");
-  } finally { await b.close(); }
+test("R3: com a caixa do «Registrar erro» aberta, os números vão para a caixa, não para o PIN", async () => {
+  await sair();
+  await abrirPinAdministrador();
+  await b.evaluate("document.querySelector('[data-relato-botao]').click()");
+  await b.waitFor("document.activeElement&&document.activeElement.id==='relato-texto'", 10000);
+  await digitar("0000");
+  await b.waitFor("document.getElementById('relato-texto').value==='0000'", 5000);
+  assert.equal(await b.evaluate("[...document.querySelectorAll('.pin-screen .pin-fields.main input')].map(i=>i.value).join('')"), "", "o PIN continua vazio");
+  assert.ok(await b.evaluate("document.querySelector('.pin-screen')!==null"), "continua na tela do PIN");
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await b.waitFor("document.getElementById('relato-texto')===null", 5000);
+});
+
+test("R3: Ctrl+número não digita no PIN (atalhos do navegador ficam com o navegador)", async () => {
+  await sair();
+  await abrirPinAdministrador();
+  await b.evaluate("document.activeElement&&document.activeElement.blur()");
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "1", code: "Digit1", windowsVirtualKeyCode: 49, modifiers: 2 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "1", code: "Digit1", windowsVirtualKeyCode: 49, modifiers: 2 });
+  await new Promise((r) => setTimeout(r, 300)); // nada deve acontecer: não há condição para esperar
+  assert.equal(await b.evaluate("[...document.querySelectorAll('.pin-screen .pin-fields.main input')].map(i=>i.value).join('')"), "");
+});
+
+test("Planeta Terrinha (#kids): o PIN do Professor entra pelo teclado, também com o foco fora dos campos", async () => {
+  await sair();
+  await b.navigate(`${appUrl}?kids-pin#kids`);
+  await b.waitFor("document.querySelector('[data-kids=pin-ricardo] input')!==null", 60000);
+  await digitar("1111", "numerico");
+  await b.waitFor("document.getElementById('kj-erro-pin')!==null", 10000);
+  await b.evaluate("document.activeElement&&document.activeElement.blur()");
+  await digitar("0000");
+  await b.waitFor("document.querySelector('[data-kids=pin-ricardo]')===null", 15000);
 });

@@ -1,0 +1,22 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-treinos.test.mjs
+
+▶ navegador: observação, carga, conclusão parcial, prescrição, Biblioteca e remoção de aluno
+  ✔ F1 observação do aluno: chave, aviso de saída e nada no painel do treinador (11249.4746ms)
+  ✔ F2 escolha do próximo treino e carga confirmada (Enter e botão) (3787.2807ms)
+  ✔ F3 conclusão parcial grava só os blocos concluídos (4442.0879ms)
+  ✔ F4 prescrição: Escape/X/Cancelar, falha, duplo clique, rascunho e Conselheiro (8730.9144ms)
+  ✔ F5 Biblioteca: duplicar, editar pelo ID e falha ao salvar (2718.8349ms)
+  ✔ F6 remoção definitiva de aluno: palavra exata, falha remota e duplo clique (2315.4557ms)
+✔ navegador: observação, carga, conclusão parcial, prescrição, Biblioteca e remoção de aluno (50850.3588ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51740.2088

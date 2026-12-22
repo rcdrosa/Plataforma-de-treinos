@@ -1,0 +1,32 @@
+✖ trava de gravação por sessão E resultado: gravada como abandonada não bloqueia a concluída; mesma sessão com o mesmo resultado continua gravando uma vez só (7.2762ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223.0782
+
+✖ failing tests:
+
+test at tests\kids-repositorio-admin.test.mjs:199:1
+✖ trava de gravação por sessão E resultado: gravada como abandonada não bloqueia a concluída; mesma sessão com o mesmo resultado continua gravando uma vez só (7.2762ms)
+  AssertionError [ERR_ASSERTION]: a conclusão depois do abandono grava (antes: jaSalva, e não gravava)
+  + actual - expected
+  
+    {
+  +   jaSalva: true,
+      ok: true
+    }
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-repositorio-admin.test.mjs:209:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { ok: true, jaSalva: true },
+    expected: { ok: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

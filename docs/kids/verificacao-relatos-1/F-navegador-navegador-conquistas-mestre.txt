@@ -1,0 +1,20 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (1 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-conquistas-mestre.test.mjs
+
+▶ conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente e família do exercício
+  ✔ Café e Chá marcados e cancelados não entram no treino concluído (4188.9629ms)
+  ✔ a conclusão do treino usa o catálogo de conquistas salvo, não o inicial (2125.0119ms)
+  ✔ conquista da conclusão vira aviso pendente gravado, aparece no perfil e é reconhecida uma vez (7867.7894ms)
+  ✔ Família de conquista marcada no cadastro e na edição fica gravada no exercício (2101.8541ms)
+✔ conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente e família do exercício (30093.4083ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31109.9798
