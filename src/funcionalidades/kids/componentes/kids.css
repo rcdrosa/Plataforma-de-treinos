@@ -209,3 +209,5 @@
 .kj-dica-continuar{display:block;opacity:.75;margin-top:4px}
 .kj-placar-final .kj-resumo{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .kj-ad-bloco{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin-top:10px}
+.kj-bloco-aviso{font-size:18px;font-weight:700;margin:6px 0 2px}
+.kj-bloco-lista{margin:4px 0 0;padding-left:1.6em;text-align:left;display:inline-block;font-size:26px;list-style:decimal}
