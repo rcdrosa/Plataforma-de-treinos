@@ -142,11 +142,12 @@ test("treinos: salvar e listar (reutilizáveis); editar o mesmo id troca o conte
   const lista = await repo.listarTreinos();
   assert.equal(lista.length, 1);
   assert.equal(lista[0].nome, "Treino de sábado (novo)");
-  // Planeta Terrinha (D3): o treino antigo { tipo, exercicio, repeticoes } é gravado e lido no formato novo
-  assert.deepEqual(lista[0].itens, treino.itens.map((it) => ({ exercicio_id: null, nome: it.exercicio, medida: "repeticoes", quantidade: it.repeticoes })));
+  // Planeta Terrinha (D3): o treino antigo { tipo, exercicio, repeticoes } é gravado e lido no formato novo, e desde os
+  // blocos (relato de 23/12/2026 02:26) cada exercício vira um bloco de 1 exercício e 1 série
+  assert.deepEqual(lista[0].itens, treino.itens.map((it) => ({ tipo: "bloco", series: 1, modo: "voltas", exercicios: [{ exercicio_id: null, nome: it.exercicio, medida: "repeticoes", quantidade: it.repeticoes }] })));
   assert.deepEqual(nuvem.state.tabelas.kids_treinos.get(treino.id).itens, lista[0].itens, "no banco, só o formato novo");
   assert.equal(lista[0].nevoa, 15);
-  await assert.rejects(repo.salvarTreino({ ...treino, id: "t2", itens: [] }), /exercício/);
+  await assert.rejects(repo.salvarTreino({ ...treino, id: "t2", itens: [] }), /pelo menos 1 bloco/);
 });
 
 test("modo local (sem nuvem): mesmas regras, gravando no appStorage nas chaves terra-kids-*", async () => {

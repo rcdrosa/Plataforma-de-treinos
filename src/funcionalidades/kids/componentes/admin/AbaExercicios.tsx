@@ -5,7 +5,7 @@
 // usar" e "Excluir de vez" (relato de 23/12/2026 02:29): duas confirmações, recusado se o exercício estiver num treino
 // não arquivado (diz quais), e desligado sem a atualização 007 do banco.
 import { useState } from "react";
-import { chaveDoNome, MEDIDAS, rotuloMedida, type Medida } from "../../itens-treino.mjs";
+import { MEDIDAS, rotuloMedida, treinoUsaExercicio, type Medida } from "../../itens-treino.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
 import { AvisoGravacao, useGravacao, type DadosAdmin } from "./comum";
 import { ConfirmarDuas } from "./ConfirmarDuas";
@@ -17,7 +17,8 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
   const muda = useGravacao();
   const exclui = useGravacao();
   const [excluindo, setExcluindo] = useState<{ id: string; nome: string } | null>(null);
-  const treinosDe = (id: string, nomeEx: string) => dados.treinos.filter((t) => !t.arquivado && t.itens.some((i) => i.exercicio_id === id || chaveDoNome(i.nome) === chaveDoNome(nomeEx))).map((t) => t.nome);
+  // os treinos ativos que usam o exercício, também DENTRO dos blocos (pelo id ou pelo nome)
+  const treinosDe = (id: string, nomeEx: string) => dados.treinos.filter((t) => !t.arquivado && treinoUsaExercicio(t.itens, { id, nome: nomeEx })).map((t) => t.nome);
   const usos = (id: string, nomeEx: string) => treinosDe(id, nomeEx).length;
 
   async function adicionar() {

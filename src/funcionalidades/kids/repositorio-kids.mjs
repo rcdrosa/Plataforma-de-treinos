@@ -13,9 +13,9 @@
 // Sem o 006 aplicado (D5): o repositório detecta a falta da tabela ou da coluna (42P01, 42703, PGRST204, PGRST205),
 // as operações novas recusam com { tipo: "falta006" } e o resto funciona como antes (a sessão concluída grava sem
 // resultado e sem fila_item_id; o abandono não grava, porque a coluna nasceria 'concluida' e a fila andaria).
-import { MAX_EXERCICIOS, TEMPORADA } from "./config/temporada-1.mjs";
+import { TEMPORADA } from "./config/temporada-1.mjs";
 import { filasComTreinoPendente, pendentes } from "./fila.mjs";
-import { chaveDoNome, itensLidos, MEDIDAS } from "./itens-treino.mjs";
+import { chaveDoNome, erroDosBlocos, itensLidos, MEDIDAS, treinoUsaExercicio } from "./itens-treino.mjs";
 import { PARTIDA_VERSAO, partidaDoJson, partidaParaJson } from "./partida-salva.mjs";
 import { registroDaSessao, registroDoAbandono, resumoDasSessoes } from "./registro-sessao.mjs";
 
@@ -139,8 +139,8 @@ export function remotoKidsLocal(storage) {
     async excluirExercicio(id) {
       const ex = ler(CHAVES_LOCAIS.exercicios).find((e) => e.id === id && e.aposentado === true);
       if (!ex) throw recusado("o exercício não existe ou não está aposentado");
-      const usa = (i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome)));
-      if (ler(CHAVES_LOCAIS.treinos).some((t) => !t.arquivado && Array.isArray(t.itens) && t.itens.some(usa))) throw recusado("o exercício está num treino que não foi excluído");
+      // também DENTRO dos blocos (o mesmo que a função do 008 confere no banco)
+      if (ler(CHAVES_LOCAIS.treinos).some((t) => !t.arquivado && treinoUsaExercicio(t.itens, ex))) throw recusado("o exercício está num treino que não foi excluído");
       gravar(CHAVES_LOCAIS.exercicios, ler(CHAVES_LOCAIS.exercicios).filter((e) => e.id !== id));
     },
     async listarExercicios() { return ler(CHAVES_LOCAIS.exercicios).sort(porNome); },
@@ -231,11 +231,11 @@ export function criarRepositorioKids(remoto) {
   };
   const listarSessoes = (praticanteId) => remoto.listarSessoes(praticanteId);
 
-  /** Os treinos NÃO arquivados que usam o exercício (pelo id ou, nos itens antigos, pelo nome). */
+  /** Os treinos NÃO arquivados que usam o exercício (pelo id ou pelo nome; no item plano, no antigo e dentro dos blocos). */
   async function treinosQueUsam(id) {
     const ex = (await listarExercicios()).find((e) => e.id === id);
     if (!ex) return [];
-    return (await remoto.listarTreinos()).filter((t) => !t.arquivado && (Array.isArray(t.itens) ? t.itens : []).some((i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome))))).map((t) => String(t.nome));
+    return (await remoto.listarTreinos()).filter((t) => !t.arquivado && treinoUsaExercicio(t.itens, ex)).map((t) => String(t.nome));
   }
   const listarPraticantes = async () => (await remoto.listarPraticantes()).map((p) => ({ ...p, arquivado: p.arquivado === true }));
 
@@ -296,11 +296,12 @@ export function criarRepositorioKids(remoto) {
       const exercicios = com006 ? await listarExercicios() : [];
       return (await remoto.listarTreinos()).map((t) => ({ id: t.id, nome: t.nome, nevoa: t.nevoa, arquivado: Boolean(t.arquivado), itens: itensLidos(t.itens, exercicios) }));
     },
+    /** Grava só BLOCOS (item plano ou antigo vira bloco de 1 exercício e 1 série); recusa o que não cabe nos limites. */
     async salvarTreino(treino) {
+      const erro = erroDosBlocos(treino?.itens);
+      if (!treino || erro) throw erroTipado(erro || "O treino precisa de pelo menos 1 bloco.", "invalido");
       const com006 = await estado006();
-      const itens = itensLidos(treino?.itens, com006 ? await listarExercicios() : []);
-      if (!treino || !itens.length) throw erroTipado("O treino precisa de pelo menos 1 exercício.", "invalido");
-      if (itens.length > MAX_EXERCICIOS) throw erroTipado(`O treino tem no máximo ${MAX_EXERCICIOS} exercícios.`, "invalido");
+      const itens = itensLidos(treino.itens, com006 ? await listarExercicios() : []);
       const nome = String(treino.nome || "").trim();
       if (!nome) throw erroTipado("Dê um nome ao treino.", "invalido");
       const linha = { id: treino.id, nome: nome.slice(0, 60), itens, nevoa: treino.nevoa };

@@ -40,7 +40,8 @@ test("ida e volta: mesma cena, posição, névoa, paradas, parada aberta, evento
   assert.equal(volta.id, s.id);
   assert.equal(volta.filaItemId, "fila-item-1");
   assert.deepEqual(volta.praticante, lia);
-  assert.deepEqual(volta.treino, treino);
+  // o treino volta como blocos de 1 exercício e 1 série (a sessão guarda a cópia lida)
+  assert.deepEqual(volta.treino, { ...treino, itens: treino.itens.map((i) => ({ tipo: "bloco", series: 1, modo: "voltas", exercicios: [i] })) });
   assert.deepEqual(volta.missao, s.missao);
   assert.equal(volta.fase, "jogo");
   assert.deepEqual(volta.estados, s.estados);
@@ -86,7 +87,7 @@ test("partida salva antes do 006 do treino (itens antigos) volta com os itens no
   const s = partidaNoMeio();
   const velho = partidaParaJson({ ...s, treino: { ...treino, itens: [{ tipo: "Força", exercicio: "Agachamento", repeticoes: 12 }] } }, T0 + 1000);
   const volta = partidaDoJson(JSON.parse(JSON.stringify(velho)));
-  assert.deepEqual(volta.treino.itens, [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 12 }]);
+  assert.deepEqual(volta.treino.itens, [{ tipo: "bloco", series: 1, modo: "voltas", exercicios: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 12 }] }]);
 });
 
 test("as regras da partida salva não tocam no navegador", () => {

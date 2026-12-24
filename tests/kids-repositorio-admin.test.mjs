@@ -12,6 +12,7 @@ import { concluirSessao, confirmarDado, criarSessao, entrarParada, reservarExerc
 const T0 = Date.UTC(2026, 11, 22, 9, 0, 0);
 const uuid = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
 const joao = { id: uuid(1), nome: "João", personagem: "unicornio" };
+const bloco1 = (i) => ({ tipo: "bloco", series: 1, modo: "voltas", exercicios: [i] });
 const maria = { id: uuid(2), nome: "Maria", personagem: "unicornio-azul" };
 
 function adaptadores() {
@@ -66,7 +67,7 @@ for (const [nome, criar] of adaptadores()) {
     assert.deepEqual(lista[1].itens, [
       { exercicio_id: uuid(11), nome: "Agachamento", medida: "repeticoes", quantidade: 8 },
       { exercicio_id: null, nome: "Pular corda", medida: "repeticoes", quantidade: 20 },
-    ], "o item antigo acha o exercício pelo nome; sem achar, fica null");
+    ].map(bloco1), "o item antigo acha o exercício pelo nome; sem achar, fica null (cada um vira bloco de 1)");
     await repo.salvarTreino({ ...t1, nome: "Treino 1 (novo)" });
     await repo.criarPraticante(joao); await repo.criarPraticante(maria);
     await repo.gravarFila({ crianca_id: joao.id, itens: [{ id: uuid(31), treino_id: t1.id }], versao: null });
@@ -167,7 +168,7 @@ test("falta o 006 (site no ar antes do banco novo): detecta, as partes novas avi
   const antigo = { id: uuid(22), nome: "Treino velho", nevoa: 20, itens: [{ tipo: "Força", exercicio: "Agachamento", repeticoes: 8 }] };
   nuvem.state.tabelas.kids_treinos.set(antigo.id, antigo); // gravado antes, pela tela antiga
   const treinos = await repo.listarTreinos();
-  assert.deepEqual(treinos.map((t) => [t.nome, t.arquivado, t.itens[0].quantidade]), [["Treino velho", false, 8]]);
+  assert.deepEqual(treinos.map((t) => [t.nome, t.arquivado, t.itens[0].exercicios[0].quantidade]), [["Treino velho", false, 8]]);
   const s = jogar(criarSessao({ id: uuid(51), praticante: joao, treino: treinos[0], semente: 3 }));
   assert.deepEqual(await repo.salvarSessao(s), { ok: true });
   const linha = nuvem.state.tabelas.kids_sessoes.get(s.id);
@@ -226,5 +227,5 @@ test("texto da quantidade (tela do exercício): repetições ou segundos, com o 
   assert.deepEqual(itensLidos([{ tipo: "Força", exercicio: "Remada", repeticoes: 5 }, { exercicio_id: "e1", nome: "Prancha", medida: "segundos", quantidade: 30 }, null, { lixo: true }], [{ id: "e9", nome: "remada " }]), [
     { exercicio_id: "e9", nome: "Remada", medida: "repeticoes", quantidade: 5 },
     { exercicio_id: "e1", nome: "Prancha", medida: "segundos", quantidade: 30 },
-  ], "item estragado sai fora; o nome acha sem diferenciar maiúscula e espaço");
+  ].map(bloco1), "item estragado sai fora; o nome acha sem diferenciar maiúscula e espaço");
 });

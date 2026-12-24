@@ -10,7 +10,7 @@ import { CHAVES_LOCAIS, criarRepositorioKids, MENSAGEM_FALTA_007, remotoKidsLoca
 const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ANA = ID(1), BETO = ID(2);
 const AGACHA = ID(11), PULO = ID(12);
-const T_ATIVO = ID(21), T_VELHO = ID(22);
+const T_ATIVO = ID(21), T_VELHO = ID(22), T_BLOCOS = ID(23);
 
 const ADAPTADORES = [
   ["Supabase falso", () => {
@@ -98,7 +98,25 @@ for (const [nome, criar] of ADAPTADORES) {
     assert.deepEqual(a.linhas.exercicios().map((e) => e.nome), ["Agachamento"]);
     // o treino antigo guarda o nome e a medida
     const velho = (await a.repo.listarTreinos()).find((t) => t.id === T_VELHO);
-    assert.deepEqual(velho.itens, [{ exercicio_id: PULO, nome: "Pulo", medida: "repeticoes", quantidade: 5 }]);
+    assert.deepEqual(velho.itens, [{ tipo: "bloco", series: 1, modo: "voltas", exercicios: [{ exercicio_id: PULO, nome: "Pulo", medida: "repeticoes", quantidade: 5 }] }]);
+  });
+
+  // treino em blocos (relato de 23/12/2026 02:26): o exercício fica DENTRO do bloco e continua protegido
+  test(`${nome}: excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco)`, async () => {
+    const a = criar();
+    await semear(a);
+    await a.repo.arquivarTreino(T_VELHO);
+    await a.repo.salvarTreino({ id: T_BLOCOS, nome: "Treino em blocos", nevoa: 15, arquivado: false, itens: [{ tipo: "bloco", series: 3, modo: "voltas", exercicios: [
+      { exercicio_id: AGACHA, nome: "Agachamento", medida: "repeticoes", quantidade: 10 }, { exercicio_id: PULO, nome: "Pulo", medida: "repeticoes", quantidade: 5 }] }] });
+    await a.repo.aposentarExercicio(PULO);
+    await assert.rejects(a.repo.excluirExercicio(PULO), (e) => e.tipo === "em-uso" && /Treino em blocos/.test(e.message));
+    assert.deepEqual(await a.repo.treinosQueUsam(PULO), ["Treino em blocos"]);
+    // a recusa também vale direto no adaptador (o que a função do 008 faz no banco; no modo local, o adaptador local)
+    if (!a.nuvem) await assert.rejects(a.remoto.excluirExercicio(PULO), (e) => e.tipo === "recusado" && /treino que não foi excluído/.test(e.message));
+    assert.equal(a.linhas.exercicios().length, 2, "nada apagado");
+    await a.repo.arquivarTreino(T_BLOCOS);
+    await a.repo.excluirExercicio(PULO);
+    assert.deepEqual(a.linhas.exercicios().map((e) => e.nome), ["Agachamento"], "com o treino excluído, sai");
   });
 }
 
