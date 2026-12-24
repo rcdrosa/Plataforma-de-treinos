@@ -1,0 +1,36 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 34 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-selecao-perfil-admin.test.mjs
+
+{"rr":{"href":"/entrar/administrador","target":"_blank","rel":"noopener","cartao":{"x":80,"y":203,"w":632,"h":90},"caixa":{"x":99,"y":218,"w":60,"h":60},"img":{"x":75,"y":214,"w":108,"h":108},"raio":"50%","recorta":"hidden","rodape":{"x":175,"y":224,"w":518,"h":48},"completa":true},"aluno":{"href":"/aluno/aluno-ana","target":"_blank","rel":"noopener","cartao":{"x":80,"y":309,"w":200,"h":254},"caixa":{"x":81,"y":310,"w":198,"h":176},"img":{"x":97,"y":320,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":81,"y":486,"w":198,"h":76},"completa":true},"treinador":{"href":"/entrar/treinador/counselor-dai","target":"_blank","rel":"noopener","cartao":{"x":728,"y":203,"w":632,"h":90},"caixa":{"x":747,"y":218,"w":60,"h":60},"img":{"x":723,"y":214,"w":108,"h":108},"raio":"50%","recorta":"hidden","rodape":{"x":823,"y":224,"w":518,"h":48},"completa":true}}
+✖ o cartão RR: avatar inteiro, sem círculo, mesma caixa e mesmo rodapé do aluno; mesmo destino (aba nova); o do treinador não muda (33875.2446ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35218.427
+
+✖ failing tests:
+
+test at tests\navegador-selecao-perfil-admin.test.mjs:45:1
+✖ o cartão RR: avatar inteiro, sem círculo, mesma caixa e mesmo rodapé do aluno; mesmo destino (aba nova); o do treinador não muda (33875.2446ms)
+  AssertionError [ERR_ASSERTION]: sem recorte em círculo
+  
+  '50%' !== '0px'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-selecao-perfil-admin.test.mjs:62:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '50%',
+    expected: '0px',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+codigo de saida: 1
