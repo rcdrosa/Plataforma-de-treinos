@@ -1,7 +1,8 @@
 "use client";
 // Planeta Terrinha, administração > Treinos Kids: a lista e o editor (nome; exercícios da biblioteca que não estão
 // aposentados, com a quantidade em repetições ou segundos conforme a medida; pôr, tirar e mudar de ordem; a névoa com
-// a prévia na Vila; Salvar). "Excluir" = arquivar, recusado quando o treino está numa fila ainda não jogada (diz onde).
+// a prévia na Vila; Salvar). "Excluir" = arquivar, recusado quando o treino está numa fila ainda não jogada (diz onde);
+// pede duas confirmações (ConfirmarDuas; relato de 23/12/2026 02:27).
 // Mudar um treino vale para as próximas vezes: a sessão já jogada guardou a cópia dela.
 import { useEffect, useRef, useState } from "react";
 import { MAX_EXERCICIOS, NEVOA } from "../../config/temporada-1.mjs";
@@ -11,6 +12,7 @@ import { ABERTO_ATE } from "../../nevoa.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
 import type { Treino } from "../../sessao.mjs";
 import { AvisoGravacao, contar, useGravacao, type DadosAdmin } from "./comum";
+import { ConfirmarDuas } from "./ConfirmarDuas";
 
 const treinoVazio = (): Treino => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [], nevoa: NEVOA.padrao, arquivado: false });
 
@@ -46,6 +48,7 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
   const [exercicioNovo, setExercicioNovo] = useState("");
   const salvar = useGravacao();
   const excluir = useGravacao();
+  const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
   const escolhiveis = dados.exercicios.filter((e) => !e.aposentado);
   const escolha = escolhiveis.some((e) => e.id === exercicioNovo) ? exercicioNovo : escolhiveis[0]?.id ?? "";
@@ -126,10 +129,18 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
           </div>
           <div className="kj-ad-acoes">
             <button type="button" className="kj-ad-btn kj-ad-pri" disabled={salvar.ocupado} data-kids="salvar-treino" onClick={() => void gravar()}>💾 Salvar treino</button>
-            {jaSalvo && <button type="button" className="kj-ad-btn" style={{ marginLeft: "auto" }} disabled={excluir.ocupado} data-kids="excluir-treino" onClick={() => void arquivar()}>Excluir</button>}
+            {jaSalvo && <button type="button" className="kj-ad-btn" style={{ marginLeft: "auto" }} disabled={excluir.ocupado} data-kids="excluir-treino" onClick={() => setConfirmarExcluir(true)}>Excluir</button>}
           </div>
           <AvisoGravacao g={salvar.g} onde="treino" />
           <AvisoGravacao g={excluir.g} onde="excluir-treino" />
+          {confirmarExcluir && (
+            <ConfirmarDuas titulo="Excluir treino" onCancelar={() => setConfirmarExcluir(false)}
+              onConfirmar={() => { setConfirmarExcluir(false); void arquivar(); }}
+              passos={[
+                { texto: `Excluir o treino ${rascunho.nome}?`, sim: "Sim, continuar" },
+                { texto: "Tem certeza? O treino sai da lista e das escolhas; o histórico das crianças fica guardado", sim: "Sim, excluir" },
+              ]} />
+          )}
         </div>
       )}
     </div>

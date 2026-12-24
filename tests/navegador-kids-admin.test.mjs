@@ -185,6 +185,11 @@ test("1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir r
   await b.waitFor("document.querySelector('[data-kids=nome-treino]').value==='Treino B'");
   assert.match(await textoDe("[data-kids=usado-em]"), /Está na fila de: João, Maria/);
   await clicar("[data-kids=excluir-treino]");
+  // as duas confirmações (relato de 23/12/2026 02:27); a recusa vem depois delas, como antes
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"));
+  await clicar("[data-kids=confirmar-sim]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='2']"));
+  await clicar("[data-kids=confirmar-sim-final]");
   await b.waitFor("document.querySelector('[data-kids=gravacao-excluir-treino]')?.dataset.estado==='erro'", 30000);
   assert.match(await textoDe("[data-kids=gravacao-excluir-treino]"), /Não dá para excluir: está na fila de João, Maria/);
   assert.equal(kids.tabelas.kids_treinos.find((t) => t.nome === "Treino B").arquivado, false);
