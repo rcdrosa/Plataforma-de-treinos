@@ -31,25 +31,46 @@ export function ajudasDoPlaneta(b) {
     await clicar("[data-kids=adicionar-exercicio]");
     await b.waitFor(existe(`[data-kids=linha-exercicio][data-exercicio=${js(nome)}]`), 30000);
   }
-  /** Treino com os exercícios dados ([nome, quantidade]); se já existe, não faz nada. */
-  async function treino(nome, itens) {
-    await aba("treinos");
-    if (await b.evaluate(existe(`[data-kids=cartao-treino][data-treino=${js(nome)}]`))) return;
-    await clicar("[data-kids=novo-treino]");
-    await b.waitFor("document.querySelector('[data-kids=nome-treino]').value===''");
-    await digitar("[data-kids=nome-treino]", nome);
-    for (const [ex, quantidade] of itens) {
-      await selecionar("[data-kids=exercicio-para-treino]", ex);
-      await clicar("[data-kids=mais-exercicio]");
-      const item = `[data-kids=item-treino][data-exercicio=${js(ex)}] [data-kids=quantidade]`;
+  /**
+   * Põe um bloco no fim do editor aberto (relato de 23/12/2026 02:26): "+ Novo bloco", as séries, os exercícios
+   * ([nome, quantidade], na ordem) e, com 2 ou mais, o modo ("voltas" é o de início).
+   */
+  async function porBloco({ series = 1, modo = "voltas", exercicios }) {
+    const n = (await b.evaluate("document.querySelectorAll('[data-kids=bloco]').length")) + 1;
+    const bl = `[data-kids=bloco][data-bloco="${n}"]`;
+    await clicar("[data-kids=novo-bloco]");
+    await b.waitFor(existe(bl));
+    for (const [ex, quantidade] of exercicios) {
+      await selecionar(`${bl} [data-kids=exercicio-para-bloco]`, ex);
+      await clicar(`${bl} [data-kids=mais-exercicio]`);
+      const item = `${bl} [data-kids=item-treino][data-exercicio=${js(ex)}] [data-kids=quantidade]`;
       await b.waitFor(existe(item));
       await digitar(item, String(quantidade));
       await b.waitFor(`document.querySelector(${js(item)}).value===${js(String(quantidade))}`);
     }
+    if (series !== 1) {
+      await digitar(`${bl} [data-kids=series]`, String(series));
+      await b.waitFor(`document.querySelector(${js(`${bl} [data-kids=series]`)}).value===${js(String(series))}`);
+    }
+    if (modo === "sequencia") {
+      await clicar(`${bl} [data-kids=modo-sequencia]`);
+      await b.waitFor(`document.querySelector(${js(`${bl} [data-kids=modo-sequencia]`)}).checked`);
+    }
+  }
+  /** Treino em blocos ([{ series, modo, exercicios: [[nome, quantidade]] }]); se já existe, não faz nada. */
+  async function treinoEmBlocos(nome, blocos) {
+    await aba("treinos");
+    if (await b.evaluate(existe(`[data-kids=cartao-treino][data-treino=${js(nome)}]`))) return;
+    await clicar("[data-kids=novo-treino]");
+    await b.waitFor("document.querySelector('[data-kids=nome-treino]').value===''&&document.querySelectorAll('[data-kids=bloco]').length===0");
+    await digitar("[data-kids=nome-treino]", nome);
+    for (const bloco of blocos) await porBloco(bloco);
     await clicar("[data-kids=salvar-treino]");
     await gravou("treino");
     await b.waitFor(existe(`[data-kids=cartao-treino][data-treino=${js(nome)}]`), 30000);
   }
+  /** Treino com os exercícios dados ([nome, quantidade]), um bloco de 1 série para cada; se já existe, não faz nada. */
+  const treino = (nome, itens) => treinoEmBlocos(nome, itens.map((it) => ({ exercicios: [it] })));
   /** O "Treino de teste" de 3 exercícios (2 baús e 1 monstro no dado), criado uma vez. */
   async function treinoDeTeste() {
     await exercicio("Agachamento", "repetições");
@@ -99,5 +120,5 @@ export function ajudasDoPlaneta(b) {
       await clicar("[data-kids=personagem-pronto]");
     }
   }
-  return { js, existe, clicar, digitar, selecionar, gravou, pin, aba, fecharQuemJoga, exercicio, treino, treinoDeTeste, crianca, porNaFila, criancaComTreino, jogar };
+  return { js, existe, clicar, digitar, selecionar, gravou, pin, aba, fecharQuemJoga, exercicio, porBloco, treino, treinoEmBlocos, treinoDeTeste, crianca, porNaFila, criancaComTreino, jogar };
 }

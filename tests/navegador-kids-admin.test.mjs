@@ -76,10 +76,14 @@ async function novoTreino(nome, itens) {
   await clicar("[data-kids=novo-treino]");
   await b.waitFor("document.querySelector('[data-kids=nome-treino]').value===''");
   await digitar("[data-kids=nome-treino]", nome);
-  for (const [exercicio, quantidade] of itens) {
-    await selecionar("[data-kids=exercicio-para-treino]", exercicio);
-    await clicar("[data-kids=mais-exercicio]");
-    const item = `[data-kids=item-treino][data-exercicio=${js(exercicio)}] [data-kids=quantidade]`;
+  // um bloco de 1 série para cada exercício (treino em blocos: relato de 23/12/2026 02:26)
+  for (const [n, [exercicio, quantidade]] of itens.entries()) {
+    const bl = `[data-kids=bloco][data-bloco="${n + 1}"]`;
+    await clicar("[data-kids=novo-bloco]");
+    await b.waitFor(existe(bl));
+    await selecionar(`${bl} [data-kids=exercicio-para-bloco]`, exercicio);
+    await clicar(`${bl} [data-kids=mais-exercicio]`);
+    const item = `${bl} [data-kids=item-treino][data-exercicio=${js(exercicio)}] [data-kids=quantidade]`;
     await b.waitFor(existe(item));
     await digitar(item, String(quantidade));
     await b.waitFor(`document.querySelector(${js(item)}).value===${js(String(quantidade))}`);
@@ -126,11 +130,13 @@ test("1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir r
   await aba("treinos");
   await novoTreino("Treino A", [["Agachamento", 12], ["Prancha", 30]]);
   const a = kids.tabelas.kids_treinos.find((t) => t.nome === "Treino A");
-  assert.deepEqual(a.itens.map((i) => [i.nome, i.medida, i.quantidade, typeof i.exercicio_id]), [["Agachamento", "repeticoes", 12, "string"], ["Prancha", "segundos", 30, "string"]]);
-  assert.match(await textoDe("[data-kids=cartao-treino][data-treino='Treino A']"), /2 exercícios · dado 1 a 4/);
+  assert.deepEqual(a.itens.map((bl) => [bl.tipo, bl.series, bl.modo, ...bl.exercicios.flatMap((i) => [i.nome, i.medida, i.quantidade, typeof i.exercicio_id])]), [["bloco", 1, "voltas", "Agachamento", "repeticoes", 12, "string"], ["bloco", 1, "voltas", "Prancha", "segundos", 30, "string"]]);
+  assert.match(await textoDe("[data-kids=cartao-treino][data-treino='Treino A']"), /2 blocos · dado 1 a 4\s+2 exercícios no total/);
   await clicar("[data-kids=novo-treino]");
   await digitar("[data-kids=nome-treino]", "Treino B");
-  await selecionar("[data-kids=exercicio-para-treino]", "Agachamento");
+  await clicar("[data-kids=novo-bloco]");
+  await b.waitFor(existe("[data-kids=bloco]"));
+  await selecionar("[data-kids=exercicio-para-bloco]", "Agachamento");
   await clicar("[data-kids=mais-exercicio]");
   await b.waitFor(existe("[data-kids=item-treino]"));
   const postsAntes = kids.pedidos.filter((p) => p.startsWith("POST kids_treinos")).length;
@@ -206,7 +212,7 @@ test("1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir r
   await aba("treinos");
   await clicar("[data-kids=cartao-treino][data-treino='Treino A']");
   await b.waitFor(existe("[data-kids=item-treino][data-exercicio=Agachamento]"), 30000);
-  assert.deepEqual(await b.evaluate("[...document.querySelector('[data-kids=exercicio-para-treino]').options].map(o=>o.textContent)"), ["Prancha (segundos)"], "aposentado saiu das escolhas");
+  assert.deepEqual(await b.evaluate("[...document.querySelector('[data-kids=exercicio-para-bloco]').options].map(o=>o.textContent)"), ["Prancha (segundos)"], "aposentado saiu das escolhas");
 
   // histórico: uma sessão concluída do 1º item da fila do João e uma abandonada do 2º (gravadas como o jogo grava)
   const joao = kids.tabelas.kids_praticantes.find((p) => p.nome === "João");
@@ -230,8 +236,8 @@ test("1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir r
   await b.waitFor(`${existe("[data-kids=quem-joga]")}&&${existe("[data-kids=escolha-crianca]")}`, 30000);
   assert.equal(await b.evaluate("document.querySelector('[data-kids=escolha-crianca][data-crianca=Pedro]').dataset.pode"), "nao");
   assert.equal(await b.evaluate("document.querySelector('[data-kids=escolha-crianca][data-crianca=Pedro] input').disabled"), true);
-  assert.match(await textoDe("[data-kids=escolha-crianca][data-crianca=João] [data-kids=proximo]"), /Treino A · 2 exercícios/);
-  assert.match(await textoDe("[data-kids=escolha-crianca][data-crianca=Maria] [data-kids=proximo]"), /Treino B · 1 exercício/);
+  assert.match(await textoDe("[data-kids=escolha-crianca][data-crianca=João] [data-kids=proximo]"), /Treino A · 2 blocos/);
+  assert.match(await textoDe("[data-kids=escolha-crianca][data-crianca=Maria] [data-kids=proximo]"), /Treino B · 1 bloco/);
   await clicar("[data-kids=escolha-crianca][data-crianca=João] input");
   await clicar("[data-kids=escolha-crianca][data-crianca=Maria] input");
   await b.waitFor("document.querySelectorAll('[data-kids=quem-joga] input[type=checkbox]:checked').length===2");
@@ -257,7 +263,7 @@ test("2. sem o 006: a faixa avisa, o novo fica desligado e o resto funciona (tre
   assert.equal(await b.evaluate("document.querySelector('[data-kids=cartao-crianca][data-crianca=Lia]')!==null"), true, "a criança aparece");
   await capturar("admin-sem-006.png");
   await aba("treinos");
-  assert.match(await textoDe("[data-kids=cartao-treino][data-treino='Treino antigo']"), /2 exercícios/);
+  assert.match(await textoDe("[data-kids=cartao-treino][data-treino='Treino antigo']"), /2 blocos · dado 1 a 4\s+2 exercícios no total/);
   assert.equal(await b.evaluate(existe("[data-kids=editor-treino]")), false, "editar treino desligado sem o 006");
   assert.equal(await b.evaluate("document.querySelector('[data-kids=novo-treino]').disabled"), true);
   await aba("exercicios");

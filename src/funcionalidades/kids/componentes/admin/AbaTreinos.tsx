@@ -1,13 +1,15 @@
 "use client";
-// Planeta Terrinha, administração > Treinos Kids: a lista e o editor (nome; exercícios da biblioteca que não estão
-// aposentados, com a quantidade em repetições ou segundos conforme a medida; pôr, tirar e mudar de ordem; a névoa com
-// a prévia na Vila; Salvar). "Excluir" = arquivar, recusado quando o treino está numa fila ainda não jogada (diz onde);
+// Planeta Terrinha, administração > Treinos Kids: a lista e o editor em BLOCOS de séries (relato de 23/12/2026 02:26):
+// cada bloco tem o número de séries (1 a 10), um ou mais exercícios da biblioteca que não estão aposentados (com a
+// quantidade em repetições ou segundos conforme a medida) e, com 2 ou mais exercícios, o modo: em voltas (A, B, A, B) ou
+// um exercício por vez (A, A, B, B). Pôr, tirar e mudar de ordem os blocos e os exercícios de cada bloco; a névoa com
+// a prévia na Vila; Salvar (recusa bloco sem exercício). O treino antigo abre já como blocos de 1 exercício e 1 série. "Excluir" = arquivar, recusado quando o treino está numa fila ainda não jogada (diz onde);
 // pede duas confirmações (ConfirmarDuas; relato de 23/12/2026 02:27).
 // Mudar um treino vale para as próximas vezes: a sessão já jogada guardou a cópia dela.
 import { useEffect, useRef, useState } from "react";
-import { MAX_EXERCICIOS, NEVOA } from "../../config/temporada-1.mjs";
+import { MAX_BLOCOS, MAX_EXERCICIOS_POR_BLOCO, MAX_SERIES, NEVOA } from "../../config/temporada-1.mjs";
 import { filasComTreinoPendente } from "../../fila.mjs";
-import { rotuloMedida, type ItemTreinoNovo } from "../../itens-treino.mjs";
+import { rotuloMedida, textoDoBloco, totalDeExercicios, type BlocoTreino, type ItemTreinoNovo } from "../../itens-treino.mjs";
 import { ABERTO_ATE } from "../../nevoa.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
 import type { Treino } from "../../sessao.mjs";
@@ -15,6 +17,12 @@ import { AvisoGravacao, contar, useGravacao, type DadosAdmin } from "./comum";
 import { ConfirmarDuas } from "./ConfirmarDuas";
 
 const treinoVazio = (): Treino => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [], nevoa: NEVOA.padrao, arquivado: false });
+/** A lista com o item i trocado de lugar com o vizinho (d = -1 sobe, +1 desce). */
+function trocado<T>(lista: T[], i: number, d: number): T[] {
+  const j = i + d; if (j < 0 || j >= lista.length) return lista;
+  const l = lista.slice(); [l[i], l[j]] = [l[j], l[i]];
+  return l;
+}
 
 /** A Vila com a névoa do tamanho escolhido (o buraco em volta do personagem, no ponto de partida). */
 function PreviaNevoa({ vila, raio }: { vila: HTMLImageElement | null; raio: number }) {
@@ -45,27 +53,31 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
   const ativos = dados.treinos.filter((t) => !t.arquivado);
   // "+ Treino" da aba Início abre esta aba já com um rascunho vazio (novo > 0; a aba é recriada pela key)
   const [rascunho, setRascunho] = useState<Treino>(() => (!novo && ativos[0] ? structuredClone(ativos[0]) : treinoVazio()));
-  const [exercicioNovo, setExercicioNovo] = useState("");
+  // a escolha do <select> de cada bloco (pela posição do bloco)
+  const [escolhas, setEscolhas] = useState<Record<number, string>>({});
   const salvar = useGravacao();
   const excluir = useGravacao();
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
   const escolhiveis = dados.exercicios.filter((e) => !e.aposentado);
-  const escolha = escolhiveis.some((e) => e.id === exercicioNovo) ? exercicioNovo : escolhiveis[0]?.id ?? "";
+  const escolhaDe = (b: number) => (escolhiveis.some((e) => e.id === escolhas[b]) ? escolhas[b] : escolhiveis[0]?.id ?? "");
   const jaSalvo = dados.treinos.some((t) => t.id === rascunho.id);
   const usam = jaSalvo ? filasComTreinoPendente(rascunho.id, dados.filas, dados.sessoes, dados.criancas) : [];
   const editavel = dados.com006;
+  const blocos = rascunho.itens;
 
-  const mudarItem = (i: number, mudar: (it: ItemTreinoNovo) => ItemTreinoNovo | null) =>
-    setRascunho((t) => ({ ...t, itens: t.itens.flatMap((it, k) => (k === i ? [mudar(it)].filter((x): x is ItemTreinoNovo => x !== null) : [it])) }));
-  const trocar = (i: number, d: number) => setRascunho((t) => {
-    const j = i + d; if (j < 0 || j >= t.itens.length) return t;
-    const itens = t.itens.slice(); [itens[i], itens[j]] = [itens[j], itens[i]];
-    return { ...t, itens };
-  });
-  function porExercicio() {
-    const e = escolhiveis.find((x) => x.id === escolha); if (!e) return;
-    setRascunho((t) => (t.itens.length >= MAX_EXERCICIOS ? t : { ...t, itens: [...t.itens, { exercicio_id: e.id, nome: e.nome, medida: e.medida, quantidade: e.medida === "segundos" ? 30 : 10 }] }));
+  const mudarBloco = (b: number, mudar: (x: BlocoTreino) => BlocoTreino | null) =>
+    setRascunho((t) => ({ ...t, itens: t.itens.flatMap((x, k) => (k === b ? [mudar(x)].filter((y): y is BlocoTreino => y !== null) : [x])) }));
+  const mudarExercicio = (b: number, i: number, mudar: (e: ItemTreinoNovo) => ItemTreinoNovo | null) =>
+    mudarBloco(b, (x) => ({ ...x, exercicios: x.exercicios.flatMap((e, k) => (k === i ? [mudar(e)].filter((y): y is ItemTreinoNovo => y !== null) : [e])) }));
+  const moverBloco = (b: number, d: number) => { setRascunho((t) => ({ ...t, itens: trocado(t.itens, b, d) })); setEscolhas({}); };
+  const tirarBloco = (b: number) => { mudarBloco(b, () => null); setEscolhas({}); };
+  function novoBloco() {
+    setRascunho((t) => (t.itens.length >= MAX_BLOCOS ? t : { ...t, itens: [...t.itens, { tipo: "bloco", series: 1, modo: "voltas", exercicios: [] }] }));
+  }
+  function porExercicio(b: number) {
+    const e = escolhiveis.find((x) => x.id === escolhaDe(b)); if (!e) return;
+    mudarBloco(b, (x) => (x.exercicios.length >= MAX_EXERCICIOS_POR_BLOCO ? x : { ...x, exercicios: [...x.exercicios, { exercicio_id: e.id, nome: e.nome, medida: e.medida, quantidade: e.medida === "segundos" ? 30 : 10 }] }));
   }
   async function gravar() {
     let salvo: Treino | null = null;
@@ -87,7 +99,8 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
         {!ativos.length && <div className="kj-ad-vazio">Nenhum treino ainda.</div>}
         {ativos.map((t) => (
           <button key={t.id} type="button" className="kj-ad-treino" aria-current={t.id === rascunho.id} data-kids="cartao-treino" data-treino={t.nome} onClick={() => setRascunho(structuredClone(t))}>
-            <h4>{t.nome}</h4><div className="kj-ad-sub">{contar(t.itens.length, "exercício", "exercícios")} · dado 1 a {t.itens.length + 2}</div>
+            <h4>{t.nome}</h4><div className="kj-ad-sub">{contar(t.itens.length, "bloco", "blocos")} · dado 1 a {t.itens.length + 2}</div>
+            <div className="kj-ad-sub" data-kids="total-exercicios">{contar(totalDeExercicios(t.itens), "exercício", "exercícios")} no total</div>
           </button>
         ))}
       </div>
@@ -96,29 +109,55 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
           <div className="kj-ad-duas">
             <div>
               <h3>✏️ <input className="kj-ad-nomeed" value={rascunho.nome} maxLength={60} placeholder="Nome do treino" aria-label="Nome do treino" onChange={(e) => setRascunho((t) => ({ ...t, nome: e.target.value }))} data-kids="nome-treino" /></h3>
-              {!rascunho.itens.length && <div className="kj-ad-vazio">Nenhum exercício ainda.</div>}
-              {rascunho.itens.map((it, i) => (
-                <div key={`${i}-${it.exercicio_id ?? it.nome}`} className="kj-ad-exl" data-kids="item-treino" data-exercicio={it.nome}>
-                  <span className="kj-ad-n">{i + 1}</span>
-                  <b style={{ flex: 1 }}>{it.nome}</b>
-                  <input type="number" min={1} max={600} value={it.quantidade} aria-label={`Quantidade de ${it.nome}`} data-kids="quantidade"
-                    onChange={(e) => mudarItem(i, (x) => ({ ...x, quantidade: Math.max(1, Math.min(600, Math.round(Number(e.target.value)) || 1)) }))} />
-                  <span className="kj-ad-un">{rotuloMedida(it.medida)}</span>
-                  <span className="kj-ad-mov" style={{ marginLeft: 0 }}>
-                    <button type="button" aria-label={`Subir ${it.nome}`} disabled={i === 0} onClick={() => trocar(i, -1)}>↑</button>
-                    <button type="button" aria-label={`Descer ${it.nome}`} disabled={i === rascunho.itens.length - 1} onClick={() => trocar(i, 1)}>↓</button>
-                  </span>
-                  <button type="button" className="kj-ad-x" aria-label={`Tirar ${it.nome}`} data-kids="tirar-exercicio" onClick={() => mudarItem(i, () => null)}>✕</button>
+              {!blocos.length && <div className="kj-ad-vazio">Nenhum bloco ainda. Um bloco tem o número de séries e um ou mais exercícios.</div>}
+              {blocos.map((bl, b) => (
+                <div key={b} className="kj-ad-bloco" data-kids="bloco" data-bloco={b + 1}>
+                  <div className="kj-ad-exl">
+                    <span className="kj-ad-n">{b + 1}</span>
+                    <b>Bloco {b + 1}</b>
+                    <label className="kj-ad-sub">Séries <input type="number" min={1} max={MAX_SERIES} value={bl.series} aria-label={`Séries do bloco ${b + 1}`} data-kids="series"
+                      onChange={(e) => mudarBloco(b, (x) => ({ ...x, series: Math.max(1, Math.min(MAX_SERIES, Math.round(Number(e.target.value)) || 1)) }))} /></label>
+                    <span className="kj-ad-mov">
+                      <button type="button" aria-label={`Subir o bloco ${b + 1}`} data-kids="subir-bloco" disabled={b === 0} onClick={() => moverBloco(b, -1)}>↑</button>
+                      <button type="button" aria-label={`Descer o bloco ${b + 1}`} data-kids="descer-bloco" disabled={b === blocos.length - 1} onClick={() => moverBloco(b, 1)}>↓</button>
+                    </span>
+                    <button type="button" className="kj-ad-x" aria-label={`Tirar o bloco ${b + 1}`} data-kids="tirar-bloco" onClick={() => tirarBloco(b)}>✕</button>
+                  </div>
+                  {bl.exercicios.length >= 2 && (
+                    <div className="kj-ad-radios" role="radiogroup" aria-label={`Como fazer o bloco ${b + 1}`} data-kids="modo">
+                      <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo !== "sequencia"} data-kids="modo-voltas" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "voltas" }))} /> Em voltas (A, B, A, B)</label>
+                      <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo === "sequencia"} data-kids="modo-sequencia" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "sequencia" }))} /> Um exercício por vez (A, A, B, B)</label>
+                    </div>
+                  )}
+                  {!bl.exercicios.length && <div className="kj-ad-vazio">Bloco sem exercício: escolha um abaixo.</div>}
+                  {bl.exercicios.map((it, i) => (
+                    <div key={`${i}-${it.exercicio_id ?? it.nome}`} className="kj-ad-exl" data-kids="item-treino" data-exercicio={it.nome}>
+                      <span className="kj-ad-n">{String.fromCharCode(65 + i)}</span>
+                      <b style={{ flex: 1 }}>{it.nome}</b>
+                      <input type="number" min={1} max={600} value={it.quantidade} aria-label={`Quantidade de ${it.nome}`} data-kids="quantidade"
+                        onChange={(e) => mudarExercicio(b, i, (x) => ({ ...x, quantidade: Math.max(1, Math.min(600, Math.round(Number(e.target.value)) || 1)) }))} />
+                      <span className="kj-ad-un">{rotuloMedida(it.medida)}</span>
+                      <span className="kj-ad-mov" style={{ marginLeft: 0 }}>
+                        <button type="button" aria-label={`Subir ${it.nome} no bloco ${b + 1}`} data-kids="subir-exercicio" disabled={i === 0} onClick={() => mudarBloco(b, (x) => ({ ...x, exercicios: trocado(x.exercicios, i, -1) }))}>↑</button>
+                        <button type="button" aria-label={`Descer ${it.nome} no bloco ${b + 1}`} data-kids="descer-exercicio" disabled={i === bl.exercicios.length - 1} onClick={() => mudarBloco(b, (x) => ({ ...x, exercicios: trocado(x.exercicios, i, 1) }))}>↓</button>
+                      </span>
+                      <button type="button" className="kj-ad-x" aria-label={`Tirar ${it.nome} do bloco ${b + 1}`} data-kids="tirar-exercicio" onClick={() => mudarExercicio(b, i, () => null)}>✕</button>
+                    </div>
+                  ))}
+                  <div className="kj-ad-acoes">
+                    <select value={escolhaDe(b)} onChange={(e) => setEscolhas((m) => ({ ...m, [b]: e.target.value }))} aria-label={`Exercício para pôr no bloco ${b + 1}`} data-kids="exercicio-para-bloco" disabled={!escolhiveis.length}>
+                      {escolhiveis.map((e) => <option key={e.id} value={e.id}>{e.nome} ({rotuloMedida(e.medida)})</option>)}
+                    </select>
+                    <button type="button" className="kj-ad-btn kj-ad-peq" disabled={!escolhaDe(b) || bl.exercicios.length >= MAX_EXERCICIOS_POR_BLOCO} data-kids="mais-exercicio" onClick={() => porExercicio(b)}>+ Exercício no bloco {b + 1}</button>
+                  </div>
+                  {bl.exercicios.length > 0 && <p className="kj-ad-dica" data-kids="texto-bloco">A criança vai ler: {textoDoBloco(bl)}.</p>}
                 </div>
               ))}
               <div className="kj-ad-acoes">
-                <select value={escolha} onChange={(e) => setExercicioNovo(e.target.value)} aria-label="Exercício para pôr no treino" data-kids="exercicio-para-treino" disabled={!escolhiveis.length}>
-                  {escolhiveis.map((e) => <option key={e.id} value={e.id}>{e.nome} ({rotuloMedida(e.medida)})</option>)}
-                </select>
-                <button type="button" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={!escolha || rascunho.itens.length >= MAX_EXERCICIOS} data-kids="mais-exercicio" onClick={porExercicio}>+ Exercício</button>
+                <button type="button" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={blocos.length >= MAX_BLOCOS} data-kids="novo-bloco" onClick={novoBloco}>+ Novo bloco</button>
               </div>
               {!escolhiveis.length && <p className="kj-ad-dica">Cadastre exercícios na aba Exercícios Kids.</p>}
-              <p className="kj-ad-dica" data-kids="usado-em">Cada exercício vira uma parada no mapa (baú ou monstro). {usam.length ? `Está na fila de: ${usam.join(", ")}.` : "Ainda não está na fila de nenhuma criança."}</p>
+              <p className="kj-ad-dica" data-kids="usado-em">Cada bloco vira uma parada no mapa (baú ou monstro), na ordem montada; o dado cai no número de blocos. {usam.length ? `Está na fila de: ${usam.join(", ")}.` : "Ainda não está na fila de nenhuma criança."}</p>
             </div>
             <div>
               <label className="kj-ad-fred" style={{ display: "block" }}>Tamanho da névoa: {rascunho.nevoa}

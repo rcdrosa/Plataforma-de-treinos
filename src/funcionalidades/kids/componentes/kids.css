@@ -208,3 +208,4 @@
 .kj-treino-feito{font-size:18px}
 .kj-dica-continuar{display:block;opacity:.75;margin-top:4px}
 .kj-placar-final .kj-resumo{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.kj-ad-bloco{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin-top:10px}

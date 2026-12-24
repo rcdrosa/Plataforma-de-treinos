@@ -75,7 +75,7 @@ export function AbaInicio({ dados, onAbrirCrianca, onNovaCrianca, onNovoTreino }
                   </div>
                 )}
                 <div className="kj-ad-prox" data-kids="proximo-treino">
-                  {!dados.com006 ? "Fila disponível depois da atualização 006." : t ? <>Próxima vez joga o <b>{t.nome}</b> · {contar(t.itens.length, "exercício", "exercícios")}</> : <b style={{ color: "var(--verm)" }}>Sem treino na fila</b>}
+                  {!dados.com006 ? "Fila disponível depois da atualização 006." : t ? <>Próxima vez joga o <b>{t.nome}</b> · {contar(t.itens.length, "bloco", "blocos")}</> : <b style={{ color: "var(--verm)" }}>Sem treino na fila</b>}
                 </div>
               </button>
             );

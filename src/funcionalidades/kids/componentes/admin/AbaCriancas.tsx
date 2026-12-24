@@ -141,7 +141,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                       return (
                         <div key={i.id} className={`kj-ad-f${jogado ? " kj-ad-f-feito" : i.estado === "vez" ? " kj-ad-f-vez" : ""}`} data-kids="item-fila" data-estado={i.estado} data-treino={t?.nome ?? ""}>
                           <span className="kj-ad-n">{k + 1}</span>
-                          <div><b>{t?.nome ?? "(treino não encontrado)"}</b><div className="kj-ad-sub">{t ? contar(t.itens.length, "exercício", "exercícios") : ""} · {jogado ? "✓ feito" : i.estado === "vez" ? "▶ é o próximo" : "na fila"}</div></div>
+                          <div><b>{t?.nome ?? "(treino não encontrado)"}</b><div className="kj-ad-sub">{t ? contar(t.itens.length, "bloco", "blocos") : ""} · {jogado ? "✓ feito" : i.estado === "vez" ? "▶ é o próximo" : "na fila"}</div></div>
                           {!jogado && (
                             <div className="kj-ad-mov">
                               <button type="button" title="Subir" aria-label={`Subir ${t?.nome ?? ""}`} disabled={fila.ocupado || primeiro} data-kids="subir" onClick={() => void mudarFila(() => moverItem(filaDe(c.id), dados.sessoes, i.id, -1))}>↑</button>
@@ -155,7 +155,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                   </div>
                   <div className="kj-ad-acoes">
                     <select value={escolhaTreino} onChange={(e) => setTreinoNovo(e.target.value)} aria-label="Treino para pôr na fila" data-kids="treino-para-fila" disabled={!ativos.length}>
-                      {ativos.map((t) => <option key={t.id} value={t.id}>{t.nome} ({t.itens.length} ex.)</option>)}
+                      {ativos.map((t) => <option key={t.id} value={t.id}>{t.nome} ({contar(t.itens.length, "bloco", "blocos")})</option>)}
                     </select>
                     <button type="button" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={!escolhaTreino || fila.ocupado} data-kids="por-na-fila" onClick={() => void mudarFila(() => porNaFila(filaDe(c.id), escolhaTreino, globalThis.crypto.randomUUID()))}>+ Pôr na fila</button>
                   </div>
@@ -164,7 +164,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                   {tProx && (
                     <div className="kj-ad-dado" data-kids="frase-dado">
                       <span aria-hidden="true">🎲</span>
-                      <div>Na próxima vez o dado mostra 1 a {tProx.itens.length + 2} e cai no {tProx.itens.length} ({tProx.nome}). Se {c.nome} abandonar, o {tProx.nome} volta na vez seguinte.</div>
+                      <div>Na próxima vez o dado mostra 1 a {tProx.itens.length + 2} e cai no {tProx.itens.length} ({tProx.nome}: {contar(tProx.itens.length, "bloco", "blocos")}). Se {c.nome} abandonar, o {tProx.nome} volta na vez seguinte.</div>
                     </div>
                   )}
                 </>
