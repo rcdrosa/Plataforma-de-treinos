@@ -10,3 +10,6 @@ export type Resumo = { sessoes: number; monstrosDerrotados: number; bausAbertos:
 export function registroDaSessao(sessao: Sessao): LinhaSessao;
 export function registroDoAbandono(sessao: Sessao, agora: number): LinhaSessao | null;
 export function resumoDasSessoes(linhas: Array<Partial<LinhaSessao>>): Resumo;
+export type ResumoTela = { jogou: boolean; treinos: number; segundos: number; monstros: number; baus: number; figurinhas: number; tempo: string };
+export function textoTempoAventura(segundos: number): string;
+export function resumoParaTela(linhas: Array<Partial<LinhaSessao>> | null | undefined): ResumoTela;

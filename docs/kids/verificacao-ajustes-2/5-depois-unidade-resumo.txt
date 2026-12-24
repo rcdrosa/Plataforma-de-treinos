@@ -1,0 +1,13 @@
+✔ concluídas e abandonadas misturadas: monstros, baús e figurinhas só das concluídas; o tempo de todas (2.2165ms)
+✔ criança sem sessão: zeros e jogou=false (a tela diz "Ainda não jogou.") (0.253ms)
+✔ só abandonadas: jogou, 0 treinos concluídos, mas o tempo conta (0.1749ms)
+✔ formato do tempo de aventura (0.1417ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 421.2801
+codigo de saida: 0

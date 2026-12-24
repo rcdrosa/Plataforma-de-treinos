@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PERSONAGENS } from "../../config/temporada-1.mjs";
 import { estadoDaFila, moverItem, pendentes, porNaFila, proximoItem, tirarItem, type ResultadoFila } from "../../fila.mjs";
+import { resumoParaTela } from "../../registro-sessao.mjs";
 import { validarNomePraticante, type RepositorioKids } from "../../repositorio-kids.mjs";
 import { etiquetaDaFila } from "./AbaInicio";
 import { AvisoGravacao, Avatar, contar, dataCurta, useGravacao, type DadosAdmin } from "./comum";
@@ -117,6 +118,23 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                 </>
               )}
             </div>
+            {(() => {
+              // relato de 23/12/2026 02:53: os cinco números saem das MESMAS linhas do histórico abaixo
+              const r = resumoParaTela(sessoesDe);
+              return (
+                <div className="kj-ad-card" data-kids="resumo" data-jogou={r.jogou ? "sim" : "nao"}>
+                  <h3>⭐ Resumo de {c.nome}</h3>
+                  <div className="kj-ad-resumo kj-ad-cinco">
+                    <div className="kj-ad-num"><b data-kids="resumo-treinos">{r.treinos}</b><span>treinos concluídos</span></div>
+                    <div className="kj-ad-num"><b data-kids="resumo-tempo">{r.tempo}</b><span>tempo de aventura</span></div>
+                    <div className="kj-ad-num"><b data-kids="resumo-monstros">{r.monstros}</b><span>monstros derrotados</span></div>
+                    <div className="kj-ad-num"><b data-kids="resumo-baus">{r.baus}</b><span>baús abertos</span></div>
+                    <div className="kj-ad-num"><b data-kids="resumo-figurinhas">{r.figurinhas}</b><span>figurinhas achadas</span></div>
+                  </div>
+                  {!r.jogou && <div className="kj-ad-vazio" data-kids="resumo-vazio">Ainda não jogou.</div>}
+                </div>
+              );
+            })()}
             <div className="kj-ad-card" data-kids="historico">
               <h3>📜 Histórico de {c.nome}</h3>
               {!sessoesDe.length ? <div className="kj-ad-vazio">Ainda não jogou.</div> : (
