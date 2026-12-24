@@ -1,13 +1,17 @@
 "use client";
 // Planeta Terrinha, administração > Crianças: cadastro (só nome ou apelido: LGPD), a fila da criança escolhida
-// (pôr da biblioteca; subir, descer e tirar SÓ os que ainda não foram jogados), a frase do dado e o histórico.
+// (pôr da biblioteca; subir, descer e tirar SÓ os que ainda não foram jogados), a frase do dado, o resumo e o histórico.
+// Arquivar (007; relato de 23/12/2026 02:23): uma confirmação; a criança sai das escolhas (Quem joga, avisos, lista) e o
+// histórico, a fila e a partida ficam; recusado se ela estiver jogando NESTE aparelho. "Arquivadas (N)": resumo, "Voltar
+// a ativas" e "Excluir de vez" (mostra o que vai sumir; 2ª confirmação só liga com o nome digitado igual).
 import { useEffect, useRef, useState } from "react";
 import { PERSONAGENS } from "../../config/temporada-1.mjs";
 import { estadoDaFila, moverItem, pendentes, porNaFila, proximoItem, tirarItem, type ResultadoFila } from "../../fila.mjs";
 import { resumoParaTela } from "../../registro-sessao.mjs";
-import { validarNomePraticante, type RepositorioKids } from "../../repositorio-kids.mjs";
+import { validarNomePraticante, type ContagemCrianca, type PraticanteLido, type RepositorioKids } from "../../repositorio-kids.mjs";
 import { etiquetaDaFila } from "./AbaInicio";
 import { AvisoGravacao, Avatar, contar, dataCurta, useGravacao, type DadosAdmin } from "./comum";
+import { ConfirmarDuas } from "./ConfirmarDuas";
 
 function minutos(s: unknown) {
   const n = Number(s);
@@ -15,10 +19,15 @@ function minutos(s: unknown) {
   return n < 60 ? `${Math.round(n)} s` : `${Math.round(n / 60)} min`;
 }
 
-export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, recarregar }: { dados: DadosAdmin; repo: RepositorioKids; escolhida: string | null; onEscolher: (id: string) => void; focarNome: boolean; recarregar: () => void }) {
+export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, recarregar, jaJogando = [] }: { dados: DadosAdmin; repo: RepositorioKids; escolhida: string | null; onEscolher: (id: string) => void; focarNome: boolean; recarregar: () => void; jaJogando?: string[] }) {
   const [nome, setNome] = useState("");
   const cadastro = useGravacao();
   const fila = useGravacao();
+  const arquivo = useGravacao();
+  const exclusao = useGravacao();
+  const [arquivando, setArquivando] = useState<PraticanteLido | null>(null);
+  const [excluindo, setExcluindo] = useState<{ crianca: PraticanteLido; contagem: ContagemCrianca } | null>(null);
+  const lendoContagem = useRef(false);
   const campoNome = useRef<HTMLInputElement>(null);
   const [treinoNovo, setTreinoNovo] = useState("");
   useEffect(() => { if (focarNome) campoNome.current?.focus(); }, [focarNome]);
@@ -47,6 +56,30 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
     recarregar();
   }
 
+  function pedirArquivar(x: PraticanteLido) {
+    if (jaJogando.includes(x.id)) { arquivo.avisar(`${x.nome} está jogando neste aparelho agora. Tire ${x.nome} do jogo (botão Sair) antes de arquivar.`); return; }
+    setArquivando(x);
+  }
+  async function arquivar(x: PraticanteLido) {
+    const ok = await arquivo.rodar(() => repo.arquivarCrianca(x.id), `Arquivada: ${x.nome}. Ela está em "Arquivadas", com o histórico e a fila guardados.`);
+    if (ok) recarregar();
+  }
+  async function desarquivar(x: PraticanteLido) {
+    const ok = await exclusao.rodar(() => repo.desarquivarCrianca(x.id), `${x.nome} voltou para as crianças ativas.`);
+    if (ok) { onEscolher(x.id); recarregar(); }
+  }
+  async function pedirExclusao(x: PraticanteLido) {
+    if (lendoContagem.current) return;
+    lendoContagem.current = true;
+    try { setExcluindo({ crianca: x, contagem: await repo.contagemDe(x.id) }); }
+    catch (e) { exclusao.avisar(`Não consegui ler o que seria apagado: ${(e as Error).message}`); }
+    finally { lendoContagem.current = false; }
+  }
+  async function excluirDeVez(x: PraticanteLido) {
+    const ok = await exclusao.rodar(() => repo.excluirCrianca(x.id), `Excluída de vez: ${x.nome}.`);
+    if (ok) recarregar();
+  }
+
   const sessoesDe = c ? dados.sessoes.filter((s) => s.praticante_id === c.id).sort((a, b) => String(b.fim ?? "").localeCompare(String(a.fim ?? ""))) : [];
   const prox = c ? proximoItem(filaDe(c.id), dados.sessoes) : null;
   const tProx = prox ? treinoDe(prox.treino_id) : null;
@@ -55,6 +88,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
     <div data-kids="aba-criancas">
       <div className="kj-ad-tit"><div><h2>Crianças</h2><p>A fila de treinos de cada criança e o que ela já fez.</p></div></div>
       <div className="kj-ad-lado">
+        <div className="kj-ad-col">
         <div className="kj-ad-card">
           <h3>👧 Crianças</h3>
           {dados.criancas.map((x) => {
@@ -72,6 +106,24 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
           </form>
           <AvisoGravacao g={cadastro.g} onde="crianca" />
           <p className="kj-ad-dica">Só nome ou apelido (LGPD).</p>
+        </div>
+        {dados.arquivadas.length > 0 && (
+          <div className="kj-ad-card" data-kids="arquivadas">
+            <h3>🗄️ Arquivadas ({dados.arquivadas.length})</h3>
+            {dados.arquivadas.map((x) => {
+              const r = resumoParaTela(dados.sessoes.filter((s) => s.praticante_id === x.id));
+              return (
+                <div key={x.id} className="kj-ad-linha" data-kids="item-arquivada" data-crianca={x.nome} style={{ flexWrap: "wrap" }}>
+                  <Avatar crianca={x} tamanho={30} /><b style={{ flex: 1 }}>{x.nome}</b>
+                  <span className="kj-ad-sub" data-kids="resumo-arquivada" style={{ width: "100%" }}>{r.jogou ? `${contar(r.treinos, "treino concluído", "treinos concluídos")} · ${r.tempo} de aventura · ${contar(r.monstros, "monstro", "monstros")} · ${contar(r.baus, "baú", "baús")} · ${contar(r.figurinhas, "figurinha", "figurinhas")}` : "Ainda não jogou."}</span>
+                  <button type="button" className="kj-ad-btn kj-ad-peq" disabled={exclusao.ocupado || !dados.com007} data-kids="desarquivar" onClick={() => void desarquivar(x)}>Voltar a ativas</button>
+                  <button type="button" className="kj-ad-btn kj-ad-peq" disabled={exclusao.ocupado || !dados.com007} data-kids="excluir-crianca" onClick={() => void pedirExclusao(x)}>Excluir de vez</button>
+                </div>
+              );
+            })}
+            <AvisoGravacao g={exclusao.g} onde="excluir-crianca" />
+          </div>
+        )}
         </div>
         {c ? (
           <div className="kj-ad-col">
@@ -157,8 +209,35 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                 </table>
               )}
             </div>
+            <div className="kj-ad-acoes" data-kids="acoes-crianca">
+              <button type="button" className="kj-ad-btn kj-ad-peq" disabled={arquivo.ocupado || !dados.com007} title={dados.com007 ? undefined : "Precisa da atualização 007 do banco"} data-kids="arquivar-crianca" onClick={() => pedirArquivar(c)}>Arquivar {c.nome}</button>
+              {!dados.com007 && <span className="kj-ad-dica" data-kids="arquivar-sem-007">Arquivar liga depois da atualização 007 do banco.</span>}
+            </div>
+            <AvisoGravacao g={arquivo.g} onde="arquivar" />
           </div>
-        ) : <div className="kj-ad-card kj-ad-vazio">Cadastre a primeira criança ao lado.</div>}
+        ) : <div className="kj-ad-card kj-ad-vazio">{dados.arquivadas.length ? "Nenhuma criança ativa. As arquivadas estão ao lado." : "Cadastre a primeira criança ao lado."}</div>}
+      {arquivando && (
+        <ConfirmarDuas titulo="Arquivar criança" onCancelar={() => setArquivando(null)}
+          onConfirmar={() => { const x = arquivando; setArquivando(null); void arquivar(x); }}
+          passos={[{ texto: `Arquivar ${arquivando.nome}? Ela sai das escolhas; histórico e fila ficam guardados`, sim: "Sim, arquivar" }]} />
+      )}
+      {excluindo && (
+        <ConfirmarDuas titulo="Excluir de vez" onCancelar={() => setExcluindo(null)}
+          onConfirmar={() => { const x = excluindo.crianca; setExcluindo(null); void excluirDeVez(x); }}
+          passos={[
+            {
+              texto: `Excluir de vez ${excluindo.crianca.nome}? Tudo dela some e não dá para desfazer`, sim: "Sim, continuar",
+              detalhe: (
+                <ul data-kids="o-que-some" style={{ margin: "12px 0 0 18px" }}>
+                  <li>{contar(excluindo.contagem.sessoes, "sessão do histórico", "sessões do histórico")}</li>
+                  <li>{contar(excluindo.contagem.itensNaFila, "treino na fila", "treinos na fila")}</li>
+                  <li>{excluindo.contagem.partidaSalva ? "a partida salva (Continuar mais tarde)" : "nenhuma partida salva"}</li>
+                </ul>
+              ),
+            },
+            { texto: `Tem certeza? ${excluindo.crianca.nome} sai do Planeta Terrinha em todos os aparelhos`, sim: "Excluir de vez", digitarNome: excluindo.crianca.nome },
+          ]} />
+      )}
       </div>
     </div>
   );

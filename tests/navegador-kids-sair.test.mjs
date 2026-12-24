@@ -5,7 +5,8 @@
 //   2. continuar mais tarde só o Beto -> a partida dele fica salva e a Lia continua; com UMA criança a janela é a de
 //      sempre ("Vale para todas…"), e encerrar volta à administração com PIN;
 //   3. reiniciar só o Beto (com o PIN do Professor) -> ele recomeça do dado; a Lia fica com a mesma sessão;
-//   4. "Todas" + Encerrar -> as duas abandonadas e volta à administração com PIN (igual a antes).
+//   4. "Todas" + Encerrar -> as duas abandonadas e volta à administração com PIN (igual a antes);
+//   5. arquivar (item 8 do lote ajustes-2) a criança que está jogando neste aparelho é recusado.
 // Com TERRA_CAPTURAS=<pasta> grava sair-quem-sai.png e sair-confirmar.png (arquivos FALSOS: sem arte do pacote).
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -192,4 +193,21 @@ test("4. \"Todas\" + Encerrar: as duas abandonadas e volta à administração co
   assert.equal(linhas.length, 2);
   assert.ok(linhas.every((l) => l.resultado === "abandonada"));
   assert.ok((await partidas()).every((p) => p.estado === null));
+});
+
+// relato de 23/12/2026 02:23 (item 8): arquivar recusa a criança que está jogando NESTE aparelho (modo local: o 007
+// está sempre "aplicado"); a que não está jogando arquiva normalmente
+test("5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer)", so("5"), async () => {
+  await duasEmJogo();
+  await clicar("[data-kids=adicionar]");
+  await planeta.pin();
+  await planeta.fecharQuemJoga();
+  await planeta.aba("criancas");
+  await clicar("[data-kids=item-crianca][data-crianca=Beto]");
+  await b.waitFor(existe("[data-kids=fila][data-crianca=Beto]"));
+  await clicar("[data-kids=arquivar-crianca]");
+  await b.waitFor("document.querySelector('[data-kids=gravacao-arquivar]')?.dataset.estado==='erro'", 30000);
+  assert.match(await b.evaluate("document.querySelector('[data-kids=gravacao-arquivar]').innerText"), /Beto está jogando neste aparelho agora\. Tire Beto do jogo \(botão Sair\) antes de arquivar\./);
+  assert.equal(await b.evaluate(existe("[data-kids=confirmar-duas]")), false, "nem pergunta");
+  assert.equal((await criancas()).find((c) => c.nome === "Beto").arquivado, undefined, "nada gravado");
 });

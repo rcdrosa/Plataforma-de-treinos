@@ -4,6 +4,9 @@
 //      jogou.";
 //   6. Excluir treino (02:27): uma confirmação não exclui; Não e Esc cancelam; duas confirmações excluem (arquivam); o
 //      treino que está numa fila continua recusado depois delas.
+//   7. Exercícios aposentados (02:29): seção própria; excluir de vez com duas confirmações; recusado em treino ativo;
+//   8. Criança (02:23): arquivar (some de Quem joga, avisos e lista); Arquivadas com resumo; excluir de vez com o nome
+//      digitado (apaga histórico, fila e partida); voltar a ativas; 8b. sem o 007: faixa e botões desligados.
 // Com TERRA_CAPTURAS=<pasta> grava as capturas.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -167,4 +170,154 @@ test("6. Excluir treino: uma confirmação não exclui; Não e Esc cancelam; dua
   await b.waitFor("document.querySelector('[data-kids=gravacao-excluir-treino]')?.dataset.estado==='erro'", 30000);
   assert.match(await textoDe("[data-kids=gravacao-excluir-treino]"), /Não dá para excluir: está na fila de Ana/);
   assert.equal(kids.tabelas.kids_treinos.find((t) => t.id === T_FILA).arquivado, false);
+});
+
+// ---- itens 7 e 8 (com o 007 na nuvem falsa, salvo o teste "sem o 007")
+const rpcs = (kids, nome) => kids.pedidos.filter((p) => p === `RPC ${nome}`).length;
+const textos = (sel) => b.evaluate(`[...document.querySelectorAll(${js(sel)})].map(x=>x.dataset.crianca||x.dataset.exercicio||x.innerText.trim())`);
+
+test("7. Exercícios: a lista mostra só os ativos; 'Aposentados (N)'; excluir de vez pede duas confirmações; em treino ativo é recusado (diz qual)", async () => {
+  const d = dadosDemo();
+  d.kids_exercicios.find((e) => e.id === EX_PULO).aposentado = true; // está no "Treino da fila" (não arquivado)
+  d.kids_exercicios.push({ id: ID(203), nome: "Polichinelo", medida: "repeticoes", aposentado: true }); // em nenhum treino
+  const kids = criarKidsFalso({ linhas: d });
+  await ligarSupabaseFalso(b, { kids });
+  await semearSessao(b);
+  await abrirAdmin();
+  await aba("exercicios");
+  await b.waitFor(existe("[data-kids=aposentados]"), 30000);
+  assert.deepEqual(await textos("[data-kids=aba-exercicios] > .kj-ad-card:not([data-kids=aposentados]) [data-kids=linha-exercicio]"), ["Agachamento"], "a lista principal: só os ativos");
+  assert.match(await textoDe("[data-kids=aposentados] h3"), /Aposentados \(2\)/);
+  assert.deepEqual(await textos("[data-kids=aposentados] [data-kids=linha-exercicio]"), ["Polichinelo", "Pulo"]);
+
+  // em treino não arquivado: recusado na hora, dizendo qual; nem abre a confirmação, nem chama o banco
+  await clicar("[data-kids=aposentados] [data-exercicio=Pulo] [data-kids=excluir-exercicio]");
+  await b.waitFor("document.querySelector('[data-kids=gravacao-excluir-exercicio]')?.dataset.estado==='erro'");
+  assert.match(await textoDe("[data-kids=gravacao-excluir-exercicio]"), /Não dá para excluir de vez: Pulo está no treino Treino da fila/);
+  assert.equal(await b.evaluate(existe("[data-kids=confirmar-duas]")), false);
+
+  // Polichinelo: 1ª confirmação, "Não" na 2ª: nada
+  await clicar("[data-kids=aposentados] [data-exercicio=Polichinelo] [data-kids=excluir-exercicio]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"));
+  assert.match(await textoDe("[data-kids=confirmar-texto]"), /Excluir de vez o exercício Polichinelo\? Não dá para desfazer/);
+  await clicar("[data-kids=confirmar-sim]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='2']"));
+  assert.match(await textoDe("[data-kids=confirmar-texto]"), /Tem certeza\? Os treinos antigos e o histórico guardam o nome e a medida/);
+  await clicar("[data-kids=confirmar-nao]");
+  await b.waitFor(`!(${existe("[data-kids=confirmar-duas]")})`);
+  assert.equal(rpcs(kids, "kids_excluir_exercicio"), 0, "uma confirmação só não apaga");
+  // as duas: apaga (uma chamada, mesmo com duplo clique)
+  await clicar("[data-kids=aposentados] [data-exercicio=Polichinelo] [data-kids=excluir-exercicio]");
+  await clicar("[data-kids=confirmar-sim]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='2']"));
+  await capturar("excluir-exercicio-passo-2.png");
+  await b.evaluate("(()=>{const el=document.querySelector('[data-kids=confirmar-sim-final]');el.click();el.click();})()");
+  await b.waitFor("document.querySelector('[data-kids=gravacao-excluir-exercicio]')?.dataset.estado==='salvo'", 30000);
+  assert.equal(rpcs(kids, "kids_excluir_exercicio"), 1);
+  assert.equal(kids.tabelas.kids_exercicios.some((e) => e.nome === "Polichinelo"), false);
+  await b.waitFor(`document.querySelector('[data-kids=aposentados] h3')?.innerText.includes('(1)')`, 30000);
+  // "Voltar a usar": volta para a lista principal
+  await clicar("[data-kids=aposentados] [data-exercicio=Pulo] [data-kids=reativar]");
+  await b.waitFor(`!(${existe("[data-kids=aposentados]")})`, 30000);
+  assert.deepEqual(await textos("[data-kids=linha-exercicio]"), ["Agachamento", "Pulo"]);
+});
+
+test("8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em 'Arquivadas'); excluir de vez só com o nome digitado; voltar a ativas", async () => {
+  const d = dadosDemo();
+  d.kids_partidas_salvas.push({ crianca_id: ANA, estado: { versao: 1, sessao: { id: ID(999) } }, fila_item_id: ID(501), versao: 1, atualizado_em: "2026-12-23T10:00:00.000Z" });
+  const kids = criarKidsFalso({ linhas: d });
+  await ligarSupabaseFalso(b, { kids });
+  await semearSessao(b);
+  await abrirAdmin();
+  // antes: a Ana tem aviso no Início (falta 1)
+  assert.ok((await textos("[data-kids=aviso] [data-kids=texto-aviso]")).some((t) => /Ana/.test(t)), "antes de arquivar, a Ana aparece nos avisos");
+  await aba("criancas");
+  await abrirCrianca("Ana");
+  await clicar("[data-kids=arquivar-crianca]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"));
+  assert.match(await textoDe("[data-kids=confirmar-texto]"), /Arquivar Ana\? Ela sai das escolhas; histórico e fila ficam guardados/);
+  assert.equal(await b.evaluate(existe("[data-kids=confirmar-passo]")), false, "arquivar: uma confirmação só");
+  await b.evaluate("(()=>{const el=document.querySelector('[data-kids=confirmar-sim-final]');el.click();el.click();})()");
+  await b.waitFor(existe("[data-kids=arquivadas] [data-kids=item-arquivada][data-crianca=Ana]"), 30000);
+  assert.equal(kids.tabelas.kids_praticantes.find((p) => p.id === ANA).arquivado, true);
+  assert.equal(kids.pedidos.filter((p) => p.startsWith("PATCH kids_praticantes")).length, 1, "duplo clique: uma gravação");
+  assert.deepEqual(await textos("[data-kids=item-crianca]"), ["Beto"], "sai da lista principal");
+  assert.match(await textoDe("[data-kids=arquivadas] h3"), /Arquivadas \(1\)/);
+  assert.match(await textoDe("[data-kids=item-arquivada][data-crianca=Ana] [data-kids=resumo-arquivada]"), /2 treinos concluídos · 2 h 15 min de aventura · 3 monstros · 5 baús · 1 figurinha/);
+  assert.equal(kids.tabelas.kids_sessoes.filter((s) => s.praticante_id === ANA).length, 3, "histórico fica");
+  assert.equal(kids.tabelas.kids_filas.filter((f) => f.crianca_id === ANA).length, 1, "fila fica");
+  await capturar("arquivadas.png");
+  // não está nos avisos nem no "Quem vai jogar agora?"
+  await aba("inicio");
+  assert.ok(!(await textos("[data-kids=aviso] [data-kids=texto-aviso]")).some((t) => /Ana/.test(t)), "a Ana saiu dos avisos");
+  await clicar("[data-kids=comecar-jogo]");
+  await b.waitFor(existe("[data-kids=escolha-crianca]"), 30000);
+  assert.deepEqual(await textos("[data-kids=escolha-crianca]"), ["Beto"], "Quem joga: só as ativas");
+  await clicar("[data-kids=cancelar-quem-joga]");
+  await b.waitFor(`!(${existe("[data-kids=quem-joga]")})`);
+
+  // excluir de vez: mostra o que some; a 2ª só liga com o nome certo
+  await aba("criancas");
+  await clicar("[data-kids=item-arquivada][data-crianca=Ana] [data-kids=excluir-crianca]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"), 30000);
+  assert.match(await textoDe("[data-kids=confirmar-texto]"), /Excluir de vez Ana\? Tudo dela some e não dá para desfazer/);
+  assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=o-que-some] li')].map(x=>x.innerText)"), ["3 sessões do histórico", "1 treino na fila", "a partida salva (Continuar mais tarde)"]);
+  await clicar("[data-kids=confirmar-sim]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='2'] [data-kids=digitar-nome]"));
+  assert.equal(await ligado("[data-kids=confirmar-sim-final]"), false, "sem nome: desligado");
+  await digitar("[data-kids=digitar-nome]", "Beto");
+  assert.equal(await ligado("[data-kids=confirmar-sim-final]"), false, "nome errado: desligado");
+  await digitar("[data-kids=digitar-nome]", "An");
+  assert.equal(await ligado("[data-kids=confirmar-sim-final]"), false, "nome pela metade: desligado");
+  await capturar("excluir-crianca-passo-2.png");
+  await esc();
+  await b.waitFor(`!(${existe("[data-kids=confirmar-duas]")})`);
+  assert.equal(rpcs(kids, "kids_excluir_crianca"), 0, "Esc cancela; nada apagado");
+  await clicar("[data-kids=item-arquivada][data-crianca=Ana] [data-kids=excluir-crianca]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"), 30000);
+  await clicar("[data-kids=confirmar-sim]");
+  await b.waitFor(existe("[data-kids=digitar-nome]"));
+  await digitar("[data-kids=digitar-nome]", " ana ");
+  await b.waitFor("document.querySelector('[data-kids=confirmar-sim-final]')?.disabled===false");
+  await clicar("[data-kids=confirmar-sim-final]");
+  await b.waitFor("document.querySelector('[data-kids=gravacao-excluir-crianca]')?.dataset.estado==='salvo'||!document.querySelector('[data-kids=arquivadas]')", 30000);
+  assert.equal(rpcs(kids, "kids_excluir_crianca"), 1);
+  assert.equal(kids.tabelas.kids_praticantes.some((p) => p.id === ANA), false);
+  assert.equal(kids.tabelas.kids_sessoes.some((s) => s.praticante_id === ANA), false);
+  assert.equal(kids.tabelas.kids_filas.some((f) => f.crianca_id === ANA), false);
+  assert.equal(kids.tabelas.kids_partidas_salvas.some((p) => p.crianca_id === ANA), false);
+  assert.equal(kids.tabelas.kids_praticantes.some((p) => p.id === BETO), true, "o Beto fica");
+  await b.waitFor(`!(${existe("[data-kids=arquivadas]")})`, 30000);
+
+  // voltar a ativas
+  await abrirCrianca("Beto");
+  await clicar("[data-kids=arquivar-crianca]");
+  await b.waitFor(existe("[data-kids=confirmar-sim-final]"));
+  await clicar("[data-kids=confirmar-sim-final]");
+  await b.waitFor(existe("[data-kids=item-arquivada][data-crianca=Beto]"), 30000);
+  await clicar("[data-kids=item-arquivada][data-crianca=Beto] [data-kids=desarquivar]");
+  await b.waitFor(existe("[data-kids=item-crianca][data-crianca=Beto]"), 30000);
+  assert.equal(kids.tabelas.kids_praticantes.find((p) => p.id === BETO).arquivado, false);
+});
+
+test("8b. a nuvem SEM o 007: a faixa avisa; arquivar e excluir de vez ficam desligados; o resto funciona", async () => {
+  const d = dadosDemo();
+  d.kids_exercicios.find((e) => e.id === EX_PULO).aposentado = true;
+  const kids = criarKidsFalso({ com007: false, linhas: d });
+  await ligarSupabaseFalso(b, { kids });
+  await semearSessao(b);
+  await abrirAdmin();
+  await b.waitFor(existe("[data-kids=faixa-007]"), 30000);
+  assert.match(await textoDe("[data-kids=faixa-007]"), /Falta aplicar a atualização 007 do banco/);
+  assert.equal(await b.evaluate(existe("[data-kids=faixa-006]")), false);
+  await aba("criancas");
+  await abrirCrianca("Ana");
+  assert.equal(await ligado("[data-kids=arquivar-crianca]"), false);
+  assert.match(await textoDe("[data-kids=resumo] h3"), /Resumo de Ana/, "o resto funciona");
+  await aba("exercicios");
+  await b.waitFor(existe("[data-kids=aposentados]"));
+  assert.equal(await ligado("[data-kids=aposentados] [data-kids=excluir-exercicio]"), false);
+  assert.equal(await ligado("[data-kids=aposentados] [data-kids=reativar]"), true, "voltar a usar continua (é do 006)");
+  await capturar("sem-007.png");
+  assert.equal(kids.pedidos.filter((p) => p.startsWith("RPC") || p.startsWith("PATCH kids_praticantes")).length, 0);
 });

@@ -2,18 +2,22 @@
 // Planeta Terrinha, administração: peças comuns das 4 abas.
 //   - useGravacao: TODO clique que grava passa por aqui. Trava SÍNCRONA (useRef: um duplo clique chega antes de a tela
 //     redesenhar) e o aviso "Salvando…", depois "Salvo" ou o erro (nada de alert()).
-//   - useDadosAdmin: crianças, treinos, exercícios, filas e sessões, lidos juntos; e se o 006 está aplicado.
+//   - useDadosAdmin: crianças, treinos, exercícios, filas e sessões, lidos juntos; e se o 006 e o 007 estão aplicados.
+//     As crianças ARQUIVADAS (007) vêm separadas em "arquivadas": "criancas" são só as ativas, e é delas que saem o
+//     "Quem vai jogar agora?", os avisos do Início e a lista principal.
 //   - Avatar: a bolinha da criança (sem os arquivos do jogo: a administração não baixa nada).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSONAGENS } from "../../config/temporada-1.mjs";
 import type { Fila } from "../../fila.mjs";
 import type { LinhaSessao } from "../../registro-sessao.mjs";
-import type { ExercicioKids, RepositorioKids } from "../../repositorio-kids.mjs";
-import type { Praticante, Treino } from "../../sessao.mjs";
+import { MENSAGEM_FALTA_007, type ExercicioKids, type PraticanteLido, type RepositorioKids } from "../../repositorio-kids.mjs";
+import type { Treino } from "../../sessao.mjs";
 
 export type DadosAdmin = {
   com006: boolean;
-  criancas: Praticante[];
+  com007: boolean;
+  criancas: PraticanteLido[];
+  arquivadas: PraticanteLido[];
   treinos: Treino[];
   exercicios: ExercicioKids[];
   filas: Fila[];
@@ -29,9 +33,10 @@ export function useDadosAdmin(repo: RepositorioKids) {
     let vivo = true;
     (async () => {
       const com006 = await repo.estado006({ recarregar: true });
-      const [criancas, treinos, sessoes] = await Promise.all([repo.listarPraticantes(), repo.listarTreinos(), repo.listarSessoes()]);
+      const com007 = com006 && (await repo.estado007({ recarregar: true }));
+      const [todas, treinos, sessoes] = await Promise.all([repo.listarPraticantes(), repo.listarTreinos(), repo.listarSessoes()]);
       const [exercicios, filas] = com006 ? await Promise.all([repo.listarExercicios(), repo.listarFilas()]) : [[], []];
-      return { com006, criancas, treinos, exercicios, filas, sessoes };
+      return { com006, com007, criancas: todas.filter((c) => !c.arquivado), arquivadas: todas.filter((c) => c.arquivado), treinos, exercicios, filas, sessoes };
     })().then((d) => { if (vivo) { setDados(d); setErro(""); } }, (e: Error) => { if (vivo) setErro(e.message); });
     return () => { vivo = false; };
   }, [repo, versao]);
@@ -68,7 +73,7 @@ export function AvisoGravacao({ g, onde }: { g: EstadoGravacao; onde: string }) 
 
 const CORES = ["#ffe3cc", "#e4ecff", "#fde4ef", "#e2f5e6", "#fff3c4", "#ece6fb"];
 /** Bolinha com a inicial, na cor do bichinho (sem baixar arquivo nenhum). */
-export function Avatar({ crianca, tamanho = 42 }: { crianca: Pick<Praticante, "nome" | "personagem">; tamanho?: number }) {
+export function Avatar({ crianca, tamanho = 42 }: { crianca: Pick<PraticanteLido, "nome" | "personagem">; tamanho?: number }) {
   const p = PERSONAGENS.findIndex((x) => x.id === crianca.personagem);
   const cor = p >= 0 ? `hsl(${(300 + PERSONAGENS[p].provisorio.matiz) % 360} 70% 88%)` : CORES[crianca.nome.length % CORES.length];
   return <span className="kj-ad-av" style={{ background: cor, width: tamanho, height: tamanho, fontSize: tamanho * 0.45 }} aria-hidden="true">{crianca.nome.slice(0, 1).toUpperCase()}</span>;
@@ -92,4 +97,9 @@ export function nomeDoTreino(treinos: Treino[], id: string) {
 
 export function FaixaFalta006() {
   return <div className="kj-ad-faixa" role="alert" data-kids="faixa-006">Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.</div>;
+}
+
+/** Faixa amarela quando o 006 está e o 007 não: arquivar criança e "Excluir de vez" ficam desligados. */
+export function FaixaFalta007() {
+  return <div className="kj-ad-faixa" role="alert" data-kids="faixa-007">{MENSAGEM_FALTA_007}</div>;
 }

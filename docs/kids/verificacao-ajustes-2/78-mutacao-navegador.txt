@@ -1,0 +1,70 @@
+# Mutações manuais (duas, ao mesmo tempo, em testes independentes):
+20c20
+<   const liberado = !passo.digitarNome || igual(digitado, passo.digitarNome);
+---
+>   const liberado = true || !passo.digitarNome || igual(digitado, passo.digitarNome); // MUTACAO: nome digitado não confere
+50c50
+<   const ordenados = dados.exercicios.filter((e) => !e.aposentado).sort(porNome);
+---
+>   const ordenados = dados.exercicios.slice().sort(porNome); // MUTACAO: aposentados na lista principal
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 10 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-admin-ajustes-2.test.mjs
+
+✔ 5. Resumo de <nome>: cinco números acima do histórico, das mesmas linhas; sem sessão, zeros e 'Ainda não jogou.' (33738.2211ms)
+✔ 6. Excluir treino: uma confirmação não exclui; Não e Esc cancelam; duas excluem; o da fila continua recusado (1615.9779ms)
+✖ 7. Exercícios: a lista mostra só os ativos; 'Aposentados (N)'; excluir de vez pede duas confirmações; em treino ativo é recusado (diz qual) (1237.1218ms)
+✖ 8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em 'Arquivadas'); excluir de vez só com o nome digitado; voltar a ativas (2233.7879ms)
+✔ 8b. a nuvem SEM o 007: a faixa avisa; arquivar e excluir de vez ficam desligados; o resto funciona (1278.6557ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41353.1138
+
+✖ failing tests:
+
+test at tests\navegador-kids-admin-ajustes-2.test.mjs:179:1
+✖ 7. Exercícios: a lista mostra só os ativos; 'Aposentados (N)'; excluir de vez pede duas confirmações; em treino ativo é recusado (diz qual) (1237.1218ms)
+  AssertionError [ERR_ASSERTION]: a lista principal: só os ativos
+  + actual - expected
+  
+    [
+      'Agachamento',
+  +   'Polichinelo',
+  +   'Pulo'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-admin-ajustes-2.test.mjs:189:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Agachamento', 'Polichinelo', 'Pulo' ],
+    expected: [ 'Agachamento' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-admin-ajustes-2.test.mjs:225:1
+✖ 8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em 'Arquivadas'); excluir de vez só com o nome digitado; voltar a ativas (2233.7879ms)
+  AssertionError [ERR_ASSERTION]: sem nome: desligado
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-admin-ajustes-2.test.mjs:267:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+codigo de saida: 1
