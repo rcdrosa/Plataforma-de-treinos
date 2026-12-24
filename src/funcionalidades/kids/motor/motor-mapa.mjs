@@ -12,17 +12,19 @@ import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } fro
 import { conferirTravessia, intervaloDoQuadro, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
 import { aplicarNevoaGentil, celulaDoPonto, criarNevoa, NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH, revelarEmVolta, revelarTudo } from "../nevoa.mjs";
 import { propriaDe } from "../../../compartilhado/utilitarios/propriedade-propria.mjs";
-import { desenharPersonagem, desenharProfessor, desenharMarcaParada } from "./desenhos.mjs";
+import { desenharMarcaParada, desenharPersonagem, desenharProfessor, desenharQuadro } from "./desenhos.mjs";
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
 import { layoutMinimapa } from "./minimapa.mjs";
 import { criarProtecao } from "./protecao.mjs";
 import { quadroDoProfessor } from "./professor.mjs";
-import { QUADROS } from "./sprites.mjs";
+import { QUADROS, quadroDoBichinho } from "./sprites.mjs";
 
 const ZOOM = 3; // px de tela (CSS) por px do cenário, como o padrão do protótipo
 const TECLAS = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
 const COR_NEVOA = [205, 216, 242]; // azul-claro das nuvens (opaco: não deixa ver o cenário por baixo)
+// altura do bichinho no mapa, em px do cenário (o personagem tem ~30): decidido pela captura do Gelo
+export const ALTURA_BICHINHO = 26;
 export const IRIS_SEGUNDOS = 0.35; // tempo para a íris fechar (e o mesmo para abrir)
 
 // Textura de nuvens da névoa (ruído de valor em 5 oitavas), igual ao protótipo.
@@ -60,11 +62,14 @@ export function revelarMapaInteiro(mapa) {
  * `opcoes()`: { raioNevoa, velocidade, professor } (lido a cada quadro). `atlas()`: imagem do personagem (atlas 8 x 6
  * de 160 px; pode chegar depois, por isso é lido a cada quadro).
  * `paradas(cena)`: [{ id, x, y }] pendentes da cena. `professorVisivel()`: boolean.
+ * `bichinhos(cena)`: [{ id, x, y, bioma }] dos monstros derrotados da cena (o bichinho fica no mapa; relato de
+ * 23/12/2026 02:36), desenhados com a tira opcoes().bichinhoTiras[bioma] (monstro_<bioma>_derrotado.png); sem a tira,
+ * nada (sem erro). Só onde a névoa já abriu.
  */
-export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento }) {
+export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento, bichinhos = () => [] }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
-  let veu = 0, profQuadro = "";
+  let veu = 0, profQuadro = "", bichinhosVistos = [];
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
   // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
@@ -308,8 +313,25 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
       if (n[celulaDoPonto(p.x, p.y)] < 128) continue;
       desenharMarcaParada(ctx, ox + p.x * sc, oy + p.y * sc, sc, t);
     }
-    // personagem e Professor Terra, do fundo para a frente
+    // personagem, Professor Terra e os bichinhos (monstros derrotados), do fundo para a frente
     const figuras = [];
+    const vistos = [];
+    for (const bi of bichinhos(cena.id)) {
+      const [ci, cj] = celulaDoPonto(bi.x, bi.y);
+      if (n[cj * FW + ci] < 128) continue; // ainda debaixo da névoa
+      const img = opcoes().bichinhoTiras?.[bi.bioma] ?? null;
+      if (!img) continue; // sem a tira no depósito: não desenha (sem erro)
+      const q = quadroDoBichinho(t);
+      vistos.push(`${bi.id}:${q.quadro}`);
+      figuras.push([bi.y, () => {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(ox + bi.x * sc, oy + bi.y * sc, 6 * sc, 2 * sc, 0, 0, 7); ctx.fill();
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        desenharQuadro(ctx, img, QUADROS.monstro_derrotado, q.quadro, ox + bi.x * sc, oy + (bi.y + 1) * sc, ALTURA_BICHINHO * sc * q.escala);
+        ctx.restore();
+      }]);
+    }
+    bichinhosVistos = vistos;
     const prof = cena.id === PROFESSOR_TERRA.cena && professorVisivel();
     if (prof) {
       // tiras do pacote v3 (terrinha_*): ciclo de exercícios longe, acena perto, fala na conversa
@@ -374,6 +396,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     get iris() { return iris; },
     /** Opacidade do véu roxo na cena atual (0 sem monstro pendente). */
     get veuRoxo() { return veu; },
+    /** Os bichinhos desenhados no último quadro ("<id da parada>:<quadro>"). */
+    get bichinhosDesenhados() { return bichinhosVistos; },
     /** O quadro do Professor no último desenho ("terrinha_<tira>:<quadro>" ou "provisorio"). */
     get professorQuadro() { return profQuadro; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },

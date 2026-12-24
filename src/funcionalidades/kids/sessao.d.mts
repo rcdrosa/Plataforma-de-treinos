@@ -38,6 +38,7 @@ export function tempoAtivoMs(sessao: Sessao, agora: number): number;
 export function parada(sessao: Sessao, id: string): Parada | null;
 export function paradaFeita(sessao: Sessao, id: string): boolean;
 export function paradasPendentes(sessao: Sessao, cena: string): Parada[];
+export function bichinhosDaCena(sessao: Sessao, cena: string): Array<{ id: string; x: number; y: number; bioma: string }>;
 export function entrarParada(sessao: Sessao, id: string): Sessao;
 export function sairDaParada(sessao: Sessao): Sessao;
 export function reservarExercicio(sessao: Sessao): Sessao;

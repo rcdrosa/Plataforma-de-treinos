@@ -47,6 +47,13 @@ export function quadroDoMonstroNaCena(estado, t, bioma) {
   return { tira: "base", quadro: t >= RUGIDO[0] && t < RUGIDO[1] ? 1 : 0, alpha: 1, poeira: 0 };
 }
 
+/** O bichinho no mapa depois da emboscada: o último quadro da tira derrotada (acena; no Deserto o 5 também é o bom). */
+export const QUADRO_BICHINHO = 5;
+/** Quadro e respiração leve (até 3% de altura, um ciclo a cada ~2,9 s) do bichinho no mapa; `t` em segundos. */
+export function quadroDoBichinho(t) {
+  return { quadro: QUADRO_BICHINHO, escala: 1 + 0.03 * Math.sin(t * 2.2) };
+}
+
 export const BALANCA_MS = 900; // 3 sacudidas de 3 quadros
 export const JOGADA_MS = 600; // a mão aberta antes da reação
 const INDICE = Object.freeze({ pedra: 0, papel: 1, tesoura: 2 });

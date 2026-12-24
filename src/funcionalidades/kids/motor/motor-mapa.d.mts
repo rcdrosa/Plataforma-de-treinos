@@ -12,11 +12,14 @@ export type MotorMapa = {
   readonly iris: number;
   readonly veuRoxo: number;
   readonly professorQuadro: string;
+  /** Os bichinhos desenhados no último quadro ("<id da parada>:<quadro>"). */
+  readonly bichinhosDesenhados: string[];
   nevoaEm(cena: string, x: number, y: number): number | null;
   pontoDaTela(px: number, py: number): { x: number; y: number };
   destruir(): void;
 };
 export const IRIS_SEGUNDOS: number;
+export const ALTURA_BICHINHO: number;
 export function criarEstadoMapa(inicio: { cena: string; x: number; y: number }): Mapa;
 export function revelarMapaInteiro(mapa: Mapa): void;
 export function criarMotorMapa(entrada: {
@@ -24,8 +27,10 @@ export function criarMotorMapa(entrada: {
   mapa: Mapa;
   arquivos: { imagem(nome: string): Promise<HTMLImageElement | null>; esquecer(nome: string): void };
   atlas: () => CanvasImageSource | null;
-  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null; professorTiras?: Record<string, HTMLImageElement | null> | null };
+  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null; professorTiras?: Record<string, HTMLImageElement | null> | null; bichinhoTiras?: Record<string, HTMLImageElement | null> | null };
   paradas: (cena: string) => Parada[];
   professorVisivel: () => boolean;
   aoEvento: (ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => void;
+  /** Os monstros derrotados da cena (o bichinho fica no mapa). */
+  bichinhos?: (cena: string) => Array<{ id: string; x: number; y: number; bioma: string }>;
 }): MotorMapa;
