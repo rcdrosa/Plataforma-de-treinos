@@ -84,8 +84,8 @@ export function fakeCloud({ docs = {}, history = [] } = {}) {
 const TABELAS_006 = ["kids_exercicios", "kids_filas", "kids_partidas_salvas"];
 const COLUNAS_006 = ["resultado", "fila_item_id", "arquivado"];
 const CHAVE_DA_TABELA = { kids_filas: "crianca_id", kids_partidas_salvas: "crianca_id" };
-export function fakeSupabaseKids({ autenticado = true, com006 = true } = {}) {
-  const state = { autenticado, offline: false, com006, tabelas: { kids_praticantes: new Map(), kids_treinos: new Map(), kids_sessoes: new Map(), kids_exercicios: new Map(), kids_filas: new Map(), kids_partidas_salvas: new Map() }, objetos: new Map(), chamadas: [] };
+export function fakeSupabaseKids({ autenticado = true, com006 = true, com007 = com006 } = {}) {
+  const state = { autenticado, offline: false, com006, com007, tabelas: { kids_praticantes: new Map(), kids_treinos: new Map(), kids_sessoes: new Map(), kids_exercicios: new Map(), kids_filas: new Map(), kids_partidas_salvas: new Map() }, objetos: new Map(), chamadas: [] };
   const erroDeAcesso = () => {
     if (state.offline) return { message: "TypeError: Failed to fetch" };
     if (!state.autenticado) return { message: "JWT expired", code: "PGRST301", status: 401 };
@@ -93,6 +93,7 @@ export function fakeSupabaseKids({ autenticado = true, com006 = true } = {}) {
   };
   const faltaTabela = (tabela) => (!state.com006 && TABELAS_006.includes(tabela) ? { code: "PGRST205", message: `Could not find the table 'public.${tabela}' in the schema cache` } : null);
   const faltaColuna = (tabela, linhas) => {
+    if (!state.com007 && tabela === "kids_praticantes" && linhas.some((l) => l && Object.prototype.hasOwnProperty.call(l, "arquivado"))) return { code: "PGRST204", message: "Could not find the 'arquivado' column of 'kids_praticantes' in the schema cache" };
     if (state.com006) return null;
     for (const l of linhas) for (const c of COLUNAS_006) if (l && Object.prototype.hasOwnProperty.call(l, c)) return { code: "PGRST204", message: `Could not find the '${c}' column of '${tabela}' in the schema cache` };
     return null;
@@ -117,6 +118,7 @@ export function fakeSupabaseKids({ autenticado = true, com006 = true } = {}) {
       const erro = erroDeAcesso() || faltaTabela(tabela); if (erro) return Promise.resolve({ data: null, error: erro });
       const pedida = !state.com006 && String(colunas).split(",").map((c) => c.trim()).find((c) => COLUNAS_006.includes(c));
       if (pedida) return Promise.resolve({ data: null, error: { code: "42703", message: `column ${tabela}.${pedida} does not exist` } });
+      if (!state.com007 && tabela === "kids_praticantes" && String(colunas).split(",").map((c) => c.trim()).includes("arquivado")) return Promise.resolve({ data: null, error: { code: "42703", message: "column kids_praticantes.arquivado does not exist" } });
       let linhas = [...state.tabelas[tabela].values()].map(clone);
       for (const [c, v] of filtros) linhas = linhas.filter((l) => l[c] === v);
       if (ordem) linhas.sort((a, b) => String(a[ordem]).localeCompare(String(b[ordem])));
@@ -195,7 +197,32 @@ export function fakeSupabaseKids({ autenticado = true, com006 = true } = {}) {
       };
     },
   };
+  // 007 (supabase/migrations/007_kids_arquivar_excluir.sql): as duas funções que apagam, com as MESMAS recusas do SQL.
+  // Sem o 007, a função não existe (PGRST202, como o PostgREST responde).
+  const recusa = (message) => ({ data: null, error: { code: "P0001", message } });
+  function emTreinoAtivo(ex) {
+    return [...state.tabelas.kids_treinos.values()].some((t) => !t.arquivado && (Array.isArray(t.itens) ? t.itens : []).some((i) => i && (i.exercicio_id === ex.id || String(i.exercicio ?? "").trim().toLowerCase() === String(ex.nome).trim().toLowerCase())));
+  }
+  async function rpc(nome, args = {}) {
+    state.chamadas.push(`rpc:${nome}:${args.p_id}`);
+    const erro = erroDeAcesso(); if (erro) return { data: null, error: erro };
+    if (!state.com007 || !["kids_excluir_exercicio", "kids_excluir_crianca"].includes(nome)) return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${nome}(p_id) in the schema cache` } };
+    if (nome === "kids_excluir_exercicio") {
+      const ex = state.tabelas.kids_exercicios.get(args.p_id);
+      if (!ex || !ex.aposentado) return recusa("o exercício não existe ou não está aposentado");
+      if (emTreinoAtivo(ex)) return recusa("o exercício está num treino que não foi excluído");
+      state.tabelas.kids_exercicios.delete(args.p_id);
+      return { data: null, error: null };
+    }
+    const p = state.tabelas.kids_praticantes.get(args.p_id);
+    if (!p || !p.arquivado) return recusa("a criança não existe ou não está arquivada");
+    for (const [id, s] of state.tabelas.kids_sessoes) if (s.praticante_id === args.p_id) state.tabelas.kids_sessoes.delete(id);
+    state.tabelas.kids_filas.delete(args.p_id);
+    state.tabelas.kids_partidas_salvas.delete(args.p_id);
+    state.tabelas.kids_praticantes.delete(args.p_id);
+    return { data: null, error: null };
+  }
   const gravacoes = (tabela) => state.chamadas.filter((c) => c.startsWith(`upsert:${tabela}:`));
-  return { state, supabase: { from, storage }, gravacoes };
+  return { state, supabase: { from, storage, rpc }, gravacoes };
 }
 

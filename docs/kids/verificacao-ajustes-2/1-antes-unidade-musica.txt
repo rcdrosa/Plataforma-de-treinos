@@ -1,0 +1,73 @@
+✖ estado: tocando / sem-musica (cena sem arquivo) / desligada (escolha guardada) e o botão volta a ligar (1.7315ms)
+✖ resume() recusado: vira "bloqueada" (antes o erro era engolido e o botão dizia ligada); o próximo gesto tenta de novo (3.2526ms)
+✖ falha ao ler ou decodificar NÃO fica em cache como silêncio para sempre: tenta de novo na próxima troca de faixa (39.7282ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 338.0265
+
+✖ failing tests:
+
+test at tests\kids-musica.test.mjs:29:1
+✖ estado: tocando / sem-musica (cena sem arquivo) / desligada (escolha guardada) e o botão volta a ligar (1.7315ms)
+  AssertionError [ERR_ASSERTION]: antes do primeiro gesto o navegador não deixa tocar
+  + actual - expected
+  
+  + undefined
+  - 'bloqueada'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-musica.test.mjs:35:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'bloqueada',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-musica.test.mjs:54:1
+✖ resume() recusado: vira "bloqueada" (antes o erro era engolido e o botão dizia ligada); o próximo gesto tenta de novo (3.2526ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'bloqueada'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-musica.test.mjs:72:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'bloqueada',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-musica.test.mjs:80:1
+✖ falha ao ler ou decodificar NÃO fica em cache como silêncio para sempre: tenta de novo na próxima troca de faixa (39.7282ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'sem-musica'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-musica.test.mjs:88:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'sem-musica',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+codigo de saida: 1

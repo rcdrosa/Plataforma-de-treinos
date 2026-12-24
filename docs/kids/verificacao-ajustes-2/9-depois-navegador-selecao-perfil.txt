@@ -1,0 +1,17 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (7 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-selecao-perfil-admin.test.mjs
+
+{"rr":{"href":"/entrar/administrador","target":"_blank","rel":"noopener","cartao":{"x":80,"y":203,"w":200,"h":254},"caixa":{"x":81,"y":204,"w":198,"h":176},"img":{"x":97,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":81,"y":380,"w":198,"h":76},"completa":true},"aluno":{"href":"/aluno/aluno-ana","target":"_blank","rel":"noopener","cartao":{"x":944,"y":203,"w":200,"h":254},"caixa":{"x":945,"y":204,"w":198,"h":176},"img":{"x":961,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":945,"y":380,"w":198,"h":76},"completa":true},"treinador":{"href":"/entrar/treinador/counselor-dai","target":"_blank","rel":"noopener","cartao":{"x":296,"y":203,"w":632,"h":254},"caixa":{"x":315,"y":300,"w":60,"h":60},"img":{"x":291,"y":296,"w":108,"h":108},"raio":"50%","recorta":"hidden","rodape":{"x":391,"y":306,"w":518,"h":48},"completa":true}}
+✔ o cartão RR: avatar inteiro, sem círculo, mesma caixa e mesmo rodapé do aluno; mesmo destino (aba nova); o do treinador não muda (31221.1078ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32512.1272
+codigo de saida: 0

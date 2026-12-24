@@ -1,7 +1,7 @@
 import type { EstadoMonstro } from "./encontros.mjs";
 import type { ItemTreinoNovo } from "./itens-treino.mjs";
 
-export type Praticante = { id: string; nome: string; personagem: string };
+export type Praticante = { id: string; nome: string; personagem: string; arquivado?: boolean };
 export type ItemTreino = ItemTreinoNovo;
 export type Treino = { id: string; nome: string; itens: ItemTreino[]; nevoa: number; arquivado?: boolean };
 export type Opcoes = { velocidade: number; modoTeste: boolean };
@@ -38,6 +38,7 @@ export function tempoAtivoMs(sessao: Sessao, agora: number): number;
 export function parada(sessao: Sessao, id: string): Parada | null;
 export function paradaFeita(sessao: Sessao, id: string): boolean;
 export function paradasPendentes(sessao: Sessao, cena: string): Parada[];
+export function bichinhosDaCena(sessao: Sessao, cena: string): Array<{ id: string; x: number; y: number; bioma: string }>;
 export function entrarParada(sessao: Sessao, id: string): Sessao;
 export function sairDaParada(sessao: Sessao): Sessao;
 export function reservarExercicio(sessao: Sessao): Sessao;

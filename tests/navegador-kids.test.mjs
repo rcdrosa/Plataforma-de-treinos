@@ -9,11 +9,16 @@
 // cena, música que volta no primeiro clique depois de reabrir, e a trava de duas abas do navegador.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
+import { writeFile as gravarArquivo } from "node:fs/promises";
+import { join as juntarCaminho } from "node:path";
+import { criarPastaKidsFalsa, mp3Silencioso } from "./helpers/kids-arquivos-falsos.mjs";
 import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
 import { LUGARES_REAIS, PROFESSOR_TERRA } from "../src/funcionalidades/kids/config/temporada-1.mjs";
 
 const pastaFalsa = await criarPastaKidsFalsa();
+// a Vila tem música (um mp3 curto de silêncio): o botão da música mostra o estado de verdade (sem arquivo seria
+// "Sem música neste lugar")
+await gravarArquivo(juntarCaminho(pastaFalsa, "vila_musica.mp3"), mp3Silencioso());
 process.env.TERRA_KIDS_ARQUIVOS = pastaFalsa;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

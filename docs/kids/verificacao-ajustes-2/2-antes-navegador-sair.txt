@@ -1,0 +1,65 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+[sair] 48.5 s: pin
+[sair] 49.3 s: crianças
+[sair] 49.5 s: dado
+[sair] 54.1 s: dado Beto
+[sair] 57.5 s: dado Lia
+[sair] 57.5 s: duas em jogo
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (72629.5914ms)
+[sair] 92.6 s: pin
+[sair] 93.1 s: crianças
+[sair] 93.3 s: dado
+[sair] 97.4 s: dado Beto
+[sair] 100.7 s: dado Lia
+[sair] 100.7 s: duas em jogo
+✖ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (43122.2849ms)
+✖ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (120007.3103ms)
+✖ 4. "Todas" + Encerrar: as duas abandonadas e volta à administração com PIN (3668.7302ms)
+[sair] 239.4 s: pin
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 240742.2842
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:95:1
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (72629.5914ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=quem-sai]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:99:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at tests\navegador-kids-sair.test.mjs:128:1
+✖ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (43122.2849ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=sai-crianca][data-crianca=\"Beto\"] input")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async marcar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:85:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:132:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids-sair.test.mjs:153:1
+✖ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (120007.3103ms)
+  'test timed out after 120000ms'
+
+test at tests\navegador-kids-sair.test.mjs:180:1
+✖ 4. "Todas" + Encerrar: as duas abandonadas e volta à administração com PIN (3668.7302ms)
+  Error: Uncaught
+      at Object.evaluate (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:159:185)
+      at async Object.pin (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:17:7)
+      at async duasEmJogo (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:58:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:181:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+codigo de saida: 1

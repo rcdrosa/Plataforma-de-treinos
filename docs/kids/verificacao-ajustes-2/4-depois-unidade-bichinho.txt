@@ -1,0 +1,12 @@
+✔ só o monstro DERROTADO vira bichinho; foi-embora e pendente não; baú também não (5.8133ms)
+✔ a partida salva (Continuar mais tarde, recarregar) traz o bichinho de volta (1.5047ms)
+✔ o quadro do bichinho: o último da tira derrotada (acena), com respiração leve (até 3%) (0.1833ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 401.1896
+codigo de saida: 0

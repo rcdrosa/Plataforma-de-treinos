@@ -4,13 +4,17 @@
 //     da equipe e só a chave publicável;
 //   - no modo local: appStorage, chaves terra-kids-* (CHAVES_LOCAIS; todas "exclude" no catálogo do backup).
 // Ninguém apaga linha: "aposentar", "arquivar", "tirar da fila" e "descartar a partida" são marcações ou atualizações.
+// A exceção (007, relatos de 23/12/2026 02:23 e 02:29): "Excluir de vez" um exercício APOSENTADO fora de treino ativo,
+// ou uma criança ARQUIVADA (com o histórico, a fila e a partida dela). Na nuvem, só pelas funções do banco
+// kids_excluir_exercicio e kids_excluir_crianca (rpc), que conferem a regra de novo; no modo local, o adaptador local
+// confere a mesma regra. Sem o 007: o mesmo jeito do 006 (tipo "falta007", e o resto funciona).
 // Gravar sessão é idempotente: o id da sessão é a chave; o banco ignora um id repetido (ignoreDuplicates).
 //
 // Sem o 006 aplicado (D5): o repositório detecta a falta da tabela ou da coluna (42P01, 42703, PGRST204, PGRST205),
 // as operações novas recusam com { tipo: "falta006" } e o resto funciona como antes (a sessão concluída grava sem
 // resultado e sem fila_item_id; o abandono não grava, porque a coluna nasceria 'concluida' e a fila andaria).
 import { MAX_EXERCICIOS, TEMPORADA } from "./config/temporada-1.mjs";
-import { filasComTreinoPendente } from "./fila.mjs";
+import { filasComTreinoPendente, pendentes } from "./fila.mjs";
 import { chaveDoNome, itensLidos, MEDIDAS } from "./itens-treino.mjs";
 import { PARTIDA_VERSAO, partidaDoJson, partidaParaJson } from "./partida-salva.mjs";
 import { registroDaSessao, registroDoAbandono, resumoDasSessoes } from "./registro-sessao.mjs";
@@ -21,6 +25,7 @@ export const CHAVES_LOCAIS = Object.freeze({
 });
 
 export const MENSAGEM_FALTA_006 = "Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.";
+export const MENSAGEM_FALTA_007 = "Falta aplicar a atualização 007 do banco (arquivar criança e excluir de vez). Avise o Claude do projeto.";
 
 /** LGPD: só nome ou apelido (letras, espaço, hífen, apóstrofo; até 30). Devolve o nome limpo ou lança erro. */
 export function validarNomePraticante(nome) {
@@ -40,10 +45,16 @@ export function faltaO006(erro) {
 
 const erroTipado = (mensagem, tipo) => Object.assign(new Error(mensagem), { tipo });
 const falta006 = () => erroTipado(MENSAGEM_FALTA_006, "falta006");
+const falta007 = () => erroTipado(MENSAGEM_FALTA_007, "falta007");
+/** A recusa de uma regra (do banco ou do adaptador local): a frase com maiúscula e ponto. */
+const recusado = (msg) => { const t = String(msg || "recusado").trim(); return erroTipado(`${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`, "recusado"); };
 
 function erroDe(error) {
   const msg = String(error?.message || error || "");
   const status = Number(error?.status) || 0;
+  // a função do 007 não existe (PostgREST: PGRST202)
+  if (error?.code === "PGRST202" || /could not find the function/i.test(msg)) return falta007();
+  if (error?.code === "P0001") return recusado(msg);
   if (faltaO006(error)) return falta006();
   if (error?.code === "23505") return erroTipado("Já existe com esse nome (ou foi gravado em outro aparelho).", "repetido");
   if (status === 401 || status === 403 || /JWT|token|not authenticated|permission denied|row-level security/i.test(msg) || error?.code === "PGRST301" || error?.code === "42501") {
@@ -61,8 +72,17 @@ export function remotoKidsSupabase(supabase) {
       try { await ok(supabase.from("kids_filas").select("crianca_id").limit(1)); return true; }
       catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
     },
-    listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("id,nome,personagem,temporada,criado_em").order("nome"))),
+    /** O 007 está aplicado? (a coluna kids_praticantes.arquivado existe) */
+    async tem007() {
+      try { await ok(supabase.from("kids_praticantes").select("arquivado").limit(1)); return true; }
+      catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
+    },
+    // "*": funciona com e sem a coluna arquivado (o 007)
+    listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("*").order("nome"))),
     inserirPraticante: (linha) => tentar(() => ok(supabase.from("kids_praticantes").upsert(linha, { onConflict: "id", ignoreDuplicates: true }))),
+    atualizarPraticante: (id, mudanca) => tentar(() => ok(supabase.from("kids_praticantes").update(mudanca).eq("id", id))),
+    excluirCrianca: (id) => tentar(() => ok(supabase.rpc("kids_excluir_crianca", { p_id: id }))),
+    excluirExercicio: (id) => tentar(() => ok(supabase.rpc("kids_excluir_exercicio", { p_id: id }))),
     listarExercicios: () => tentar(() => ok(supabase.from("kids_exercicios").select("id,nome,medida,aposentado,criado_em").order("nome"))),
     inserirExercicio: (linha) => tentar(() => ok(supabase.from("kids_exercicios").insert(linha))),
     atualizarExercicio: (id, mudanca) => tentar(() => ok(supabase.from("kids_exercicios").update(mudanca).eq("id", id))),
@@ -104,8 +124,25 @@ export function remotoKidsLocal(storage) {
   };
   return {
     async tem006() { return true; },
+    async tem007() { return true; },
     async listarPraticantes() { return ler(CHAVES_LOCAIS.praticantes).sort(porNome); },
     async inserirPraticante(linha) { inserirSeNovo(CHAVES_LOCAIS.praticantes, linha); },
+    async atualizarPraticante(id, mudanca) { atualizar(CHAVES_LOCAIS.praticantes, "id", id, mudanca); },
+    // as MESMAS recusas das funções do 007 (supabase/migrations/007_kids_arquivar_excluir.sql)
+    async excluirCrianca(id) {
+      if (!ler(CHAVES_LOCAIS.praticantes).some((p) => p.id === id && p.arquivado === true)) throw recusado("a criança não existe ou não está arquivada");
+      gravar(CHAVES_LOCAIS.sessoes, ler(CHAVES_LOCAIS.sessoes).filter((s) => s.praticante_id !== id));
+      gravar(CHAVES_LOCAIS.filas, ler(CHAVES_LOCAIS.filas).filter((f) => f.crianca_id !== id));
+      gravar(CHAVES_LOCAIS.partidas, ler(CHAVES_LOCAIS.partidas).filter((p) => p.crianca_id !== id));
+      gravar(CHAVES_LOCAIS.praticantes, ler(CHAVES_LOCAIS.praticantes).filter((p) => p.id !== id));
+    },
+    async excluirExercicio(id) {
+      const ex = ler(CHAVES_LOCAIS.exercicios).find((e) => e.id === id && e.aposentado === true);
+      if (!ex) throw recusado("o exercício não existe ou não está aposentado");
+      const usa = (i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome)));
+      if (ler(CHAVES_LOCAIS.treinos).some((t) => !t.arquivado && Array.isArray(t.itens) && t.itens.some(usa))) throw recusado("o exercício está num treino que não foi excluído");
+      gravar(CHAVES_LOCAIS.exercicios, ler(CHAVES_LOCAIS.exercicios).filter((e) => e.id !== id));
+    },
     async listarExercicios() { return ler(CHAVES_LOCAIS.exercicios).sort(porNome); },
     async inserirExercicio(linha) {
       const l = ler(CHAVES_LOCAIS.exercicios);
@@ -150,6 +187,12 @@ export function criarRepositorioKids(remoto) {
     return tem006;
   }
   async function exige006() { if (!(await estado006())) throw falta006(); }
+  let tem007 = null;
+  async function estado007({ recarregar = false } = {}) {
+    if (tem007 === null || recarregar) tem007 = (await estado006({ recarregar })) && (await remoto.tem007());
+    return tem007;
+  }
+  async function exige007() { if (!(await estado007())) throw falta007(); }
 
   // Trava por id de sessão E resultado: quem chega junto (duplo clique) recebe a MESMA gravação; depois de salva, a
   // mesma sessão com o mesmo resultado não grava de novo. Uma sessão gravada como abandonada não bloqueia a gravação
@@ -188,17 +231,40 @@ export function criarRepositorioKids(remoto) {
   };
   const listarSessoes = (praticanteId) => remoto.listarSessoes(praticanteId);
 
+  /** Os treinos NÃO arquivados que usam o exercício (pelo id ou, nos itens antigos, pelo nome). */
+  async function treinosQueUsam(id) {
+    const ex = (await listarExercicios()).find((e) => e.id === id);
+    if (!ex) return [];
+    return (await remoto.listarTreinos()).filter((t) => !t.arquivado && (Array.isArray(t.itens) ? t.itens : []).some((i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome))))).map((t) => String(t.nome));
+  }
+  const listarPraticantes = async () => (await remoto.listarPraticantes()).map((p) => ({ ...p, arquivado: p.arquivado === true }));
+
   return {
     estado006,
-    listarPraticantes: () => remoto.listarPraticantes(),
+    estado007,
+    listarPraticantes,
     async criarPraticante({ id, nome, personagem }) {
       const linha = { id, nome: validarNomePraticante(nome), personagem, temporada: TEMPORADA };
       await remoto.inserirPraticante(linha);
       return linha;
     },
+    // ---- arquivar e excluir de vez (007)
+    async arquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: true }); },
+    async desarquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: false }); },
+    /** O que "Excluir de vez" apaga, para a tela mostrar antes: sessões, itens ainda na fila e se há partida salva. */
+    async contagemDe(id) {
+      const sessoes = await listarSessoes(id);
+      if (!(await estado006())) return { sessoes: sessoes.length, itensNaFila: 0, partidaSalva: false };
+      const fila = (await listarFilas()).find((f) => f.crianca_id === id);
+      const partida = await remoto.lerPartida(id);
+      return { sessoes: sessoes.length, itensNaFila: fila ? pendentes(fila, sessoes) : 0, partidaSalva: Boolean(partida?.estado) };
+    },
+    /** Só a criança ARQUIVADA (a regra está na função do banco e no adaptador local). Apaga histórico, fila e partida. */
+    async excluirCrianca(id) { await exige007(); await remoto.excluirCrianca(id); },
 
     // ---- exercícios Kids
     listarExercicios,
+    treinosQueUsam,
     async criarExercicio({ id, nome, medida }) {
       const limpo = String(nome ?? "").replace(/\s+/g, " ").trim();
       if (!limpo) throw erroTipado("Escreva o nome do exercício.", "invalido");
@@ -213,6 +279,16 @@ export function criarRepositorioKids(remoto) {
     },
     async aposentarExercicio(id) { await exige006(); await remoto.atualizarExercicio(id, { aposentado: true }); },
     async reativarExercicio(id) { await exige006(); await remoto.atualizarExercicio(id, { aposentado: false }); },
+    /** "Excluir de vez": só aposentado e fora de treino ativo (diz quais). Os treinos antigos guardam nome e medida. */
+    async excluirExercicio(id) {
+      await exige007();
+      const ex = (await listarExercicios()).find((e) => e.id === id);
+      if (!ex) throw recusado("esse exercício não existe mais (recarregue a lista)");
+      if (!ex.aposentado) throw recusado("só dá para excluir de vez um exercício aposentado");
+      const usam = await treinosQueUsam(id);
+      if (usam.length) throw erroTipado(`Não dá para excluir de vez: ${ex.nome} está ${usam.length === 1 ? "no treino" : "nos treinos"} ${usam.join(", ")}. Exclua ${usam.length === 1 ? "esse treino" : "esses treinos"} ou tire o exercício ${usam.length === 1 ? "dele" : "deles"} antes.`, "em-uso");
+      await remoto.excluirExercicio(id);
+    },
 
     // ---- treinos Kids
     async listarTreinos() {

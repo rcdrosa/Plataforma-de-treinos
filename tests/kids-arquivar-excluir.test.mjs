@@ -1,0 +1,126 @@
+// Planeta Terrinha: arquivar criança e "excluir de vez" (criança arquivada; exercício aposentado), relatos de
+// 23/12/2026 02:23 e 02:29. Pelo repositório, com os DOIS adaptadores: o Supabase falso (tests/helpers/fake-cloud.mjs,
+// com as recusas do supabase/migrations/007_kids_arquivar_excluir.sql) e o local com o armazenamento vazio. E o banco
+// SEM o 007: o novo recusa com "falta007" e o resto funciona.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fakeSupabaseKids, memoryStorage } from "./helpers/fake-cloud.mjs";
+import { CHAVES_LOCAIS, criarRepositorioKids, MENSAGEM_FALTA_007, remotoKidsLocal, remotoKidsSupabase } from "../src/funcionalidades/kids/repositorio-kids.mjs";
+
+const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const ANA = ID(1), BETO = ID(2);
+const AGACHA = ID(11), PULO = ID(12);
+const T_ATIVO = ID(21), T_VELHO = ID(22);
+
+const ADAPTADORES = [
+  ["Supabase falso", () => {
+    const nuvem = fakeSupabaseKids();
+    const remoto = remotoKidsSupabase(nuvem.supabase);
+    const t = nuvem.state.tabelas;
+    return { nuvem, remoto, repo: criarRepositorioKids(remoto), linhas: { sessoes: () => [...t.kids_sessoes.values()], filas: () => [...t.kids_filas.values()], partidas: () => [...t.kids_partidas_salvas.values()], criancas: () => [...t.kids_praticantes.values()], exercicios: () => [...t.kids_exercicios.values()] } };
+  }],
+  ["local (vazio)", () => {
+    const storage = memoryStorage();
+    const remoto = remotoKidsLocal(storage);
+    const ler = (k) => () => JSON.parse(storage.getItem(CHAVES_LOCAIS[k]) || "[]");
+    return { remoto, repo: criarRepositorioKids(remoto), linhas: { sessoes: ler("sessoes"), filas: ler("filas"), partidas: ler("partidas"), criancas: ler("praticantes"), exercicios: ler("exercicios") } };
+  }],
+];
+
+const sessao = (n, crianca) => ({ id: ID(100 + n), praticante_id: crianca, treino_id: T_ATIVO, temporada: 1, resultado: "concluida", fila_item_id: null, inicio: "2026-12-20T10:00:00.000Z", fim: "2026-12-20T10:30:00.000Z", tempo_ativo_s: 600, monstros_derrotados: 1, baus_abertos: 2, figurinha: false, missao: {} });
+
+/** Ana e Beto, cada um com 2 sessões, fila e partida salva; 2 exercícios; um treino ativo (Agachamento) e um velho. */
+async function semear({ remoto, repo }) {
+  await repo.criarPraticante({ id: ANA, nome: "Ana", personagem: "unicornio" });
+  await repo.criarPraticante({ id: BETO, nome: "Beto", personagem: "unicornio" });
+  for (const [n, c] of [[1, ANA], [2, ANA], [3, BETO], [4, BETO]]) await remoto.inserirSessao(sessao(n, c));
+  await repo.gravarFila({ crianca_id: ANA, itens: [{ id: ID(201), treino_id: T_ATIVO }], versao: null });
+  await repo.gravarFila({ crianca_id: BETO, itens: [{ id: ID(202), treino_id: T_ATIVO }], versao: null });
+  for (const c of [ANA, BETO]) await remoto.gravarPartida({ crianca_id: c, estado: { versao: 1, sessao: { id: ID(300) } }, fila_item_id: null, versao: 1, atualizado_em: "2026-12-23T10:00:00.000Z" });
+  await repo.criarExercicio({ id: AGACHA, nome: "Agachamento", medida: "repeticoes" });
+  await repo.criarExercicio({ id: PULO, nome: "Pulo", medida: "repeticoes" });
+  await repo.salvarTreino({ id: T_ATIVO, nome: "Treino de sábado", nevoa: 15, arquivado: false, itens: [{ exercicio_id: AGACHA, nome: "Agachamento", medida: "repeticoes", quantidade: 10 }] });
+  await repo.salvarTreino({ id: T_VELHO, nome: "Treino velho", nevoa: 15, arquivado: false, itens: [{ exercicio_id: PULO, nome: "Pulo", medida: "repeticoes", quantidade: 5 }] });
+}
+const deAna = (lista, campo = "praticante_id") => lista.filter((l) => l[campo] === ANA).length;
+
+for (const [nome, criar] of ADAPTADORES) {
+  test(`${nome}: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado)`, async () => {
+    const a = criar();
+    await semear(a);
+    assert.equal(await a.repo.estado007(), true);
+    assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false], ["Beto", false]]);
+    await a.repo.arquivarCrianca(ANA);
+    assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", true], ["Beto", false]]);
+    assert.equal(deAna(a.linhas.sessoes()), 2, "histórico fica");
+    assert.equal(deAna(a.linhas.filas(), "crianca_id"), 1, "fila fica");
+    assert.equal(deAna(a.linhas.partidas(), "crianca_id"), 1, "partida salva fica");
+    await a.repo.desarquivarCrianca(ANA);
+    assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false], ["Beto", false]]);
+  });
+
+  test(`${nome}: excluir de vez recusa criança NÃO arquivada (nada é apagado)`, async () => {
+    const a = criar();
+    await semear(a);
+    await assert.rejects(a.repo.excluirCrianca(ANA), (e) => e.tipo === "recusado" && /não está arquivada/.test(e.message));
+    assert.equal(a.linhas.criancas().length, 2);
+    assert.equal(deAna(a.linhas.sessoes()), 2);
+    assert.equal(deAna(a.linhas.filas(), "crianca_id"), 1);
+    assert.equal(deAna(a.linhas.partidas(), "crianca_id"), 1);
+  });
+
+  test(`${nome}: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam`, async () => {
+    const a = criar();
+    await semear(a);
+    const antes = await a.repo.contagemDe(ANA);
+    assert.deepEqual(antes, { sessoes: 2, itensNaFila: 1, partidaSalva: true });
+    await a.repo.arquivarCrianca(ANA);
+    await a.repo.excluirCrianca(ANA);
+    assert.deepEqual(a.linhas.criancas().map((c) => c.nome), ["Beto"]);
+    assert.equal(deAna(a.linhas.sessoes()), 0);
+    assert.equal(deAna(a.linhas.filas(), "crianca_id"), 0);
+    assert.equal(deAna(a.linhas.partidas(), "crianca_id"), 0);
+    assert.equal(a.linhas.sessoes().length, 2, "as 2 sessões do Beto ficam");
+    assert.equal(a.linhas.filas().length, 1);
+    assert.equal(a.linhas.partidas().length, 1);
+  });
+
+  test(`${nome}: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais)`, async () => {
+    const a = criar();
+    await semear(a);
+    await assert.rejects(a.repo.excluirExercicio(PULO), (e) => e.tipo === "recusado" && /aposentado/.test(e.message));
+    await a.repo.aposentarExercicio(PULO);
+    await assert.rejects(a.repo.excluirExercicio(PULO), (e) => e.tipo === "em-uso" && /Treino velho/.test(e.message));
+    assert.equal(a.linhas.exercicios().length, 2);
+    // o treino velho é excluído (arquivado): agora sai
+    await a.repo.arquivarTreino(T_VELHO);
+    await a.repo.excluirExercicio(PULO);
+    assert.deepEqual(a.linhas.exercicios().map((e) => e.nome), ["Agachamento"]);
+    // o treino antigo guarda o nome e a medida
+    const velho = (await a.repo.listarTreinos()).find((t) => t.id === T_VELHO);
+    assert.deepEqual(velho.itens, [{ exercicio_id: PULO, nome: "Pulo", medida: "repeticoes", quantidade: 5 }]);
+  });
+}
+
+test("sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona", async () => {
+  const nuvem = fakeSupabaseKids({ com007: false });
+  const repo = criarRepositorioKids(remotoKidsSupabase(nuvem.supabase));
+  await repo.criarPraticante({ id: ANA, nome: "Ana", personagem: "unicornio" });
+  assert.equal(await repo.estado007(), false);
+  assert.deepEqual((await repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false]]);
+  for (const fazer of [() => repo.arquivarCrianca(ANA), () => repo.desarquivarCrianca(ANA), () => repo.excluirCrianca(ANA), () => repo.excluirExercicio(AGACHA)]) {
+    await assert.rejects(fazer(), (e) => e.tipo === "falta007" && e.message === MENSAGEM_FALTA_007);
+  }
+  assert.ok(!nuvem.state.chamadas.some((c) => c.startsWith("rpc:")), "nem tenta chamar a função");
+});
+
+test("a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado", async () => {
+  const nuvem = fakeSupabaseKids();
+  const repo = criarRepositorioKids(remotoKidsSupabase(nuvem.supabase));
+  await repo.criarPraticante({ id: ANA, nome: "Ana", personagem: "unicornio" });
+  await repo.arquivarCrianca(ANA);
+  nuvem.state.offline = true;
+  await assert.rejects(repo.excluirCrianca(ANA), (e) => e.tipo === "rede");
+  nuvem.state.offline = false;
+  assert.equal(nuvem.state.tabelas.kids_praticantes.size, 1);
+});

@@ -1,18 +1,24 @@
 "use client";
-// Planeta Terrinha, administração > Exercícios Kids: nome e medida (repetições ou segundos). Ninguém apaga um
-// exercício: "Aposentar" tira das escolhas do editor de treino, e ele continua nos treinos antigos. Nome repetido
-// (sem contar maiúsculas e espaços) é recusado com aviso.
+// Planeta Terrinha, administração > Exercícios Kids: nome e medida (repetições ou segundos). "Aposentar" tira das
+// escolhas do editor de treino, e ele continua nos treinos antigos. Nome repetido (sem contar maiúsculas e espaços) é
+// recusado com aviso. A lista principal mostra só os ativos; os aposentados ficam em "Aposentados (N)", com "Voltar a
+// usar" e "Excluir de vez" (relato de 23/12/2026 02:29): duas confirmações, recusado se o exercício estiver num treino
+// não arquivado (diz quais), e desligado sem a atualização 007 do banco.
 import { useState } from "react";
 import { chaveDoNome, MEDIDAS, rotuloMedida, type Medida } from "../../itens-treino.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
 import { AvisoGravacao, useGravacao, type DadosAdmin } from "./comum";
+import { ConfirmarDuas } from "./ConfirmarDuas";
 
 export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; repo: RepositorioKids; recarregar: () => void }) {
   const [nome, setNome] = useState("");
   const [medida, setMedida] = useState<Medida>("repeticoes");
   const novo = useGravacao();
   const muda = useGravacao();
-  const usos = (id: string, nomeEx: string) => dados.treinos.filter((t) => !t.arquivado && t.itens.some((i) => i.exercicio_id === id || chaveDoNome(i.nome) === chaveDoNome(nomeEx))).length;
+  const exclui = useGravacao();
+  const [excluindo, setExcluindo] = useState<{ id: string; nome: string } | null>(null);
+  const treinosDe = (id: string, nomeEx: string) => dados.treinos.filter((t) => !t.arquivado && t.itens.some((i) => i.exercicio_id === id || chaveDoNome(i.nome) === chaveDoNome(nomeEx))).map((t) => t.nome);
+  const usos = (id: string, nomeEx: string) => treinosDe(id, nomeEx).length;
 
   async function adicionar() {
     const ok = await novo.rodar(() => repo.criarExercicio({ id: globalThis.crypto.randomUUID(), nome, medida }), `Salvo: ${nome.trim()}`);
@@ -20,6 +26,15 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
   }
   async function trocar(id: string, aposentar: boolean) {
     const ok = await muda.rodar(() => (aposentar ? repo.aposentarExercicio(id) : repo.reativarExercicio(id)), aposentar ? "Aposentado: saiu das escolhas e continua nos treinos antigos." : "Voltou para as escolhas.");
+    if (ok) recarregar();
+  }
+  function pedirExclusao(id: string, nomeEx: string) {
+    const em = treinosDe(id, nomeEx);
+    if (em.length) { exclui.avisar(`Não dá para excluir de vez: ${nomeEx} está ${em.length === 1 ? "no treino" : "nos treinos"} ${em.join(", ")}. Exclua ${em.length === 1 ? "esse treino" : "esses treinos"} ou tire o exercício ${em.length === 1 ? "dele" : "deles"} antes.`); return; }
+    setExcluindo({ id, nome: nomeEx });
+  }
+  async function excluirDeVez(id: string, nomeEx: string) {
+    const ok = await exclui.rodar(() => repo.excluirExercicio(id), `Excluído de vez: ${nomeEx}. Os treinos antigos e o histórico guardam o nome e a medida.`);
     if (ok) recarregar();
   }
 
@@ -31,20 +46,22 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
       </div>
     );
   }
-  const ordenados = dados.exercicios.slice().sort((a, b) => Number(a.aposentado) - Number(b.aposentado) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const porNome = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompare(b.nome, "pt-BR");
+  const ordenados = dados.exercicios.filter((e) => !e.aposentado).sort(porNome);
+  const aposentados = dados.exercicios.filter((e) => e.aposentado).sort(porNome);
   return (
     <div data-kids="aba-exercicios">
       <div className="kj-ad-tit"><div><h2>Exercícios Kids</h2><p>Biblioteca própria do Kids, separada da plataforma de treinos dos adultos.</p></div></div>
       <div className="kj-ad-card">
-        {!ordenados.length && <div className="kj-ad-vazio">Nenhum exercício ainda.</div>}
+        {!ordenados.length && <div className="kj-ad-vazio">{aposentados.length ? "Nenhum exercício ativo." : "Nenhum exercício ainda."}</div>}
         {ordenados.map((e) => {
           const n = usos(e.id, e.nome);
           return (
-            <div key={e.id} className="kj-ad-linha" data-kids="linha-exercicio" data-exercicio={e.nome} data-aposentado={e.aposentado ? "sim" : "nao"} style={e.aposentado ? { opacity: 0.6 } : undefined}>
-              <b style={{ flex: 1 }}>{e.nome}{e.aposentado && " (aposentado)"}</b>
+            <div key={e.id} className="kj-ad-linha" data-kids="linha-exercicio" data-exercicio={e.nome} data-aposentado="nao">
+              <b style={{ flex: 1 }}>{e.nome}</b>
               <span className={`kj-ad-tag ${e.medida === "repeticoes" ? "kj-ad-ok" : "kj-ad-am"}`}>{rotuloMedida(e.medida)}</span>
               <span className="kj-ad-sub" style={{ width: 120, textAlign: "right" }}>em {n} treino{n === 1 ? "" : "s"}</span>
-              <button type="button" className="kj-ad-btn kj-ad-peq" disabled={muda.ocupado} data-kids={e.aposentado ? "reativar" : "aposentar"} onClick={() => void trocar(e.id, !e.aposentado)}>{e.aposentado ? "Voltar a usar" : "Aposentar"}</button>
+              <button type="button" className="kj-ad-btn kj-ad-peq" disabled={muda.ocupado} data-kids="aposentar" onClick={() => void trocar(e.id, true)}>Aposentar</button>
             </div>
           );
         })}
@@ -59,6 +76,33 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
         <AvisoGravacao g={novo.g} onde="exercicio" />
         <p className="kj-ad-dica">Exercício que já está num treino não sai da biblioteca: aposente para tirar das escolhas.</p>
       </div>
+      {aposentados.length > 0 && (
+        <div className="kj-ad-card" data-kids="aposentados" style={{ marginTop: 20 }}>
+          <h3>🗄️ Aposentados ({aposentados.length})</h3>
+          {aposentados.map((e) => {
+            const n = usos(e.id, e.nome);
+            return (
+              <div key={e.id} className="kj-ad-linha" data-kids="linha-exercicio" data-exercicio={e.nome} data-aposentado="sim">
+                <b style={{ flex: 1, opacity: 0.7 }}>{e.nome}</b>
+                <span className={`kj-ad-tag ${e.medida === "repeticoes" ? "kj-ad-ok" : "kj-ad-am"}`}>{rotuloMedida(e.medida)}</span>
+                <span className="kj-ad-sub" style={{ width: 120, textAlign: "right" }}>em {n} treino{n === 1 ? "" : "s"}</span>
+                <button type="button" className="kj-ad-btn kj-ad-peq" disabled={muda.ocupado} data-kids="reativar" onClick={() => void trocar(e.id, false)}>Voltar a usar</button>
+                <button type="button" className="kj-ad-btn kj-ad-peq" disabled={exclui.ocupado || !dados.com007} title={dados.com007 ? undefined : "Precisa da atualização 007 do banco"} data-kids="excluir-exercicio" onClick={() => pedirExclusao(e.id, e.nome)}>Excluir de vez</button>
+              </div>
+            );
+          })}
+          <AvisoGravacao g={exclui.g} onde="excluir-exercicio" />
+          {!dados.com007 && <p className="kj-ad-dica" data-kids="excluir-exercicio-sem-007">O botão Excluir de vez liga depois da atualização 007 do banco.</p>}
+        </div>
+      )}
+      {excluindo && (
+        <ConfirmarDuas titulo="Excluir exercício de vez" onCancelar={() => setExcluindo(null)}
+          onConfirmar={() => { const e = excluindo; setExcluindo(null); void excluirDeVez(e.id, e.nome); }}
+          passos={[
+            { texto: `Excluir de vez o exercício ${excluindo.nome}? Não dá para desfazer`, sim: "Sim, continuar" },
+            { texto: "Tem certeza? Os treinos antigos e o histórico guardam o nome e a medida", sim: "Sim, excluir de vez" },
+          ]} />
+      )}
     </div>
   );
 }

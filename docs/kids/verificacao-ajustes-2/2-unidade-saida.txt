@@ -1,0 +1,30 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (6 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-saida.test.mjs
+
+✔ escolherAbas: só as dos ids, na ordem do grupo; id desconhecido é ignorado (2.2049ms)
+✔ tirarAbas: tira só as escolhidas; a da frente passa para uma que ficou e o relógio dela volta a correr (1.2344ms)
+✔ tirarAbas: ninguém sobrando (ou só conclusão já salva) = grupo vazio (0.2374ms)
+✔ Supabase falso: encerrar só a Ana -> uma linha abandonada só dela, a partida salva dela descartada; o Beto intacto (2.5632ms)
+✔ Supabase falso: continuar mais tarde só o Beto -> a partida dele salva, nenhuma linha de sessão; a Ana fica (0.3908ms)
+✔ Supabase falso: encerrar todas -> as três abandonadas e grupo vazio (igual a antes) (0.3101ms)
+✔ Supabase falso: a gravação da Ana falha -> ela fica no grupo com o erro; o Beto (marcado) sai e o Caio segue (0.5109ms)
+✔ Supabase falso: falha só na Ana, marcada sozinha -> o Beto e o Caio não saem (0.164ms)
+✔ local (vazio): encerrar só a Ana -> uma linha abandonada só dela, a partida salva dela descartada; o Beto intacto (1.6391ms)
+✔ local (vazio): continuar mais tarde só o Beto -> a partida dele salva, nenhuma linha de sessão; a Ana fica (0.943ms)
+✔ local (vazio): encerrar todas -> as três abandonadas e grupo vazio (igual a antes) (0.4367ms)
+✔ local (vazio): a gravação da Ana falha -> ela fica no grupo com o erro; o Beto (marcado) sai e o Caio segue (0.3542ms)
+✔ local (vazio): falha só na Ana, marcada sozinha -> o Beto e o Caio não saem (0.1873ms)
+✔ sem o 006: continuar mais tarde só de parte das crianças é recusado; de todas, o jogo fica neste navegador (1.1368ms)
+✔ a conferência do banco falha -> encerrar lança e ninguém sai (0.513ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.7395
+codigo de saida: 0

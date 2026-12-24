@@ -63,3 +63,23 @@ export function resumoDasSessoes(linhas) {
   r.horas = segundos / 3600;
   return r;
 }
+
+/** Tempo de aventura: "45 min" abaixo de 1 hora; "2 h 15 min" (ou "1 h") a partir dela. */
+export function textoTempoAventura(segundos) {
+  const min = Math.max(0, Math.round((Number(segundos) || 0) / 60));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/**
+ * O cartão "Resumo de <nome>" da administração › Crianças (relato de 23/12/2026 02:53), das MESMAS linhas do histórico
+ * (sem consulta nova): treinos concluídos, tempo de aventura (tempo ativo de todas as sessões), monstros derrotados,
+ * baús abertos e figurinhas achadas. A regra é a do resumoDasSessoes: a sessão ABANDONADA só conta o tempo.
+ */
+export function resumoParaTela(linhas) {
+  const lista = Array.isArray(linhas) ? linhas : [];
+  const r = resumoDasSessoes(lista);
+  const segundos = lista.reduce((s, l) => s + (Number(l.tempo_ativo_s) || 0), 0);
+  return { jogou: lista.length > 0, treinos: r.sessoes, segundos, monstros: r.monstrosDerrotados, baus: r.bausAbertos, figurinhas: r.figurinhas, tempo: textoTempoAventura(segundos) };
+}

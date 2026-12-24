@@ -8,3 +8,5 @@ export const BALANCA_MS: number;
 export const JOGADA_MS: number;
 export type QuadroTira = { tira: "jokenpo" | "reacoes"; quadro: number };
 export function quadrosDoJokenpo(etapa: "balanca" | "revela", ms: number, jogada: { crianca: string; monstro: string; resultado: string } | null): { monstro: QuadroTira; unicornio: QuadroTira };
+export const QUADRO_BICHINHO: number;
+export function quadroDoBichinho(t: number): { quadro: number; escala: number };

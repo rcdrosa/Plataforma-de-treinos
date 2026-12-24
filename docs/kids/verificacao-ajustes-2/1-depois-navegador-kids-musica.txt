@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 14 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-musica.test.mjs
+
+✔ 1. OK do dado -> mapa na Vila: o AudioContext está running e a música da Vila toca (42240.8832ms)
+✔ 2. no Deserto (sem arquivo no depósito): o botão diz "Sem música neste lugar"; de volta à Vila, toca (615.9685ms)
+✔ 3. recarregar no meio do jogo: antes de um toque "O navegador bloqueou o som: toque aqui"; o toque destrava (1753.8996ms)
+✔ 4. desligar pelo botão: "Música desligada", guardado; recarregar continua desligada (1703.8547ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47619.7226
+codigo de saida: 0

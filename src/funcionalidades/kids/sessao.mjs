@@ -64,6 +64,16 @@ export function paradasPendentes(sessao, cena) {
   return sessao.missao.paradas.filter((p) => p.bioma === cena && !paradaFeita(sessao, p.id));
 }
 
+/**
+ * O bichinho que o monstro derrotado virou fica no mapa (relato de 23/12/2026 02:36): as paradas de monstro da cena
+ * com resultado "derrotado" ("foi-embora" e pendente não deixam bichinho). Vem de sessao.estados (vai na partida salva).
+ */
+export function bichinhosDaCena(sessao, cena) {
+  return sessao.missao.paradas
+    .filter((p) => p.tipo === "monstro" && p.bioma === cena && paradaFeita(sessao, p.id) && sessao.estados[p.id].resultado === "derrotado")
+    .map((p) => ({ id: p.id, x: p.x, y: p.y, bioma: p.bioma }));
+}
+
 /** Entra numa parada (abre a área de zoom). Não reserva exercício: isso só acontece ao mostrar o exercício. */
 export function entrarParada(sessao, id) {
   const p = parada(sessao, id);

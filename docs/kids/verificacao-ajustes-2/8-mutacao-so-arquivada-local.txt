@@ -1,0 +1,107 @@
+# Mutação manual: o adaptador local exclui de vez SEM conferir "arquivado" (git diff da linha abaixo)
+warning: in the working copy of 'src/funcionalidades/kids/repositorio-kids.mjs', LF will be replaced by CRLF the next time Git touches it
++  // a função do 007 não existe (PostgREST: PGRST202)
++  if (error?.code === "PGRST202" || /could not find the function/i.test(msg)) return falta007();
++  if (error?.code === "P0001") return recusado(msg);
+-    listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("id,nome,personagem,temporada,criado_em").order("nome"))),
++    /** O 007 está aplicado? (a coluna kids_praticantes.arquivado existe) */
++    async tem007() {
++      try { await ok(supabase.from("kids_praticantes").select("arquivado").limit(1)); return true; }
++      catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
++    },
++    // "*": funciona com e sem a coluna arquivado (o 007)
++    listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("*").order("nome"))),
++    atualizarPraticante: (id, mudanca) => tentar(() => ok(supabase.from("kids_praticantes").update(mudanca).eq("id", id))),
++    excluirCrianca: (id) => tentar(() => ok(supabase.rpc("kids_excluir_crianca", { p_id: id }))),
++    excluirExercicio: (id) => tentar(() => ok(supabase.rpc("kids_excluir_exercicio", { p_id: id }))),
++    async tem007() { return true; },
++    async atualizarPraticante(id, mudanca) { atualizar(CHAVES_LOCAIS.praticantes, "id", id, mudanca); },
++    // as MESMAS recusas das funções do 007 (supabase/migrations/007_kids_arquivar_excluir.sql)
++    async excluirCrianca(id) {
++      if (!ler(CHAVES_LOCAIS.praticantes).some((p) => p.id === id)) throw recusado("a criança não existe ou não está arquivada") // MUTACAO: sem "só arquivada";
++      gravar(CHAVES_LOCAIS.sessoes, ler(CHAVES_LOCAIS.sessoes).filter((s) => s.praticante_id !== id));
++      gravar(CHAVES_LOCAIS.filas, ler(CHAVES_LOCAIS.filas).filter((f) => f.crianca_id !== id));
++      gravar(CHAVES_LOCAIS.partidas, ler(CHAVES_LOCAIS.partidas).filter((p) => p.crianca_id !== id));
++      gravar(CHAVES_LOCAIS.praticantes, ler(CHAVES_LOCAIS.praticantes).filter((p) => p.id !== id));
++    },
++    async excluirExercicio(id) {
++      const ex = ler(CHAVES_LOCAIS.exercicios).find((e) => e.id === id && e.aposentado === true);
++      if (!ex) throw recusado("o exercício não existe ou não está aposentado");
++      const usa = (i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome)));
++      if (ler(CHAVES_LOCAIS.treinos).some((t) => !t.arquivado && Array.isArray(t.itens) && t.itens.some(usa))) throw recusado("o exercício está num treino que não foi excluído");
++      gravar(CHAVES_LOCAIS.exercicios, ler(CHAVES_LOCAIS.exercicios).filter((e) => e.id !== id));
++    },
++  let tem007 = null;
++  async function estado007({ recarregar = false } = {}) {
++    if (tem007 === null || recarregar) tem007 = (await estado006({ recarregar })) && (await remoto.tem007());
++    return tem007;
++  }
++  async function exige007() { if (!(await estado007())) throw falta007(); }
++  /** Os treinos NÃO arquivados que usam o exercício (pelo id ou, nos itens antigos, pelo nome). */
++  async function treinosQueUsam(id) {
++    const ex = (await listarExercicios()).find((e) => e.id === id);
++    if (!ex) return [];
++    return (await remoto.listarTreinos()).filter((t) => !t.arquivado && (Array.isArray(t.itens) ? t.itens : []).some((i) => i && typeof i === "object" && (i.exercicio_id === id || (typeof i.exercicio === "string" && chaveDoNome(i.exercicio) === chaveDoNome(ex.nome))))).map((t) => String(t.nome));
++  }
++  const listarPraticantes = async () => (await remoto.listarPraticantes()).map((p) => ({ ...p, arquivado: p.arquivado === true }));
+-    listarPraticantes: () => remoto.listarPraticantes(),
++    estado007,
++    listarPraticantes,
++    // ---- arquivar e excluir de vez (007)
++    async arquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: true }); },
++    async desarquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: false }); },
++    /** O que "Excluir de vez" apaga, para a tela mostrar antes: sessões, itens ainda na fila e se há partida salva. */
++    async contagemDe(id) {
++      const sessoes = await listarSessoes(id);
++      if (!(await estado006())) return { sessoes: sessoes.length, itensNaFila: 0, partidaSalva: false };
++      const fila = (await listarFilas()).find((f) => f.crianca_id === id);
++      const partida = await remoto.lerPartida(id);
++      return { sessoes: sessoes.length, itensNaFila: fila ? pendentes(fila, sessoes) : 0, partidaSalva: Boolean(partida?.estado) };
++    },
++    /** Só a criança ARQUIVADA (a regra está na função do banco e no adaptador local). Apaga histórico, fila e partida. */
++    async excluirCrianca(id) { await exige007(); await remoto.excluirCrianca(id); },
++    treinosQueUsam,
++    /** "Excluir de vez": só aposentado e fora de treino ativo (diz quais). Os treinos antigos guardam nome e medida. */
++    async excluirExercicio(id) {
++      await exige007();
++      const ex = (await listarExercicios()).find((e) => e.id === id);
++      if (!ex) throw recusado("esse exercício não existe mais (recarregue a lista)");
++      if (!ex.aposentado) throw recusado("só dá para excluir de vez um exercício aposentado");
++      const usam = await treinosQueUsam(id);
++      if (usam.length) throw erroTipado(`Não dá para excluir de vez: ${ex.nome} está ${usam.length === 1 ? "no treino" : "nos treinos"} ${usam.join(", ")}. Exclua ${usam.length === 1 ? "esse treino" : "esses treinos"} ou tire o exercício ${usam.length === 1 ? "dele" : "deles"} antes.`, "em-uso");
++      await remoto.excluirExercicio(id);
++    },
+✔ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (34.1268ms)
+✔ Supabase falso: excluir de vez recusa criança NÃO arquivada (nada é apagado) (3.5565ms)
+✔ Supabase falso: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (1.4817ms)
+✔ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (3.7671ms)
+✔ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (1.8287ms)
+✖ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (1.4643ms)
+✔ local (vazio): excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.6131ms)
+✔ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (1.2115ms)
+✔ sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona (0.8148ms)
+✔ a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado (0.8134ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 476.0534
+
+✖ failing tests:
+
+test at tests\kids-arquivar-excluir.test.mjs:62:3
+✖ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (1.4643ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:65:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+codigo de saida: 1

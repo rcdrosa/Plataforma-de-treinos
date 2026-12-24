@@ -34,6 +34,16 @@ export async function criarPastaKidsFalsa() {
   return pasta;
 }
 
+/**
+ * MP3 DE VERDADE e curto (MPEG-1 Layer III, 44,1 kHz, 128 kbit/s, mono), só silêncio: `quadros` quadros de 417 bytes
+ * (~26 ms cada; 80 quadros ≈ 2 s). Feito aqui, sem música do pacote (o repositório é público).
+ */
+export function mp3Silencioso(quadros = 80) {
+  const quadro = Buffer.alloc(417);
+  quadro.set([0xff, 0xfb, 0x90, 0xc4]);
+  return Buffer.concat(Array.from({ length: quadros }, () => quadro));
+}
+
 /** Tiras FALSAS do pacote v3 (6 quadros de uma cor só) para o monstro de cada bioma e o unicórnio do jokenpô. */
 export async function criarTirasFalsas(pasta) {
   const cores = { gelo: [90, 170, 230], floresta: [120, 80, 200], deserto: [210, 150, 60], pantano: [80, 150, 70] };

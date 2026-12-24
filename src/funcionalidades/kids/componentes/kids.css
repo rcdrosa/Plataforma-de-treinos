@@ -164,6 +164,8 @@
 .kj-admin .kj-ad-x:disabled,.kj-admin .kj-ad-mov button:disabled{opacity:.3}
 .kj-ad-dica{font-size:13px;color:var(--muted);margin-top:8px}
 .kj-ad-resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kj-ad-resumo.kj-ad-cinco{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-bottom:0}
+.kj-ad-cinco .kj-ad-num b{font-size:22px}
 .kj-ad-num{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kj-ad-num b{font-family:Fredoka,Nunito,sans-serif;font-size:28px;display:block}
 .kj-ad-num span{color:var(--muted);font-size:13px}
