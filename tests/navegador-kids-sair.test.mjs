@@ -8,7 +8,8 @@
 //   4. "Marcar todas" + Desistir -> as duas abandonadas e volta à administração com PIN (igual a antes);
 //   5. arquivar (item 8 do lote ajustes-2) a criança que está jogando neste aparelho é recusado;
 //   6. textos claros (24/12/2026): com 3 crianças, marcar 2 -> a confirmação diz quem sai E quem continua; marcar
-//      todas -> não cita ninguém que continua.
+//      todas -> não cita ninguém que continua;
+//   7. o relógio de quem fica jogando NÃO corre com a janela "Sair" aberta, nem no PIN do reinício (relógio falso).
 // Com TERRA_CAPTURAS=<pasta> grava sair-quem-sai.png e sair-confirmar.png (arquivos FALSOS: sem arte do pacote).
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -265,3 +266,47 @@ test("6. três crianças: a confirmação de desistir diz quem sai e quem contin
   assert.equal((await sessoesGravadas()).length, 0, "só perguntou: nada gravado");
 });
 
+/** Relógio falso: Date.now() da página passa a somar window.__desvio (o teste avança o tempo sem esperar). */
+const instalarRelogio = () => b.evaluate("(()=>{if(window.__relogioFalso)return true;const real=Date.now.bind(Date);window.__desvio=0;Date.now=()=>real()+window.__desvio;window.__relogioFalso=true;return true})()");
+const avancar = (ms) => b.evaluate(`window.__desvio+=${ms}`);
+const guardado = () => b.evaluate("localStorage.getItem('terra-kids-jogo-v1')");
+/** Espera a PRÓXIMA gravação do jogo (a aba da frente corre, então o texto guardado muda a cada gravação). */
+async function proximaGravacao() {
+  const antes = await guardado();
+  await b.waitFor(`localStorage.getItem('terra-kids-jogo-v1')!==${js(antes)}`, 20000);
+}
+const temposAtivos = async () => Object.fromEntries((await jogo.jogoGuardado()).abas.map((s) => [s.praticante.nome, s.tempoAtivoMs]));
+const DEZ_MIN = 10 * 60 * 1000;
+
+test("7. o relógio de quem fica jogando NÃO corre com \"Sair\" aberta, nem no PIN do reinício", so("7"), async () => {
+  await duasEmJogo();
+  await instalarRelogio();
+  await proximaGravacao();
+  const antes = await temposAtivos();
+  // a janela "Sair" fica aberta 10 minutos (relógio falso) e o Professor volta ao jogo
+  await abrirSair();
+  await avancar(DEZ_MIN);
+  await clicar("[data-kids=cancelar-sair]");
+  await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`);
+  await proximaGravacao();
+  const depois = await temposAtivos();
+  assert.equal(depois.Beto, antes.Beto, "o Beto (aba de trás) não contou nada");
+  assert.ok(depois.Lia - antes.Lia < 60_000, `a Lia (aba da frente) não contou os 10 min da janela aberta: ${antes.Lia} -> ${depois.Lia} ms`);
+  // depois de fechar, a Lia volta a contar (do momento em que a janela fechou)
+  await avancar(60_000);
+  await proximaGravacao();
+  const correndo = await temposAtivos();
+  assert.ok(correndo.Lia - depois.Lia >= 60_000, `a Lia voltou a contar: ${depois.Lia} -> ${correndo.Lia} ms`);
+  // o PIN do reinício (Beto marcado) também fica 10 minutos; "Voltar ao jogo" no PIN
+  await abrirSair();
+  await marcar("Beto");
+  await clicar("[data-kids=reiniciar]");
+  await b.waitFor(existe("[data-kids=cancelar-pin]"), 30000);
+  await avancar(DEZ_MIN);
+  await clicar("[data-kids=cancelar-pin]");
+  await jogo.esperarMapa();
+  await proximaGravacao();
+  const fim = await temposAtivos();
+  assert.equal(fim.Beto, antes.Beto, "o Beto continua sem contar");
+  assert.ok(fim.Lia - correndo.Lia < 60_000, `a Lia não contou os 10 min do PIN: ${correndo.Lia} -> ${fim.Lia} ms`);
+});
