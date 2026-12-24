@@ -17,7 +17,7 @@ function contextoFalso({ resume = "ok", decodificar = () => ({ duracao: 1 }) } =
     }
     close() { this.state = "closed"; return Promise.resolve(); }
     createGain() { const g = { gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (x) => x }; return g; }
-    createBufferSource() { const ctx = this; return { buffer: null, loop: false, connect: (x) => x, start() { ctx.tocando = this.buffer; }, stop() {} }; }
+    createBufferSource() { const fonte = { buffer: null, loop: false, connect: (x) => x, start: () => { this.tocando = fonte.buffer; }, stop() {} }; return fonte; }
     async decodeAudioData(bytes) { this.decodificados += 1; return decodificar(bytes, this.decodificados); }
   }
   globalThis.window = { AudioContext: Ctx };

@@ -97,7 +97,8 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
   useEffect(() => { if (!aberta) motorRef.current?.continuar(); }, [aberta]);
 
   // música do lugar (dentro da parada, a área de zoom escolhe)
-  useEffect(() => { if (!aberta) { musica?.tocar(musicaDa(cena)); if (musica) setSom(musica.estado); } }, [cena, aberta, musica]);
+  // o botão muda pelo ouvir(): tocar() avisa quando o estado muda
+  useEffect(() => { if (!aberta) musica?.tocar(musicaDa(cena)); }, [cena, aberta, musica]);
 
   const pl = calcularPlacar(sessao);
   const p = aberta ? paradaDe(sessao, aberta.paradaId) : null;
