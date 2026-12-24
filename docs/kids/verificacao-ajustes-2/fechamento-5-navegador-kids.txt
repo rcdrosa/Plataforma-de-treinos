@@ -1,0 +1,71 @@
+### 15:00:01 5-navegador-kids: node scripts/local.mjs test:arquivo --test-concurrency=1 tests/navegador-kids-admin-ajustes-2.test.mjs tests/navegador-kids-admin.test.mjs tests/navegador-kids-bichinho.test.mjs tests/navegador-kids-comemoracao.test.mjs tests/navegador-kids-dado.test.mjs tests/navegador-kids-fila.test.mjs tests/navegador-kids-monstro.test.mjs tests/navegador-kids-musica.test.mjs tests/navegador-kids-reiniciar.test.mjs tests/navegador-kids-relatos.test.mjs tests/navegador-kids-sair.test.mjs tests/navegador-kids.test.mjs tests/navegador-selecao-perfil-admin.test.mjs
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-kids-admin-ajustes-2.test.mjs tests/navegador-kids-admin.test.mjs tests/navegador-kids-bichinho.test.mjs tests/navegador-kids-comemoracao.test.mjs tests/navegador-kids-dado.test.mjs tests/navegador-kids-fila.test.mjs tests/navegador-kids-monstro.test.mjs tests/navegador-kids-musica.test.mjs tests/navegador-kids-reiniciar.test.mjs tests/navegador-kids-relatos.test.mjs tests/navegador-kids-sair.test.mjs tests/navegador-kids.test.mjs tests/navegador-selecao-perfil-admin.test.mjs
+
+✔ 5. Resumo de <nome>: cinco números acima do histórico, das mesmas linhas; sem sessão, zeros e 'Ainda não jogou.' (34464.0844ms)
+✔ 6. Excluir treino: uma confirmação não exclui; Não e Esc cancelam; duas excluem; o da fila continua recusado (1972.1097ms)
+✔ 7. Exercícios: a lista mostra só os ativos; 'Aposentados (N)'; excluir de vez pede duas confirmações; em treino ativo é recusado (diz qual) (1773.9639ms)
+✔ 8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em 'Arquivadas'); excluir de vez só com o nome digitado; voltar a ativas (2970.1408ms)
+✔ 8b. a nuvem SEM o 007: a faixa avisa; arquivar e excluir de vez ficam desligados; o resto funciona (1264.3411ms)
+✔ 1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir recusado, aposentar, histórico e quem joga (37543.1944ms)
+✔ 2. sem o 006: a faixa avisa, o novo fica desligado e o resto funciona (treino antigo, escolher quem joga) (1671.6872ms)
+✔ 3. a leitura das partidas salvas falha (achado 3 do revisor): ▶ Começar fica desligado e 'Tentar de novo' lê outra vez (8931.0846ms)
+✔ o monstro do Gelo derrotado vira bichinho no mapa (quadro 5); antes de enfrentar, nada (61620.1412ms)
+✔ depois de recarregar a página no meio do jogo, o bichinho continua no mapa (2013.3579ms)
+✔ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (93736.5891ms)
+✔ 1. treino de 3: o D20 tem as faces 1 a 5, rola em 3D e para no 3; depois mostra 2 baús e 1 monstro (47246.5413ms)
+✔ 2. treino de 7: faces 1 a 9, para no 7; 4 baús e 3 monstros (6036.6075ms)
+✔ 3. sem WebGL: o dado 2D mostra o mesmo N e o jogo segue (4252.7675ms)
+✔ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (52391.9823ms)
+✔ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (10301.1228ms)
+✔ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (13915.6801ms)
+✔ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (188.9642ms)
+✔ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (13412.8566ms)
+✔ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (680.4599ms)
+✔ 7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada) (10618.0026ms)
+✔ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (12759.5704ms)
+✔ encontro completo: véu, rugido, maldição, jokenpô animado (perde e ganha), derrota, maldição sai, véu sai (64181.3777ms)
+✔ 1. OK do dado -> mapa na Vila: o AudioContext está running e a música da Vila toca (40830.7445ms)
+✔ 2. no Deserto (sem arquivo no depósito): o botão diz "Sem música neste lugar"; de volta à Vila, toca (999.5126ms)
+✔ 3. recarregar no meio do jogo: antes de um toque "O navegador bloqueou o som: toque aqui"; o toque destrava (2224.9269ms)
+✔ 4. desligar pelo botão: "Música desligada", guardado; recarregar continua desligada (2315.5774ms)
+✔ 1. PIN errado: nada muda (a mesma sessão, os mesmos baús feitos, nada gravado) (46710.7938ms)
+✔ 2. cancelar no "Tem certeza?": nada muda (624.6794ms)
+✔ 3. PIN certo + Sim: abandonada; a Lia recomeça do dado com o mesmo treino, mapa e névoa do zero, e joga (10889.4765ms)
+✔ 4. recarregar depois de reiniciar: volta a sessão nova (1859.7639ms)
+✔ 5. na administração: o histórico mostra Abandonado e a fila não andou (146.3254ms)
+✔ 6. duas crianças: as duas reiniciam (17788.7121ms)
+✔ 7. administração › Limpar jogo travado deste aparelho: 2 abandonos, sem partida, sem Voltar ao jogo, e recarregar não traz de volta (23089.389ms)
+✔ R1/R2: efeitos da Vila no canvas de verdade, primeiro quadro com intervalo negativo perto de uma chaminé: desenha sem erro (30899.6909ms)
+✔ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (18367.8895ms)
+﹣ captura: canto inferior esquerdo da Vila (só com TERRA_CAPTURAS) (0.4708ms) # SKIP
+✔ um efeito de desenho que falha não para o resto do quadro: a névoa continua desenhada, o personagem anda, o erro aparece no console uma vez por efeito (6495.6808ms)
+✔ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (51848.9338ms)
+✔ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (10019.5457ms)
+✔ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (10148.9069ms)
+✔ 4. "Todas" + Encerrar: as duas abandonadas e volta à administração com PIN (9834.3963ms)
+✔ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (9383.7908ms)
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (92881.278ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (30260.8208ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (9594.3854ms)
+✔ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (6819.4816ms)
+✔ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (1392.9965ms)
+✔ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (5173.133ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (2311.7895ms)
+✔ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (2115.8837ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (6410.1777ms)
+{"rr":{"href":"/entrar/administrador","target":"_blank","rel":"noopener","cartao":{"x":80,"y":203,"w":200,"h":254},"caixa":{"x":81,"y":204,"w":198,"h":176},"img":{"x":97,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":81,"y":380,"w":198,"h":76},"completa":true},"aluno":{"href":"/aluno/aluno-ana","target":"_blank","rel":"noopener","cartao":{"x":944,"y":203,"w":200,"h":254},"caixa":{"x":945,"y":204,"w":198,"h":176},"img":{"x":961,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":945,"y":380,"w":198,"h":76},"completa":true},"treinador":{"href":"/entrar/treinador/counselor-dai","target":"_blank","rel":"noopener","cartao":{"x":296,"y":203,"w":632,"h":254},"caixa":{"x":315,"y":300,"w":60,"h":60},"img":{"x":291,"y":296,"w":108,"h":108},"raio":"50%","recorta":"hidden","rodape":{"x":391,"y":306,"w":518,"h":48},"completa":true}}
+✔ o cartão RR: avatar inteiro, sem círculo, mesma caixa e mesmo rodapé do aluno; mesmo destino (aba nova); o do treinador não muda (104801.4021ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 52
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1059978.1178
+codigo de saida: 0
+### fim 15:17:46

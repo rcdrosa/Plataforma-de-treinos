@@ -1,0 +1,33 @@
+### 15:56:36 node scripts/local.mjs test:arquivo tests/navegador-kids-monstro.test.mjs (sozinho, depois da suíte)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-monstro.test.mjs
+
+✖ encontro completo: véu, rugido, maldição, jokenpô animado (perde e ganha), derrota, maldição sai, véu sai (73680.5511ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75148.7728
+
+✖ failing tests:
+
+test at tests\navegador-kids-monstro.test.mjs:86:1
+✖ encontro completo: véu, rugido, maldição, jokenpô animado (perde e ganha), derrota, maldição sai, véu sai (73680.5511ms)
+  AssertionError [ERR_ASSERTION]: a maldição saiu em ~1 s (2548 ms)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-monstro.test.mjs:124:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+codigo de saida: 1
