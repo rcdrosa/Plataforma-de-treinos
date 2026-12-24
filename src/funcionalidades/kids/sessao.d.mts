@@ -1,7 +1,7 @@
 import type { EstadoMonstro } from "./encontros.mjs";
 import type { ItemTreinoNovo } from "./itens-treino.mjs";
 
-export type Praticante = { id: string; nome: string; personagem: string };
+export type Praticante = { id: string; nome: string; personagem: string; arquivado?: boolean };
 export type ItemTreino = ItemTreinoNovo;
 export type Treino = { id: string; nome: string; itens: ItemTreino[]; nevoa: number; arquivado?: boolean };
 export type Opcoes = { velocidade: number; modoTeste: boolean };

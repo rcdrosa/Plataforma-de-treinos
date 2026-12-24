@@ -1,0 +1,47 @@
+# Mutação manual no 007: kids_excluir_crianca SEM conferir "arquivado" (git diff abaixo; o arquivo é novo, então diff contra a cópia boa)
+93c93
+<   perform 1 from public.kids_praticantes where id = p_id and arquivado for update;
+---
+>   perform 1 from public.kids_praticantes where id = p_id for update; -- MUTACAO: sem "só arquivada"
+100c100
+<   delete from public.kids_praticantes where id = p_id and arquivado;
+---
+>   delete from public.kids_praticantes where id = p_id; -- MUTACAO
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-007.test.mjs
+
+✔ 007 roda duas vezes seguidas; fora das duas funções nenhum comando apaga; a criança antiga fica ativa (1600.1251ms)
+✔ arquivar: a equipe muda só a coluna arquivado; quem não é da equipe e anon não mudam nada (1046.7833ms)
+✖ kids_excluir_crianca: só arquivada; só a equipe; apaga histórico, fila, partida e a criança; a outra fica (1204.1267ms)
+✔ kids_excluir_exercicio: só aposentado e fora de treino ativo (pelo id e pelo nome antigo); só a equipe (1109.0495ms)
+✔ a equipe continua SEM delete direto nas tabelas do Kids (só pelas funções) (1052.2661ms)
+✔ sem o 007 (o banco de hoje): a coluna e as funções não existem (947.4325ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14093.464
+
+✖ failing tests:
+
+test at tests\kids-supabase-007.test.mjs:124:1
+✖ kids_excluir_crianca: só arquivada; só a equipe; apaga histórico, fila, partida e a criança; a outra fica (1204.1267ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async falha (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-007.test.mjs:85:45)
+      at async como (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-007.test.mjs:46:16)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-007.test.mjs:127:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+codigo de saida: 1

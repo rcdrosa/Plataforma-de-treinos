@@ -6,12 +6,21 @@ import type { Medida } from "./itens-treino.mjs";
 
 export type { Resumo };
 export type ExercicioKids = { id: string; nome: string; medida: Medida; aposentado: boolean };
+export type PraticanteLido = Praticante & { arquivado: boolean; temporada?: number };
+export type ContagemCrianca = { sessoes: number; itensNaFila: number; partidaSalva: boolean };
 export type PartidaLida = { sessao: Sessao; filaItemId: string | null; atualizadoEm: string | null };
-export type ErroKids = Error & { tipo?: "falta006" | "repetido" | "sessao" | "rede" | "conflito" | "em-fila" | "invalido" };
+export type ErroKids = Error & { tipo?: "falta006" | "falta007" | "repetido" | "sessao" | "rede" | "conflito" | "em-fila" | "em-uso" | "recusado" | "invalido" };
 export type RemotoKids = Record<string, (...args: never[]) => Promise<unknown>>;
 export type RepositorioKids = {
   estado006(opcoes?: { recarregar?: boolean }): Promise<boolean>;
-  listarPraticantes(): Promise<Praticante[]>;
+  estado007(opcoes?: { recarregar?: boolean }): Promise<boolean>;
+  listarPraticantes(): Promise<PraticanteLido[]>;
+  arquivarCrianca(id: string): Promise<void>;
+  desarquivarCrianca(id: string): Promise<void>;
+  contagemDe(id: string): Promise<ContagemCrianca>;
+  excluirCrianca(id: string): Promise<void>;
+  treinosQueUsam(exercicioId: string): Promise<string[]>;
+  excluirExercicio(id: string): Promise<void>;
   criarPraticante(p: Praticante): Promise<Praticante & { temporada: number }>;
   listarExercicios(): Promise<ExercicioKids[]>;
   criarExercicio(e: { id: string; nome: string; medida: Medida }): Promise<ExercicioKids>;
@@ -32,6 +41,7 @@ export type RepositorioKids = {
 };
 export const CHAVES_LOCAIS: Readonly<{ praticantes: string; treinos: string; sessoes: string; exercicios: string; filas: string; partidas: string }>;
 export const MENSAGEM_FALTA_006: string;
+export const MENSAGEM_FALTA_007: string;
 export function validarNomePraticante(nome: unknown): string;
 export function faltaO006(erro: unknown): boolean;
 export function linhaSem006<T extends object>(linha: T): T;

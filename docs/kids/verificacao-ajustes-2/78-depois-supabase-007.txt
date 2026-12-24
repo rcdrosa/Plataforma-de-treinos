@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-007.test.mjs
+
+✔ 007 roda duas vezes seguidas; fora das duas funções nenhum comando apaga; a criança antiga fica ativa (1561.506ms)
+✔ arquivar: a equipe muda só a coluna arquivado; quem não é da equipe e anon não mudam nada (1326.7728ms)
+✔ kids_excluir_crianca: só arquivada; só a equipe; apaga histórico, fila, partida e a criança; a outra fica (1313.4806ms)
+✔ kids_excluir_exercicio: só aposentado e fora de treino ativo (pelo id e pelo nome antigo); só a equipe (1168.2209ms)
+✔ a equipe continua SEM delete direto nas tabelas do Kids (só pelas funções) (1309.2364ms)
+✔ sem o 007 (o banco de hoje): a coluna e as funções não existem (1141.7572ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8132.6714
+codigo de saida: 0

@@ -1,0 +1,19 @@
+✔ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (17.7076ms)
+✔ Supabase falso: excluir de vez recusa criança NÃO arquivada (nada é apagado) (1.7731ms)
+✔ Supabase falso: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.8082ms)
+✔ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (0.9922ms)
+✔ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (0.776ms)
+✔ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (0.2819ms)
+✔ local (vazio): excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.308ms)
+✔ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (0.3643ms)
+✔ sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona (0.3789ms)
+✔ a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado (0.4ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 443.4332
+codigo de saida: 0
