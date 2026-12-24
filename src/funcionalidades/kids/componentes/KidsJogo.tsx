@@ -151,7 +151,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
   // a escolha do botão da música é lembrada neste navegador (G2; chave "exclude" do catálogo do backup)
-  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome), { ler: () => appStorage.getItem(CHAVE_MUSICA), gravar: (v) => appStorage.setItem(CHAVE_MUSICA, v) }) : null), [biblioteca]);
+  const musica = useMemo(() => (biblioteca ? criarMusica((nome) => biblioteca.bytes(nome), { ler: () => appStorage.getItem(CHAVE_MUSICA), gravar: (v) => appStorage.setItem(CHAVE_MUSICA, v) }, (nome) => biblioteca.tem(nome)) : null), [biblioteca]);
 
   const guardar = useCallback((g: Grupo) => {
     try { appStorage.setItem(CHAVE_JOGO, grupoParaTexto(g, Date.now())); } catch { /* armazenamento cheio: o jogo continua, só não guarda */ }

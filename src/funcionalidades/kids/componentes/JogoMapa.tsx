@@ -5,24 +5,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CENAS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
 import { criarMotorMapa, revelarMapaInteiro, type MotorMapa } from "../motor/motor-mapa.mjs";
-import type { Musica } from "../motor/musica.mjs";
+import type { EstadoMusica, Musica } from "../motor/musica.mjs";
 import { calcularPlacar, concluirSessao, entrarParada, NOME_BIOMA, parada as paradaDe, paradasPendentes, professorVisivel, reservarExercicio, type Sessao } from "../sessao.mjs";
 import { AreaZoom } from "./AreaZoom";
 
 const ROTULO = { bau: "Baú", monstro: "Monstro", figurinha: "Figurinha" } as const;
 const musicaDa = (cena: string) => CENAS.find((c) => c.id === cena)?.musica ?? null;
+// o botão da música diz o estado verdadeiro (relato de 23/12/2026 02:35); data-som é para os testes
+const TEXTO_SOM: Record<EstadoMusica, { texto: string; dica: string }> = {
+  tocando: { texto: "🔊 Música ligada", dica: "Música ligada (toque para desligar)" },
+  desligada: { texto: "🔇 Música desligada", dica: "Música desligada (toque para ligar)" },
+  "sem-musica": { texto: "🔈 Sem música neste lugar", dica: "Este lugar não tem música (toque para desligar)" },
+  bloqueada: { texto: "🔇 O navegador bloqueou o som: toque aqui", dica: "Toque para a música tocar" },
+};
 
 export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const motorRef = useRef<MotorMapa | null>(null);
   const sessaoRef = useRef(sessao);
   const atlasRef = useRef(atlas);
+  const musicaRef = useRef(musica);
+  useEffect(() => { musicaRef.current = musica; }, [musica]);
   const profRef = useRef<HTMLImageElement | null>(null);
   const [cena, setCena] = useState(sessao.mapa.cena);
   const [erro, setErro] = useState("");
   const [somLigado, setSomLigado] = useState(Boolean(musica?.ligada));
+  const [som, setSom] = useState<EstadoMusica>(() => musica?.estado ?? "bloqueada");
   // o botão mostra o estado de verdade (liga sozinho no primeiro clique depois de reabrir a página)
-  useEffect(() => (musica ? musica.ouvir(setSomLigado) : undefined), [musica]);
+  useEffect(() => (musica ? musica.ouvir((ligada, estado) => { setSomLigado(ligada); setSom(estado); }) : undefined), [musica]);
   useEffect(() => { sessaoRef.current = sessao; }, [sessao]);
   useEffect(() => { atlasRef.current = atlas; }, [atlas]);
   useEffect(() => { void biblioteca.imagem("professor_terra.png").then((im) => { profRef.current = im; }); }, [biblioteca]);
@@ -32,6 +42,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     const nomes = ["terrinha_base", "terrinha_flexao", "terrinha_polichinelo", "terrinha_barra", "terrinha_agua"];
     void Promise.all(nomes.map((n) => biblioteca.imagem(`${n}.png`))).then((imgs) => { tirasProfRef.current = Object.fromEntries(nomes.map((n, i) => [n, imgs[i]])); });
   }, [biblioteca]);
+
 
   const aoEvento = useCallback((ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => {
     if (ev.tipo === "cena" && ev.cena) setCena(ev.cena);
@@ -58,7 +69,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
       canvas, mapa: sessaoRef.current.mapa,
       arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
       atlas: () => atlasRef.current,
-      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current, professorTiras: tirasProfRef.current }),
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current, professorTiras: tirasProfRef.current}),
       paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
       professorVisivel: () => professorVisivel(sessaoRef.current),
       aoEvento,
@@ -68,7 +79,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
-      get posicao() { return motor.posicao; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; },
+      get posicao() { return motor.posicao; }, get musica() { return musicaRef.current ? { estado: musicaRef.current.estado, ...musicaRef.current.diagnostico } : null; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };
@@ -79,7 +90,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
   useEffect(() => { if (!aberta) motorRef.current?.continuar(); }, [aberta]);
 
   // música do lugar (dentro da parada, a área de zoom escolhe)
-  useEffect(() => { if (!aberta) musica?.tocar(musicaDa(cena)); }, [cena, aberta, musica]);
+  useEffect(() => { if (!aberta) { musica?.tocar(musicaDa(cena)); if (musica) setSom(musica.estado); } }, [cena, aberta, musica]);
 
   const pl = calcularPlacar(sessao);
   const p = aberta ? paradaDe(sessao, aberta.paradaId) : null;
@@ -100,10 +111,10 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
         {sessao.opcoes.modoTeste && <button type="button" className="secondary kj-pequeno" onClick={() => { revelarMapaInteiro(sessao.mapa); motorRef.current?.nevoaMudou(); }}>Revelar o mapa (teste)</button>}
       </aside>
       {musica && (
-        <button type="button" className="kj-som" data-kids="musica" data-ligada={somLigado ? "sim" : "nao"} aria-pressed={somLigado}
-          title={somLigado ? "Música ligada (toque para desligar)" : "Música desligada (toque para ligar)"}
-          onClick={() => { if (musica.ligada) musica.desligar(); else musica.ligar(); }}>
-          {somLigado ? "🔊 Música ligada" : "🔇 Música desligada"}
+        <button type="button" className="kj-som" data-kids="musica" data-ligada={somLigado ? "sim" : "nao"} data-som={som} aria-pressed={somLigado}
+          title={TEXTO_SOM[som].dica}
+          onClick={() => { if (som === "bloqueada") musica.ligar(); else if (musica.ligada) musica.desligar(); else musica.ligar(); }}>
+          {TEXTO_SOM[som].texto}
         </button>
       )}
       {erro && <div className="kj-aviso" role="alert">{erro}</div>}

@@ -1,0 +1,12 @@
+✔ estado: tocando / sem-musica (cena sem arquivo) / desligada (escolha guardada) e o botão volta a ligar (27.2127ms)
+✔ resume() recusado: vira "bloqueada" (antes o erro era engolido e o botão dizia ligada); o próximo gesto tenta de novo (44.8569ms)
+✔ falha ao ler ou decodificar NÃO fica em cache como silêncio para sempre: tenta de novo na próxima troca de faixa (107.452ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1860.428
+codigo de saida: 0
