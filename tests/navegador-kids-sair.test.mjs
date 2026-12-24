@@ -1,0 +1,195 @@
+// Planeta Terrinha: "Sair" por criança no navegador de verdade (modo local: os dados ficam no appStorage do navegador,
+// com as mesmas regras do Supabase; arquivos do jogo FALSOS numa pasta temporária). Relato de 23/12/2026 02:33.
+//   1. duas crianças em jogo: a janela pergunta "Quem sai?" (nenhuma marcada, botões desligados); encerrar só a Lia ->
+//      uma linha abandonada só dela, a partida salva dela descartada, o Beto continua jogando (sem PIN);
+//   2. continuar mais tarde só o Beto -> a partida dele fica salva e a Lia continua; com UMA criança a janela é a de
+//      sempre ("Vale para todas…"), e encerrar volta à administração com PIN;
+//   3. reiniciar só o Beto (com o PIN do Professor) -> ele recomeça do dado; a Lia fica com a mesma sessão;
+//   4. "Todas" + Encerrar -> as duas abandonadas e volta à administração com PIN (igual a antes).
+// Com TERRA_CAPTURAS=<pasta> grava sair-quem-sai.png e sair-confirmar.png (arquivos FALSOS: sem arte do pacote).
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
+import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
+import { ajudasDoJogo } from "./helpers/kids-jogo-navegador.mjs";
+
+const pastaFalsa = await criarPastaKidsFalsa();
+process.env.TERRA_KIDS_ARQUIVOS = pastaFalsa;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const { connectBrowser, removeTempDir, startViteApp } = await import("./helpers/browser.mjs");
+
+let appUrl;
+let stopApp = async () => {};
+let b;
+before(async () => { const app = await startViteApp(); appUrl = app.url; stopApp = app.stop; b = await connectBrowser("terra-kids-sair-"); });
+after(async () => { await b?.close(); await stopApp(); await removeTempDir(pastaFalsa); });
+
+const ponte = { evaluate: (e) => b.evaluate(e), waitFor: (e, t) => b.waitFor(e, t) };
+const planeta = ajudasDoPlaneta(ponte);
+const jogo = ajudasDoJogo(ponte);
+const { js, existe, clicar } = jogo;
+const ler = (chave) => b.evaluate(`JSON.parse(localStorage.getItem(${js(chave)})||'[]')`);
+const sessoesGravadas = () => ler("terra-kids-sessoes-v1");
+const partidas = () => ler("terra-kids-partidas-v1");
+const criancas = () => ler("terra-kids-praticantes-v1");
+const idDe = async (nome) => (await criancas()).find((c) => c.nome === nome)?.id;
+const textoJanela = () => b.evaluate("document.querySelector('[data-kids=janela-sair]')?.innerText??''");
+const desligado = (sel) => b.evaluate(`document.querySelector(${js(sel)})?.disabled===true`);
+
+async function capturar(nome) {
+  const pasta = process.env.TERRA_CAPTURAS;
+  if (!pasta) return;
+  await mkdir(pasta, { recursive: true });
+  const esconder = "[...document.body.querySelectorAll('*')].filter(el=>!el.closest('.kj-tela,.kj-ad-modal')&&getComputedStyle(el).position==='fixed')";
+  await b.evaluate(`${esconder}.forEach(el=>{el.dataset.capturaEscondido=el.style.visibility||'-';el.style.visibility='hidden'})`);
+  const { data } = await b.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  await b.evaluate("document.querySelectorAll('[data-captura-escondido]').forEach(el=>{el.style.visibility=el.dataset.capturaEscondido==='-'?'':el.dataset.capturaEscondido;delete el.dataset.capturaEscondido})");
+  await writeFile(path.join(pasta, nome), Buffer.from(data, "base64"));
+}
+
+/** Navegador limpo, Lia e Beto com o Treino Um na fila, o jogo começado e o dado rolado para os dois. */
+async function duasEmJogo() {
+  await b.navigate(`${appUrl}?limpo=${Date.now()}#kids`);
+  await b.evaluate("localStorage.clear()");
+  await b.navigate(`${appUrl}#kids`);
+  await planeta.pin();
+  marca("pin");
+  await planeta.exercicio("Agachamento", "repetições");
+  await planeta.treino("Treino Um", [["Agachamento", 10]]);
+  for (const nome of ["Lia", "Beto"]) { await planeta.crianca(nome); await planeta.porNaFila("Treino Um"); }
+  marca("crianças");
+  const vigia = process.env.TERRA_MARCAS ? setInterval(() => { void b.evaluate("(document.querySelector('[data-kids]')?.dataset.kids||'-')+' | '+document.body.innerText.slice(0,160).replace(/\\s+/g,' ')").then((t) => marca(`tela: ${t}`), () => {}); }, 10000) : null;
+  try { await planeta.jogar([["Beto", "unicornio"], ["Lia", "unicornio"]]); } finally { if (vigia) clearInterval(vigia); }
+  await b.waitFor(existe("[data-kids=tela-dado]"), 60000);
+  marca("dado");
+  // a janela "Quem vai jogar agora?" lista em ordem alfabética: o Beto é a 1ª aba
+  await jogo.rolarDado();
+  marca("dado Beto");
+  await clicar("[data-aba=Lia]");
+  await b.waitFor("document.querySelector('[data-aba=Lia]')?.getAttribute('aria-selected')==='true'");
+  await jogo.rolarDado();
+  marca("dado Lia");
+  // o OK do dado salva a partida das duas (gravação automática)
+  await b.waitFor(`JSON.parse(localStorage.getItem('terra-kids-partidas-v1')||'[]').filter(p=>p.estado).length===2`, 30000);
+  marca("duas em jogo");
+}
+async function abrirSair() {
+  await clicar("[data-kids=sair]");
+  await b.waitFor(existe("[data-kids=janela-sair]"));
+}
+async function marcar(nome) {
+  const caixa = `[data-kids=sai-crianca][data-crianca=${js(nome)}] input`;
+  await b.waitFor(existe(caixa));
+  await clicar(caixa);
+  await b.waitFor(`document.querySelector(${js(caixa)}).checked`);
+}
+const SO = process.env.TERRA_SO_TESTE; // ex.: "1" roda só o teste 1
+const so = (n) => ({ skip: Boolean(SO) && !SO.split(",").includes(n) && "TERRA_SO_TESTE" });
+const t0 = Date.now();
+const marca = (o) => { if (process.env.TERRA_MARCAS) console.error(`[sair] ${((Date.now() - t0) / 1000).toFixed(1)} s: ${o}`); };
+const emJogo = async () => (await jogo.jogoGuardado())?.abas.map((s) => s.praticante.nome) ?? [];
+
+test("1. duas crianças: \"Quem sai?\" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando", so("1"), async () => {
+  await duasEmJogo();
+  const antes = await jogo.sessaoDe("Beto");
+  await abrirSair();
+  await b.waitFor(existe("[data-kids=quem-sai]"));
+  assert.match(await textoJanela(), /Quem sai\?/);
+  assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=sai-crianca] input')].map(i=>i.checked)"), [false, false], "nenhuma marcada de início");
+  for (const sel of ["[data-kids=continuar-depois]", "[data-kids=reiniciar]", "[data-kids=encerrar]"]) assert.equal(await desligado(sel), true, `${sel} desligado sem ninguém marcado`);
+  await capturar("sair-quem-sai.png");
+  await marcar("Lia");
+  assert.equal(await desligado("[data-kids=encerrar]"), false);
+  await clicar("[data-kids=encerrar]");
+  await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+  assert.match(await textoJanela(), /Encerrar a partida de Lia\? O progresso será perdido/);
+  await capturar("sair-confirmar.png");
+  await clicar("[data-kids=confirmar-encerrar]");
+  await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`, 30000);
+  // o Beto continua no jogo, sem PIN
+  await jogo.esperarMapa();
+  assert.equal(await b.evaluate(existe("[data-kids=pin-ricardo]")), false, "sem PIN");
+  assert.deepEqual(await emJogo(), ["Beto"]);
+  const depois = await jogo.sessaoDe("Beto");
+  assert.equal(depois.id, antes.id, "o Beto segue com a mesma sessão");
+  assert.equal(depois.fase, "jogo");
+  const linhas = await sessoesGravadas();
+  assert.equal(linhas.length, 1, "uma linha só");
+  assert.equal(linhas[0].praticante_id, await idDe("Lia"));
+  assert.equal(linhas[0].resultado, "abandonada");
+  const p = await partidas();
+  assert.equal(p.find((x) => x.crianca_id === linhas[0].praticante_id).estado, null, "a partida salva da Lia foi descartada");
+  assert.ok(p.find((x) => x.crianca_id !== linhas[0].praticante_id).estado, "a do Beto continua");
+});
+
+test("2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre", so("2"), async () => {
+  await duasEmJogo();
+  const lia = await jogo.sessaoDe("Lia");
+  await abrirSair();
+  await marcar("Beto");
+  await clicar("[data-kids=continuar-depois]");
+  await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`, 30000);
+  await jogo.esperarMapa();
+  assert.deepEqual(await emJogo(), ["Lia"]);
+  assert.equal((await jogo.sessaoDe("Lia")).id, lia.id);
+  assert.equal((await sessoesGravadas()).length, 0, "continuar mais tarde não grava sessão");
+  const beto = (await partidas()).find((x) => x.crianca_id !== lia.praticante.id);
+  assert.ok(beto?.estado, "a partida do Beto está salva");
+  // agora só a Lia: a janela é a de antes (sem "Quem sai?")
+  await abrirSair();
+  assert.equal(await b.evaluate(existe("[data-kids=quem-sai]")), false);
+  assert.match(await textoJanela(), /Vale para todas as crianças desta sessão: Lia/);
+  await clicar("[data-kids=encerrar]");
+  await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+  assert.match(await textoJanela(), /Tem certeza\? O progresso desta partida será perdido/);
+  await clicar("[data-kids=confirmar-encerrar]");
+  await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
+  assert.deepEqual(await emJogo(), []);
+});
+
+test("3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão", so("3"), async () => {
+  await duasEmJogo();
+  const lia = await jogo.sessaoDe("Lia");
+  const beto = await jogo.sessaoDe("Beto");
+  await abrirSair();
+  await marcar("Beto");
+  await clicar("[data-kids=reiniciar]");
+  await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
+  for (let i = 0; i < 4; i += 1) {
+    await b.evaluate(`(()=>{const el=document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}];const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,'0');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    if (i < 3) await b.waitFor(`document.querySelectorAll('[data-kids=pin-ricardo] input')[${i}].value==='0'`);
+  }
+  await b.waitFor(existe("[data-kids=confirmar-reiniciar]"), 30000);
+  assert.match(await textoJanela(), /Beto/);
+  assert.doesNotMatch(await textoJanela(), /Lia/);
+  await clicar("[data-kids=confirmar-reiniciar]");
+  await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`, 30000);
+  const betoDepois = await jogo.sessaoDe("Beto");
+  assert.notEqual(betoDepois.id, beto.id, "o Beto tem sessão nova");
+  assert.equal(betoDepois.fase, "dado");
+  const liaDepois = await jogo.sessaoDe("Lia");
+  assert.equal(liaDepois.id, lia.id);
+  assert.equal(liaDepois.fase, "jogo");
+  const linhas = await sessoesGravadas();
+  assert.deepEqual(linhas.map((l) => [l.id, l.resultado]), [[beto.id, "abandonada"]]);
+});
+
+test("4. \"Todas\" + Encerrar: as duas abandonadas e volta à administração com PIN", so("4"), async () => {
+  await duasEmJogo();
+  await abrirSair();
+  await clicar("[data-kids=sai-todas]");
+  await b.waitFor("[...document.querySelectorAll('[data-kids=sai-crianca] input')].every(i=>i.checked)");
+  await clicar("[data-kids=encerrar]");
+  await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+  assert.match(await textoJanela(), /Encerrar a partida de Beto e Lia\? O progresso será perdido/);
+  await clicar("[data-kids=confirmar-encerrar]");
+  await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
+  assert.deepEqual(await emJogo(), []);
+  const linhas = await sessoesGravadas();
+  assert.equal(linhas.length, 2);
+  assert.ok(linhas.every((l) => l.resultado === "abandonada"));
+  assert.ok((await partidas()).every((p) => p.estado === null));
+});

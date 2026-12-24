@@ -1,0 +1,29 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (103846.4197ms)
+﹣ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (2.0899ms) # TERRA_SO_TESTE
+﹣ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (0.2427ms) # TERRA_SO_TESTE
+﹣ 4. "Todas" + Encerrar: as duas abandonadas e volta à administração com PIN (0.2705ms) # TERRA_SO_TESTE
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 105192.627
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:95:1
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (103846.4197ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:113:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+codigo de saida: 1

@@ -7,7 +7,8 @@
 // administração pede o PIN. "+ Adicionar criança" passa pelo PIN e pela janela "Quem vai jogar agora?".
 // Recarregou a página no meio do jogo: volta direto para o jogo (grupo guardado neste navegador), sem PIN.
 // Partida salva (D6): sozinha ao fim de cada parada, no OK do dado e ao trocar de aba (silenciosa: se falha, tenta de
-// novo na próxima e mostra um aviso discreto), e no "Sair › Continuar mais tarde". "Sair" vale para todas as abas.
+// novo na próxima e mostra um aviso discreto), e no "Sair › Continuar mais tarde". "Sair" vale só para as crianças
+// marcadas no "Quem sai?" (com uma criança, para ela); as outras continuam jogando (saida.mjs).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
@@ -18,6 +19,7 @@ import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblio
 import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
 import { reiniciarSessoes, sessoesParaReiniciar, trocarNoGrupo } from "../reinicio.mjs";
+import { abasQuePodemSair, continuarAbas, encerrarAbas, erroDasFalhas, escolherAbas, ninguemSobrou, tirarAbas } from "../saida.mjs";
 import { sementeNova } from "../missao.mjs";
 import { revelarMapaInteiro } from "../motor/motor-mapa.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
@@ -143,6 +145,8 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   const [reinicio, setReinicio] = useState<null | "pin" | "confirmar">(null);
   // as sessões que ainda faltam reiniciar (as de quando o PIN foi conferido; depois de uma falha, só as que falharam)
   const faltamReiniciar = useRef<string[]>([]);
+  // as crianças marcadas no "Quem sai?" quando o reinício foi pedido
+  const pedidoReinicio = useRef<string[]>([]);
   const [avisoPartida, setAvisoPartida] = useState("");
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
@@ -326,45 +330,54 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     if (saindo && saindo.id !== id) autosalvar(saindo);
   }
 
-  /** Sair › Continuar mais tarde: salva a partida de cada criança em jogo e volta à administração (com PIN). */
-  async function continuarDepois() {
+  /** Depois de sair: ninguém sobrou -> administração (com PIN); senão a janela fecha e quem ficou continua, sem PIN. */
+  function depoisDeSair() {
+    if (ninguemSobrou(grupoRef.current)) {
+      setGrupo(() => criarGrupo());
+      setSair(false); setTela({ t: "pin", depois: "admin" });
+      return;
+    }
+    setSair(false);
+    setGrupo((g) => retomarAtiva(g, Date.now()));
+  }
+  /** Sair › Continuar mais tarde: salva a partida de cada criança escolhida (relato 02:33: só as marcadas saem). */
+  async function continuarDepois(ids: string[]) {
     const agoraSair = Date.now();
     const g = pausarTudo(grupoRef.current, agoraSair);
-    if (!(await repo.estado006())) {
+    const sessoes = escolherAbas(g, ids);
+    const r = await continuarAbas({ sessoes, todas: sessoes.length === abasQuePodemSair(g).length, repo, agora: agoraSair,
+      aoSair: (id) => setGrupo((x) => tirarAbas(x, [id], Date.now())) });
+    if (r.semPartidaSalva) {
       // sem o 006 não há partida salva no banco: o jogo continua guardado só neste navegador
       setGrupo(() => g);
       setSair(false); setTela({ t: "pin", depois: "admin" });
       return;
     }
-    for (const s of g.abas) {
-      if (s.fase === "jogo") await repo.salvarPartida(s, agoraSair);
-      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); await repo.descartarPartida(s.praticante.id); }
-    }
-    setGrupo(() => criarGrupo());
-    setSair(false); setTela({ t: "pin", depois: "admin" });
+    const erro = erroDasFalhas(r.falhas);
+    if (erro) throw erro;
+    depoisDeSair();
   }
-  /** Sair › Encerrar partida: cada criança em jogo vira "abandonada" (o treino volta), sem partida salva. */
-  async function encerrar() {
+  /** Sair › Encerrar partida: cada criança escolhida vira "abandonada" (o treino volta), sem partida salva. */
+  async function encerrar(ids: string[]) {
     const agoraSair = Date.now();
     const g = pausarTudo(grupoRef.current, agoraSair);
-    const com006 = await repo.estado006();
-    // cada aba sai do grupo LOGO que a sua sessão está gravada: se algo falhar depois (a próxima criança, o descartar),
-    // o "Voltar ao jogo" não deixa jogar uma sessão já abandonada (a partida salva que sobrar não volta: lerPartida)
-    for (const s of g.abas) {
-      if (s.fase === "jogo") { await repo.abandonarSessao(s, agoraSair); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
-      else if (s.fase === "fim" && !s.salva) { await repo.salvarSessao(s); setGrupo((x) => tirarAba(x, s.id, Date.now())); if (com006) await repo.descartarPartida(s.praticante.id); }
-    }
-    setGrupo(() => criarGrupo());
-    setSair(false); setTela({ t: "pin", depois: "admin" });
+    // cada aba sai do grupo LOGO que a sua sessão está gravada: se algo falhar depois (a próxima criança), o "Voltar ao
+    // jogo" não deixa jogar uma sessão já abandonada (a partida salva que sobrar não volta: lerPartida)
+    const r = await encerrarAbas({ sessoes: escolherAbas(g, ids), repo, agora: agoraSair,
+      aoSair: (id) => setGrupo((x) => tirarAbas(x, [id], Date.now())) });
+    const erro = erroDasFalhas(r.falhas);
+    if (erro) throw erro;
+    depoisDeSair();
   }
-  /** Sair › Reiniciar partida: fecha a janela e pede o PIN (o jogo fica pausado e guardado). */
-  function pedirReinicio() {
+  /** Sair › Reiniciar partida: fecha a janela e pede o PIN (o jogo fica pausado e guardado). Só as escolhidas reiniciam. */
+  function pedirReinicio(ids: string[]) {
+    pedidoReinicio.current = ids;
     setSair(false);
     setGrupo((g) => pausarTudo(g, Date.now()));
     setReinicio("pin");
   }
   function pinDoReinicioOk() {
-    faltamReiniciar.current = sessoesParaReiniciar(grupoRef.current).map((s) => s.id);
+    faltamReiniciar.current = sessoesParaReiniciar(grupoRef.current).filter((s) => pedidoReinicio.current.includes(s.id)).map((s) => s.id);
     setReinicio("confirmar");
   }
   function cancelarReinicio() {
@@ -503,12 +516,13 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
         <button type="button" className="kj-sair" data-kids="sair" onClick={() => setSair(true)} disabled={Boolean(escolhendo)}>Sair</button>
       </nav>
       {sair && (
-        <JanelaSair nomes={grupo.abas.filter((s) => s.fase !== "fim" || !s.salva).map((s) => s.praticante.nome)}
+        <JanelaSair criancas={abasQuePodemSair(grupo).map((s) => ({ id: s.id, nome: s.praticante.nome }))}
           onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)}
           onPedirReinicio={pedirReinicio} onReiniciar={reiniciar} />
       )}
       {reinicio === "confirmar" && (
-        <JanelaSair reiniciar nomes={grupo.abas.filter((s) => faltamReiniciar.current.includes(s.id)).map((s) => s.praticante.nome)}
+        <JanelaSair reiniciar porCrianca={faltamReiniciar.current.length < abasQuePodemSair(grupo).length}
+          criancas={grupo.abas.filter((s) => faltamReiniciar.current.includes(s.id)).map((s) => ({ id: s.id, nome: s.praticante.nome }))}
           onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={cancelarReinicio}
           onPedirReinicio={pedirReinicio} onReiniciar={reiniciar} />
       )}

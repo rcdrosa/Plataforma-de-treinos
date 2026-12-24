@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 1 copiado(s), 0 apagado(s) (58 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+✔ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (56370.4101ms)
+✔ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (10010.6515ms)
+✔ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (12365.8873ms)
+✔ 4. "Todas" + Encerrar: as duas abandonadas e volta à administração com PIN (12429.1332ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92623.4846
+codigo de saida: 0

@@ -77,6 +77,11 @@ let capturou = false;
 async function pedirReinicio(pin) {
   await clicar("[data-kids=sair]");
   await b.waitFor(existe("[data-kids=janela-sair] [data-kids=reiniciar]"));
+  // duas ou mais crianças: a janela pergunta "Quem sai?" (nenhuma marcada); aqui reiniciam todas
+  if (await b.evaluate(existe("[data-kids=quem-sai]"))) {
+    await clicar("[data-kids=sai-todas]");
+    await b.waitFor("[...document.querySelectorAll('[data-kids=sai-crianca] input')].every(i=>i.checked)");
+  }
   assert.match(await b.evaluate("document.querySelector('[data-kids=explica-reiniciar]').innerText"), /Volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo/i);
   if (!capturou) await capturar("reiniciar-botao.png");
   await clicar("[data-kids=reiniciar]");
