@@ -5,8 +5,10 @@
 //   2. continuar mais tarde só o Beto -> a partida dele fica salva e a Lia continua; com UMA criança a janela é a de
 //      sempre ("Vale para todas…"), e encerrar volta à administração com PIN;
 //   3. reiniciar só o Beto (com o PIN do Professor) -> ele recomeça do dado; a Lia fica com a mesma sessão;
-//   4. "Todas" + Encerrar -> as duas abandonadas e volta à administração com PIN (igual a antes);
-//   5. arquivar (item 8 do lote ajustes-2) a criança que está jogando neste aparelho é recusado.
+//   4. "Marcar todas" + Desistir -> as duas abandonadas e volta à administração com PIN (igual a antes);
+//   5. arquivar (item 8 do lote ajustes-2) a criança que está jogando neste aparelho é recusado;
+//   6. textos claros (24/12/2026): com 3 crianças, marcar 2 -> a confirmação diz quem sai E quem continua; marcar
+//      todas -> não cita ninguém que continua.
 // Com TERRA_CAPTURAS=<pasta> grava sair-quem-sai.png e sair-confirmar.png (arquivos FALSOS: sem arte do pacote).
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -25,7 +27,13 @@ const { connectBrowser, removeTempDir, startViteApp } = await import("./helpers/
 let appUrl;
 let stopApp = async () => {};
 let b;
-before(async () => { const app = await startViteApp(); appUrl = app.url; stopApp = app.stop; b = await connectBrowser("terra-kids-sair-"); });
+before(async () => {
+  const app = await startViteApp({ readyTimeoutMs: 150000 }); appUrl = app.url; stopApp = app.stop; b = await connectBrowser("terra-kids-sair-");
+  // aquece a tela do Planeta Terrinha (o mesmo jeito do navegador-conquistas-telas): com a máquina ocupada a primeira
+  // compilação do Vite passa de 2 minutos, e o primeiro teste não deve pagar por isso
+  await b.navigate(`${appUrl}#kids`);
+  await b.waitFor("document.querySelector('[data-kids=pin-ricardo] input')!==null", 300000);
+}, { timeout: 900000 });
 after(async () => { await b?.close(); await stopApp(); await removeTempDir(pastaFalsa); });
 
 const ponte = { evaluate: (e) => b.evaluate(e), waitFor: (e, t) => b.waitFor(e, t) };
@@ -101,12 +109,16 @@ test("1. duas crianças: \"Quem sai?\" sem ninguém marcado; encerrar só a Lia 
   assert.match(await textoJanela(), /Quem sai\?/);
   assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=sai-crianca] input')].map(i=>i.checked)"), [false, false], "nenhuma marcada de início");
   for (const sel of ["[data-kids=continuar-depois]", "[data-kids=reiniciar]", "[data-kids=encerrar]"]) assert.equal(await desligado(sel), true, `${sel} desligado sem ninguém marcado`);
+  // os textos de 24/12/2026: "Marque quem sai." logo abaixo de "Quem sai?" (antes das caixas); cada botão com a linha de apoio
+  assert.match(await textoJanela(), /Quem sai\?\s+Marque quem sai\.\s+Beto\s+Lia\s*Marcar todas/);
+  assert.match(await textoJanela(), /Guardar e continuar depois\s+A partida fica guardada; a criança volta de onde parou\.\s+Reiniciar partida\s+«Reiniciar partida» volta ao começo[^\n]*\s+Desistir desta partida\s+O progresso se perde e o treino volta para a fila\./);
   await capturar("sair-quem-sai.png");
   await marcar("Lia");
+  assert.equal(await b.evaluate(existe("[data-kids=marque-alguem]")), false, "com uma marcada, a frase some");
   assert.equal(await desligado("[data-kids=encerrar]"), false);
   await clicar("[data-kids=encerrar]");
   await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
-  assert.match(await textoJanela(), /Encerrar a partida de Lia\? O progresso será perdido/);
+  assert.match(await textoJanela(), /Desistir da partida de Lia\? O progresso será perdido\. Beto continua jogando\./);
   await capturar("sair-confirmar.png");
   await clicar("[data-kids=confirmar-encerrar]");
   await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`, 30000);
@@ -178,14 +190,15 @@ test("3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma s
   assert.deepEqual(linhas.map((l) => [l.id, l.resultado]), [[beto.id, "abandonada"]]);
 });
 
-test("4. \"Todas\" + Encerrar: as duas abandonadas e volta à administração com PIN", so("4"), async () => {
+test("4. \"Marcar todas\" + Desistir: as duas abandonadas e volta à administração com PIN", so("4"), async () => {
   await duasEmJogo();
   await abrirSair();
   await clicar("[data-kids=sai-todas]");
   await b.waitFor("[...document.querySelectorAll('[data-kids=sai-crianca] input')].every(i=>i.checked)");
   await clicar("[data-kids=encerrar]");
   await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
-  assert.match(await textoJanela(), /Encerrar a partida de Beto e Lia\? O progresso será perdido/);
+  assert.match(await textoJanela(), /Desistir da partida de Beto e Lia\? O progresso será perdido\./);
+  assert.doesNotMatch(await textoJanela(), /continua/, "ninguém continua: a frase não cita ninguém");
   await clicar("[data-kids=confirmar-encerrar]");
   await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
   assert.deepEqual(await emJogo(), []);
@@ -211,3 +224,44 @@ test("5. arquivar a criança que está jogando neste aparelho é recusado (diz q
   assert.equal(await b.evaluate(existe("[data-kids=confirmar-duas]")), false, "nem pergunta");
   assert.equal((await criancas()).find((c) => c.nome === "Beto").arquivado, undefined, "nada gravado");
 });
+
+/** Navegador limpo, Ana, Beto e Lia com o Treino Um na fila, o jogo começado e o dado rolado para as três. */
+async function tresEmJogo() {
+  await b.navigate(`${appUrl}?limpo=${Date.now()}#kids`);
+  await b.evaluate("localStorage.clear()");
+  await b.navigate(`${appUrl}#kids`);
+  await planeta.pin();
+  await planeta.exercicio("Agachamento", "repetições");
+  await planeta.treino("Treino Um", [["Agachamento", 10]]);
+  for (const nome of ["Ana", "Beto", "Lia"]) { await planeta.crianca(nome); await planeta.porNaFila("Treino Um"); }
+  await planeta.jogar([["Ana", "unicornio"], ["Beto", "unicornio"], ["Lia", "unicornio"]]);
+  for (const nome of ["Ana", "Beto", "Lia"]) {
+    await clicar(`[data-aba=${js(nome)}]`);
+    await b.waitFor(`document.querySelector(${js(`[data-aba=${js(nome)}]`)})?.getAttribute('aria-selected')==='true'`);
+    await jogo.rolarDado();
+  }
+}
+
+// achado de dois agentes cegos no relatório do PR 28 (textos decididos em 24/12/2026)
+test("6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém", so("6"), async () => {
+  await tresEmJogo();
+  await abrirSair();
+  await marcar("Ana");
+  await marcar("Lia");
+  await clicar("[data-kids=encerrar]");
+  await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+  assert.match(await textoJanela(), /Desistir da partida de Ana e Lia\? O progresso será perdido\. Beto continua jogando\./);
+  await capturar("sair-confirmar-tres.png");
+  // "Não" volta à escolha; "Marcar todas" e de novo
+  await clicar("[data-kids=confirmar-encerrar] ~ button");
+  await b.waitFor(existe("[data-kids=sai-todas]"));
+  assert.equal(await b.evaluate("document.querySelector('[data-kids=sai-todas]').innerText"), "Marcar todas");
+  await clicar("[data-kids=sai-todas]");
+  await b.waitFor("[...document.querySelectorAll('[data-kids=sai-crianca] input')].every(i=>i.checked)");
+  await clicar("[data-kids=encerrar]");
+  await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
+  assert.match(await textoJanela(), /Desistir da partida de Ana, Beto e Lia\? O progresso será perdido\./);
+  assert.doesNotMatch(await textoJanela(), /continua/);
+  assert.equal((await sessoesGravadas()).length, 0, "só perguntou: nada gravado");
+});
+

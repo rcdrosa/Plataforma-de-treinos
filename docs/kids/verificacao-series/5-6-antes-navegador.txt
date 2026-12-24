@@ -1,0 +1,127 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (8 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+[sair] 48.6 s: pin
+[sair] 49.5 s: crianças
+[sair] 49.7 s: dado
+[sair] 53.8 s: dado Beto
+[sair] 58.0 s: dado Lia
+[sair] 58.0 s: duas em jogo
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (58400.5994ms)
+﹣ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (1.4144ms) # TERRA_SO_TESTE
+﹣ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (0.1624ms) # TERRA_SO_TESTE
+[sair] 85.7 s: pin
+[sair] 87.0 s: crianças
+[sair] 87.8 s: dado
+[sair] 92.8 s: dado Beto
+[sair] 97.3 s: dado Lia
+[sair] 97.3 s: duas em jogo
+✖ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (39393.6205ms)
+﹣ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (0.676ms) # TERRA_SO_TESTE
+✖ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (29242.2231ms)
+[sair] 136.1 s: pin
+[sair] 137.1 s: crianças
+[sair] 137.7 s: dado
+[sair] 142.4 s: dado Beto
+[sair] 146.3 s: dado Lia
+[sair] 146.4 s: duas em jogo
+✖ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (23994.4369ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 154678.1779
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:99:1
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (58400.5994ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Quem sai\?\s+Marque quem sai\.\s+Beto\s+Lia\s+Marcar todas/. Input:
+  
+  'Sair do jogo\n' +
+    'Quem sai?\n' +
+    'Beto\n' +
+    'LiaTodas\n' +
+    'Continuar mais tarde\n' +
+    'Reiniciar partida\n' +
+    'Encerrar partida\n' +
+    'Voltar ao jogo\n' +
+    '\n' +
+    'Marque quem sai.\n' +
+    '\n' +
+    '«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:108:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sair do jogo\nQuem sai?\nBeto\nLiaTodas\nContinuar mais tarde\nReiniciar partida\nEncerrar partida\nVoltar ao jogo\n\nMarque quem sai.\n\n«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.',
+    expected: /Quem sai\?\s+Marque quem sai\.\s+Beto\s+Lia\s+Marcar todas/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-sair.test.mjs:188:1
+✖ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (39393.6205ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Desistir da partida de Beto e Lia\? O progresso será perdido\./. Input:
+  
+  'Sair do jogo\n' +
+    '\n' +
+    'Encerrar a partida de Beto e Lia? O progresso será perdido\n' +
+    '\n' +
+    'Sim, encerrar\n' +
+    'Não'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:195:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sair do jogo\n\nEncerrar a partida de Beto e Lia? O progresso será perdido\n\nSim, encerrar\nNão',
+    expected: /Desistir da partida de Beto e Lia\? O progresso será perdido\./,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-sair.test.mjs:241:1
+✖ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (29242.2231ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Desistir da partida de Ana e Lia\? O progresso será perdido\. Beto continua jogando\./. Input:
+  
+  'Sair do jogo\n' +
+    '\n' +
+    'Encerrar a partida de Ana e Lia? O progresso será perdido\n' +
+    '\n' +
+    'Sim, encerrar\n' +
+    'Não'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:248:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sair do jogo\n\nEncerrar a partida de Ana e Lia? O progresso será perdido\n\nSim, encerrar\nNão',
+    expected: /Desistir da partida de Ana e Lia\? O progresso será perdido\. Beto continua jogando\./,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-sair.test.mjs:275:1
+✖ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (23994.4369ms)
+  AssertionError [ERR_ASSERTION]: a Lia (aba da frente) não contou os 10 min da janela aberta: 2309 -> 605295 ms
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:288:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

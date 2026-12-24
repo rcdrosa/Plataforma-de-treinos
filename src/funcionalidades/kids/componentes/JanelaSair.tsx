@@ -1,15 +1,18 @@
 "use client";
 // Planeta Terrinha: "Sair" do jogo.
 //   - Com UMA criança: vale para ela (como sempre foi).
-//   - Com DUAS OU MAIS: "Quem sai?", uma caixa de marcar por criança, NENHUMA marcada de início (a regra é pedir, nunca
-//     presumir) e o botão "Todas". Os botões ficam desligados até marcar pelo menos uma; só as marcadas saem e as
-//     outras continuam jogando, sem PIN (relato de 23/12/2026 02:33; regras em saida.mjs).
-// Os botões:
-//   - "Continuar mais tarde": salva a partida de cada marcada;
+//   - Com DUAS OU MAIS: "Quem sai?", logo abaixo "Marque quem sai." (some quando há uma marcada), uma caixa de marcar
+//     por criança, NENHUMA marcada de início (a regra é pedir, nunca presumir) e o botão "Marcar todas". Os botões
+//     ficam desligados até marcar pelo menos uma; só as marcadas saem e as outras continuam jogando, sem PIN (relato
+//     de 23/12/2026 02:33; regras em saida.mjs). Cada botão tem a sua linha de apoio (textos de 24/12/2026, achados
+//     de dois agentes cegos no relatório do PR 28).
+// Os botões (com duas ou mais; com UMA criança os nomes são os de antes, entre parênteses):
+//   - "Guardar e continuar depois" ("Continuar mais tarde"): salva a partida de cada marcada;
 //   - "Reiniciar partida": pede o PIN do Professor (fora desta janela) e depois "Tem certeza?"; cada marcada volta ao
 //     começo (a sessão atual vira abandonada e uma nova começa com o mesmo treino); a janela reabre na confirmação;
-//   - "Encerrar partida": pede a confirmação (com os nomes), grava cada marcada como abandonada (o treino volta na
-//     próxima vez) e descarta a partida salva dela.
+//   - "Desistir desta partida" ("Encerrar partida"): pede a confirmação (quem sai e quem continua), grava cada
+//     marcada como abandonada (o treino volta na próxima vez) e descarta a partida salva dela.
+// Abrir esta janela pausa o relógio de todas as crianças (KidsJogo); "Voltar ao jogo" retoma o da criança da frente.
 // Só quando ninguém sobra o jogo volta à administração (com PIN). Se uma gravação falha, a criança continua no jogo:
 // a janela mostra o erro e dá para tentar de novo.
 import { useRef, useState } from "react";
@@ -43,6 +46,10 @@ export function JanelaSair({ criancas, onContinuarDepois, onEncerrar, onCancelar
   const ids = escolhidas.map((c) => c.id);
   const nomesEscolhidos = juntar(escolhidas.map((c) => c.nome));
   const semEscolha = varias && escolhidas.length === 0;
+  // quem fica jogando (as não marcadas), para a confirmação de desistir dizer
+  const ficam = varias ? criancas.filter((c) => !marcadas.includes(c.id)) : [];
+  const fraseDesistir = `Desistir da partida de ${nomesEscolhidos}? O progresso será perdido.${ficam.length ? ` ${juntar(ficam.map((c) => c.nome))} ${ficam.length === 1 ? "continua" : "continuam"} jogando.` : ""}`;
+  const explicaReiniciar = <p className="kj-ad-prox" data-kids="explica-reiniciar">«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.</p>;
 
   async function rodar(fn: () => Promise<void>) {
     if (trava.current) return;
@@ -61,32 +68,53 @@ export function JanelaSair({ criancas, onContinuarDepois, onEncerrar, onCancelar
         {varias && confirmando === null && (
           <fieldset className="kj-ad-quem-sai" data-kids="quem-sai" style={{ border: 0, padding: 0, margin: "0 0 .5rem" }}>
             <legend className="kj-ad-prox" style={{ fontWeight: 700 }}>Quem sai?</legend>
+            {semEscolha && <p className="kj-ad-prox" data-kids="marque-alguem" style={{ margin: "0 0 .35rem" }}>Marque quem sai.</p>}
             {criancas.map((c) => (
               <label key={c.id} data-kids="sai-crianca" data-crianca={c.nome} style={{ display: "inline-flex", alignItems: "center", gap: ".35rem", marginRight: "1rem" }}>
                 <input type="checkbox" checked={marcadas.includes(c.id)} disabled={ocupado} onChange={() => alternar(c.id)} />
                 {c.nome}
               </label>
             ))}
-            <button type="button" className="kj-ad-btn" data-kids="sai-todas" disabled={ocupado} onClick={() => setMarcadas(criancas.map((c) => c.id))}>Todas</button>
+            <button type="button" className="kj-ad-btn" data-kids="sai-todas" disabled={ocupado} onClick={() => setMarcadas(criancas.map((c) => c.id))}>Marcar todas</button>
           </fieldset>
         )}
         {!varias && !(reiniciar && porCrianca) && <p className="kj-ad-prox">Vale para todas as crianças desta sessão{criancas.length ? `: ${criancas.map((c) => c.nome).join(", ")}` : ""}.</p>}
         {reiniciar && porCrianca && <p className="kj-ad-prox">Reiniciar a partida de {nomesEscolhidos}. As outras crianças continuam jogando.</p>}
-        {confirmando === null && (
+        {confirmando === null && !varias && (
           <>
             <div className="kj-ad-acoes">
-              <button type="button" className="kj-ad-btn kj-ad-jogo" disabled={ocupado || semEscolha} data-kids="continuar-depois" onClick={() => void rodar(() => onContinuarDepois(ids))}>Continuar mais tarde</button>
-              <button type="button" className="kj-ad-btn" disabled={ocupado || semEscolha} data-kids="reiniciar" onClick={() => onPedirReinicio(ids)}>Reiniciar partida</button>
-              <button type="button" className="kj-ad-btn" disabled={ocupado || semEscolha} data-kids="encerrar" onClick={() => setConfirmando("encerrar")}>Encerrar partida</button>
+              <button type="button" className="kj-ad-btn kj-ad-jogo" disabled={ocupado} data-kids="continuar-depois" onClick={() => void rodar(() => onContinuarDepois(ids))}>Continuar mais tarde</button>
+              <button type="button" className="kj-ad-btn" disabled={ocupado} data-kids="reiniciar" onClick={() => onPedirReinicio(ids)}>Reiniciar partida</button>
+              <button type="button" className="kj-ad-btn" disabled={ocupado} data-kids="encerrar" onClick={() => setConfirmando("encerrar")}>Encerrar partida</button>
               <button type="button" className="kj-ad-btn" disabled={ocupado} data-kids="cancelar-sair" onClick={onCancelar} style={{ marginLeft: "auto" }}>Voltar ao jogo</button>
             </div>
-            {semEscolha && <p className="kj-ad-prox" data-kids="marque-alguem">Marque quem sai.</p>}
-            <p className="kj-ad-prox" data-kids="explica-reiniciar">«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.</p>
+            {explicaReiniciar}
+          </>
+        )}
+        {confirmando === null && varias && (
+          <>
+            <div data-kids="opcoes-sair">
+              <div className="kj-ad-acoes">
+                <button type="button" className="kj-ad-btn kj-ad-jogo" disabled={ocupado || semEscolha} data-kids="continuar-depois" onClick={() => void rodar(() => onContinuarDepois(ids))}>Guardar e continuar depois</button>
+              </div>
+              <p className="kj-ad-prox" data-kids="apoio-continuar">A partida fica guardada; a criança volta de onde parou.</p>
+              <div className="kj-ad-acoes">
+                <button type="button" className="kj-ad-btn" disabled={ocupado || semEscolha} data-kids="reiniciar" onClick={() => onPedirReinicio(ids)}>Reiniciar partida</button>
+              </div>
+              {explicaReiniciar}
+              <div className="kj-ad-acoes">
+                <button type="button" className="kj-ad-btn" disabled={ocupado || semEscolha} data-kids="encerrar" onClick={() => setConfirmando("encerrar")}>Desistir desta partida</button>
+              </div>
+              <p className="kj-ad-prox" data-kids="apoio-encerrar">O progresso se perde e o treino volta para a fila.</p>
+            </div>
+            <div className="kj-ad-acoes">
+              <button type="button" className="kj-ad-btn" disabled={ocupado} data-kids="cancelar-sair" onClick={onCancelar} style={{ marginLeft: "auto" }}>Voltar ao jogo</button>
+            </div>
           </>
         )}
         {confirmando === "encerrar" && (
           <>
-            <p className="kj-ad-aviso kj-ad-aviso-vermelho" role="alert">{varias ? `Encerrar a partida de ${nomesEscolhidos}? O progresso será perdido` : "Tem certeza? O progresso desta partida será perdido"}</p>
+            <p className="kj-ad-aviso kj-ad-aviso-vermelho" role="alert">{varias ? fraseDesistir : "Tem certeza? O progresso desta partida será perdido"}</p>
             <div className="kj-ad-acoes">
               <button type="button" className="kj-ad-btn kj-ad-pri" disabled={ocupado || semEscolha} data-kids="confirmar-encerrar" onClick={() => void rodar(() => onEncerrar(ids))}>Sim, encerrar</button>
               <button type="button" className="kj-ad-btn" disabled={ocupado} onClick={() => setConfirmando(null)}>Não</button>

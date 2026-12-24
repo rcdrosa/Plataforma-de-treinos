@@ -24,7 +24,13 @@ const { connectBrowser, removeTempDir, startViteApp } = await import("./helpers/
 let appUrl;
 let stopApp = async () => {};
 let b;
-before(async () => { const app = await startViteApp(); appUrl = app.url; stopApp = app.stop; b = await connectBrowser("terra-kids-series-"); });
+before(async () => {
+  const app = await startViteApp({ readyTimeoutMs: 150000 }); appUrl = app.url; stopApp = app.stop; b = await connectBrowser("terra-kids-series-");
+  // aquece a tela do Planeta Terrinha (o mesmo jeito do navegador-conquistas-telas): com a máquina ocupada a primeira
+  // compilação do Vite passa de 2 minutos, e o primeiro teste não deve pagar por isso
+  await b.navigate(`${appUrl}#kids`);
+  await b.waitFor("document.querySelector('[data-kids=pin-ricardo] input')!==null", 300000);
+}, { timeout: 900000 });
 after(async () => { await b?.close(); await stopApp(); await removeTempDir(pastaFalsa); });
 
 const ponte = { evaluate: (e) => b.evaluate(e), waitFor: (e, t) => b.waitFor(e, t) };

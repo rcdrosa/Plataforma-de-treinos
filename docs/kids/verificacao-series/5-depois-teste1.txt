@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (63 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+✔ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (296677.2954ms)
+﹣ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (0.5823ms) # TERRA_SO_TESTE
+﹣ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (0.1077ms) # TERRA_SO_TESTE
+﹣ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (0.099ms) # TERRA_SO_TESTE
+﹣ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (0.1264ms) # TERRA_SO_TESTE
+﹣ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (0.0687ms) # TERRA_SO_TESTE
+﹣ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (0.0751ms) # TERRA_SO_TESTE
+ℹ tests 7
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 301408.3922
