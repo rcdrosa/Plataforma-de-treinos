@@ -39,6 +39,7 @@ texto: rode a função dentro de `armarNavegador()` (`tests/helpers/armadilha-na
 | `esquema-supabase`, `terminologia-supabase`, `aluno-por-id-supabase` | `supabase/migrations/*.sql`, `tests/fixtures/` | esquema, RLS e as migrações 002 e 003 (rodados num Postgres em memória) |
 | `relatos-erro-supabase` | `supabase/migrations/001..004`, `tests/fixtures/` | a migração 004 (tabela dos relatos de erro, D5) é o contrato: roda duas vezes num Postgres em memória e confere colunas, padrões e RLS com o relato montado pelo app |
 | `kids-supabase` | `supabase/migrations/001..005`, `tests/fixtures/` | a migração 005 (Jogo Kids: depósito privado `kids` e as 3 tabelas) é o contrato: roda duas vezes num Postgres em memória, sem DROP, e confere o RLS com as linhas montadas pelo app |
+| `kids-supabase-008` | `supabase/migrations/001..008`, `tests/fixtures/` | a migração 008 (treino em blocos: `kids_excluir_exercicio` olha dentro dos blocos) é o contrato: roda duas vezes num Postgres em memória, o único delete fica dentro da função e nada de drop |
 | `kids-arquivos-fora-do-site` | as pastas do repositório e `dist/` | o repositório e o site são públicos: nenhum arquivo do jogo (arte, música) fora do depósito privado e nenhuma chave secreta no build (exige `npm run build:pages` ou `build` antes) |
 | `mapa-legado`, `migracao-navegador` | `docs/renomeacao/backup-antigo-demo.rpgterra` | leitura do backup do formato antigo |
 | `nomenclatura` | `docs/NOMENCLATURA.md` e as pastas | a página de nomes bate com o mapa legado |
