@@ -264,6 +264,8 @@ test("8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em '
   assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=o-que-some] li')].map(x=>x.innerText)"), ["3 sessões do histórico", "1 treino na fila", "a partida salva (Continuar mais tarde)"]);
   await clicar("[data-kids=confirmar-sim]");
   await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='2'] [data-kids=digitar-nome]"));
+  // agente cego: "sai" não dizia que é apagado; o 2º passo diz o que é apagado e que não volta
+  assert.match(await textoDe("[data-kids=confirmar-texto]"), /Tem certeza\? Tudo de Ana será apagado em todos os aparelhos: histórico, fila e partida salva\. Não dá para desfazer/);
   assert.equal(await ligado("[data-kids=confirmar-sim-final]"), false, "sem nome: desligado");
   await digitar("[data-kids=digitar-nome]", "Beto");
   assert.equal(await ligado("[data-kids=confirmar-sim-final]"), false, "nome errado: desligado");

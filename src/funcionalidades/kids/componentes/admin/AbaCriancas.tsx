@@ -235,7 +235,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                 </ul>
               ),
             },
-            { texto: `Tem certeza? ${excluindo.crianca.nome} sai do Planeta Terrinha em todos os aparelhos`, sim: "Excluir de vez", digitarNome: excluindo.crianca.nome },
+            { texto: `Tem certeza? Tudo de ${excluindo.crianca.nome} será apagado em todos os aparelhos: histórico, fila e partida salva. Não dá para desfazer`, sim: "Excluir de vez", digitarNome: excluindo.crianca.nome },
           ]} />
       )}
       </div>
