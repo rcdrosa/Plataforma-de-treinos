@@ -1,0 +1,7 @@
+vila_ia.webp	webp VP8 (com perda)	6688x3764	1.7768	6803326
+gelo_ia.webp	webp VP8 (com perda)	6688x3764	1.7768	6820710
+floresta_ia.webp	webp VP8 (com perda)	6688x3764	1.7768	4954002
+deserto_ia.webp	webp VP8 (com perda)	6688x3764	1.7768	4372192
+pantano_ia.webp	webp VP8 (com perda)	3840x2160	1.7778	2118458
+pantano.png	png	1672x941	1.7768	3589069
+arte-17-12/Cenario/Pantano/Pantano_Original.png	png	1672x941	1.7768	4251233
