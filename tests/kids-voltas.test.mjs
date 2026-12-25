@@ -35,7 +35,7 @@ test("número de passos: 1 série = 1; voltas e um exercício só = séries; seq
 
 test("1 série: tudo como antes (um passo só, que conclui)", () => {
   assert.deepEqual(passos(bloco(1, [A])), [{ titulo: null, aviso: null, linhas: ["10 repetições de Agachamento"], destaque: null, botao: "Acabei o exercício", ultimo: true, passo: 0, total: 1 }]);
-  assert.deepEqual(passos(bloco(1, [A, F], "sequencia")), [{ titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"], destaque: null, botao: "Acabei o bloco", ultimo: true, passo: 0, total: 1 }]);
+  assert.deepEqual(passos(bloco(1, [A, F], "sequencia")), [{ titulo: "Bloco: 1 volta", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"], destaque: null, botao: "Acabei o bloco", ultimo: true, passo: 0, total: 1 }]);
 });
 
 test("voltas com 2 exercícios e 3 séries: «Volta k de 3», a lista na ordem, «Acabei a volta» e só a 3ª conclui", () => {

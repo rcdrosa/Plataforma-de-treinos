@@ -1,7 +1,7 @@
 // Jogo Kids: a sessão de jogo de UMA criança (uma aba). Regras puras: fases da sessão, exercício da vez, paradas
 // feitas, placar, relógio ativo e o fim com o Professor Terra. O mapa (posição e névoa) fica em `sessao.mapa` e é
 // mexido pelo motor; aqui só se guarda e se lê.
-import { BIOMAS, CENAS, INICIO } from "./config/temporada-1.mjs";
+import { BIOMAS, CENAS, INICIO, VELOCIDADE } from "./config/temporada-1.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { criarMissao } from "./missao.mjs";
 import { itensLidos, passoValido } from "./itens-treino.mjs";
@@ -19,7 +19,7 @@ export function criarSessao({ id, praticante, treino, opcoes, semente, filaItemI
   const copia = { ...treino, itens: itensLidos(treino.itens) };
   return {
     id, praticante, treino: copia, filaItemId,
-    opcoes: { velocidade: opcoes?.velocidade ?? 70, modoTeste: Boolean(opcoes?.modoTeste) },
+    opcoes: { velocidade: opcoes?.velocidade ?? VELOCIDADE.padrao, modoTeste: Boolean(opcoes?.modoTeste) },
     missao: criarMissao(copia, semente),
     fase: "dado",
     estados: {},

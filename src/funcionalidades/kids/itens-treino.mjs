@@ -154,7 +154,7 @@ export function passoValido(item, passo) {
 /**
  * Um passo do bloco para a tela da criança: título, aviso, as linhas do bloco (na ordem), qual linha fica em destaque
  * (na sequência), o texto do botão e se este é o ÚLTIMO passo (só ele conclui a parada: «Acabei o bloco»).
- *   1 série: como antes ("10 repetições de Agachamento" e «Acabei o exercício»; com 2 ou mais, «Bloco: 1 série»);
+ *   1 série: como antes ("10 repetições de Agachamento" e «Acabei o exercício»; com 2 ou mais, «Bloco: 1 volta»: o editor continua dizendo «séries»);
  *   voltas:  «Volta 1 de 3», «Faça os exercícios nesta ordem» e a lista; botão «Acabei a volta» (um exercício só:
  *            "Volta 1 de 3: 10 repetições de Agachamento");
  *   sequência: a lista com o exercício da vez em destaque e o título «Agachamento: vez 1 de 3»; botão «Acabei esta vez».
@@ -170,7 +170,7 @@ export function passoDoBloco(item, passo) {
   const base = { destaque: null, ultimo, passo: k, total };
   if (b.series === 1) {
     return um ? { ...base, titulo: null, aviso: null, linhas, botao: "Acabei o exercício" }
-      : { ...base, titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas, botao: "Acabei o bloco" };
+      : { ...base, titulo: "Bloco: 1 volta", aviso: "Faça os exercícios nesta ordem", linhas, botao: "Acabei o bloco" };
   }
   if (porVez(b)) {
     const e = Math.floor(k / b.series);

@@ -30,7 +30,7 @@ type Fundo = { fundo: CanvasImageSource; maldito: CanvasImageSource | null };
 /**
  * O passo da vez do bloco do baú ou do monstro: com 1 exercício, uma frase ("10 repetições de Agachamento" ou
  * "Volta 1 de 3: 10 repetições de Agachamento"); com 2 ou mais, o título («Volta 1 de 3», «Agachamento: vez 1 de 3»
- * ou, com 1 série, «Bloco: 1 série»), o aviso e os exercícios na ordem (na sequência, o da vez em destaque).
+ * ou, com 1 série, «Bloco: 1 volta»), o aviso e os exercícios na ordem (na sequência, o da vez em destaque).
  */
 function TextoDoBloco({ bloco, p }: { bloco: BlocoTreino | null; p: PassoDoBloco }) {
   const marcas = { "data-passo": p.passo + 1, "data-passos": p.total };
