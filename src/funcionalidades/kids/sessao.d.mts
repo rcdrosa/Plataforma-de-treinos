@@ -1,13 +1,15 @@
 import type { EstadoMonstro } from "./encontros.mjs";
-import type { ItemTreinoNovo } from "./itens-treino.mjs";
+import type { BlocoTreino } from "./itens-treino.mjs";
 
 export type Praticante = { id: string; nome: string; personagem: string; arquivado?: boolean };
-export type ItemTreino = ItemTreinoNovo;
+/** Um item do treino lido = um BLOCO (o item plano e o antigo viram bloco de 1 exercício e 1 série). */
+export type ItemTreino = BlocoTreino;
 export type Treino = { id: string; nome: string; itens: ItemTreino[]; nevoa: number; arquivado?: boolean };
 export type Opcoes = { velocidade: number; modoTeste: boolean };
 export type TipoParada = "bau" | "monstro" | "figurinha";
 export type Parada = { id: string; tipo: TipoParada; bioma: string; n: number; x: number; y: number; lugarReal?: string; sequencia?: number; tarefinha?: number };
 export type Missao = { semente: number; dado: number; baus: number; monstros: number; figurinha: number; paradas: Parada[] };
+/** `exercicio`: o índice do BLOCO da vez em sessao.treino.itens (o nome ficou o de antes dos blocos). */
 export type Encontro = { paradaId: string; exercicio: number | null; etapa: string; monstro: EstadoMonstro | null; chegou?: boolean };
 export type ResultadoParada = "aberto" | "derrotado" | "foi-embora" | "achada";
 export type Evento = { t: number; tipo: string; bioma: string; lugar?: number; resultado?: string; exercicio?: number };

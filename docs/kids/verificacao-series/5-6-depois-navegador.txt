@@ -1,0 +1,59 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (58 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (175600.9058ms)
+✔ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (16292.049ms)
+✔ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (16582.9032ms)
+✔ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (19134.9377ms)
+✔ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (21168.3223ms)
+✔ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (17724.5224ms)
+✔ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (28246.4621ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298133.7128
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:105:1
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (175600.9058ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Quem sai\?\s+Marque quem sai\.\s+Beto\s+Lia\s+Marcar todas/. Input:
+  
+  'Sair do jogo\n' +
+    'Quem sai?\n' +
+    '\n' +
+    'Marque quem sai.\n' +
+    '\n' +
+    'Beto\n' +
+    'LiaMarcar todas\n' +
+    'Guardar e continuar depois\n' +
+    '\n' +
+    'A partida fica guardada; a criança volta de onde parou.\n' +
+    '\n' +
+    'Reiniciar partida\n' +
+    '\n' +
+    '«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.\n' +
+    '\n' +
+    'Desistir desta partida\n' +
+    '\n' +
+    'O progresso se perde e o treino volta para a fila.\n' +
+    '\n' +
+    'Voltar ao jogo'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:114:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sair do jogo\nQuem sai?\n\nMarque quem sai.\n\nBeto\nLiaMarcar todas\nGuardar e continuar depois\n\nA partida fica guardada; a criança volta de onde parou.\n\nReiniciar partida\n\n«Reiniciar partida» volta ao começo: mapa, névoa, baús e monstros recomeçam, e o treino de cada criança continua o mesmo.\n\nDesistir desta partida\n\nO progresso se perde e o treino volta para a fila.\n\nVoltar ao jogo',
+    expected: /Quem sai\?\s+Marque quem sai\.\s+Beto\s+Lia\s+Marcar todas/,
+    operator: 'match',
+    diff: 'simple'
+  }

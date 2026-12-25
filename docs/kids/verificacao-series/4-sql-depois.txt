@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-008.test.mjs
+
+✔ 008 roda duas vezes seguidas; o único delete está dentro da função; nada de drop; mesmas garantias do 007 (2389.5782ms)
+✔ exercício aposentado DENTRO de bloco de treino ativo: recusado (pelo id e pelo nome); de bloco arquivado: sai (4157.6458ms)
+✔ o item plano e o antigo continuam recusados; fora da equipe e anon também (17656.0511ms)
+✔ sem o 008 (só o 007, o banco de hoje): o exercício dentro do bloco SAIRIA; por isso o app também confere (22973.8173ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48568.7591

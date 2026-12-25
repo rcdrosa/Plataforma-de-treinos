@@ -1,0 +1,152 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-blocos.test.mjs
+
+✔ leitura: bloco como está; item plano e item antigo viram bloco de 1 exercício e 1 série (2.3751ms)
+✔ leitura: modo ausente ou inválido lê como voltas; séries fora de 1 a 10 ficam dentro; bloco sem exercício legível sai (0.2342ms)
+✔ salvar recusa: bloco sem exercício, séries fora de 1 a 10, mais de 8 exercícios no bloco, 0 ou mais de 20 blocos (0.4887ms)
+✖ treino de 3 blocos (5 exercícios): o dado é 3, a divisão é de 3 e há 3 paradas de exercício (1.6471ms)
+✖ a k-ésima parada de exercício recebe o k-ésimo bloco INTEIRO, na ordem do professor; a porcentagem conta blocos (16.6373ms)
+✔ partida salva de HOJE (itens planos, gravada antes dos blocos) abre, continua e fecha (5.2699ms)
+✔ textoDoBloco: voltas e sequência, com singular e plural (0.3749ms)
+✔ partesDoBloco (a tela da criança): título, aviso do modo e as linhas na ordem (0.253ms)
+✔ treinoUsaExercicio olha o item plano, o antigo e DENTRO dos blocos (0.328ms)
+✔ as regras dos blocos não tocam no navegador (0.4929ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 426.1373
+
+✖ failing tests:
+
+test at tests\kids-blocos.test.mjs:57:1
+✖ treino de 3 blocos (5 exercícios): o dado é 3, a divisão é de 3 e há 3 paradas de exercício (1.6471ms)
+  AssertionError [ERR_ASSERTION]: o dado cai no número de BLOCOS
+  
+  5 !== 3
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-blocos.test.mjs:61:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-blocos.test.mjs:67:1
+✖ a k-ésima parada de exercício recebe o k-ésimo bloco INTEIRO, na ordem do professor; a porcentagem conta blocos (16.6373ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        exercicios: [
+          {
+            exercicio_id: 'e1',
+  ...
+      },
+  +   {
+  +     exercicios: [
+  +       {
+  +         exercicio_id: 'e2',
+  +         medida: 'repeticoes',
+  +         nome: 'Flexão',
+  +         quantidade: 12
+  +       },
+  +       {
+  +         exercicio_id: 'e1',
+  +         medida: 'repeticoes',
+  +         nome: 'Agachamento',
+  +         quantidade: 10
+  +       },
+  +       {
+  +         exercicio_id: 'e3',
+  +         medida: 'segundos',
+  +         nome: 'Prancha',
+  +         quantidade: 30
+  +       }
+  +     ],
+  +     modo: 'sequencia',
+  +     series: 4,
+  +     tipo: 'bloco'
+  +   },
+  +   {
+  +     exercicios: [
+  +       {
+  +         exercicio_id: 'e2',
+  +         medida: 'repeticoes',
+  +         nome: 'Flexão',
+  +         quantidade: 12
+  +       },
+  +       {
+  +         exercicio_id: 'e1',
+  +         medida: 'repeticoes',
+  +         nome: 'Agachamento',
+  +         quantidade: 10
+  +       },
+  +       {
+  +         exercicio_id: 'e3',
+  +         medida: 'segundos',
+  +         nome: 'Prancha',
+  +         quantidade: 30
+  +       }
+  +     ],
+  +     modo: 'sequencia',
+  +     series: 4,
+  +     tipo: 'bloco'
+  +   },
+  +   {
+  +     exercicios: [
+  +       {
+  +         exercicio_id: 'e2',
+  +         medida: 'repeticoes',
+  +         nome: 'Flexão',
+  +         quantidade: 12
+  +       },
+  +       {
+  +         exercicio_id: 'e1',
+  +         medida: 'repeticoes',
+  +         nome: 'Agachamento',
+  +         quantidade: 10
+  +       },
+  +       {
+  +         exercicio_id: 'e3',
+  +         medida: 'segundos',
+  +         nome: 'Prancha',
+  +         quantidade: 30
+  +       }
+  +     ],
+  +     modo: 'sequencia',
+  +     series: 4,
+  +     tipo: 'bloco'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-blocos.test.mjs:81:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { tipo: 'bloco', series: 3, modo: 'voltas', exercicios: [Array] }, { tipo: 'bloco', series: 2, modo: 'voltas', exercicios: [Array] }, { tipo: 'bloco', series: 4, modo: 'sequencia', exercicios: [Array] }, { tipo: 'bloco', series: 4, modo: 'sequencia', exercicios: [Array] }, { tipo: 'bloco', series: 4, modo: 'sequencia', exercicios: [Array] }, { tipo: 'bloco', series: 4, modo: 'sequencia', exercicios: [Array] } ],
+    expected: [ { tipo: 'bloco', series: 3, exercicios: [Array], modo: 'voltas' }, { tipo: 'bloco', series: 2, exercicios: [Array], modo: 'voltas' }, { tipo: 'bloco', series: 4, modo: 'sequencia', exercicios: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

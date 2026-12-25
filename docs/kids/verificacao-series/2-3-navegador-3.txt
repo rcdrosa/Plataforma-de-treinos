@@ -1,0 +1,30 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-series.test.mjs
+
+﹣ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (53357.096ms) # TERRA_SO_TESTE
+[series] 55.1 s: aberto
+[series] 57.1 s: pin
+[series] 57.5 s: exercícios
+✖ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só (74281.8035ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 135970.9093
+
+✖ failing tests:
+
+test at tests\navegador-kids-series.test.mjs:168:1
+✖ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só (74281.8035ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=acabei]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async Object.clicarAte (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-jogo-navegador.mjs:13:7)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-series.test.mjs:191:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)

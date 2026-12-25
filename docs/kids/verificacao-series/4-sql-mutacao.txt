@@ -1,0 +1,35 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (47 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-008.test.mjs
+
+✔ 008 roda duas vezes seguidas; o único delete está dentro da função; nada de drop; mesmas garantias do 007 (2039.1334ms)
+✖ exercício aposentado DENTRO de bloco de treino ativo: recusado (pelo id e pelo nome); de bloco arquivado: sai (1637.9513ms)
+✔ o item plano e o antigo continuam recusados; fora da equipe e anon também (1362.8097ms)
+✔ sem o 008 (só o 007, o banco de hoje): o exercício dentro do bloco SAIRIA; por isso o app também confere (2089.3692ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13893.394
+
+✖ failing tests:
+
+test at tests\kids-supabase-008.test.mjs:115:1
+✖ exercício aposentado DENTRO de bloco de treino ativo: recusado (pelo id e pelo nome); de bloco arquivado: sai (1637.9513ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async falha (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-008.test.mjs:90:45)
+      at async como (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-008.test.mjs:46:16)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-008.test.mjs:117:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

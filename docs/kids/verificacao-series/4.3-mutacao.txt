@@ -1,0 +1,80 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (94 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-arquivar-excluir.test.mjs
+
+✔ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (214.3243ms)
+✔ Supabase falso: excluir de vez recusa criança NÃO arquivada (nada é apagado) (3.5081ms)
+✔ Supabase falso: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (1.7924ms)
+✖ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (2.361ms)
+✖ Supabase falso: excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (1.7422ms)
+✔ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (1.3418ms)
+✔ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (0.6497ms)
+✔ local (vazio): excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.8898ms)
+✖ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (0.7243ms)
+✖ local (vazio): excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (0.7708ms)
+✔ sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona (0.809ms)
+✔ a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado (45.1419ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 914.4821
+
+✖ failing tests:
+
+test at tests\kids-arquivar-excluir.test.mjs:88:3
+✖ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (2.361ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-arquivar-excluir.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:105:3
+✖ Supabase falso: excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (1.7422ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-arquivar-excluir.test.mjs:112:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:88:3
+✖ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (0.7243ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-arquivar-excluir.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:105:3
+✖ local (vazio): excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (0.7708ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-arquivar-excluir.test.mjs:112:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

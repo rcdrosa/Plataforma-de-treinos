@@ -1,7 +1,8 @@
 "use client";
 // Jogo Kids: a área de zoom de uma parada (por cima do mapa, que fica pausado).
-//   Baú: charada -> teclado numérico (senha de 2 dígitos; errou: "Quase! Procure de novo", sem limite) -> exercício
-//        -> "Acabei o exercício". Sem gemas. Dá para sair antes da senha ("Volto depois").
+//   Baú: charada -> teclado numérico (senha de 2 dígitos; errou: "Quase! Procure de novo", sem limite) -> o BLOCO da vez
+//        (relato de 23/12/2026 02:26: séries e um ou mais exercícios, na ordem) -> "Acabei o exercício" (com 2 ou mais
+//        exercícios, "Acabei o bloco"; um clique só para o bloco inteiro). Sem gemas. Dá para sair antes da senha ("Volto depois").
 //   Monstro: a cena fica amaldiçoada e a música troca para a do monstro do bioma; exercício -> "Acabei o exercício"
 //        -> pedra, papel e tesoura (no máximo 2 partidas; perdeu a 1ª: tarefinha e "Fiz!"). O monstro de cada bioma
 //        vem das tiras monstro_<bioma>_{base,jokenpo,reacoes,derrotado}.png (sem elas, o monstro provisório). A
@@ -17,11 +18,28 @@ import type { Musica } from "../motor/musica.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
 import { arquivosDoMonstro } from "../motor/sprites.mjs";
 import { atualizarEncontro, NOME_BIOMA, reservarExercicio, sairDaParada, terminarParada, type Parada, type Sessao } from "../sessao.mjs";
-import { textoQuantidade } from "../itens-treino.mjs";
+import { partesDoBloco, type BlocoTreino } from "../itens-treino.mjs";
 import { Iris } from "./Iris";
 import { PedraPapelTesoura, type TirasJokenpo } from "./PedraPapelTesoura";
 
 type Fundo = { fundo: CanvasImageSource; maldito: CanvasImageSource | null };
+
+/**
+ * O bloco do baú ou do monstro: com 1 exercício, a frase de sempre ("10 repetições de Agachamento" ou "3 séries de …");
+ * com 2 ou mais, o título ("Bloco: 3 séries"), o aviso do modo e os exercícios na ordem. Um clique só no fim (o botão
+ * de baixo), para o bloco inteiro.
+ */
+function TextoDoBloco({ bloco }: { bloco: BlocoTreino | null }) {
+  const p = partesDoBloco(bloco);
+  if (!p.titulo) return <p className="kj-exercicio" data-kids="texto-exercicio">{p.linhas[0] ?? ""}</p>;
+  return (
+    <div className="kj-exercicio" data-kids="texto-exercicio" data-modo={bloco?.modo ?? "voltas"}>
+      <div data-kids="titulo-bloco">{p.titulo}</div>
+      {p.aviso && <div className="kj-bloco-aviso" data-kids="aviso-modo">{p.aviso}:</div>}
+      <ol className="kj-bloco-lista">{p.linhas.map((l, i) => <li key={i}>{l}</li>)}</ol>
+    </div>
+  );
+}
 
 export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; parada: Parada; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -40,8 +58,10 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   const amaldicoado = parada.tipo === "monstro" && (monstro?.fase !== "fim" || (monstro.resultado === "foi-embora" && !AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA));
   const [tiras, setTiras] = useState<TirasJokenpo | null>(null);
   const bioma = CENAS.find((c) => c.id === parada.bioma);
-  const item = enc.exercicio !== null && enc.exercicio !== undefined ? sessao.treino.itens[enc.exercicio] : null;
-  const textoExercicio = item ? textoQuantidade(item) : "";
+  // o BLOCO da vez (o índice fica em enc.exercicio): inteiro, na ordem, com o aviso do modo quando tem 2 ou mais exercícios
+  const bloco: BlocoTreino | null = enc.exercicio !== null && enc.exercicio !== undefined ? sessao.treino.itens[enc.exercicio] ?? null : null;
+  const varios = (bloco?.exercicios.length ?? 0) >= 2;
+  const acabei = varios ? "Acabei o bloco" : "Acabei o exercício";
 
   // 1) a arte do lugar (ou o recorte do cenário)
   useEffect(() => {
@@ -159,16 +179,16 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
       {pronto && parada.tipo === "bau" && enc.etapa === "exercicio" && (
         <div className="kj-painel" data-kids="exercicio">
           <h2>O baú abriu! 🧰</h2>
-          <p className="kj-exercicio" data-kids="texto-exercicio">{textoExercicio}</p>
-          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => sair((s) => terminarParada(s, "aberto", Date.now()))}>Acabei o exercício</button>
+          <TextoDoBloco bloco={bloco} />
+          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => sair((s) => terminarParada(s, "aberto", Date.now()))}>{acabei}</button>
         </div>
       )}
       {pronto && monstro && monstro.fase === "exercicio" && (
         <div className="kj-painel kj-painel-monstro" data-kids="exercicio">
           <h2>Um monstro apareceu! 👾</h2>
           <p>O monstro desafia você:</p>
-          <p className="kj-exercicio" data-kids="texto-exercicio">{textoExercicio}</p>
-          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => uma(() => mudarMonstro(concluirExercicioMonstro(monstro)))}>Acabei o exercício</button>
+          <TextoDoBloco bloco={bloco} />
+          <button type="button" className="primary kj-grande" data-kids="acabei" onClick={() => uma(() => mudarMonstro(concluirExercicioMonstro(monstro)))}>{acabei}</button>
         </div>
       )}
       {pronto && monstro && monstro.fase === "jogar" && (

@@ -1,0 +1,37 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (45 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-sair.test.mjs
+
+﹣ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (134965.3199ms) # TERRA_SO_TESTE
+﹣ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (0.4852ms) # TERRA_SO_TESTE
+﹣ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (0.1011ms) # TERRA_SO_TESTE
+﹣ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (0.0996ms) # TERRA_SO_TESTE
+﹣ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (0.6344ms) # TERRA_SO_TESTE
+﹣ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (0.1406ms) # TERRA_SO_TESTE
+✖ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (59907.2744ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 199055.9113
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:281:1
+✖ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (59907.2744ms)
+  AssertionError [ERR_ASSERTION]: a Lia (aba da frente) não contou os 10 min da janela aberta: 1059 -> 603984 ms
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:294:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

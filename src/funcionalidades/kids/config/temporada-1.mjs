@@ -106,7 +106,13 @@ export const TIPOS_EXERCICIO = Object.freeze({
   "Agilidade": ["Corrida de ida e volta", "Polichinelo", "Pular corda", "Skipping (joelho alto)"],
   "Coordenação": ["Equilíbrio num pé só (segundos)", "Arremesso de bola na parede", "Amarelinha", "Bola de uma mão para a outra"],
 });
+/** Máximo de BLOCOS num treino (o dado mostra 1..N+2 num D20). Antes dos blocos (relato de 23/12/2026 02:26) era o
+ *  máximo de exercícios; o nome ficou para não mexer em quem já o usa. */
 export const MAX_EXERCICIOS = 20;
+export const MAX_BLOCOS = MAX_EXERCICIOS;
+/** Um bloco tem de 1 a MAX_SERIES séries e de 1 a MAX_EXERCICIOS_POR_BLOCO exercícios (decisão do Vinicius, 24/12/2026). */
+export const MAX_SERIES = 10;
+export const MAX_EXERCICIOS_POR_BLOCO = 8;
 
 // ---- Planeta Terrinha (21/12/2026): padrões propostos; o Vinicius pode trocar qualquer um destes números.
 

@@ -99,7 +99,7 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
                     <span style={{ minWidth: 0 }}>
                       <b>{l.crianca.nome}</b>
                       {jaJogando.includes(id) ? <span className="kj-ad-prox" style={{ display: "block" }}>já está jogando</span> : dados.com006 && (
-                        <span className="kj-ad-prox" style={{ display: "block" }} data-kids="proximo">{l.treino ? `${l.treino.nome} · ${contar(l.treino.itens.length, "exercício", "exercícios")}` : "sem treino na fila"}</span>
+                        <span className="kj-ad-prox" style={{ display: "block" }} data-kids="proximo">{l.treino ? `${l.treino.nome} · ${contar(l.treino.itens.length, "bloco", "blocos")}` : "sem treino na fila"}</span>
                       )}
                     </span>
                   </label>

@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (6 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-series.test.mjs
+
+﹣ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (77976.3172ms) # TERRA_SO_TESTE
+[series] 82.6 s: aberto
+[series] 100.0 s: pin
+[series] 100.5 s: exercícios
+✔ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só (102757.7192ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 182165.667

@@ -436,6 +436,19 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
     setGrupo((g) => retomarAtiva(g, Date.now()));
     setTela({ t: "jogo" });
   }
+  /**
+   * "Sair" abre a janela com o relógio de TODAS parado: enquanto o Professor decide, ninguém conta tempo ativo. Fechar
+   * sem sair ("Voltar ao jogo") retoma a criança da frente, do momento em que a janela fecha (retomarRelogio não
+   * conta de novo um relógio que já corre). Quem sai já sai pausada; reiniciar segue pausado até o PIN e o "Tem certeza?".
+   */
+  function abrirSair() {
+    setGrupo((g) => pausarTudo(g, Date.now()));
+    setSair(true);
+  }
+  function fecharSair() {
+    setSair(false);
+    setGrupo((g) => retomarAtiva(g, Date.now()));
+  }
 
   /** "▶ Começar" na janela: descarta (e registra como abandonada) a partida salva de quem vai começar de novo. */
   async function comecar(escolhas: EscolhaJogo[], opcoes: Opcoes, revelar: boolean) {
@@ -513,11 +526,11 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
         {grupo.abas.length > 0 && <span className="kj-total" data-kids="tempo-total">Tempo total: {textoDuracao(tp.total)}</span>}
         {avisoPartida && <small className="kj-aviso-partida" role="status" data-kids="aviso-partida">{avisoPartida}</small>}
         <button type="button" className="kj-adicionar" data-kids="adicionar" onClick={adicionarCrianca} disabled={Boolean(escolhendo)}>+ Adicionar criança</button>
-        <button type="button" className="kj-sair" data-kids="sair" onClick={() => setSair(true)} disabled={Boolean(escolhendo)}>Sair</button>
+        <button type="button" className="kj-sair" data-kids="sair" onClick={abrirSair} disabled={Boolean(escolhendo)}>Sair</button>
       </nav>
       {sair && (
         <JanelaSair criancas={abasQuePodemSair(grupo).map((s) => ({ id: s.id, nome: s.praticante.nome }))}
-          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={() => setSair(false)}
+          onContinuarDepois={continuarDepois} onEncerrar={encerrar} onCancelar={fecharSair}
           onPedirReinicio={pedirReinicio} onReiniciar={reiniciar} />
       )}
       {reinicio === "confirmar" && (

@@ -89,8 +89,10 @@ export function sairDaParada(sessao) {
 }
 
 /**
- * Mostra o exercício da vez (baú depois da senha certa; monstro logo na chegada): a k-ésima parada de exercício
- * recebe o k-ésimo item da prescrição. Chamar de novo na mesma parada não gasta outro exercício.
+ * Mostra o BLOCO da vez (baú depois da senha certa; monstro logo na chegada): a k-ésima parada de exercício recebe o
+ * k-ésimo bloco da prescrição, inteiro (sessao.treino.itens[k]). Chamar de novo na mesma parada não gasta outro bloco.
+ * O índice do bloco fica gravado com o nome de sempre, "exercicio" (em encontro, estados e eventos), para a partida
+ * salva e o histórico de antes dos blocos continuarem valendo: lá cada exercício já era 1 bloco.
  */
 export function reservarExercicio(sessao) {
   const enc = sessao.encontro;
@@ -159,6 +161,7 @@ export function concluirSessao(sessao, agora) {
 export function resumoConclusao(sessao) {
   const pl = calcularPlacar(sessao);
   const totalMs = sessao.inicio && sessao.fim ? Math.max(0, Date.parse(sessao.fim) - Date.parse(sessao.inicio)) : 0;
+  // blocos feitos (o evento guarda o índice do bloco em "exercicio")
   const exercicios = sessao.eventos.filter((e) => e.exercicio !== undefined).length;
   return {
     porcentagemTreino: sessao.treino.itens.length ? Math.round(100 * Math.min(exercicios, sessao.treino.itens.length) / sessao.treino.itens.length) : 0,
@@ -201,7 +204,8 @@ export function sessaoDoJson(obj) {
   }
   return {
     ...obj,
-    // treino guardado antes do Planeta Terrinha ({ tipo, exercicio, repeticoes }) volta no formato novo (D3)
+    // treino guardado antes dos blocos (itens planos) ou antes do Planeta Terrinha ({ tipo, exercicio, repeticoes })
+    // volta como blocos de 1 exercício e 1 série (mesmo N, mesmos índices)
     treino: { ...obj.treino, itens: itensLidos(obj.treino.itens) },
     filaItemId: typeof obj.filaItemId === "string" ? obj.filaItemId : null,
     estados: obj.estados && typeof obj.estados === "object" ? obj.estados : {}, eventos: Array.isArray(obj.eventos) ? obj.eventos : [],

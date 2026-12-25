@@ -97,3 +97,18 @@ truncate nem rename). RLS ligada em todas as tabelas novas, políticas só para 
 nada para `anon`. Testado antes em Postgres em memória
 (`tests/kids-supabase-006.test.mjs`), partindo do 001 como foi aplicado + 002 + 003 + 004 + 005, rodado duas vezes.
 
+
+## Planeta Terrinha: `migrations/007_kids_arquivar_excluir.sql` — APLICADO
+
+Arquivar criança e "Excluir de vez" (criança arquivada; exercício aposentado fora de treino ativo). **Aplicado no
+Supabase real em 24/12/2026 (passos 1 a 7) e conferido. Não rodar de novo e não alterar.** Testado em
+`tests/kids-supabase-007.test.mjs`.
+
+## Planeta Terrinha: `migrations/008_kids_blocos.sql` — NÃO APLICADO
+
+Treino em blocos de séries (relato de 23/12/2026 02:26): os exercícios passam a ficar DENTRO de cada bloco
+(`kids_treinos.itens[].exercicios`). O 008 troca só o corpo da função `kids_excluir_exercicio` para recusar também o
+exercício que está dentro de um bloco de treino não arquivado (pelo id ou pelo nome). **Não apaga nada ao aplicar**;
+nenhuma tabela, coluna ou política muda. Sem o 008 no banco, o app continua recusando sozinho (ele confere os blocos
+antes de chamar a função); o 008 põe a mesma regra no banco. Testado em `tests/kids-supabase-008.test.mjs` (001
+aplicado + 002…007, rodado duas vezes). Quem aplica é o Claude do Vinicius, depois da revisão.

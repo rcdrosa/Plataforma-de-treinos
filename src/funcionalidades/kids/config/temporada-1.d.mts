@@ -15,6 +15,9 @@ export const LUGARES_PARADA: Readonly<Record<"gelo" | "floresta" | "deserto" | "
 export const RAIO_PARADA: number;
 export const TIPOS_EXERCICIO: Readonly<Record<"Força" | "Agilidade" | "Coordenação", readonly string[]>>;
 export const MAX_EXERCICIOS: number;
+export const MAX_BLOCOS: number;
+export const MAX_SERIES: number;
+export const MAX_EXERCICIOS_POR_BLOCO: number;
 export const DADO_FACES: number;
 export const DIVISAO_MISSAO: Readonly<{ fracaoBaus: number }>;
 export const AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA: boolean;
