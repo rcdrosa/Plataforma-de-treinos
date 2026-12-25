@@ -8,18 +8,25 @@
 // «Circo dos 5 ajustes» (25/12/2026): o aviso vermelho do Salvar some assim que o rascunho muda ou outro treino é
 // escolhido (item 2); a caixa de cada bloco começa em «Escolha um exercício…» e volta para ela depois de pôr (item 3);
 // os dois modos explicam com os exercícios e as séries do próprio bloco (item 4).
+// «Mapas por treino» (M-20261225-02, item 1.3; com o 009): abaixo da névoa, as 4 caixas «Mapas deste treino» (todas
+// marcadas no treino novo). Pelo menos 1 fica marcada; não desmarca se os blocos não couberem nos que sobram, e o
+// «+ Novo bloco» avisa e não põe bloco acima da capacidade (6 lugares por mapa, menos a figurinha). O Salvar recusa
+// com a mesma frase. O cartão diz quantos mapas.
 // Mudar um treino vale para as próximas vezes: a sessão já jogada guardou a cópia dela.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MAX_BLOCOS, MAX_EXERCICIOS_POR_BLOCO, MAX_SERIES, NEVOA } from "../../config/temporada-1.mjs";
+import { BIOMAS, MAX_BLOCOS, MAX_EXERCICIOS_POR_BLOCO, MAX_SERIES, NEVOA } from "../../config/temporada-1.mjs";
+import { alternarBioma, biomasLidos, limiteDeBlocos, textoDaCapacidade, textoDosMapas } from "../../biomas-treino.mjs";
 import { filasComTreinoPendente } from "../../fila.mjs";
 import { exemploDosModos, rotuloMedida, textoDoBloco, totalDeExercicios, type BlocoTreino, type ItemTreinoNovo } from "../../itens-treino.mjs";
 import { ABERTO_ATE } from "../../nevoa.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
-import type { Treino } from "../../sessao.mjs";
+import { NOME_BIOMA, type Treino } from "../../sessao.mjs";
 import { AvisoGravacao, contar, useGravacao, type DadosAdmin } from "./comum";
 import { ConfirmarDuas } from "./ConfirmarDuas";
 
-const treinoVazio = (): Treino => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [], nevoa: NEVOA.padrao, arquivado: false });
+const treinoVazio = (): Treino => ({ id: globalThis.crypto.randomUUID(), nome: "", itens: [], nevoa: NEVOA.padrao, arquivado: false, biomas: [...BIOMAS] });
+/** A ordem das caixas dos mapas no editor e no «Quem vai jogar agora?». */
+export const ORDEM_DAS_CAIXAS = ["floresta", "gelo", "deserto", "pantano"] as const;
 /** A lista com o item i trocado de lugar com o vizinho (d = -1 sobe, +1 desce). */
 function trocado<T>(lista: T[], i: number, d: number): T[] {
   const j = i + d; if (j < 0 || j >= lista.length) return lista;
@@ -62,7 +69,9 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
   const { limparErro } = salvar;
   // toda mudança do rascunho (nome, séries, quantidade, modo, pôr, tirar ou mover, névoa, outro treino) tira o aviso
   // vermelho do Salvar; ele volta se, no próximo Salvar, a conferência ainda recusar
-  const setRascunho = useCallback((mudar: Treino | ((t: Treino) => Treino)) => { limparErro(); setRascunhoBruto(mudar); }, [limparErro]);
+  // o aviso dos mapas (desmarcar que não cabe, ou «+ Novo bloco» acima da capacidade) também sai com a mudança
+  const [avisoMapas, setAvisoMapas] = useState<{ onde: "mapas" | "bloco"; texto: string } | null>(null);
+  const setRascunho = useCallback((mudar: Treino | ((t: Treino) => Treino)) => { limparErro(); setAvisoMapas(null); setRascunhoBruto(mudar); }, [limparErro]);
   const excluir = useGravacao();
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
@@ -79,8 +88,15 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
     mudarBloco(b, (x) => ({ ...x, exercicios: x.exercicios.flatMap((e, k) => (k === i ? [mudar(e)].filter((y): y is ItemTreinoNovo => y !== null) : [e])) }));
   const moverBloco = (b: number, d: number) => { setRascunho((t) => ({ ...t, itens: trocado(t.itens, b, d) })); setEscolhas({}); };
   const tirarBloco = (b: number) => { mudarBloco(b, () => null); setEscolhas({}); };
+  const mapas = biomasLidos(rascunho.biomas);
   function novoBloco() {
+    if (dados.com009 && blocos.length >= limiteDeBlocos(mapas)) { setAvisoMapas({ onde: "bloco", texto: textoDaCapacidade(mapas) }); return; }
     setRascunho((t) => (t.itens.length >= MAX_BLOCOS ? t : { ...t, itens: [...t.itens, { tipo: "bloco", series: 1, modo: "voltas", exercicios: [] }] }));
+  }
+  function alternarMapa(b: string) {
+    const r = alternarBioma(mapas, b, blocos.length);
+    if (r.aviso) { setAvisoMapas({ onde: "mapas", texto: r.aviso }); return; }
+    setRascunho((t) => ({ ...t, biomas: r.biomas }));
   }
   function porExercicio(b: number) {
     const e = escolhiveis.find((x) => x.id === escolhaDe(b)); if (!e) return;
@@ -107,7 +123,7 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
         {!ativos.length && <div className="kj-ad-vazio">Nenhum treino ainda.</div>}
         {ativos.map((t) => (
           <button key={t.id} type="button" className="kj-ad-treino" aria-current={t.id === rascunho.id} data-kids="cartao-treino" data-treino={t.nome} onClick={() => setRascunho(structuredClone(t))}>
-            <h4>{t.nome}</h4><div className="kj-ad-sub">{contar(t.itens.length, "bloco", "blocos")} · dado 1 a {t.itens.length + 2}</div>
+            <h4>{t.nome}</h4><div className="kj-ad-sub" data-kids="resumo-treino">{contar(t.itens.length, "bloco", "blocos")} · dado 1 a {t.itens.length + 2}{dados.com009 ? ` · ${textoDosMapas(t.biomas)}` : ""}</div>
             <div className="kj-ad-sub" data-kids="total-exercicios">{contar(totalDeExercicios(t.itens), "exercício", "exercícios")} no total</div>
           </button>
         ))}
@@ -171,6 +187,7 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
               <div className="kj-ad-acoes">
                 <button type="button" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={blocos.length >= MAX_BLOCOS} data-kids="novo-bloco" onClick={novoBloco}>+ Novo bloco</button>
               </div>
+              {avisoMapas?.onde === "bloco" && <p className="kj-ad-aviso kj-ad-aviso-ambar" role="alert" data-kids="aviso-capacidade">{avisoMapas.texto}</p>}
               {!escolhiveis.length && <p className="kj-ad-dica">Cadastre exercícios na aba Exercícios Kids.</p>}
               <p className="kj-ad-dica" data-kids="usado-em">Cada bloco vira uma parada no mapa (baú ou monstro), na ordem montada; o dado cai no número de blocos. {usam.length ? `Está na fila de: ${usam.join(", ")}.` : "Ainda não está na fila de nenhuma criança."}</p>
             </div>
@@ -179,6 +196,18 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
                 <input type="range" min={NEVOA.min} max={NEVOA.max} value={rascunho.nevoa} style={{ width: "100%" }} onChange={(e) => setRascunho((t) => ({ ...t, nevoa: Number(e.target.value) }))} data-kids="nevoa" />
               </label>
               <PreviaNevoa vila={vila} raio={rascunho.nevoa} />
+              {dados.com009 && (
+                <fieldset className="kj-ad-mapas" data-kids="mapas-treino" style={{ border: 0, padding: 0, margin: "14px 0 0" }}>
+                  <legend className="kj-ad-fred">Mapas deste treino</legend>
+                  <div className="kj-ad-radios">
+                    {ORDEM_DAS_CAIXAS.map((b) => (
+                      <label key={b}><input type="checkbox" checked={mapas.includes(b)} data-kids="mapa" data-mapa={b} onChange={() => alternarMapa(b)} /> {NOME_BIOMA[b]}</label>
+                    ))}
+                  </div>
+                  <p className="kj-ad-dica">Quanto menos mapas, mais curta a partida.</p>
+                  {avisoMapas?.onde === "mapas" && <p className="kj-ad-aviso kj-ad-aviso-ambar" role="alert" data-kids="aviso-mapas">{avisoMapas.texto}</p>}
+                </fieldset>
+              )}
             </div>
           </div>
           <div className="kj-ad-acoes">

@@ -15,7 +15,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA, CENAS, LUGARES_PARADA, PERSONAGENS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
-import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, lugarReal, novoEncontroMonstro, textoTarefinha, type EstadoMonstro } from "../encontros.mjs";
+import { bauDaParada, concluirExercicioMonstro, concluirTarefinha, conferirSenha, novoEncontroMonstro, textoTarefinha, type EstadoMonstro } from "../encontros.mjs";
+import type { LugarBauLido } from "../repositorio-kids.mjs";
 import { criarCenaZoom, recorteDoCenario, versaoMaldita, type CenaZoom } from "../motor/cena-zoom.mjs";
 import type { Musica } from "../motor/musica.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
@@ -44,7 +45,10 @@ function TextoDoBloco({ bloco, p }: { bloco: BlocoTreino | null; p: PassoDoBloco
   );
 }
 
-export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; parada: Parada; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
+export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, lugares, aoAtualizar }: { sessao: Sessao; parada: Parada; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; lugares: readonly LugarBauLido[]; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
+  // o lugar do mundo real do baú: o retrato guardado na parada (M-20261225-02); a senha tem o tamanho dela (2 na demonstração)
+  const bau = bauDaParada(parada, lugares);
+  const tamanhoSenha = bau.senha.length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cenaRef = useRef<CenaZoom | null>(null);
   const trava = useRef(false);
@@ -141,8 +145,8 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   }
 
   function tentarSenha() {
-    if (digitado.length !== 2) return;
-    if (conferirSenha(parada.lugarReal ?? "", digitado)) {
+    if (digitado.length !== tamanhoSenha) return;
+    if (conferirSenha(bau, digitado)) {
       setAviso("");
       aoAtualizar((s) => atualizarEncontro(reservarExercicio(s), { etapa: "exercicio" }));
     } else { setAviso("Quase! Procure de novo."); setDigitado(""); }
@@ -151,12 +155,12 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
   useEffect(() => {
     if (!pronto || parada.tipo !== "bau" || enc.etapa !== "charada") return;
     const tecla = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) { setAviso(""); setDigitado((d) => (d.length >= 2 ? d : d + e.key)); }
+      if (/^[0-9]$/.test(e.key)) { setAviso(""); setDigitado((d) => (d.length >= tamanhoSenha ? d : d + e.key)); }
       else if (e.key === "Backspace") setDigitado((d) => d.slice(0, -1));
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [pronto, parada.tipo, enc.etapa]);
+  }, [pronto, parada.tipo, enc.etapa, tamanhoSenha]);
 
   return (
     <div className="kj-zoom" data-kids="area-zoom" data-tipo={parada.tipo} data-amaldicoado={amaldicoado ? "sim" : "nao"}>
@@ -165,15 +169,15 @@ export function AreaZoom({ sessao, parada, biblioteca, atlas, musica, aoAtualiza
       {pronto && parada.tipo === "bau" && enc.etapa === "charada" && (
         <div className="kj-painel" data-kids="painel-bau">
           <h2>Um baú trancado!</h2>
-          <p className="kj-charada" data-kids="charada">{lugarReal(parada.lugarReal ?? "").charada}</p>
-          <p>Ache o número de 2 dígitos e digite aqui:</p>
-          <div className="kj-visor" data-kids="visor">{digitado.padEnd(2, "_")}</div>
+          <p className="kj-charada" data-kids="charada">{bau.charada}</p>
+          <p>Ache o número de {tamanhoSenha === 1 ? "1 dígito" : `${tamanhoSenha} dígitos`} e digite aqui:</p>
+          <div className="kj-visor" data-kids="visor" data-tamanho={tamanhoSenha}>{digitado.padEnd(tamanhoSenha, "_")}</div>
           <div className="kj-teclado">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].map((t) => (
               <button key={t} type="button" data-tecla={t} onClick={() => {
                 if (t === "⌫") setDigitado((d) => d.slice(0, -1));
                 else if (t === "OK") tentarSenha();
-                else { setAviso(""); setDigitado((d) => (d.length >= 2 ? d : d + t)); }
+                else { setAviso(""); setDigitado((d) => (d.length >= tamanhoSenha ? d : d + t)); }
               }}>{t}</button>
             ))}
           </div>

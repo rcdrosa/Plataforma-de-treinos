@@ -4,6 +4,8 @@
 // só a foto da Vila para a prévia da névoa, que chega sozinha (e, sem ela, a prévia mostra um fundo liso).
 // Sem a atualização 006 do banco: a faixa amarela no alto, e o que é novo (fila, exercícios, editar treinos) desligado.
 // Com o 006 e sem o 007: outra faixa amarela, e arquivar criança e "Excluir de vez" desligados.
+// M-20261225-02: a aba Baús (os lugares do mundo real dos baús, só da equipe). Sem o 009: faixa amarela, os treinos
+// com os 4 mapas e os baús com a lista de demonstração. Lista vazia: "▶ Começar o jogo" desligado, com o aviso.
 import { useRef, useState } from "react";
 import { VELOCIDADE } from "../../config/temporada-1.mjs";
 import { avisos } from "../../fila.mjs";
@@ -13,11 +15,13 @@ import { AbaCriancas } from "./AbaCriancas";
 import { AbaExercicios } from "./AbaExercicios";
 import { AbaInicio } from "./AbaInicio";
 import { AbaTreinos } from "./AbaTreinos";
-import { FaixaFalta006, FaixaFalta007, useDadosAdmin } from "./comum";
+import { AbaBaus } from "./AbaBaus";
+import { FaixaFalta006, FaixaFalta007, FaixaFalta009, useDadosAdmin } from "./comum";
 import { JanelaQuemJoga, type EscolhaJogo } from "./JanelaQuemJoga";
 
-type Aba = "inicio" | "criancas" | "treinos" | "exercicios";
-const ABAS: Array<[Aba, string]> = [["inicio", "Início"], ["criancas", "Crianças"], ["treinos", "Treinos Kids"], ["exercicios", "Exercícios Kids"]];
+type Aba = "inicio" | "criancas" | "treinos" | "exercicios" | "baus";
+const ABAS: Array<[Aba, string]> = [["inicio", "Início"], ["criancas", "Crianças"], ["treinos", "Treinos Kids"], ["exercicios", "Exercícios Kids"], ["baus", "Baús"]];
+export const MENSAGEM_SEM_LUGARES = "Cadastre os lugares dos baús na aba Baús.";
 
 /**
  * Rodapé: "Limpar jogo travado deste aparelho" (pede confirmação). Apaga só o jogo em andamento DESTE navegador; cada
@@ -76,6 +80,7 @@ export function AdminKids({ repo, vila, jaJogando, abrirQuemJoga, onComecar, onV
     <div className="kj-tela kj-admin" data-kids="admin" data-com006={dados ? (dados.com006 ? "sim" : "nao") : ""}>
       {dados && !dados.com006 && <FaixaFalta006 />}
       {dados && dados.com006 && !dados.com007 && <FaixaFalta007 />}
+      {dados && dados.com007 && !dados.com009 && <FaixaFalta009 />}
       <header className="kj-ad-topo">
         <div className="kj-ad-logo"><div className="kj-ad-bola" aria-hidden="true">🪐</div><div><h1>Planeta Terrinha</h1><small>Administração · Professor Ricardo</small></div></div>
         <nav className="kj-ad-nav" role="tablist" aria-label="Administração do Planeta Terrinha">
@@ -88,16 +93,18 @@ export function AdminKids({ repo, vila, jaJogando, abrirQuemJoga, onComecar, onV
         <div className="kj-ad-dir">
           <button type="button" className="kj-ad-btn" data-menu-botao onClick={onMenu}>← Menu</button>
           {onVoltarAoJogo && <button type="button" className="kj-ad-btn" data-kids="voltar-ao-jogo" onClick={onVoltarAoJogo}>Voltar ao jogo</button>}
-          <button type="button" className="kj-ad-btn kj-ad-jogo" data-kids="comecar-jogo" disabled={!dados} onClick={() => setQuemJoga(true)}>▶ Começar o jogo</button>
+          <button type="button" className="kj-ad-btn kj-ad-jogo" data-kids="comecar-jogo" disabled={!dados || !dados.lugares.length} title={dados && !dados.lugares.length ? MENSAGEM_SEM_LUGARES : undefined} onClick={() => setQuemJoga(true)}>▶ Começar o jogo</button>
         </div>
       </header>
       <main className="kj-ad-main">
         {erro && <p className="kj-ad-aviso kj-ad-aviso-vermelho" role="alert">Não consegui ler os dados do Planeta Terrinha: {erro} <button type="button" className="kj-ad-btn kj-ad-peq" onClick={recarregar}>Tentar de novo</button></p>}
         {!dados && !erro && <p className="kj-ad-vazio" data-kids="admin-carregando">Carregando…</p>}
+        {dados && !dados.lugares.length && <p className="kj-ad-aviso kj-ad-aviso-ambar" role="status" data-kids="sem-lugares">{MENSAGEM_SEM_LUGARES}</p>}
         {dados && aba === "inicio" && <AbaInicio dados={dados} onAbrirCrianca={(id) => abrirCrianca(id)} onNovaCrianca={() => abrirCrianca(null, true)} onNovoTreino={() => { setAba("treinos"); setNovoTreino((n) => n + 1); }} />}
         {dados && aba === "criancas" && <AbaCriancas dados={dados} repo={repo} escolhida={crianca} onEscolher={setCrianca} focarNome={focarNome} recarregar={recarregar} jaJogando={jaJogando} />}
         {dados && aba === "treinos" && <AbaTreinos key={novoTreino} dados={dados} repo={repo} vila={vila} novo={novoTreino} recarregar={recarregar} />}
         {dados && aba === "exercicios" && <AbaExercicios dados={dados} repo={repo} recarregar={recarregar} />}
+        {dados && aba === "baus" && <AbaBaus dados={dados} repo={repo} recarregar={recarregar} />}
         {dados && (
           <section className="kj-ad-card kj-ad-teste" data-kids="area-teste">
             <label><input type="checkbox" checked={modoTeste} onChange={(e) => setModoTeste(e.target.checked)} data-kids="modo-teste" /> <b>Modo teste</b> (só para conferir o jogo; desligado normalmente)</label>

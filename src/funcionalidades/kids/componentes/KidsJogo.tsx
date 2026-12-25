@@ -16,11 +16,14 @@ import { baseDoSite } from "../../../app/rotas.mjs";
 import { PERSONAGENS } from "../config/temporada-1.mjs";
 import { abaAtiva, adicionarAba, ativarAba, atualizarAba, CHAVE_JOGO, criarGrupo, fecharAba, grupoDoTexto, grupoParaTexto, pausarTudo, retomarAtiva, tempos, tirarAba, type Grupo } from "../abas.mjs";
 import { baixarArquivos, criarBiblioteca, fonteLocal, fonteSupabase, type Biblioteca } from "../arquivos-kids.mjs";
-import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase } from "../repositorio-kids.mjs";
+import { criarRepositorioKids, remotoKidsLocal, remotoKidsSupabase, type LugarBauLido } from "../repositorio-kids.mjs";
+import { erroDosBiomas } from "../biomas-treino.mjs";
+import { itensLidos } from "../itens-treino.mjs";
+import { codigosDosBaus, idsDosBaus, posicaoSemRepetir } from "../lugares-baus.mjs";
 import { criarSessao, textoDuracao, type Opcoes, type Praticante, type Sessao, type Treino } from "../sessao.mjs";
 import { reiniciarSessoes, sessoesParaReiniciar, trocarNoGrupo } from "../reinicio.mjs";
 import { abasQuePodemSair, continuarAbas, encerrarAbas, erroDasFalhas, escolherAbas, ninguemSobrou, tirarAbas } from "../saida.mjs";
-import { sementeNova } from "../missao.mjs";
+import { dividirMissao, sementeNova } from "../missao.mjs";
 import { revelarMapaInteiro } from "../motor/motor-mapa.mjs";
 import { atlasProvisorio } from "../motor/desenhos.mjs";
 import { CHAVE_MUSICA, criarMusica } from "../motor/musica.mjs";
@@ -40,7 +43,7 @@ type Carga = { estado: "baixando"; feitos: number; total: number } | { estado: "
 /** O que vai entrar no jogo depois da carga: partidas para continuar e crianças novas (que ainda escolhem o bichinho). */
 type Pendente = {
   continuar: Sessao[];
-  novas: Array<{ crianca: Praticante; treino: Treino; filaItemId: string | null; personagem: string }>;
+  novas: Array<{ crianca: Praticante; treino: Treino; filaItemId: string | null; personagem: string; baus: { lugares: LugarBauLido[]; posicao: number } }>;
   opcoes: Opcoes; revelar: boolean;
 };
 type Tela =
@@ -148,6 +151,10 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
   // as crianças marcadas no "Quem sai?" quando o reinício foi pedido
   const pedidoReinicio = useRef<string[]>([]);
   const [avisoPartida, setAvisoPartida] = useState("");
+  // a lista dos baús (M-20261225-02): só para a partida de antes deste lote (sem o retrato na parada); sem ela, a de
+  // demonstração. As sessões novas guardam o retrato de cada baú.
+  const [lugaresBaus, setLugaresBaus] = useState<LugarBauLido[]>([]);
+  useEffect(() => { let vivo = true; repo.lugaresDosBaus().then((r) => { if (vivo) setLugaresBaus(r.lugares); }, () => {}); return () => { vivo = false; }; }, [repo]);
   // atlas de cada bichinho (arte real ou provisória), carregados uma vez quando os arquivos chegam
   const [atlas, setAtlas] = useState<Map<string, CanvasImageSource>>(() => new Map());
   // a escolha do botão da música é lembrada neste navegador (G2; chave "exclude" do catálogo do backup)
@@ -173,7 +180,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
       }
       for (const n of p.novas) {
         if (g.abas.some((x) => x.praticante.id === n.crianca.id)) continue;
-        const sessao = criarSessao({ id: idNovo(), praticante: { id: n.crianca.id, nome: n.crianca.nome, personagem: n.personagem }, treino: n.treino, filaItemId: n.filaItemId, opcoes: p.opcoes, semente: sementeNova() });
+        const sessao = criarSessao({ id: idNovo(), praticante: { id: n.crianca.id, nome: n.crianca.nome, personagem: n.personagem }, treino: n.treino, filaItemId: n.filaItemId, opcoes: p.opcoes, semente: sementeNova(), baus: n.baus });
         if (p.revelar) revelarMapaInteiro(sessao.mapa);
         g = adicionarAba(g, sessao, Date.now()); primeira ??= sessao.id;
       }
@@ -473,9 +480,26 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
           await repo.abandonarSessao(e.descartar.sessao, Date.now());
           await repo.descartarPartida(e.crianca.id);
         }
-        p.novas.push({ crianca: e.crianca, treino: e.treino, filaItemId: e.filaItemId, personagem: ultimoPersonagem(linhas, e.crianca.personagem) });
+        const erroMapas = erroDosBiomas(e.treino.biomas, itensLidos(e.treino.itens).length);
+        if (erroMapas) throw new Error(`${e.crianca.nome}: ${erroMapas}`);
+        p.novas.push({ crianca: e.crianca, treino: e.treino, filaItemId: e.filaItemId, personagem: ultimoPersonagem(linhas, e.crianca.personagem), baus: { lugares: [], posicao: 0 } });
       }
       if (!p.continuar.length && !p.novas.length) throw new Error("Essas crianças já estão jogando.");
+      // os baús (M-20261225-02, itens 3.4 e 3.5): cada criança usa a posição dela na lista; se os códigos repetem os
+      // de quem já está nesta rodada (abas abertas, partidas que continuam e as novas já montadas), anda só a posição
+      // DESTA rodada. A posição gravada só muda quando o treino é concluído.
+      if (p.novas.length) {
+        const { lugares } = await repo.lugaresDosBaus();
+        if (!lugares.length) throw new Error("Cadastre os lugares dos baús na aba Baús.");
+        setLugaresBaus(lugares);
+        const usados = new Set<string>([...grupoRef.current.abas.flatMap((s) => idsDosBaus(s)), ...p.continuar.flatMap((s) => idsDosBaus(s))]);
+        for (const n of p.novas) {
+          const baus = dividirMissao(itensLidos(n.treino.itens).length).baus;
+          const posicao = posicaoSemRepetir({ posicao: await repo.lerPosicao(n.crianca.id), baus, lugares, usados });
+          for (const id of codigosDosBaus(posicao, baus, lugares)) usados.add(id);
+          n.baus = { lugares, posicao };
+        }
+      }
       setJogadores([...p.continuar.map((s) => s.praticante.nome), ...p.novas.map((n) => n.crianca.nome)]);
       // arquivos já baixados nesta visita: segue direto; senão, a carga (que segue sozinha no fim)
       if (biblioteca) seguirDepoisDaCarga(p);
@@ -553,7 +577,7 @@ function JogoKidsDestaAba({ supabase, onMenu }: { supabase: SupabaseClient | nul
           <TelaDado key={ativa.id} sessao={ativa} onOk={(s) => { musica?.noGesto(); atualizarAtiva(() => s); }} />
         )}
         {!escolhendo && ativa && ativa.fase === "jogo" && (
-          <JogoMapa key={ativa.id} sessao={ativa} biblioteca={biblioteca} atlas={atlasDe(ativa.praticante.personagem)} musica={musica} aoAtualizar={atualizarAtiva} />
+          <JogoMapa key={ativa.id} sessao={ativa} biblioteca={biblioteca} atlas={atlasDe(ativa.praticante.personagem)} musica={musica} lugares={lugaresBaus} aoAtualizar={atualizarAtiva} />
         )}
         {!escolhendo && ativa && ativa.fase === "fim" && (
           <TelaConclusao key={ativa.id} sessao={ativa} repo={repo} biblioteca={biblioteca} ultima={grupo.abas.length <= 1} aoAtualizar={atualizarAtiva}

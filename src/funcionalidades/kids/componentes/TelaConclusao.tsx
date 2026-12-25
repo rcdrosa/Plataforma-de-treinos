@@ -85,6 +85,7 @@ export function TelaConclusao({ sessao, repo, biblioteca, aoAtualizar, onFechar,
   const r = resumoConclusao(sessao);
   const [estado, setEstado] = useState<"salvando" | "salvo" | "erro">(sessao.salva ? "salvo" : "salvando");
   const [erro, setErro] = useState("");
+  const [avisoBaus, setAvisoBaus] = useState("");
   const [artes, setArtes] = useState<Artes | null>(null);
   const trava = useRef(false);
   const personagem = sessao.praticante.personagem;
@@ -105,7 +106,9 @@ export function TelaConclusao({ sessao, repo, biblioteca, aoAtualizar, onFechar,
     trava.current = true;
     setEstado("salvando"); setErro("");
     repo.salvarSessao(sessao).then(
-      () => {
+      (r) => {
+        // a posição dos baús não gravou: a conclusão está no histórico, só avisa (M-20261225-02, item 3.6)
+        setAvisoBaus(r.avisoBaus ?? "");
         setEstado("salvo"); aoAtualizar((s) => (s.id === sessao.id ? { ...s, salva: true } : s));
         // concluída: a partida salva desta criança não serve mais (se falhar, "Quem vai jogar agora?" percebe que a
         // sessão já foi registrada e a descarta lá)
@@ -135,6 +138,7 @@ export function TelaConclusao({ sessao, repo, biblioteca, aoAtualizar, onFechar,
           {estado === "salvo" && "Guardado no histórico ✓"}
           {estado === "erro" && `Não guardou: ${erro}`}
         </p>
+        {avisoBaus && <p className="kj-erro" role="alert" data-kids="aviso-baus">{avisoBaus}</p>}
         <div className="kj-linha">
           {estado === "erro" && <button type="button" className="primary" data-kids="tentar-salvar" onClick={salvar}>Tentar de novo</button>}
           {estado === "salvo" && <button type="button" className="primary kj-grande" autoFocus data-kids="fechar-aba" onClick={onFechar}>Continuar</button>}

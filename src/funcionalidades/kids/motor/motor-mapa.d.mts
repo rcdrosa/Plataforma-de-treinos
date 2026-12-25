@@ -14,12 +14,17 @@ export type MotorMapa = {
   readonly professorQuadro: string;
   /** Os bichinhos desenhados no último quadro ("<id da parada>:<quadro>"). */
   readonly bichinhosDesenhados: string[];
+  readonly avisoSaida: string | null;
+  readonly avisosSaida: number;
+  readonly minimapa: Record<string, "fechado" | "visitado" | "escondido">;
   nevoaEm(cena: string, x: number, y: number): number | null;
   pontoDaTela(px: number, py: number): { x: number; y: number };
   destruir(): void;
 };
 export const IRIS_SEGUNDOS: number;
 export const ALTURA_BICHINHO: number;
+export const AVISO_SAIDA_FECHADA: string;
+export const AVISO_SEGUNDOS: number;
 export function criarEstadoMapa(inicio: { cena: string; x: number; y: number }): Mapa;
 export function revelarMapaInteiro(mapa: Mapa): void;
 export function criarMotorMapa(entrada: {
@@ -27,7 +32,7 @@ export function criarMotorMapa(entrada: {
   mapa: Mapa;
   arquivos: { imagem(nome: string): Promise<HTMLImageElement | null>; esquecer(nome: string): void };
   atlas: () => CanvasImageSource | null;
-  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null; professorTiras?: Record<string, HTMLImageElement | null> | null; bichinhoTiras?: Record<string, HTMLImageElement | null> | null };
+  opcoes: () => { raioNevoa: number; velocidade: number; professor: HTMLImageElement | null; biomasAbertos?: readonly string[]; professorTiras?: Record<string, HTMLImageElement | null> | null; bichinhoTiras?: Record<string, HTMLImageElement | null> | null };
   paradas: (cena: string) => Parada[];
   professorVisivel: () => boolean;
   aoEvento: (ev: { tipo: string; id?: string; cena?: string; mensagem?: string }) => void;
