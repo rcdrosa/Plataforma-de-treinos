@@ -1,0 +1,19 @@
+### 05:41:04 node scripts/local.mjs test:arquivo tests/navegador-kids-monstro.test.mjs (TERRA_CAPTURAS=)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 1 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-monstro.test.mjs
+
+✔ encontro completo: véu, rugido, maldição, jokenpô animado (perde e ganha), derrota, maldição sai, véu sai (72997.1241ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74643.9043
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 05:42:25

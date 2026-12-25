@@ -1,0 +1,21 @@
+### 05:29:41 node scripts/local.mjs test:arquivo tests/navegador-kids-mapas.test.mjs (TERRA_CAPTURAS=G:/My Drive/Claude Projects/Plataforma Terra/docs/kids/capturas-mapas)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-mapas.test.mjs
+
+✔ 1. editor: as 4 caixas, pelo menos 1 mapa, o limite de blocos por mapa e o cartão; o aviso vermelho de Exercícios e Crianças some ao mexer (38854.9764ms)
+✔ 2. «Quem vai jogar agora?» com os mapas; saída fechada e cadeado; 3 blocos em 2 mapas até o Professor; a posição dos baús só anda na conclusão (60882.7692ms)
+✔ 3. aba Baús: demonstração com senha escondida, colar da planilha com prévia e erros, trocar a lista; lista vazia desliga «Começar o jogo» (3763.9317ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104894.2078
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 05:31:32

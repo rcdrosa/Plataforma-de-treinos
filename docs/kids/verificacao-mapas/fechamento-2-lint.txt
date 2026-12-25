@@ -1,0 +1,15 @@
+### 05:24:58 2-lint: node scripts/local.mjs lint
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 lint
+> eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern .sites-runtime --ignore-pattern .wrangler
+
+
+C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho\tests\navegador-kids-mapas.test.mjs
+  45:7  warning  'estadoGravacao' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (0 errors, 1 warning)
+
+codigo de saida: 0
+### fim 05:25:27

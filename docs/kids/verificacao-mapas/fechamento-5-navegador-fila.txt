@@ -1,0 +1,26 @@
+### 05:38:40 node scripts/local.mjs test:arquivo tests/navegador-kids-fila.test.mjs (TERRA_CAPTURAS=)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 1 apagado(s) (6 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-fila.test.mjs
+
+✔ 1. concluir: a sessão vem do 1º item da fila e, concluída, a fila anda (65674.0731ms)
+✔ 2. Encerrar partida: grava como abandonada, o mesmo treino volta e o histórico mostra Abandonado (12573.2658ms)
+✔ 3. Continuar mais tarde -> recarregar -> Continuar partida: o mesmo estado (cena, névoa, baús feitos) (16839.6863ms)
+✔ 4. Começar nova: a partida salva vira abandonada e o mesmo treino começa do zero (287.4376ms)
+✔ 5. fechar a página no meio (sem Sair): a partida ficou salva até a última parada feita (13550.6775ms)
+✔ 6. o Professor tira da fila o treino da partida salva: a janela avisa e só deixa Começar nova (385.6311ms)
+✔ 7. Encerrar que falha no meio: quem já foi gravada como abandonada sai do jogo (não volta a jogar a sessão abandonada) (12626.8468ms)
+✔ 8. a partida deste navegador já foi encerrada em outro aparelho: ao reabrir, ela não volta para o jogo (12963.9265ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136341.6444
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 05:41:04

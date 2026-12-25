@@ -1,0 +1,9 @@
+### 05:24:47 1-typecheck: node scripts/local.mjs typecheck
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 typecheck
+> tsc --noEmit
+
+codigo de saida: 0
+### fim 05:24:58

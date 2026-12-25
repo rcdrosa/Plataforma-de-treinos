@@ -1,0 +1,21 @@
+### 05:53:18 node scripts/local.mjs test:arquivo tests/navegador-kids-admin.test.mjs (depois do conserto do Supabase falso HTTP e do cartão «· 4 mapas»)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 1 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-admin.test.mjs
+
+✔ 1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir recusado, aposentar, histórico e quem joga (44761.2575ms)
+✔ 2. sem o 006: a faixa avisa, o novo fica desligado e o resto funciona (treino antigo, escolher quem joga) (1531.8374ms)
+✔ 3. a leitura das partidas salvas falha (achado 3 do revisor): ▶ Começar fica desligado e 'Tentar de novo' lê outra vez (8574.3201ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56171.3024
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 05:54:20
