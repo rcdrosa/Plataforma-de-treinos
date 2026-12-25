@@ -1,0 +1,126 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 10 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-voltas.test.mjs tests/navegador-kids-sair.test.mjs
+
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (136346.633ms)
+✖ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (9989.0284ms)
+﹣ 3. reiniciar só o Beto (com o PIN do Professor): a Lia fica com a mesma sessão (0.9079ms) # TERRA_SO_TESTE
+﹣ 4. "Marcar todas" + Desistir: as duas abandonadas e volta à administração com PIN (0.1777ms) # TERRA_SO_TESTE
+﹣ 5. arquivar a criança que está jogando neste aparelho é recusado (diz quem e o que fazer) (0.1401ms) # TERRA_SO_TESTE
+﹣ 6. três crianças: a confirmação de desistir diz quem sai e quem continua; com todas marcadas, não cita ninguém (0.0957ms) # TERRA_SO_TESTE
+﹣ 7. o relógio de quem fica jogando NÃO corre com "Sair" aberta, nem no PIN do reinício (0.2717ms) # TERRA_SO_TESTE
+✖ 1. editor: «Escolha um exercício…», o exemplo dos modos e o aviso vermelho que some ao mexer (126853.2084ms)
+✖ 2. a criança: «Volta 1 de 3» até «Acabei o bloco», recarregar no meio da 2ª volta, e um exercício por vez (14715.0943ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 5
+ℹ todo 0
+ℹ duration_ms 147773.703
+
+✖ failing tests:
+
+test at tests\navegador-kids-sair.test.mjs:107:1
+✖ 1. duas crianças: "Quem sai?" sem ninguém marcado; encerrar só a Lia deixa o Beto jogando (136346.633ms)
+  AssertionError [ERR_ASSERTION]: com 2 ou mais: «Sim, desistir» e nenhum dos dois em destaque
+  + actual - expected
+  
+    [
+      [
+  +     'Sim, encerrar',
+  +     true
+  -     'Sim, desistir',
+  -     false
+      ],
+      [
+        'Não',
+        false
+      ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:125:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'Sim, encerrar', true ], [ 'Não', false ] ],
+    expected: [ [ 'Sim, desistir', false ], [ 'Não', false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-sair.test.mjs:145:1
+✖ 2. continuar mais tarde só o Beto; com UMA criança a janela é a de sempre (9989.0284ms)
+  AssertionError [ERR_ASSERTION]: com UMA criança: «Sim, encerrar», também sem destaque
+  + actual - expected
+  
+    [
+      [
+        'Sim, encerrar',
+  +     true
+  -     false
+      ],
+      [
+        'Não',
+        false
+      ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-sair.test.mjs:165:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'Sim, encerrar', true ], [ 'Não', false ] ],
+    expected: [ [ 'Sim, encerrar', false ], [ 'Não', false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-voltas.test.mjs:104:1
+✖ 1. editor: «Escolha um exercício…», o exemplo dos modos e o aviso vermelho que some ao mexer (126853.2084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   cinza: false,
+  +   texto: 'Agachamento (repetições)',
+  +   valor: '651dd2fc-06aa-4bf3-8002-e63f2378cd10'
+  -   cinza: true,
+  -   texto: 'Escolha um exercício…',
+  -   valor: ''
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-voltas.test.mjs:114:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { valor: '651dd2fc-06aa-4bf3-8002-e63f2378cd10', texto: 'Agachamento (repetições)', cinza: false },
+    expected: { valor: '', texto: 'Escolha um exercício…', cinza: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\navegador-kids-voltas.test.mjs:234:1
+✖ 2. a criança: «Volta 1 de 3» até «Acabei o bloco», recarregar no meio da 2ª volta, e um exercício por vez (14715.0943ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Bloco: 3 séries'
+  - 'Volta 1 de 3'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-voltas.test.mjs:253:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Bloco: 3 séries',
+    expected: 'Volta 1 de 3',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+[vigia] código 1; processos de teste mortos pelo vigia: 0
