@@ -10,7 +10,7 @@ export type TipoParada = "bau" | "monstro" | "figurinha";
 export type Parada = { id: string; tipo: TipoParada; bioma: string; n: number; x: number; y: number; lugarReal?: string; sequencia?: number; tarefinha?: number };
 export type Missao = { semente: number; dado: number; baus: number; monstros: number; figurinha: number; paradas: Parada[] };
 /** `exercicio`: o índice do BLOCO da vez em sessao.treino.itens (o nome ficou o de antes dos blocos). */
-export type Encontro = { paradaId: string; exercicio: number | null; etapa: string; monstro: EstadoMonstro | null; chegou?: boolean };
+export type Encontro = { paradaId: string; exercicio: number | null; etapa: string; monstro: EstadoMonstro | null; chegou?: boolean; passo?: number };
 export type ResultadoParada = "aberto" | "derrotado" | "foi-embora" | "achada";
 export type Evento = { t: number; tipo: string; bioma: string; lugar?: number; resultado?: string; exercicio?: number };
 export type Mapa = { cena: string; x: number; y: number; direcao: number; nevoas: Record<string, Uint8Array>; visitadas: Record<string, boolean> };
@@ -45,6 +45,8 @@ export function entrarParada(sessao: Sessao, id: string): Sessao;
 export function sairDaParada(sessao: Sessao): Sessao;
 export function reservarExercicio(sessao: Sessao): Sessao;
 export function atualizarEncontro(sessao: Sessao, mudanca: Partial<Encontro>): Sessao;
+export function passoAtual(sessao: Sessao): number;
+export function avancarPasso(sessao: Sessao): Sessao;
 export function terminarParada(sessao: Sessao, resultado: ResultadoParada, agora: number): Sessao;
 export function calcularPlacar(sessao: Sessao): Placar;
 export function professorVisivel(sessao: Sessao): boolean;

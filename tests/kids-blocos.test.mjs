@@ -5,11 +5,11 @@
 //   - o dado, as paradas e a missão contam BLOCOS; a k-ésima parada de exercício recebe o k-ésimo bloco inteiro;
 //   - a partida salva e a sessão de hoje (itens planos) continuam abrindo e fechando;
 //   - limites (1 a 10 séries, 1 a 8 exercícios por bloco, 1 a 20 blocos) recusados no salvar, com frase em português;
-//   - textoDoBloco nos dois modos, com singular e plural.
+//   - textoDoBloco (a prévia do editor, nas palavras da criança: voltas e vezes) nos dois modos, com singular e plural.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
-import { erroDosBlocos, itensLidos, partesDoBloco, textoDoBloco, totalDeExercicios, treinoUsaExercicio } from "../src/funcionalidades/kids/itens-treino.mjs";
+import { erroDosBlocos, itensLidos, passoDoBloco, textoDoBloco, totalDeExercicios, treinoUsaExercicio } from "../src/funcionalidades/kids/itens-treino.mjs";
 import { criarMissao, dividirMissao } from "../src/funcionalidades/kids/missao.mjs";
 import { partidaDoJson } from "../src/funcionalidades/kids/partida-salva.mjs";
 import { registroDaSessao } from "../src/funcionalidades/kids/registro-sessao.mjs";
@@ -112,21 +112,23 @@ test("partida salva de HOJE (itens planos, gravada antes dos blocos) abre, conti
 
 test("textoDoBloco: voltas e sequência, com singular e plural", () => {
   assert.equal(textoDoBloco(bloco(1, [A])), "10 repetições de Agachamento", "1 exercício e 1 série: o texto de sempre");
-  assert.equal(textoDoBloco(bloco(3, [A])), "3 séries de 10 repetições de Agachamento");
-  assert.equal(textoDoBloco(bloco(3, [A], "sequencia")), "3 séries de 10 repetições de Agachamento", "1 exercício: o modo não muda nada");
-  assert.equal(textoDoBloco(bloco(3, [A, F])), "3 séries. Em cada série: 10 repetições de Agachamento e 12 repetições de Flexão");
-  assert.equal(textoDoBloco(bloco(2, [A, F, P])), "2 séries. Em cada série: 10 repetições de Agachamento, 12 repetições de Flexão e 30 segundos de Prancha");
-  assert.equal(textoDoBloco(bloco(3, [A, F], "sequencia")), "3 séries de cada exercício, um por vez: 3 séries de 10 repetições de Agachamento; depois 3 séries de 12 repetições de Flexão");
+  assert.equal(textoDoBloco(bloco(3, [A])), "3 voltas de 10 repetições de Agachamento");
+  assert.equal(textoDoBloco(bloco(3, [A], "sequencia")), "3 voltas de 10 repetições de Agachamento", "1 exercício: o modo não muda nada");
+  assert.equal(textoDoBloco(bloco(3, [A, F])), "3 voltas. Em cada volta, nesta ordem: 10 repetições de Agachamento e 12 repetições de Flexão");
+  assert.equal(textoDoBloco(bloco(2, [A, F, P])), "2 voltas. Em cada volta, nesta ordem: 10 repetições de Agachamento, 12 repetições de Flexão e 30 segundos de Prancha");
+  assert.equal(textoDoBloco(bloco(3, [A, F], "sequencia")), "Um exercício por vez: 10 repetições de Agachamento, 3 vezes; depois 12 repetições de Flexão, 3 vezes");
   assert.equal(textoDoBloco(bloco(1, [A, F])), "1 série: 10 repetições de Agachamento e 12 repetições de Flexão");
   assert.equal(textoDoBloco(bloco(1, [A, F], "sequencia")), "1 série: 10 repetições de Agachamento e 12 repetições de Flexão", "com 1 série os dois modos são iguais");
-  assert.equal(textoDoBloco(bloco(2, [{ ...A, quantidade: 1 }, { ...P, quantidade: 1 }], "sequencia")), "2 séries de cada exercício, um por vez: 2 séries de 1 repetição de Agachamento; depois 2 séries de 1 segundo de Prancha");
+  assert.equal(textoDoBloco(bloco(2, [{ ...A, quantidade: 1 }, { ...P, quantidade: 1 }], "sequencia")), "Um exercício por vez: 1 repetição de Agachamento, 2 vezes; depois 1 segundo de Prancha, 2 vezes");
+  assert.equal(textoDoBloco(bloco(1, [{ ...A, quantidade: 1 }])), "1 repetição de Agachamento");
 });
 
-test("partesDoBloco (a tela da criança): título, aviso do modo e as linhas na ordem", () => {
-  assert.deepEqual(partesDoBloco(bloco(1, [A])), { titulo: null, aviso: null, linhas: ["10 repetições de Agachamento"] });
-  assert.deepEqual(partesDoBloco(bloco(3, [A, F])), { titulo: "Bloco: 3 séries", aviso: "Em cada série, faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
-  assert.deepEqual(partesDoBloco(bloco(3, [A, F], "sequencia")), { titulo: "Bloco: 3 séries de cada exercício", aviso: "Faça todas as séries de cada exercício antes de passar para o próximo", linhas: ["3 séries de 10 repetições de Agachamento", "3 séries de 12 repetições de Flexão"] });
-  assert.deepEqual(partesDoBloco(bloco(1, [A, F], "sequencia")), { titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
+test("passoDoBloco no 1º passo (a tela da criança): título, aviso do modo e as linhas na ordem", () => {
+  const primeiro = (item) => { const p = passoDoBloco(item, 0); return { titulo: p.titulo, aviso: p.aviso, linhas: p.linhas }; };
+  assert.deepEqual(primeiro(bloco(1, [A])), { titulo: null, aviso: null, linhas: ["10 repetições de Agachamento"] });
+  assert.deepEqual(primeiro(bloco(3, [A, F])), { titulo: "Volta 1 de 3", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
+  assert.deepEqual(primeiro(bloco(3, [A, F], "sequencia")), { titulo: "Agachamento: vez 1 de 3", aviso: null, linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
+  assert.deepEqual(primeiro(bloco(1, [A, F], "sequencia")), { titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
 });
 
 test("treinoUsaExercicio olha o item plano, o antigo e DENTRO dos blocos", () => {

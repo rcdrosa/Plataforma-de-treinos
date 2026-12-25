@@ -4,7 +4,9 @@
 //      início), subir, descer e tirar blocos e exercícios; Salvar recusa bloco sem exercício; o cartão diz "N blocos ·
 //      dado 1 a N+2" e a soma de exercícios; o treino antigo (itens planos) abre como blocos de 1 exercício e 1 série;
 //   2. a tela da criança: o dado cai no número de BLOCOS; a 1ª parada mostra o 1º bloco inteiro (título, aviso do modo e
-//      os exercícios na ordem) e um clique só ("Acabei o bloco"); a 2ª mostra o 2º bloco ("Acabei o exercício").
+//      os exercícios na ordem), com o contador de voltas desde o «Circo dos 5 ajustes» (25/12/2026): «Volta 1 de 3» …
+//      «Acabei o bloco»; a 2ª mostra o 2º bloco («Volta 1 de 2: 30 segundos de Prancha»). O contador em detalhe está
+//      em navegador-kids-voltas.
 // Com TERRA_CAPTURAS=<pasta> grava series-editor.png, series-editor-erro.png e series-crianca-bloco.png.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -119,9 +121,9 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
   await planeta.digitar(`${bl(1)} [data-kids=item-treino][data-exercicio="Flexão"] [data-kids=quantidade]`, "12");
   await b.waitFor(existe(`${bl(1)} [data-kids=modo]`));
   assert.equal(await b.evaluate(`document.querySelector(${js(`${bl(1)} [data-kids=modo-voltas]`)}).checked`), true, "Em voltas marcado de início");
-  assert.match(await texto(`${bl(1)} [data-kids=modo]`), /Em voltas \(A, B, A, B\)\s+Um exercício por vez \(A, A, B, B\)/);
+  assert.match(await texto(`${bl(1)} [data-kids=modo]`), /Em voltas: Agachamento, Flexão, Agachamento, Flexão, Agachamento, Flexão\s+Um exercício por vez: Agachamento 3 vezes, depois Flexão 3 vezes/);
   await b.waitFor(`(document.querySelector(${js(`${bl(1)} [data-kids=texto-bloco]`)})?.innerText||'').includes('12 repetições de Flexão')`);
-  assert.equal(await texto(`${bl(1)} [data-kids=texto-bloco]`), "A criança vai ler: 3 séries. Em cada série: 10 repetições de Agachamento e 12 repetições de Flexão.");
+  assert.equal(await texto(`${bl(1)} [data-kids=texto-bloco]`), "A criança vai ler: 3 voltas. Em cada volta, nesta ordem: 10 repetições de Agachamento e 12 repetições de Flexão.");
   await planeta.porBloco({ series: 2, exercicios: [["Prancha", 30]] });
   assert.equal(await b.evaluate(existe(`${bl(2)} [data-kids=modo]`)), false);
 
@@ -149,8 +151,8 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
   await b.waitFor(`document.querySelector(${js(`${bl(1)} [data-kids=item-treino]`)})?.dataset.exercicio==='Agachamento'`);
   // um exercício por vez: o texto muda; tirar um exercício do bloco 2 e pôr de novo
   await clicar(`${bl(1)} [data-kids=modo-sequencia]`);
-  await b.waitFor(`(document.querySelector(${js(`${bl(1)} [data-kids=texto-bloco]`)})?.innerText||'').includes('um por vez')`);
-  assert.equal(await texto(`${bl(1)} [data-kids=texto-bloco]`), "A criança vai ler: 3 séries de cada exercício, um por vez: 3 séries de 10 repetições de Agachamento; depois 3 séries de 12 repetições de Flexão.");
+  await b.waitFor(`(document.querySelector(${js(`${bl(1)} [data-kids=texto-bloco]`)})?.innerText||'').includes('Um exercício por vez')`);
+  assert.equal(await texto(`${bl(1)} [data-kids=texto-bloco]`), "A criança vai ler: Um exercício por vez: 10 repetições de Agachamento, 3 vezes; depois 12 repetições de Flexão, 3 vezes.");
   await clicar(`${bl(1)} [data-kids=modo-voltas]`);
   await b.waitFor(`document.querySelector(${js(`${bl(1)} [data-kids=modo-voltas]`)}).checked`);
   await clicar(`${bl(2)} [data-kids=tirar-exercicio]`);
@@ -188,7 +190,7 @@ async function abrirBloco(p) {
   await b.waitFor(existe("[data-kids=texto-exercicio]"), 30000);
 }
 
-test("2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só", so("2"), async () => {
+test("2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, volta por volta", so("2"), async () => {
   await comecar();
   await planeta.treinoEmBlocos("Treino em blocos", [{ series: 3, exercicios: [["Agachamento", 10], ["Flexão", 12]] }, { series: 2, exercicios: [["Prancha", 30]] }]);
   await planeta.crianca("Ana");
@@ -204,16 +206,19 @@ test("2. a criança: o dado cai no número de blocos; cada parada mostra o bloco
 
   // a 1ª parada visitada recebe o 1º bloco: título, aviso do modo e os 2 exercícios na ordem
   await abrirBloco(p1);
-  assert.equal(await texto("[data-kids=titulo-bloco]"), "Bloco: 3 séries");
-  assert.equal(await texto("[data-kids=aviso-modo]"), "Em cada série, faça os exercícios nesta ordem:");
+  assert.equal(await texto("[data-kids=titulo-bloco]"), "Volta 1 de 3");
+  assert.equal(await texto("[data-kids=aviso-modo]"), "Faça os exercícios nesta ordem:");
   assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=texto-exercicio] li')].map(x=>x.innerText)"), ["10 repetições de Agachamento", "12 repetições de Flexão"]);
-  assert.equal(await texto("[data-kids=acabei]"), "Acabei o bloco");
-  assert.equal(await b.evaluate("document.querySelectorAll('[data-kids=acabei]').length"), 1, "um botão só para o bloco inteiro");
+  assert.equal(await texto("[data-kids=acabei]"), "Acabei a volta");
+  assert.equal(await b.evaluate("document.querySelectorAll('[data-kids=acabei]').length"), 1, "um botão só");
   await capturar("series-crianca-bloco.png");
-  // um clique só fecha o bloco inteiro (baú: a área de zoom fecha; monstro: vem o pedra, papel e tesoura)
+  // as voltas 2 e 3 na mesma parada; só a 3ª fecha o bloco (baú: a área de zoom fecha; monstro: vem o pedra, papel e tesoura)
+  for (const n of [2, 3]) {
+    await jogo.clicarAte("[data-kids=acabei]", `(document.querySelector('[data-kids=titulo-bloco]')?.innerText||'')==='Volta ${n} de 3'`);
+  }
+  assert.equal(await texto("[data-kids=acabei]"), "Acabei o bloco");
   const depois1 = p1.tipo === "bau" ? "document.querySelector('[data-kids=area-zoom]')===null" : existe("[data-kids=ppt]");
-  await clicar("[data-kids=acabei]");
-  await b.waitFor(depois1, 30000);
+  await jogo.clicarAte("[data-kids=acabei]", depois1);
   if (p1.tipo === "monstro") {
     // termina o monstro como no jogo (pedra, papel e tesoura) para a parada contar
     for (let rodada = 0; rodada < 40; rodada += 1) {
@@ -229,9 +234,9 @@ test("2. a criança: o dado cai no número de blocos; cada parada mostra o bloco
   await b.waitFor(`(()=>{const g=JSON.parse(localStorage.getItem('terra-kids-jogo-v1')||'null');const s=g&&g.abas[0];return Boolean(s&&s.estados[${js(p1.id)}]&&s.estados[${js(p1.id)}].feita)})()`, 30000);
   assert.equal((await jogo.sessaoDe("Ana")).estados[p1.id].exercicio, 0, "a parada guardou o índice do 1º bloco");
 
-  // a 2ª parada recebe o 2º bloco: 1 exercício, a frase de sempre com as séries
+  // a 2ª parada recebe o 2º bloco: 1 exercício e 2 séries, uma frase por volta (começa na 1ª: o passo não vazou)
   await abrirBloco(p2);
-  assert.equal(await texto("[data-kids=texto-exercicio]"), "2 séries de 30 segundos de Prancha");
+  assert.equal(await texto("[data-kids=texto-exercicio]"), "Volta 1 de 2: 30 segundos de Prancha");
   assert.equal(await b.evaluate(existe("[data-kids=aviso-modo]")), false, "1 exercício: sem aviso do modo");
-  assert.equal(await texto("[data-kids=acabei]"), "Acabei o exercício");
+  assert.equal(await texto("[data-kids=acabei]"), "Acabei a volta");
 });

@@ -97,7 +97,7 @@ for (const [nome, criar] of adaptadores) {
     assert.equal(s.missao.dado, 2);
     const primeira = s.missao.paradas.filter((p) => p.tipo !== "figurinha").at(-1);
     s = reservarExercicio(entrarParada(s, primeira.id));
-    assert.equal(textoDoBloco(s.treino.itens[s.encontro.exercicio]), "3 séries. Em cada série: 10 repetições de Agachamento e 6 repetições de Flexão");
+    assert.equal(textoDoBloco(s.treino.itens[s.encontro.exercicio]), "3 voltas. Em cada volta, nesta ordem: 10 repetições de Agachamento e 6 repetições de Flexão");
     s = jogarAteOFim(terminarParada(s, primeira.tipo === "bau" ? "aberto" : "derrotado", T0 + 60_000), T0 + 60_000);
     assert.deepEqual(await repo.salvarSessao(s), { ok: true });
     const historico = await repo.listarSessoes(ANA);

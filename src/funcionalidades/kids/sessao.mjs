@@ -4,7 +4,7 @@
 import { BIOMAS, CENAS, INICIO } from "./config/temporada-1.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { criarMissao } from "./missao.mjs";
-import { itensLidos } from "./itens-treino.mjs";
+import { itensLidos, passoValido } from "./itens-treino.mjs";
 import { NEVOA_COLUNAS, NEVOA_LINHAS, criarNevoa, nevoaDoTexto, nevoaParaTexto } from "./nevoa.mjs";
 
 export const NOME_BIOMA = Object.freeze(Object.fromEntries(CENAS.map((c) => [c.id, c.nome])));
@@ -107,6 +107,34 @@ export function reservarExercicio(sessao) {
 export function atualizarEncontro(sessao, mudanca) {
   if (!sessao.encontro) return sessao;
   return { ...sessao, encontro: { ...sessao.encontro, ...mudanca } };
+}
+
+/** O bloco mostrado na parada aberta (null antes da senha do baú, na figurinha ou sem parada). */
+const blocoAberto = (sessao) => {
+  const k = sessao.encontro?.exercicio;
+  return Number.isInteger(k) ? sessao.treino.itens[k] ?? null : null;
+};
+
+/**
+ * O passo da parada aberta («Volta 2 de 3», «Flexão: vez 1 de 3»; «Circo dos 5 ajustes», item 1): fica em
+ * encontro.passo, que vai na partida salva e no terra-kids-jogo-v1 pelo mesmo caminho do resto do encontro. Ausente
+ * (partida de antes deste lote) ou inválido = 0, o primeiro. Uma parada nova começa sem o campo (entrarParada).
+ */
+export function passoAtual(sessao) {
+  const bloco = blocoAberto(sessao);
+  return bloco ? passoValido(bloco, sessao.encontro.passo) : 0;
+}
+
+/**
+ * «Acabei a volta» / «Acabei esta vez»: vai para o passo seguinte do bloco. No ÚLTIMO não muda nada: quem conclui a
+ * parada é «Acabei o bloco» (terminarParada no baú, concluirExercicioMonstro no monstro). Não grava evento: o registro
+ * da sessão continua 1 por bloco.
+ */
+export function avancarPasso(sessao) {
+  const bloco = blocoAberto(sessao);
+  if (!bloco) return sessao;
+  const agora = passoAtual(sessao);
+  return passoValido(bloco, agora + 1) === agora + 1 ? atualizarEncontro(sessao, { passo: agora + 1 }) : sessao;
 }
 
 /**
