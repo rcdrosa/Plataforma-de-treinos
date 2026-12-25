@@ -46,7 +46,8 @@ export function erroDoLugar({ lugar, charada, senha }) {
 
 /**
  * O texto colado da planilha (ou lido do .csv/.txt), na ordem lugar, charada, senha. A primeira linha com texto é
- * cabeçalho se a 1ª coluna tiver «lugar». Com mais de 3 colunas, o meio inteiro é a charada (ela pode ter vírgula).
+ * cabeçalho se a 1ª coluna tiver «lugar» e a última NÃO for só números (uma linha de lugar sempre tem a senha em
+ * números: «Lugar do sofá | … | 12» é lugar, não cabeçalho). Com mais de 3 colunas, o meio inteiro é a charada (ela pode ter vírgula).
  * Devolve { linhas: [{ linha, lugar, charada, senha }], erros: [{ linha, mensagem }], avisos: [texto] }; `linha` é o
  * número da linha no texto colado. Senha repetida é aviso (não mostra a senha), não erro.
  */
@@ -59,7 +60,7 @@ export function lerPlanilhaDeLugares(texto) {
     if (!t.trim()) return;
     const f = campos(t, sep).map((x) => x.trim());
     while (f.length > 3 && f[f.length - 1] === "") f.pop(); // colunas vazias no fim (a seleção pegou uma a mais)
-    if (primeira) { primeira = false; if (/lugar/i.test(f[0] ?? "")) return; }
+    if (primeira) { primeira = false; if (/lugar/i.test(f[0] ?? "") && !/^[0-9]+$/.test(f[f.length - 1] ?? "")) return; }
     const n = i + 1;
     const lugar = f[0] ?? "";
     const charada = f.length >= 3 ? f.slice(1, -1).join(sep === "\t" ? " " : `${sep} `).replace(/\s+/g, " ").trim() : (f[1] ?? "");

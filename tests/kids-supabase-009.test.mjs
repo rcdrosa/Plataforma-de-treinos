@@ -145,6 +145,20 @@ test("a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha
   await db.close();
 });
 
+test("duas importações ao mesmo tempo não misturam listas: a mesma ordem não fica ativa duas vezes; criado_em nunca vazio", async () => {
+  // revisor novo do PR (26/12/2026): em dois aparelhos, «Trocar a lista» ao mesmo tempo deixava as duas listas ativas,
+  // misturadas. Com o índice único, a 2ª inserção falha e o app devolve o erro (a 1ª lista fica).
+  const db = await banco();
+  await equipe(db, async () => {
+    await inserirLugar(db, inventado(1));
+    await falha(inserirLugar(db, ["outro lugar inventado", "outra charada", "99", 1]), "23505");
+    await db.query("update public.kids_lugares_reais set ativo = false where ativo = true");
+    await inserirLugar(db, ["outro lugar inventado", "outra charada", "99", 1]); // a aposentada pode ter a mesma ordem
+    await falha(db.query("insert into public.kids_lugares_reais (lugar, charada, senha, ordem, criado_em) values ('a', 'b', '1', 2, null)"), "23502");
+  });
+  await db.close();
+});
+
 test("quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos", async () => {
   const db = await banco();
   await equipe(db, () => inserirLugar(db, inventado(1)));

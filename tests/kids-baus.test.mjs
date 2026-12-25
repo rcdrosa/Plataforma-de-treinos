@@ -51,6 +51,11 @@ test("planilha colada: tabulação (a do Excel), «;» e «,» com aspas; cabeç
   assert.deepEqual(csv.linhas.map((l) => [l.lugar, l.charada, l.senha]), [["na janela", "Sou de vidro, olhe em mim!", "88"], ['no "cantinho"', "Procure ali", "9"]]);
   // cabeçalho só na primeira linha com texto
   assert.equal(lerPlanilhaDeLugares("\n\nLUGAR\tCHARADA\tSENHA\na\tb\t1").linhas.length, 1);
+  // sem cabeçalho, a 1ª linha com «lugar» no nome do lugar (e senha de números) é um lugar, não cabeçalho
+  // (achado do teste de navegador de 26/12/2026: o 1º baú sumia calado)
+  const semCabecalho = lerPlanilhaDeLugares("Lugar do sofá\tOlhe embaixo\t12\nlugar da porta\tAtrás de mim\t34");
+  assert.deepEqual(semCabecalho.linhas.map((l) => l.lugar), ["Lugar do sofá", "lugar da porta"]);
+  assert.deepEqual(semCabecalho.erros, []);
 });
 
 test("planilha: erros por linha em português (vazio, senha longa ou com letra); senha repetida é aviso, não erro", () => {
@@ -263,3 +268,35 @@ test("na mesma rodada, duas crianças: códigos diferentes (a posição da rodad
   assert.equal(sb.missao.posicaoBaus, 2, "a posição usada vai na missão (e na partida salva)");
   assert.equal(await repo.lerPosicao(BIA.id), 1, "a gravada não mudou");
 });
+
+// Ensaio de ponta a ponta (M-20261225-02), pelo repositório, como o app faz: o professor salva um treino de 3 blocos
+// em 2 mapas e importa a lista; a criança joga até o fim; a conclusão grava o registro e anda a posição.
+for (const [nome, criar] of adaptadores) {
+  test(`ensaio de ponta a ponta (${nome}): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha`, async () => {
+    const { f, st, repo } = criar();
+    await repo.criarExercicio({ id: A.exercicio_id, nome: A.nome, medida: A.medida });
+    await repo.criarPraticante(ANA);
+    assert.equal(await repo.estado009(), true);
+    const salvo = await repo.salvarTreino({ ...treinoDe(3), biomas: ["floresta", "gelo"], arquivado: false });
+    assert.deepEqual(salvo.biomas, ["gelo", "floresta"]);
+    const [treino] = await repo.listarTreinos();
+    assert.deepEqual(treino.biomas, ["gelo", "floresta"], "voltou do banco com os 2 mapas");
+    await repo.importarLugares(linhas(5), criptoFalso());
+    const { lugares, demo } = await repo.lugaresDosBaus();
+    assert.equal(demo, false);
+    const posicao = await repo.lerPosicao(ANA.id);
+    for (let semente = 1; semente <= 12; semente += 1) {
+      const s = jogada(criarSessao({ id: ID(400 + semente), praticante: ANA, treino, semente, baus: { lugares, posicao: await repo.lerPosicao(ANA.id) } }));
+      assert.ok(s.missao.paradas.every((p) => p.bioma === "gelo" || p.bioma === "floresta"), `semente ${semente}: nenhuma parada fora dos 2 mapas`);
+      const antes = await repo.lerPosicao(ANA.id);
+      const baus = s.missao.paradas.filter((p) => p.tipo === "bau").length;
+      assert.deepEqual(await repo.salvarSessao(s), { ok: true });
+      assert.equal(await repo.lerPosicao(ANA.id), antes + baus, `semente ${semente}: a posição andou ${baus}`);
+    }
+    assert.ok((await repo.lerPosicao(ANA.id)) > posicao);
+    const historico = f ? [...f.state.tabelas.kids_sessoes.values()] : JSON.parse(st.getItem("terra-kids-sessoes-v1"));
+    assert.equal(historico.length, 12);
+    assert.ok(!JSON.stringify(historico).includes("\"senha\""), "o histórico não guarda senha");
+    assert.deepEqual((await repo.listarTreinos())[0].biomas, ["gelo", "floresta"], "jogar não muda o treino salvo");
+  });
+}

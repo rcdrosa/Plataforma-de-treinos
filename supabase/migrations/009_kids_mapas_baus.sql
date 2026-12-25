@@ -11,7 +11,7 @@
 --   1. kids_treinos ganha a coluna "biomas" (lista de texto, não nula, padrão os 4 mapas): os treinos que existem
 --      ficam com os 4 (o mesmo jogo de hoje). O professor escolhe 1 a 4 no editor.
 --   2. tabela NOVA kids_lugares_reais: os lugares do mundo real dos baús (lugar, charada, senha de 1 a 12 caracteres
---      sem espaço nas pontas, ordem e ativo). Só a equipe logada lê, cria e edita (RLS, as mesmas políticas do
+--      sem espaço nas pontas, ordem e ativo; uma ordem só pode estar ativa uma vez). Só a equipe logada lê, cria e edita (RLS, as mesmas políticas do
 --      kids_exercicios do 006). Ninguém apaga: trocar a lista = marcar a antiga como ativo = false.
 --      anon e public ficam sem nada (a tabela nasce com o privilégio padrão amplo do Supabase: o revoke o tira).
 --   3. kids_praticantes ganha a coluna "bau_pos" (inteiro >= 0, padrão 0): onde a criança está na lista dos baús.
@@ -34,8 +34,12 @@ create table if not exists public.kids_lugares_reais (
   senha text not null check (char_length(senha) between 1 and 12 and senha = btrim(senha)),
   ordem integer not null check (ordem >= 1),
   ativo boolean not null default true,
-  criado_em timestamptz default now()
+  criado_em timestamptz not null default now()
 );
+
+-- a mesma ordem não fica ativa duas vezes: «Trocar a lista» em dois aparelhos ao mesmo tempo não mistura as listas
+-- (a 2ª inserção falha e o app avisa; a lista aposentada pode repetir a ordem)
+create unique index if not exists kids_lugares_reais_ordem_ativa on public.kids_lugares_reais (ordem) where ativo;
 
 alter table public.kids_lugares_reais enable row level security;
 
@@ -72,3 +76,15 @@ begin
       using ((select public.is_team_member())) with check ((select public.is_team_member()));
   end if;
 end $$;
+
+-- Para conferir depois de aplicar (só leitura):
+--   select table_name, column_name, data_type, is_nullable, column_default from information_schema.columns
+--     where (table_name = 'kids_treinos' and column_name = 'biomas') or (table_name = 'kids_praticantes' and column_name = 'bau_pos')
+--        or table_name = 'kids_lugares_reais' order by 1, 2;
+--   select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint
+--     where conrelid in ('public.kids_treinos'::regclass, 'public.kids_praticantes'::regclass, 'public.kids_lugares_reais'::regclass) and contype = 'c' order by 1, 2;
+--   select tablename, policyname, cmd, roles, qual, with_check from pg_policies where tablename in ('kids_lugares_reais', 'kids_praticantes') order by 1, 2;
+--   select grantee, privilege_type from information_schema.column_privileges where table_name = 'kids_praticantes' and column_name = 'bau_pos' order by 1, 2;
+--   select has_table_privilege('anon', 'public.kids_lugares_reais', 'select') as anon_le;   -- esperado: false
+--   select indexname, indexdef from pg_indexes where tablename = 'kids_lugares_reais';
+--   select count(*) as treinos, count(*) filter (where cardinality(biomas) = 4) as com_os_4 from public.kids_treinos; -- os dois iguais

@@ -1,0 +1,44 @@
+MUTAÇÃO MANUAL item 4.2 (AbaExercicios.tsx): o campo do nome não chama mais limparErro()
+warning: in the working copy of 'src/funcionalidades/kids/componentes/admin/AbaExercicios.tsx', LF will be replaced by CRLF the next time Git touches it
+diff --git a/src/funcionalidades/kids/componentes/admin/AbaExercicios.tsx b/src/funcionalidades/kids/componentes/admin/AbaExercicios.tsx
+index c7cf893..6438e0d 100644
+--- a/src/funcionalidades/kids/componentes/admin/AbaExercicios.tsx
++++ b/src/funcionalidades/kids/componentes/admin/AbaExercicios.tsx
+@@ -71,7 +71,7 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin;
+         })}
+         <AvisoGravacao g={muda.g} onde="aposentar" />
+         <form className="kj-ad-acoes" onSubmit={(ev) => { ev.preventDefault(); void adicionar(); }}>
+-          <input value={nome} maxLength={40} onChange={(ev) => { limparErro(); setNome(ev.target.value); }} placeholder="Nome do exercício" aria-label="Nome do exercício" style={{ flex: 1, minWidth: 0 }} data-kids="nome-exercicio" />
++          <input value={nome} maxLength={40} onChange={(ev) => { setNome(ev.target.value); }} placeholder="Nome do exercício" aria-label="Nome do exercício" style={{ flex: 1, minWidth: 0 }} data-kids="nome-exercicio" />
+           <select value={medida} onChange={(ev) => { limparErro(); setMedida(ev.target.value as Medida); }} aria-label="Como se mede" data-kids="medida-exercicio">
+             {MEDIDAS.map((m) => <option key={m} value={m}>{rotuloMedida(m)}</option>)}
+           </select>
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-mapas.test.mjs
+
+✖ 1. editor: as 4 caixas, pelo menos 1 mapa, o limite de blocos por mapa e o cartão; o aviso vermelho de Exercícios e Crianças some ao mexer (44311.2746ms)
+﹣ 2. «Quem vai jogar agora?» com os mapas; saída fechada e cadeado; 3 blocos em 2 mapas até o Professor; a posição dos baús só anda na conclusão (3.2442ms) # TERRA_SO_TESTE
+﹣ 3. aba Baús: demonstração com senha escondida, colar da planilha com prévia e erros, trocar a lista; lista vazia desliga «Começar o jogo» (0.1214ms) # TERRA_SO_TESTE
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 45796.7394
+
+✖ failing tests:
+
+test at tests\navegador-kids-mapas.test.mjs:96:1
+✖ 1. editor: as 4 caixas, pelo menos 1 mapa, o limite de blocos por mapa e o cartão; o aviso vermelho de Exercícios e Crianças some ao mexer (44311.2746ms)
+  Error: Timed out waiting for document.querySelector('[data-kids=gravacao-exercicio]')===null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-mapas.test.mjs:106:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+[vigia] código 1; processos de teste mortos pelo vigia: 0
