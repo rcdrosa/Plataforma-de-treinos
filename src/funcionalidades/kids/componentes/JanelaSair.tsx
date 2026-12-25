@@ -116,7 +116,8 @@ export function JanelaSair({ criancas, onContinuarDepois, onEncerrar, onCancelar
           <>
             <p className="kj-ad-aviso kj-ad-aviso-vermelho" role="alert">{varias ? fraseDesistir : "Tem certeza? O progresso desta partida será perdido"}</p>
             <div className="kj-ad-acoes">
-              <button type="button" className="kj-ad-btn kj-ad-pri" disabled={ocupado || semEscolha} data-kids="confirmar-encerrar" onClick={() => void rodar(() => onEncerrar(ids))}>Sim, encerrar</button>
+              {/* «Circo dos 5 ajustes», item 5: nenhum dos dois botões puxa o olho (sem kj-ad-pri); com 2 ou mais, «Sim, desistir» */}
+              <button type="button" className="kj-ad-btn" disabled={ocupado || semEscolha} data-kids="confirmar-encerrar" onClick={() => void rodar(() => onEncerrar(ids))}>{varias ? "Sim, desistir" : "Sim, encerrar"}</button>
               <button type="button" className="kj-ad-btn" disabled={ocupado} onClick={() => setConfirmando(null)}>Não</button>
             </div>
           </>
