@@ -75,7 +75,7 @@ const marca = (o) => { if (process.env.TERRA_MARCAS) console.error(`[voltas] ${(
 const SO = process.env.TERRA_SO_TESTE; // ex.: "1" roda só o teste 1
 const so = (n) => ({ skip: Boolean(SO) && !SO.split(",").includes(n) && "TERRA_SO_TESTE" });
 const gravacao = () => b.evaluate("document.querySelector('[data-kids=gravacao-treino]')?.dataset.estado??'nenhum'");
-const caixa = (n) => b.evaluate(`(()=>{const el=document.querySelector(${js(`${bl(n)} [data-kids=exercicio-para-bloco]`)});return {valor:el.value,texto:el.options[el.selectedIndex]?.textContent??'',cinza:el.classList.contains('kj-ad-escolha-vazia')}})()`);
+const caixa = (n) => b.evaluate(`(()=>{const el=document.querySelector(${js(`${bl(n)} [data-kids=exercicio-para-bloco]`)});return {valor:el.value,texto:el.options[el.selectedIndex]?.textContent??'',cinza:getComputedStyle(el).color==='rgb(138, 143, 152)'}})()`);
 const desligado = (sel) => b.evaluate(`document.querySelector(${js(sel)})?.disabled===true`);
 
 /** Navegador limpo, um treino gravado (para "escolher outro treino"), PIN e os 3 exercícios. */

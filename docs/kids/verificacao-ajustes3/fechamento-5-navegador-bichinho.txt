@@ -1,0 +1,20 @@
+### 02:35:46 node scripts/local.mjs test:arquivo tests/navegador-kids-bichinho.test.mjs (TERRA_CAPTURAS=)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 1 apagado(s) (8 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-bichinho.test.mjs
+
+✔ o monstro do Gelo derrotado vira bichinho no mapa (quadro 5); antes de enfrentar, nada (64582.9289ms)
+✔ depois de recarregar a página no meio do jogo, o bichinho continua no mapa (1950.0021ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67979.5462
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 02:37:04

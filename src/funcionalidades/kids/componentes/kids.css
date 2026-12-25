@@ -151,6 +151,8 @@
 .kj-ad-mov{margin-left:auto;display:flex;gap:4px}
 .kj-admin .kj-ad-mov button{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;color:var(--ink)}
 .kj-admin select,.kj-admin input:not([type=checkbox]):not([type=range]){font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+/* a caixa de um bloco ainda sem escolha («Escolha um exercício…») em cinza; as opções da lista, na cor normal */
+.kj-admin select.kj-ad-escolha-vazia{color:#8a8f98}.kj-admin select.kj-ad-escolha-vazia option{color:var(--ink)}
 .kj-ad-dado{display:flex;align-items:center;gap:14px;background:var(--roxo-c);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:14px}
 .kj-ad-dado span{font-size:30px}
 .kj-ad-treinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px}
@@ -185,7 +187,6 @@
 .kj-ad-opcao>label{display:flex;gap:10px;align-items:center;cursor:pointer}
 .kj-ad-opcao:has(input[type=checkbox]:checked){border-color:var(--verde);background:var(--verde-c)}
 .kj-ad-opcao.kj-ad-off{opacity:.45}.kj-ad-opcao.kj-ad-off>label{cursor:not-allowed}
-.kj-ad-escolha-vazia{color:#8a8f98}.kj-ad-escolha-vazia option{color:#1f2430}
 .kj-ad-radios{display:flex;gap:12px;flex-wrap:wrap}.kj-ad-radios label{display:flex;gap:4px;align-items:center;cursor:pointer}
 .kj-ad-salva{display:inline-block;margin-top:2px;font-size:11px;font-weight:800;color:var(--roxo)}
 @media (max-width:860px){.kj-ad-grade,.kj-ad-lado,.kj-ad-duas{grid-template-columns:1fr}.kj-ad-resumo{grid-template-columns:repeat(2,1fr)}.kj-ad-esc{grid-template-columns:1fr}}
