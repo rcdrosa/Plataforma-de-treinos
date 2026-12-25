@@ -108,34 +108,97 @@ export function textoQuantidade(item) {
 /** "repetições" ou "segundos" (rótulo da medida). */
 export const rotuloMedida = (medida) => (medida === "segundos" ? "segundos" : "repetições");
 
-const series = (n) => `${n} ${n === 1 ? "série" : "séries"}`;
 /** "A", "A e B", "A, B e C". */
 const comE = (lista) => (lista.length <= 1 ? lista.join("") : `${lista.slice(0, -1).join(", ")} e ${lista.at(-1)}`);
 
+const vezes = (n) => `${n} ${n === 1 ? "vez" : "vezes"}`;
+const voltas = (n) => `${n} ${n === 1 ? "volta" : "voltas"}`;
+
 /**
- * O que a criança faz no bloco, numa frase:
- *   1 exercício: "10 repetições de Agachamento" (1 série, o texto de sempre) ou "3 séries de 10 repetições de Agachamento";
- *   voltas:      "3 séries. Em cada série: 10 repetições de Agachamento e 12 repetições de Flexão";
- *   sequência:   "3 séries de cada exercício, um por vez: 3 séries de 10 repetições de Agachamento; depois 3 séries de …";
- *   1 série com 2 ou mais (os dois modos dão o mesmo): "1 série: 10 repetições de Agachamento e 12 repetições de Flexão".
+ * A prévia do editor («A criança vai ler: …»), nas palavras da criança (voltas e vezes; «séries» fica só no editor):
+ *   1 exercício: "10 repetições de Agachamento" (1 série) ou "3 voltas de 10 repetições de Agachamento";
+ *   voltas:      "3 voltas. Em cada volta, nesta ordem: 10 repetições de Agachamento e 12 repetições de Flexão";
+ *   sequência:   "Um exercício por vez: 10 repetições de Agachamento, 3 vezes; depois 12 repetições de Flexão, 3 vezes";
+ *   1 série com 2 ou mais (os dois modos dão o mesmo; como antes): "1 série: 10 repetições de Agachamento e …".
  */
 export function textoDoBloco(item) {
   const b = blocoLido(item);
   if (!b) return "";
   const partes = b.exercicios.map(textoQuantidade);
-  if (partes.length === 1) return b.series === 1 ? partes[0] : `${series(b.series)} de ${partes[0]}`;
+  if (partes.length === 1) return b.series === 1 ? partes[0] : `${voltas(b.series)} de ${partes[0]}`;
   if (b.series === 1) return `1 série: ${comE(partes)}`;
-  if (b.modo === "sequencia") return `${series(b.series)} de cada exercício, um por vez: ${partes.map((p) => `${series(b.series)} de ${p}`).join("; depois ")}`;
-  return `${series(b.series)}. Em cada série: ${comE(partes)}`;
+  if (b.modo === "sequencia") return `Um exercício por vez: ${partes.map((p) => `${p}, ${vezes(b.series)}`).join("; depois ")}`;
+  return `${voltas(b.series)}. Em cada volta, nesta ordem: ${comE(partes)}`;
 }
 
-/** O bloco para a tela da criança: título, aviso do modo (com 2 ou mais exercícios) e uma linha por exercício, na ordem. */
-export function partesDoBloco(item) {
+/** A sequência anda um exercício por vez? (só com 2 ou mais exercícios e 2 ou mais séries; senão, voltas) */
+const porVez = (b) => b.modo === "sequencia" && b.exercicios.length >= 2 && b.series >= 2;
+
+/**
+ * Quantos passos (toques no botão) a criança dá no bloco («Circo dos 5 ajustes», item 1): 1 série = 1; voltas (ou um
+ * exercício só) = séries; sequência = séries × exercícios. 0 = bloco que não dá para ler.
+ */
+export function numeroDePassos(item) {
   const b = blocoLido(item);
-  if (!b) return { titulo: null, aviso: null, linhas: [] };
-  if (b.exercicios.length === 1) return { titulo: null, aviso: null, linhas: [textoDoBloco(b)] };
+  if (!b) return 0;
+  if (b.series === 1) return 1;
+  return porVez(b) ? b.series * b.exercicios.length : b.series;
+}
+
+/** O passo lido: inteiro de 0 até o último; ausente ou inválido = 0 (o primeiro). */
+export function passoValido(item, passo) {
+  const n = numeroDePassos(item);
+  return Number.isInteger(passo) && passo >= 0 && passo < n ? passo : 0;
+}
+
+/**
+ * Um passo do bloco para a tela da criança: título, aviso, as linhas do bloco (na ordem), qual linha fica em destaque
+ * (na sequência), o texto do botão e se este é o ÚLTIMO passo (só ele conclui a parada: «Acabei o bloco»).
+ *   1 série: como antes ("10 repetições de Agachamento" e «Acabei o exercício»; com 2 ou mais, «Bloco: 1 série»);
+ *   voltas:  «Volta 1 de 3», «Faça os exercícios nesta ordem» e a lista; botão «Acabei a volta» (um exercício só:
+ *            "Volta 1 de 3: 10 repetições de Agachamento");
+ *   sequência: a lista com o exercício da vez em destaque e o título «Agachamento: vez 1 de 3»; botão «Acabei esta vez».
+ */
+export function passoDoBloco(item, passo) {
+  const b = blocoLido(item);
+  if (!b) return { titulo: null, aviso: null, linhas: [], destaque: null, botao: "Acabei o exercício", ultimo: true, passo: 0, total: 0 };
+  const total = numeroDePassos(b);
+  const k = passoValido(b, passo);
+  const ultimo = k === total - 1;
   const linhas = b.exercicios.map(textoQuantidade);
-  if (b.series === 1) return { titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas };
-  if (b.modo === "sequencia") return { titulo: `Bloco: ${series(b.series)} de cada exercício`, aviso: "Faça todas as séries de cada exercício antes de passar para o próximo", linhas: linhas.map((l) => `${series(b.series)} de ${l}`) };
-  return { titulo: `Bloco: ${series(b.series)}`, aviso: "Em cada série, faça os exercícios nesta ordem", linhas };
+  const um = b.exercicios.length === 1;
+  const base = { destaque: null, ultimo, passo: k, total };
+  if (b.series === 1) {
+    return um ? { ...base, titulo: null, aviso: null, linhas, botao: "Acabei o exercício" }
+      : { ...base, titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas, botao: "Acabei o bloco" };
+  }
+  if (porVez(b)) {
+    const e = Math.floor(k / b.series);
+    return { ...base, titulo: `${b.exercicios[e].nome}: vez ${(k % b.series) + 1} de ${b.series}`, aviso: null, linhas, destaque: e, botao: ultimo ? "Acabei o bloco" : "Acabei esta vez" };
+  }
+  const volta = `Volta ${k + 1} de ${b.series}`;
+  const botao = ultimo ? "Acabei o bloco" : "Acabei a volta";
+  if (um) return { ...base, titulo: null, aviso: null, linhas: [`${volta}: ${linhas[0]}`], botao };
+  return { ...base, titulo: volta, aviso: "Faça os exercícios nesta ordem", linhas, botao };
+}
+
+/** Até 8 itens; com mais, os 8 primeiros e «…». */
+const ate8 = (lista) => (lista.length > 8 ? [...lista.slice(0, 8), "…"] : lista).join(", ");
+
+/**
+ * A explicação dos dois modos no editor, com o exemplo do PRÓPRIO bloco («Circo dos 5 ajustes», item 4):
+ *   voltas:    "Em voltas: Agachamento, Flexão, Agachamento, Flexão, Agachamento, Flexão";
+ *   sequencia: "Um exercício por vez: Agachamento 3 vezes, depois Flexão 3 vezes";
+ *   iguais:    com 1 série os dois jeitos dão o mesmo (o editor avisa embaixo).
+ */
+export function exemploDosModos(item) {
+  const b = blocoLido(item);
+  if (!b) return { voltas: "", sequencia: "", iguais: true };
+  const nomes = b.exercicios.map((e) => e.nome);
+  const emVoltas = Array.from({ length: b.series }, () => nomes).flat();
+  return {
+    voltas: `Em voltas: ${ate8(emVoltas)}`,
+    sequencia: `Um exercício por vez: ${nomes.map((n) => `${n} ${vezes(b.series)}`).join(", depois ")}`,
+    iguais: b.series === 1,
+  };
 }

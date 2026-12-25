@@ -1,0 +1,187 @@
+✔ número de passos: 1 série = 1; voltas e um exercício só = séries; sequência = séries × exercícios (1.118ms)
+✖ 1 série: tudo como antes (um passo só, que conclui) (1.6428ms)
+✖ voltas com 2 exercícios e 3 séries: «Volta k de 3», a lista na ordem, «Acabei a volta» e só a 3ª conclui (0.4157ms)
+✖ um exercício só com 3 séries (nos dois modos): «Volta 1 de 3: 10 repetições de Agachamento» (0.3062ms)
+✖ sequência com 2 exercícios e 3 séries: o passo da vez em destaque, «Acabei esta vez», e só o 6º conclui (0.8862ms)
+✔ na tela da criança (2 ou mais séries) não aparece «série»; passo inválido lê como o 1º (0.5161ms)
+✔ a prévia do editor («A criança vai ler») usa voltas e vezes, sem «séries» (0.1748ms)
+✔ avançar: passo 0 -> 1 -> 2; no último não passa dele; sem bloco reservado não muda nada (9.3368ms)
+✔ o passo não vaza para a próxima parada (0.5983ms)
+✔ partida salva: ida e volta preserva o passo; a de antes deste lote (sem o campo) e a estragada abrem no passo 0 (6.1433ms)
+✖ o registro continua 1 por bloco: jogar com todas as voltas dá os mesmos eventos e 100% (0.8874ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 6
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 543.8149
+
+✖ failing tests:
+
+test at tests\kids-voltas.test.mjs:36:1
+✖ 1 série: tudo como antes (um passo só, que conclui) (1.6428ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        aviso: null,
+        botao: 'Acabei o exercício',
+        destaque: null,
+  ...
+        total: 1,
+  +     ultimo: false
+  -     ultimo: true
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-voltas.test.mjs:37:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { destaque: null, ultimo: false, passo: 0, total: 1, titulo: null, aviso: null, linhas: [Array], botao: 'Acabei o exercício' } ],
+    expected: [ { titulo: null, aviso: null, linhas: [Array], destaque: null, botao: 'Acabei o exercício', ultimo: true, passo: 0, total: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-voltas.test.mjs:41:1
+✖ voltas com 2 exercícios e 3 séries: «Volta k de 3», a lista na ordem, «Acabei a volta» e só a 3ª conclui (0.4157ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        aviso: 'Faça os exercícios nesta ordem',
+        botao: 'Acabei a volta',
+        destaque: null,
+  ...
+        aviso: 'Faça os exercícios nesta ordem',
+  +     botao: 'Acabei a volta',
+  -     botao: 'Acabei o bloco',
+        destaque: null,
+        linhas: [
+          '10 repetições de Agachamento',
+          '12 repetições de Flexão'
+        ],
+  ...
+        total: 3,
+  +     ultimo: false
+  -     ultimo: true
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-voltas.test.mjs:43:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { destaque: null, ultimo: false, passo: 0, total: 3, titulo: 'Volta 1 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], botao: 'Acabei a volta' }, { destaque: null, ultimo: false, passo: 1, total: 3, titulo: 'Volta 2 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], botao: 'Acabei a volta' }, { destaque: null, ultimo: false, passo: 2, total: 3, titulo: 'Volta 3 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], botao: 'Acabei a volta' } ],
+    expected: [ { titulo: 'Volta 1 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], destaque: null, botao: 'Acabei a volta', ultimo: false, passo: 0, total: 3 }, { titulo: 'Volta 2 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], destaque: null, botao: 'Acabei a volta', ultimo: false, passo: 1, total: 3 }, { titulo: 'Volta 3 de 3', aviso: 'Faça os exercícios nesta ordem', linhas: [Array], destaque: null, botao: 'Acabei o bloco', ultimo: true, passo: 2, total: 3 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-voltas.test.mjs:50:1
+✖ um exercício só com 3 séries (nos dois modos): «Volta 1 de 3: 10 repetições de Agachamento» (0.3062ms)
+  AssertionError [ERR_ASSERTION]: voltas
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        null,
+        [
+          'Volta 1 de 3: 10 repetições de Agachamento'
+  ...
+        ],
+  +     'Acabei a volta',
+  +     false
+  -     'Acabei o bloco',
+  -     true
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-voltas.test.mjs:53:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ null, [Array], 'Acabei a volta', false ], [ null, [Array], 'Acabei a volta', false ], [ null, [Array], 'Acabei a volta', false ] ],
+    expected: [ [ null, [Array], 'Acabei a volta', false ], [ null, [Array], 'Acabei a volta', false ], [ null, [Array], 'Acabei o bloco', true ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-voltas.test.mjs:61:1
+✖ sequência com 2 exercícios e 3 séries: o passo da vez em destaque, «Acabei esta vez», e só o 6º conclui (0.8862ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        'Agachamento: vez 1 de 3',
+        0,
+        'Acabei esta vez',
+  ...
+        1,
+  +     'Acabei esta vez',
+  +     false
+  -     'Acabei o bloco',
+  -     true
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-voltas.test.mjs:63:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'Agachamento: vez 1 de 3', 0, 'Acabei esta vez', false ], [ 'Agachamento: vez 2 de 3', 0, 'Acabei esta vez', false ], [ 'Agachamento: vez 3 de 3', 0, 'Acabei esta vez', false ], [ 'Flexão: vez 1 de 3', 1, 'Acabei esta vez', false ], [ 'Flexão: vez 2 de 3', 1, 'Acabei esta vez', false ], [ 'Flexão: vez 3 de 3', 1, 'Acabei esta vez', false ] ],
+    expected: [ [ 'Agachamento: vez 1 de 3', 0, 'Acabei esta vez', false ], [ 'Agachamento: vez 2 de 3', 0, 'Acabei esta vez', false ], [ 'Agachamento: vez 3 de 3', 0, 'Acabei esta vez', false ], [ 'Flexão: vez 1 de 3', 1, 'Acabei esta vez', false ], [ 'Flexão: vez 2 de 3', 1, 'Acabei esta vez', false ], [ 'Flexão: vez 3 de 3', 1, 'Acabei o bloco', true ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-voltas.test.mjs:148:1
+✖ o registro continua 1 por bloco: jogar com todas as voltas dá os mesmos eventos e 100% (0.8874ms)
+  AssertionError [ERR_ASSERTION]: chegou ao último passo
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-voltas.test.mjs:154:47)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

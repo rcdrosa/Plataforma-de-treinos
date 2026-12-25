@@ -2,7 +2,7 @@ export type Medida = "repeticoes" | "segundos";
 export type ModoBloco = "voltas" | "sequencia";
 export type ItemTreinoNovo = { exercicio_id: string | null; nome: string; medida: Medida; quantidade: number };
 export type BlocoTreino = { tipo: "bloco"; series: number; modo: ModoBloco; exercicios: ItemTreinoNovo[] };
-export type PartesDoBloco = { titulo: string | null; aviso: string | null; linhas: string[] };
+export type PassoDoBloco = { titulo: string | null; aviso: string | null; linhas: string[]; destaque: number | null; botao: string; ultimo: boolean; passo: number; total: number };
 export const MEDIDAS: readonly Medida[];
 export const MODOS: readonly ModoBloco[];
 export function chaveDoNome(nome: unknown): string;
@@ -15,4 +15,7 @@ export function treinoUsaExercicio(itens: unknown, ex: { id: string; nome: strin
 export function textoQuantidade(item: Pick<ItemTreinoNovo, "nome" | "medida" | "quantidade">): string;
 export function rotuloMedida(medida: string): string;
 export function textoDoBloco(item: unknown): string;
-export function partesDoBloco(item: unknown): PartesDoBloco;
+export function numeroDePassos(item: unknown): number;
+export function passoValido(item: unknown, passo: unknown): number;
+export function passoDoBloco(item: unknown, passo: unknown): PassoDoBloco;
+export function exemploDosModos(item: unknown): { voltas: string; sequencia: string; iguais: boolean };

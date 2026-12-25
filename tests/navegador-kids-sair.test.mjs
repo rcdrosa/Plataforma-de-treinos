@@ -46,6 +46,8 @@ const sessoesGravadas = () => ler("terra-kids-sessoes-v1");
 const partidas = () => ler("terra-kids-partidas-v1");
 const criancas = () => ler("terra-kids-praticantes-v1");
 const idDe = async (nome) => (await criancas()).find((c) => c.nome === nome)?.id;
+/** O texto e se tem o destaque forte (kj-ad-pri) dos dois botões da confirmação de desistir («Circo dos 5 ajustes», item 5). */
+const botoesConfirmar = () => b.evaluate("[...document.querySelector('[data-kids=confirmar-encerrar]').parentElement.querySelectorAll('button')].map(x=>[x.innerText,x.classList.contains('kj-ad-pri')])");
 const textoJanela = () => b.evaluate("document.querySelector('[data-kids=janela-sair]')?.innerText??''");
 const desligado = (sel) => b.evaluate(`document.querySelector(${js(sel)})?.disabled===true`);
 
@@ -120,6 +122,7 @@ test("1. duas crianças: \"Quem sai?\" sem ninguém marcado; encerrar só a Lia 
   await clicar("[data-kids=encerrar]");
   await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
   assert.match(await textoJanela(), /Desistir da partida de Lia\? O progresso será perdido\. Beto continua jogando\./);
+  assert.deepEqual(await botoesConfirmar(), [["Sim, desistir", false], ["Não", false]], "com 2 ou mais: «Sim, desistir» e nenhum dos dois em destaque");
   await capturar("sair-confirmar.png");
   await clicar("[data-kids=confirmar-encerrar]");
   await b.waitFor(`!(${existe("[data-kids=janela-sair]")})`, 30000);
@@ -159,6 +162,7 @@ test("2. continuar mais tarde só o Beto; com UMA criança a janela é a de semp
   await clicar("[data-kids=encerrar]");
   await b.waitFor(existe("[data-kids=confirmar-encerrar]"));
   assert.match(await textoJanela(), /Tem certeza\? O progresso desta partida será perdido/);
+  assert.deepEqual(await botoesConfirmar(), [["Sim, encerrar", false], ["Não", false]], "com UMA criança: «Sim, encerrar», também sem destaque");
   await clicar("[data-kids=confirmar-encerrar]");
   await b.waitFor(existe("[data-kids=pin-ricardo]"), 30000);
   assert.deepEqual(await emJogo(), []);

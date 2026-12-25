@@ -151,6 +151,8 @@
 .kj-ad-mov{margin-left:auto;display:flex;gap:4px}
 .kj-admin .kj-ad-mov button{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;color:var(--ink)}
 .kj-admin select,.kj-admin input:not([type=checkbox]):not([type=range]){font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+/* a caixa de um bloco ainda sem escolha («Escolha um exercício…») em cinza; as opções da lista, na cor normal */
+.kj-admin select.kj-ad-escolha-vazia{color:#8a8f98}.kj-admin select.kj-ad-escolha-vazia option{color:var(--ink)}
 .kj-ad-dado{display:flex;align-items:center;gap:14px;background:var(--roxo-c);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:14px}
 .kj-ad-dado span{font-size:30px}
 .kj-ad-treinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px}
@@ -211,3 +213,4 @@
 .kj-ad-bloco{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin-top:10px}
 .kj-bloco-aviso{font-size:18px;font-weight:700;margin:6px 0 2px}
 .kj-bloco-lista{margin:4px 0 0;padding-left:1.6em;text-align:left;display:inline-block;font-size:26px;list-style:decimal}
+.kj-bloco-lista li.kj-bloco-vez{font-weight:800;background:rgba(255,214,90,.35);border-radius:8px;padding:0 .3em}

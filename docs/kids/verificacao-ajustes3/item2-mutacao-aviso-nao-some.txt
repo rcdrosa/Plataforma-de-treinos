@@ -1,0 +1,28 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 11 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-voltas.test.mjs
+
+✖ 1. editor: «Escolha um exercício…», o exemplo dos modos e o aviso vermelho que some ao mexer (65561.5191ms)
+﹣ 2. a criança: «Volta 1 de 3» até «Acabei o bloco», recarregar no meio da 2ª volta, e um exercício por vez (3.928ms) # TERRA_SO_TESTE
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 67009.9246
+
+✖ failing tests:
+
+test at tests\navegador-kids-voltas.test.mjs:104:1
+✖ 1. editor: «Escolha um exercício…», o exemplo dos modos e o aviso vermelho que some ao mexer (65561.5191ms)
+  Error: Timed out waiting for document.querySelector('[data-kids=gravacao-treino]')===null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-voltas.test.mjs:154:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+[vigia] código 1; processos de teste mortos pelo vigia: 0
