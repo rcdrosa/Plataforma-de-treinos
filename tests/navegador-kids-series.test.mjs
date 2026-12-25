@@ -42,13 +42,30 @@ const treinosGuardados = () => b.evaluate("JSON.parse(localStorage.getItem('terr
 const bl = (n) => `[data-kids=bloco][data-bloco="${n}"]`;
 const nomesDoBloco = (n) => b.evaluate(`[...document.querySelectorAll(${js(`${bl(n)} [data-kids=item-treino]`)})].map(x=>x.dataset.exercicio)`);
 
-async function capturar(nome) {
+/** Com `sel`, fotografa o elemento inteiro (também a parte fora da tela); sem ele, só o que está na tela. */
+async function capturar(nome, sel) {
   const pasta = process.env.TERRA_CAPTURAS;
   if (!pasta) return;
   await mkdir(pasta, { recursive: true });
   const esconder = "[...document.body.querySelectorAll('*')].filter(el=>!el.closest('.kj-tela,.kj-admin,.kj-ad-modal')&&getComputedStyle(el).position==='fixed')";
   await b.evaluate(`${esconder}.forEach(el=>{el.dataset.capturaEscondido=el.style.visibility||'-';el.style.visibility='hidden'})`);
-  const { data } = await b.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  // a administração rola dentro de uma caixa da altura da janela: para caber o elemento inteiro, a janela cresce
+  // (só durante a foto) até a altura dele, e volta ao tamanho de antes
+  let caixa = null;
+  if (sel) {
+    // a barra de cima fica presa (sticky) e cobriria o começo do elemento: solta só durante a foto
+    await b.evaluate("[...document.querySelectorAll('*')].filter(el=>getComputedStyle(el).position==='sticky').forEach(el=>{el.dataset.capturaSticky='1';el.style.position='static'})");
+    const alto = await b.evaluate(`(()=>{const el=document.querySelector(${js(sel)});el.scrollIntoView({block:'start'});const r=el.getBoundingClientRect();return Math.ceil(r.top+r.height+40)})()`);
+    const largura = await b.evaluate("innerWidth");
+    await b.send("Emulation.setDeviceMetricsOverride", { width: largura, height: Math.max(alto, 480), deviceScaleFactor: 1, mobile: false });
+    await b.waitFor(`innerHeight>=${Math.max(alto, 480)}`);
+    caixa = await b.evaluate(`(()=>{const el=document.querySelector(${js(sel)});el.scrollIntoView({block:'start'});const r=el.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height,scale:1}})()`);
+  }
+  const { data } = await b.send("Page.captureScreenshot", caixa ? { format: "png", clip: caixa } : { format: "png", captureBeyondViewport: false });
+  if (sel) {
+    await b.send("Emulation.clearDeviceMetricsOverride", {});
+    await b.evaluate("document.querySelectorAll('[data-captura-sticky]').forEach(el=>{el.style.position='';delete el.dataset.capturaSticky})");
+  }
   await b.evaluate("document.querySelectorAll('[data-captura-escondido]').forEach(el=>{el.style.visibility=el.dataset.capturaEscondido==='-'?'':el.dataset.capturaEscondido;delete el.dataset.capturaEscondido})");
   await writeFile(path.join(pasta, nome), Buffer.from(data, "base64"));
 }
@@ -116,7 +133,7 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
   await b.waitFor("document.querySelector('[data-kids=gravacao-treino]')?.dataset.estado==='erro'", 30000);
   assert.match(await texto("[data-kids=gravacao-treino]"), /O bloco 3 não tem exercício\. Ponha pelo menos 1 ou tire o bloco\./);
   assert.equal((await treinosGuardados()).some((t) => t.nome === "Treino em blocos"), false, "recusado: nada gravado");
-  await capturar("series-editor-erro.png");
+  await capturar("series-editor-erro.png", "[data-kids=editor-treino]");
   await clicar(`${bl(3)} [data-kids=tirar-bloco]`);
   await b.waitFor(`!(${existe(bl(3))})`);
 
@@ -142,7 +159,7 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
   await planeta.selecionar(`${bl(2)} [data-kids=exercicio-para-bloco]`, "Prancha");
   await clicar(`${bl(2)} [data-kids=mais-exercicio]`);
   await b.waitFor(existe(`${bl(2)} [data-kids=item-treino][data-exercicio=Prancha]`));
-  await capturar("series-editor.png");
+  await capturar("series-editor.png", "[data-kids=editor-treino]");
 
   marca("movidos");
   await clicar("[data-kids=salvar-treino]");

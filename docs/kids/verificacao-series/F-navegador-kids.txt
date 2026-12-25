@@ -1,0 +1,49 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids.test.mjs
+
+✔ 1. uma criança: administração (treino e fila) → bichinho → dado → baús, monstros e figurinha → Professor Terrinha; guardada uma vez (77750.9056ms)
+✔ 2. duas abas com sorteios diferentes: trocar e voltar não perde nada; a de trás fica pausada (24586.0131ms)
+✔ 3. adicionar criança com uma parada aberta: a primeira volta na mesma parada, sem perder nada (10559.8522ms)
+✖ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (120015.4915ms)
+✖ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (81597.4065ms)
+✖ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (60107.1303ms)
+✔ 7. música: depois de reabrir a página no meio do jogo, volta no primeiro clique; o botão mostra se está ligada (2430.7218ms)
+✔ 7b. música desligada pelo botão continua desligada depois de recarregar a página (G2) (1766.0884ms)
+✔ 8. duas abas do navegador: a segunda mostra o aviso e não grava; quando a primeira sai do jogo, a segunda assume (6625.1156ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 386839.3383
+
+✖ failing tests:
+
+test at tests\navegador-kids.test.mjs:186:1
+✖ 4. recarregar no meio: enquanto os arquivos carregam (ou se a carga falha e sai pelo ← Menu), o jogo guardado não é apagado (120015.4915ms)
+  'test timed out after 120000ms'
+
+test at tests\navegador-kids.test.mjs:226:1
+✖ 5. teclado: digitar 'wasd' na caixa Registrar erro vai para a caixa e não anda; A anda para a esquerda e D para a direita (81597.4065ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:223:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:227:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\navegador-kids.test.mjs:255:1
+✖ 6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena, de aba e ao recarregar; troca pela borda com íris (60107.1303ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=mapa]")!==null&&window.__terraKids!==undefined&&window.__terraKids.cena!==null&&window.__terraKids.iris===1
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async noMapaDe (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:223:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids.test.mjs:256:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+[vigia] código 1; processos de teste mortos pelo vigia: 0

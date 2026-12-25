@@ -1,0 +1,43 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (78 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-series.test.mjs
+
+✖ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (123701.5034ms)
+✖ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só (2605.4132ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129135.6622
+
+✖ failing tests:
+
+test at tests\navegador-kids-series.test.mjs:78:1
+✖ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (123701.5034ms)
+  Error: Timed out waiting for document.querySelectorAll('[data-kids=bloco]').length===2
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-series.test.mjs:83:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at tests\navegador-kids-series.test.mjs:174:1
+✖ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, com um clique só (2605.4132ms)
+  AssertionError [ERR_ASSERTION]: clicar [data-kids=novo-bloco]
+      at clicar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:8:40)
+      at async porBloco (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:41:5)
+      at async Object.treinoEmBlocos (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-admin-navegador.mjs:67:33)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-series.test.mjs:176:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

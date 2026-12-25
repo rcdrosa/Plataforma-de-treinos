@@ -1,0 +1,17 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-comemoracao.test.mjs
+
+✔ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (103122.0204ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104600.2403
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
