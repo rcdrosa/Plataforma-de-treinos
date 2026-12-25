@@ -143,8 +143,18 @@ Cada comando rodou sozinho, com a saída inteira em `fechamento-*.txt`:
 | lint | 0 erros, 0 avisos |
 | build | ok |
 | test:rapido | 1579 testes: 1578 passam, 0 falham, 1 pulado |
-| navegador Kids (15 arquivos, um por vez) | ⟨NAVEGADOR⟩ |
-| suíte inteira (`test:all`, uma vez, 120 s por teste) | ⟨SUITE⟩ |
+| navegador Kids (15 arquivos, um por vez) | 1ª volta: 56 passam, 4 falham (admin 2, admin-ajustes-2 1, séries 1), todas por causa deste lote (abaixo). Depois do conserto: os 3 arquivos de novo (`*-depois.txt`), 10/10. Total: 60/60 |
+| suíte inteira (`test:all`, uma vez, 120 s por teste) | 1698 testes: 1691 passam, 4 falham, 1 cancelado, 2 pulados. As falhas são todas fora do Kids, em 2 arquivos (`navegador-celebracao-treino`, `navegador-conquistas-reais`): tempo esgotado e «Vite did not start» com a máquina cheia. Sozinhos, depois da suíte: 6/6 e 9/9 (`fechamento-7-sozinho-*.txt`). Como passam sozinhos neste ramo, não rodei na `main` |
+
+As 4 falhas da 1ª volta tiveram duas causas:
+- **O Supabase falso por HTTP não conhecia o 009** (admin e admin-ajustes-2). Ele respondia a tabela nova como se
+  existisse, e o app concluía «009 aplicado, lista vazia», então «Começar o jogo» ficava desligado. Corrigi o
+  falso (`tests/helpers/kids-postgrest-falso.mjs`) para imitar o banco de hoje, como já fazia com o 006 e o 007:
+  sem o `com009`, a tabela não existe (PGRST205) e as colunas `biomas` e `bau_pos` também não (42703/PGRST204).
+  Não é defeito do app. O teste mostrou que o app responde certo ao que o banco diz.
+- **Séries:** no modo local (que se comporta como o banco com o 009), o cartão agora mostra «· 4 mapas», como o
+  pedido manda. Atualizei a expectativa. O «Treino antigo», sem o campo, aparece com os 4 mapas: é a leitura
+  única funcionando.
 
 ## Decisões que tomei sozinho
 
@@ -196,4 +206,9 @@ capturas. O uso real começa quando o 009 for aplicado e o Ricardo colar a plani
 6. **Versão do Postgres do teste.** O PGlite do teste é de outra versão que a da produção. As consultas
    «Para conferir» existem para confirmar no banco real.
 
-Motor que rodou: Opus 5.5 · potência [NÃO VERIFICADO] (pedido: Opus 5.6 · Alto; diferente) — ⟨CALIBRAÇÃO⟩
+## Tempo
+
+De 04:39 a cerca de 06:55 (26/12), umas 2 h 15, abaixo das 3,5–4,5 h previstas. A divisão é estimada: uns 60 min
+de código e uns 75 min de verificação. A suíte inteira levou 49 min.
+
+Motor que rodou: Opus 5.5 · potência [NÃO VERIFICADO] (pedido: Opus 5.6 · Alto; diferente) — suficiente
