@@ -29,7 +29,9 @@ const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusa
 // as sessões. Só deste navegador: com a nuvem ligada as crianças e as sessões vão para as tabelas kids_* do Supabase.
 // Planeta Terrinha (006): no modo local também os exercícios Kids, as filas e as partidas salvas, e a escolha
 // "música desligada" (técnica). Mesma classificação das outras terra-kids-*.
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-base-zerada-v1","terra-base-epoca-vista-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1","terra-kids-exercicios-v1","terra-kids-filas-v1","terra-kids-partidas-v1","terra-kids-musica-v1"];
+// terra-kids-lugares-v1 (M-20261225-02): no modo local, a lista dos lugares dos baús (com as senhas); só deste
+// navegador, como as outras terra-kids-* (na nuvem ela fica na tabela kids_lugares_reais, só para a equipe).
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-base-zerada-v1","terra-base-epoca-vista-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1","terra-kids-exercicios-v1","terra-kids-filas-v1","terra-kids-partidas-v1","terra-kids-musica-v1","terra-kids-lugares-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);

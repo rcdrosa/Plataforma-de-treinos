@@ -138,20 +138,9 @@ export const PERSONAGENS = Object.freeze([
   { id: "unicornio-dourado", nome: "Unicórnio Dourado", provisorio: { de: "uni.png", matiz: 40 } },
 ]);
 
-/**
- * Lugares do mundo real para os baús (SINTÉTICOS): a charada leva ao lugar; lá a criança acha a senha de 2 dígitos.
- * O Vinicius manda a lista real; as charadas ficam aqui.
- */
-export const LUGARES_REAIS = Object.freeze([
-  { id: "tv", lugar: "embaixo da TV", charada: "Onde mora o desenho animado? Olhe embaixo dela!", senha: "37" },
-  { id: "geladeira", lugar: "na porta da geladeira", charada: "Sou fria por dentro e guardo o lanche. Procure na minha porta!", senha: "52" },
-  { id: "tapete", lugar: "embaixo do tapete", charada: "Todo mundo pisa em mim e eu não reclamo. Olhe embaixo de mim!", senha: "18" },
-  { id: "almofada", lugar: "atrás da almofada do sofá", charada: "Sou fofinha e fico no sofá. Olhe atrás de mim!", senha: "64" },
-  { id: "porta", lugar: "atrás da porta do quarto", charada: "Abro e fecho o dia inteiro. Olhe atrás de mim!", senha: "29" },
-  { id: "vaso", lugar: "perto do vaso de planta", charada: "Tenho folhas mas não sou livro. Procure perto de mim!", senha: "73" },
-  { id: "estante", lugar: "na prateleira mais baixa da estante", charada: "Guardo livros em degraus. Olhe no meu degrau mais baixo!", senha: "45" },
-  { id: "cadeira", lugar: "embaixo da cadeira da mesa", charada: "Tenho quatro pernas e não ando. Olhe embaixo de mim!", senha: "81" },
-]);
+// Os lugares do mundo real dos baús (charada e senha) saíram daqui (M-20261225-02, item 3): a lista real fica só no
+// banco (kids_lugares_reais, 009), importada da planilha na aba Baús; a de demonstração (inventada) está em
+// dados/lugares-demonstracao.mjs.
 
 /** Tarefinhas de quem perde a 1ª partida contra o monstro (NÃO contam como exercício do treino). */
 export const TAREFINHAS = Object.freeze([

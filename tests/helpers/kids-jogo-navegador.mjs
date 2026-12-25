@@ -1,6 +1,6 @@
 // Planeta Terrinha nos testes de navegador: os passos dentro do jogo (dado, levar o personagem às paradas pelo atalho
 // de desenvolvimento window.__terraKids e resolvê-las). Espera CONDIÇÕES (waitFor), nunca pausa fixa.
-import { LUGARES_REAIS, PROFESSOR_TERRA } from "../../src/funcionalidades/kids/config/temporada-1.mjs";
+import { PROFESSOR_TERRA } from "../../src/funcionalidades/kids/config/temporada-1.mjs";
 
 export function ajudasDoJogo(b) {
   const js = (v) => JSON.stringify(v);
@@ -37,7 +37,7 @@ export function ajudasDoJogo(b) {
     await b.waitFor(existe("[data-kids=area-zoom]"), 30000);
     if (p.tipo === "bau") {
       await b.waitFor(existe("[data-kids=painel-bau]"), 30000);
-      const senha = LUGARES_REAIS.find((l) => l.id === p.lugarReal).senha;
+      const senha = p.bau.senha; // o retrato do lugar guardado na parada (M-20261225-02)
       for (const t of senha) await clicar(`[data-tecla=${js(t)}]`);
       await b.waitFor(`document.querySelector('[data-kids=visor]').textContent===${js(senha)}`);
       await clicar("[data-tecla=OK]");

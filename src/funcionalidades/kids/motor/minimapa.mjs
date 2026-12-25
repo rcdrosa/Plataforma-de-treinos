@@ -3,6 +3,16 @@
 // sem cobrir o placar (canto de cima à esquerda, até 312 px) nem o personagem (centro da tela, a câmera o segue).
 import { NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH } from "../nevoa.mjs";
 
+/**
+ * Como a cena aparece no minimapa: "fechado" (bioma fora dos mapas do treino: escuro com cadeado; «mapas por treino»,
+ * M-20261225-02, item 1.6; vale também com o mapa revelado no modo teste), "visitado" (a miniatura com a névoa) ou
+ * "escondido" (o "?"). A Vila nunca fecha. Sem `abertos`: como antes deste lote.
+ */
+export function estadoNoMinimapa(cena, visitadas, abertos) {
+  if (cena !== "vila" && Array.isArray(abertos) && !abertos.includes(cena)) return "fechado";
+  return visitadas && Object.prototype.hasOwnProperty.call(visitadas, cena) && visitadas[cena] ? "visitado" : "escondido";
+}
+
 const PROPORCAO = 200 / 1920;
 const PAD = 10, GAP = 2;
 const PLACAR = 12 + 300 + 8; // margem + largura máxima do placar + folga

@@ -7,6 +7,7 @@
 // Tudo ou nada POR CRIANÇA: se o abandono de uma não grava, ela fica com a sessão de antes (nada muda para ela) e vai
 // para `falhas`; as outras reiniciam. A sessão nova só existe depois de a antiga estar gravada: as duas nunca rodam juntas.
 // Uma sessão concluída (fase "fim") não reinicia: o treino dela já foi feito.
+import { bauDaParada } from "./encontros.mjs";
 import { criarSessao } from "./sessao.mjs";
 
 /** As sessões que o reinício troca: as que ainda não terminaram (na tela do dado ou em jogo). */
@@ -14,15 +15,25 @@ export function sessoesParaReiniciar(grupo) {
   return grupo.abas.filter((s) => s.fase === "dado" || s.fase === "jogo");
 }
 
-/** A sessão nova da mesma criança: mesmo treino, item da fila, bichinho e opções; dado, mapa e névoa do zero. */
+/**
+ * A sessão nova da mesma criança: mesmo treino (com os mapas da partida), item da fila, bichinho e opções; dado, mapa
+ * e névoa do zero. Os baús (M-20261225-02, item 3): os MESMOS códigos, na mesma ordem (os retratos da missão antiga
+ * viram a lista, a partir do 0), e a mesma posição usada; reiniciar não anda a posição da criança.
+ */
 export function sessaoReiniciada(antiga, { id, semente }) {
-  return criarSessao({
+  const retratos = antiga.missao.paradas.filter((p) => p.tipo === "bau").map((p) => ({ id: String(p.lugarReal ?? ""), ...bauDaParada(p) }));
+  const nova = criarSessao({
     id, semente,
     praticante: { ...antiga.praticante },
     treino: antiga.treino,
     filaItemId: antiga.filaItemId ?? null,
     opcoes: antiga.opcoes,
+    baus: { lugares: retratos, posicao: 0 },
   });
+  const usada = antiga.missao.posicaoBaus;
+  const missao = { ...nova.missao };
+  if (typeof usada === "number") missao.posicaoBaus = usada; else delete missao.posicaoBaus;
+  return { ...nova, missao };
 }
 
 /**

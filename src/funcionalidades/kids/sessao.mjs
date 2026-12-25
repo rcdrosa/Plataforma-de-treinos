@@ -3,6 +3,7 @@
 // mexido pelo motor; aqui só se guarda e se lê.
 import { BIOMAS, CENAS, INICIO, VELOCIDADE } from "./config/temporada-1.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
+import { biomasLidos } from "./biomas-treino.mjs";
 import { criarMissao } from "./missao.mjs";
 import { itensLidos, passoValido } from "./itens-treino.mjs";
 import { NEVOA_COLUNAS, NEVOA_LINHAS, criarNevoa, nevoaDoTexto, nevoaParaTexto } from "./nevoa.mjs";
@@ -12,15 +13,17 @@ export const NOME_BIOMA = Object.freeze(Object.fromEntries(CENAS.map((c) => [c.i
 /**
  * Sessão nova (fase "dado": falta a criança rolar o dado e dar OK). `filaItemId`: o item da fila da criança que esta
  * sessão joga (Planeta Terrinha, D2); null quando o jogo não veio da fila (sem o 006).
+ * «Mapas por treino» (M-20261225-02): a cópia do treino guarda os mapas lidos (o ajuste do «Quem vai jogar agora?»
+ * chega aqui na cópia e não volta para o treino salvo). `baus` = { lugares, posicao } dos baús (criarMissao).
  */
-export function criarSessao({ id, praticante, treino, opcoes, semente, filaItemId = null }) {
+export function criarSessao({ id, praticante, treino, opcoes, semente, filaItemId = null, baus }) {
   const nevoas = {};
   for (const c of CENAS) nevoas[c.id] = criarNevoa();
-  const copia = { ...treino, itens: itensLidos(treino.itens) };
+  const copia = { ...treino, itens: itensLidos(treino.itens), biomas: biomasLidos(treino.biomas) };
   return {
     id, praticante, treino: copia, filaItemId,
     opcoes: { velocidade: opcoes?.velocidade ?? VELOCIDADE.padrao, modoTeste: Boolean(opcoes?.modoTeste) },
-    missao: criarMissao(copia, semente),
+    missao: criarMissao(copia, semente, baus),
     fase: "dado",
     estados: {},
     proximoExercicio: 0,
@@ -31,6 +34,11 @@ export function criarSessao({ id, praticante, treino, opcoes, semente, filaItemI
     mapa: { cena: INICIO.cena, x: INICIO.x, y: INICIO.y, direcao: 0, nevoas, visitadas: { [INICIO.cena]: true } },
     salva: false,
   };
+}
+
+/** Os mapas abertos desta sessão (o motor fecha a saída da Vila para os outros). Partida de antes = os 4. */
+export function biomasAbertos(sessao) {
+  return biomasLidos(sessao?.treino?.biomas);
 }
 
 /** OK do dado: começa o relógio e o jogo (na Vila). */

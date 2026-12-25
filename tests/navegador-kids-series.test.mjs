@@ -12,7 +12,6 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { LUGARES_REAIS } from "../src/funcionalidades/kids/config/temporada-1.mjs";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
 import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
 import { ajudasDoJogo } from "./helpers/kids-jogo-navegador.mjs";
@@ -182,7 +181,7 @@ async function abrirBloco(p) {
   await b.waitFor(existe("[data-kids=area-zoom]"), 30000);
   if (p.tipo === "bau") {
     await b.waitFor(existe("[data-kids=painel-bau]"), 30000);
-    const senha = LUGARES_REAIS.find((l) => l.id === p.lugarReal).senha;
+    const senha = p.bau.senha; // o retrato do lugar guardado na parada (M-20261225-02)
     for (const t of senha) await clicar(`[data-tecla=${js(t)}]`);
     await b.waitFor(`document.querySelector('[data-kids=visor]').textContent===${js(senha)}`);
     await clicar("[data-tecla=OK]");

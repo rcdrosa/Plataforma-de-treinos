@@ -2,7 +2,6 @@ export type IdCena = "vila" | "gelo" | "floresta" | "deserto" | "pantano";
 export type Saida = { s: "N" | "S" | "E" | "W"; c: number; to: string; ex: number; ey: number };
 export type LugarParada = { n: number; x: number; y: number; nome: string; cena?: { caminho: number[][]; evento: number[] } };
 export type Personagem = { id: string; nome: string; provisorio: { de: string; matiz: number } };
-export type LugarReal = { id: string; lugar: string; charada: string; senha: string };
 
 export const TEMPORADA: number;
 export const CENAS: ReadonlyArray<{ id: string; nome: string; musica?: string; musicaMonstro?: string }>;
@@ -24,7 +23,6 @@ export const AMALDICOADO_VOLTA_SE_MONSTRO_VAI_EMBORA: boolean;
 export const VEU_ROXO_NO_MAPA: number;
 export const CICLO_TERRINHA: Readonly<{ exercicios: readonly string[]; voltas: number; quadrosPorSegundo: number }>;
 export const PERSONAGENS: readonly Personagem[];
-export const LUGARES_REAIS: readonly LugarReal[];
 export const TAREFINHAS: readonly string[];
 export const SEQUENCIAS_MONSTRO: readonly string[];
 export const NEVOA: Readonly<{ min: number; max: number; padrao: number }>;

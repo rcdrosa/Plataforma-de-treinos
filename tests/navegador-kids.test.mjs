@@ -13,7 +13,7 @@ import { writeFile as gravarArquivo } from "node:fs/promises";
 import { join as juntarCaminho } from "node:path";
 import { criarPastaKidsFalsa, mp3Silencioso } from "./helpers/kids-arquivos-falsos.mjs";
 import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
-import { LUGARES_REAIS, PROFESSOR_TERRA } from "../src/funcionalidades/kids/config/temporada-1.mjs";
+import { PROFESSOR_TERRA } from "../src/funcionalidades/kids/config/temporada-1.mjs";
 
 const pastaFalsa = await criarPastaKidsFalsa();
 // a Vila tem música (um mp3 curto de silêncio): o botão da música mostra o estado de verdade (sem arquivo seria
@@ -73,7 +73,7 @@ async function resolverParada(p) {
   await b.waitFor(existe("[data-kids=area-zoom]"), 30000);
   if (p.tipo === "bau") {
     await b.waitFor(existe("[data-kids=painel-bau]"), 30000);
-    const senha = LUGARES_REAIS.find((l) => l.id === p.lugarReal).senha;
+    const senha = p.bau.senha; // o retrato do lugar guardado na parada (M-20261225-02)
     const errada = senha === "00" ? "11" : "00";
     for (const t of [...errada, "OK"]) await clicar(`[data-tecla=${js(t)}]`);
     await b.waitFor(existe("[data-kids=quase]"));

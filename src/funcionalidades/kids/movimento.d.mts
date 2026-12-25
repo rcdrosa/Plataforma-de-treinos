@@ -9,4 +9,4 @@ export function tecladoOcupado(doc: Pick<Document, "activeElement" | "querySelec
 export function passoMovimento(posicao: { x: number; y: number; direcao?: number }, vetor: { dx: number; dy: number }, dt: number, velocidade: number, mascara: Mascara | null): { x: number; y: number; moveu: boolean; direcao: number };
 export function distanciaDaBorda(x: number, y: number): number;
 export function saidaAtingida(saidas: readonly Saida[] | null | undefined, x: number, y: number): Saida | null;
-export function conferirTravessia(entrada: { armado: boolean; saidas: readonly Saida[] | null | undefined; x: number; y: number }): { armado: boolean; saida: Saida | null };
+export function conferirTravessia(entrada: { armado: boolean; saidas: readonly Saida[] | null | undefined; x: number; y: number; abertos?: readonly string[] }): { armado: boolean; saida: Saida | null; fechada: Saida | null };

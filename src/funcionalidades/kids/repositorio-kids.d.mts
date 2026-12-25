@@ -9,11 +9,19 @@ export type ExercicioKids = { id: string; nome: string; medida: Medida; aposenta
 export type PraticanteLido = Praticante & { arquivado: boolean; temporada?: number };
 export type ContagemCrianca = { sessoes: number; itensNaFila: number; partidaSalva: boolean };
 export type PartidaLida = { sessao: Sessao; filaItemId: string | null; atualizadoEm: string | null };
-export type ErroKids = Error & { tipo?: "falta006" | "falta007" | "repetido" | "sessao" | "rede" | "conflito" | "em-fila" | "em-uso" | "recusado" | "invalido" };
+export type ErroKids = Error & { tipo?: "falta006" | "falta007" | "falta009" | "repetido" | "sessao" | "rede" | "conflito" | "em-fila" | "em-uso" | "recusado" | "invalido" };
 export type RemotoKids = Record<string, (...args: never[]) => Promise<unknown>>;
+/** Um lugar do mundo real dos baús (a lista privada; a senha só chega para a equipe logada). */
+export type LugarBauLido = { id: string; lugar: string; charada: string; senha: string; ordem: number };
 export type RepositorioKids = {
   estado006(opcoes?: { recarregar?: boolean }): Promise<boolean>;
   estado007(opcoes?: { recarregar?: boolean }): Promise<boolean>;
+  estado009(opcoes?: { recarregar?: boolean }): Promise<boolean>;
+  lugaresDosBaus(): Promise<{ lugares: LugarBauLido[]; demo: boolean }>;
+  listarLugares(): Promise<LugarBauLido[]>;
+  importarLugares(linhas: ReadonlyArray<{ lugar: string; charada: string; senha: string }>, cripto?: Crypto): Promise<{ importados: number; aposentados: number }>;
+  lerPosicao(criancaId: string): Promise<number>;
+  gravarPosicao(criancaId: string, posicao: number): Promise<void>;
   listarPraticantes(): Promise<PraticanteLido[]>;
   arquivarCrianca(id: string): Promise<void>;
   desarquivarCrianca(id: string): Promise<void>;
@@ -33,15 +41,16 @@ export type RepositorioKids = {
   gravarFila(f: { crianca_id: string; itens: ItemFila[]; versao: number | null }): Promise<Fila>;
   listarSessoes(praticanteId?: string): Promise<Array<Partial<LinhaSessao>>>;
   resumoDe(praticanteId: string): Promise<Resumo>;
-  salvarSessao(s: Sessao): Promise<{ ok: true; jaSalva?: boolean }>;
+  salvarSessao(s: Sessao): Promise<{ ok: true; jaSalva?: boolean; avisoBaus?: string }>;
   abandonarSessao(s: Sessao, agora: number): Promise<{ ok: true; jaSalva?: boolean; nadaAGravar?: boolean }>;
   lerPartida(criancaId: string): Promise<PartidaLida | null>;
   salvarPartida(s: Sessao, agora: number): Promise<unknown>;
   descartarPartida(criancaId: string): Promise<unknown>;
 };
-export const CHAVES_LOCAIS: Readonly<{ praticantes: string; treinos: string; sessoes: string; exercicios: string; filas: string; partidas: string }>;
+export const CHAVES_LOCAIS: Readonly<{ praticantes: string; treinos: string; sessoes: string; exercicios: string; filas: string; partidas: string; lugares: string }>;
 export const MENSAGEM_FALTA_006: string;
 export const MENSAGEM_FALTA_007: string;
+export const MENSAGEM_FALTA_009: string;
 export function validarNomePraticante(nome: unknown): string;
 export function faltaO006(erro: unknown): boolean;
 export function linhaSem006<T extends object>(linha: T): T;
