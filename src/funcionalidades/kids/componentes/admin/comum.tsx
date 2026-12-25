@@ -63,7 +63,9 @@ export function useGravacao() {
     } finally { trava.current = false; }
   }, []);
   const avisar = useCallback((mensagem: string) => setG({ estado: "erro", mensagem }), []);
-  return { g, rodar, avisar, ocupado: g.estado === "salvando" };
+  // o aviso vermelho sai quando a pessoa mexe no que ia salvar («Circo dos 5 ajustes», item 2); "Salvo" e "Salvando…" ficam
+  const limparErro = useCallback(() => setG((atual) => (atual.estado === "erro" ? { estado: "parado", mensagem: "" } : atual)), []);
+  return { g, rodar, avisar, limparErro, ocupado: g.estado === "salvando" };
 }
 
 export function AvisoGravacao({ g, onde }: { g: EstadoGravacao; onde: string }) {

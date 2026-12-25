@@ -5,11 +5,14 @@
 // um exercício por vez (A, A, B, B). Pôr, tirar e mudar de ordem os blocos e os exercícios de cada bloco; a névoa com
 // a prévia na Vila; Salvar (recusa bloco sem exercício). O treino antigo abre já como blocos de 1 exercício e 1 série. "Excluir" = arquivar, recusado quando o treino está numa fila ainda não jogada (diz onde);
 // pede duas confirmações (ConfirmarDuas; relato de 23/12/2026 02:27).
+// «Circo dos 5 ajustes» (25/12/2026): o aviso vermelho do Salvar some assim que o rascunho muda ou outro treino é
+// escolhido (item 2); a caixa de cada bloco começa em «Escolha um exercício…» e volta para ela depois de pôr (item 3);
+// os dois modos explicam com os exercícios e as séries do próprio bloco (item 4).
 // Mudar um treino vale para as próximas vezes: a sessão já jogada guardou a cópia dela.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_BLOCOS, MAX_EXERCICIOS_POR_BLOCO, MAX_SERIES, NEVOA } from "../../config/temporada-1.mjs";
 import { filasComTreinoPendente } from "../../fila.mjs";
-import { rotuloMedida, textoDoBloco, totalDeExercicios, type BlocoTreino, type ItemTreinoNovo } from "../../itens-treino.mjs";
+import { exemploDosModos, rotuloMedida, textoDoBloco, totalDeExercicios, type BlocoTreino, type ItemTreinoNovo } from "../../itens-treino.mjs";
 import { ABERTO_ATE } from "../../nevoa.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
 import type { Treino } from "../../sessao.mjs";
@@ -52,15 +55,19 @@ function PreviaNevoa({ vila, raio }: { vila: HTMLImageElement | null; raio: numb
 export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: DadosAdmin; repo: RepositorioKids; vila: HTMLImageElement | null; novo: number; recarregar: () => void }) {
   const ativos = dados.treinos.filter((t) => !t.arquivado);
   // "+ Treino" da aba Início abre esta aba já com um rascunho vazio (novo > 0; a aba é recriada pela key)
-  const [rascunho, setRascunho] = useState<Treino>(() => (!novo && ativos[0] ? structuredClone(ativos[0]) : treinoVazio()));
-  // a escolha do <select> de cada bloco (pela posição do bloco)
+  const [rascunho, setRascunhoBruto] = useState<Treino>(() => (!novo && ativos[0] ? structuredClone(ativos[0]) : treinoVazio()));
+  // a escolha do <select> de cada bloco (pela posição do bloco); sem escolha = «Escolha um exercício…»
   const [escolhas, setEscolhas] = useState<Record<number, string>>({});
   const salvar = useGravacao();
+  const { limparErro } = salvar;
+  // toda mudança do rascunho (nome, séries, quantidade, modo, pôr, tirar ou mover, névoa, outro treino) tira o aviso
+  // vermelho do Salvar; ele volta se, no próximo Salvar, a conferência ainda recusar
+  const setRascunho = useCallback((mudar: Treino | ((t: Treino) => Treino)) => { limparErro(); setRascunhoBruto(mudar); }, [limparErro]);
   const excluir = useGravacao();
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
 
   const escolhiveis = dados.exercicios.filter((e) => !e.aposentado);
-  const escolhaDe = (b: number) => (escolhiveis.some((e) => e.id === escolhas[b]) ? escolhas[b] : escolhiveis[0]?.id ?? "");
+  const escolhaDe = (b: number) => (escolhiveis.some((e) => e.id === escolhas[b]) ? escolhas[b] : "");
   const jaSalvo = dados.treinos.some((t) => t.id === rascunho.id);
   const usam = jaSalvo ? filasComTreinoPendente(rascunho.id, dados.filas, dados.sessoes, dados.criancas) : [];
   const editavel = dados.com006;
@@ -78,6 +85,7 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
   function porExercicio(b: number) {
     const e = escolhiveis.find((x) => x.id === escolhaDe(b)); if (!e) return;
     mudarBloco(b, (x) => (x.exercicios.length >= MAX_EXERCICIOS_POR_BLOCO ? x : { ...x, exercicios: [...x.exercicios, { exercicio_id: e.id, nome: e.nome, medida: e.medida, quantidade: e.medida === "segundos" ? 30 : 10 }] }));
+    setEscolhas((m) => ({ ...m, [b]: "" })); // a caixa volta para «Escolha um exercício…»
   }
   async function gravar() {
     let salvo: Treino | null = null;
@@ -123,12 +131,18 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
                     </span>
                     <button type="button" className="kj-ad-x" aria-label={`Tirar o bloco ${b + 1}`} data-kids="tirar-bloco" onClick={() => tirarBloco(b)}>✕</button>
                   </div>
-                  {bl.exercicios.length >= 2 && (
-                    <div className="kj-ad-radios" role="radiogroup" aria-label={`Como fazer o bloco ${b + 1}`} data-kids="modo">
-                      <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo !== "sequencia"} data-kids="modo-voltas" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "voltas" }))} /> Em voltas (A, B, A, B)</label>
-                      <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo === "sequencia"} data-kids="modo-sequencia" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "sequencia" }))} /> Um exercício por vez (A, A, B, B)</label>
-                    </div>
-                  )}
+                  {bl.exercicios.length >= 2 && (() => {
+                    const ex = exemploDosModos(bl);
+                    return (
+                      <>
+                        <div className="kj-ad-radios" role="radiogroup" aria-label={`Como fazer o bloco ${b + 1}`} data-kids="modo">
+                          <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo !== "sequencia"} data-kids="modo-voltas" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "voltas" }))} /> <span data-kids="exemplo-voltas">{ex.voltas}</span></label>
+                          <label><input type="radio" name={`modo-${rascunho.id}-${b}`} checked={bl.modo === "sequencia"} data-kids="modo-sequencia" onChange={() => mudarBloco(b, (x) => ({ ...x, modo: "sequencia" }))} /> <span data-kids="exemplo-sequencia">{ex.sequencia}</span></label>
+                        </div>
+                        {ex.iguais && <p className="kj-ad-dica" data-kids="modos-iguais">Com 1 série os dois jeitos são iguais.</p>}
+                      </>
+                    );
+                  })()}
                   {!bl.exercicios.length && <div className="kj-ad-vazio">Bloco sem exercício: escolha um abaixo.</div>}
                   {bl.exercicios.map((it, i) => (
                     <div key={`${i}-${it.exercicio_id ?? it.nome}`} className="kj-ad-exl" data-kids="item-treino" data-exercicio={it.nome}>
@@ -145,7 +159,8 @@ export function AbaTreinos({ dados, repo, vila, novo, recarregar }: { dados: Dad
                     </div>
                   ))}
                   <div className="kj-ad-acoes">
-                    <select value={escolhaDe(b)} onChange={(e) => setEscolhas((m) => ({ ...m, [b]: e.target.value }))} aria-label={`Exercício para pôr no bloco ${b + 1}`} data-kids="exercicio-para-bloco" disabled={!escolhiveis.length}>
+                    <select value={escolhaDe(b)} className={escolhaDe(b) ? undefined : "kj-ad-escolha-vazia"} onChange={(e) => setEscolhas((m) => ({ ...m, [b]: e.target.value }))} aria-label={`Exercício para pôr no bloco ${b + 1}`} data-kids="exercicio-para-bloco" disabled={!escolhiveis.length}>
+                      <option value="" disabled>Escolha um exercício…</option>
                       {escolhiveis.map((e) => <option key={e.id} value={e.id}>{e.nome} ({rotuloMedida(e.medida)})</option>)}
                     </select>
                     <button type="button" className="kj-ad-btn kj-ad-peq" disabled={!escolhaDe(b) || bl.exercicios.length >= MAX_EXERCICIOS_POR_BLOCO} data-kids="mais-exercicio" onClick={() => porExercicio(b)}>+ Exercício no bloco {b + 1}</button>

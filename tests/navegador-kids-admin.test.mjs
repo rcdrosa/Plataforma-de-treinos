@@ -212,7 +212,7 @@ test("1. com o 006: exercícios, treinos, crianças com filas, avisos, excluir r
   await aba("treinos");
   await clicar("[data-kids=cartao-treino][data-treino='Treino A']");
   await b.waitFor(existe("[data-kids=item-treino][data-exercicio=Agachamento]"), 30000);
-  assert.deepEqual(await b.evaluate("[...document.querySelector('[data-kids=exercicio-para-bloco]').options].map(o=>o.textContent)"), ["Prancha (segundos)"], "aposentado saiu das escolhas");
+  assert.deepEqual(await b.evaluate("[...document.querySelector('[data-kids=exercicio-para-bloco]').options].map(o=>o.textContent)"), ["Escolha um exercício…", "Prancha (segundos)"], "aposentado saiu das escolhas (a 1ª opção é a vazia, «Circo dos 5 ajustes», item 3)");
 
   // histórico: uma sessão concluída do 1º item da fila do João e uma abandonada do 2º (gravadas como o jogo grava)
   const joao = kids.tabelas.kids_praticantes.find((p) => p.nome === "João");
