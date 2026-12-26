@@ -1,0 +1,39 @@
+### 05:34:54 node scripts/local.mjs test:arquivo tests/navegador-kids-series.test.mjs (TERRA_CAPTURAS=)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 1 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-series.test.mjs
+
+✖ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (41597.2874ms)
+✔ 2. a criança: o dado cai no número de blocos; cada parada mostra o bloco inteiro, na ordem, volta por volta (32660.9359ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75620.3981
+
+✖ failing tests:
+
+test at tests\navegador-kids-series.test.mjs:96:1
+✖ 1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recusa bloco vazio; o treino antigo abre em blocos (41597.2874ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /2 blocos · dado 1 a 4\s+2 exercícios no total/. Input:
+  
+  'Treino antigo\n2 blocos · dado 1 a 4 · 4 mapas\n2 exercícios no total'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-series.test.mjs:106:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Treino antigo\n2 blocos · dado 1 a 4 · 4 mapas\n2 exercícios no total',
+    expected: /2 blocos · dado 1 a 4\s+2 exercícios no total/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+[vigia] código 1; processos de teste mortos pelo vigia: 0
+### fim 05:36:15

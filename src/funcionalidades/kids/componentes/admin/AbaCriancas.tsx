@@ -4,6 +4,8 @@
 // Arquivar (007; relato de 23/12/2026 02:23): uma confirmação; a criança sai das escolhas (Quem joga, avisos, lista) e o
 // histórico, a fila e a partida ficam; recusado se ela estiver jogando NESTE aparelho. "Arquivadas (N)": resumo, "Voltar
 // a ativas" e "Excluir de vez" (mostra o que vai sumir; 2ª confirmação só liga com o nome digitado igual).
+// M-20261225-02, item 4.2: o aviso vermelho some assim que o professor mexe no que estava errado (o padrão do PR 30):
+// o do cadastro ao mexer no nome; o da fila ao trocar o treino a pôr. Não some com o tempo; o botão confere de novo.
 import { useEffect, useRef, useState } from "react";
 import { PERSONAGENS } from "../../config/temporada-1.mjs";
 import { estadoDaFila, moverItem, pendentes, porNaFila, proximoItem, tirarItem, type ResultadoFila } from "../../fila.mjs";
@@ -101,7 +103,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
             );
           })}
           <form className="kj-ad-acoes" onSubmit={(e) => { e.preventDefault(); void cadastrar(); }}>
-            <input ref={campoNome} value={nome} maxLength={30} onChange={(e) => setNome(e.target.value)} placeholder="Nome ou apelido" aria-label="Nome ou apelido da criança" style={{ flex: 1, minWidth: 0 }} data-kids="nome-crianca" />
+            <input ref={campoNome} value={nome} maxLength={30} onChange={(e) => { cadastro.limparErro(); setNome(e.target.value); }} placeholder="Nome ou apelido" aria-label="Nome ou apelido da criança" style={{ flex: 1, minWidth: 0 }} data-kids="nome-crianca" />
             <button type="submit" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={cadastro.ocupado} data-kids="adicionar-crianca">Adicionar</button>
           </form>
           <AvisoGravacao g={cadastro.g} onde="crianca" />
@@ -154,7 +156,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
                     })}
                   </div>
                   <div className="kj-ad-acoes">
-                    <select value={escolhaTreino} onChange={(e) => setTreinoNovo(e.target.value)} aria-label="Treino para pôr na fila" data-kids="treino-para-fila" disabled={!ativos.length}>
+                    <select value={escolhaTreino} onChange={(e) => { fila.limparErro(); setTreinoNovo(e.target.value); }} aria-label="Treino para pôr na fila" data-kids="treino-para-fila" disabled={!ativos.length}>
                       {ativos.map((t) => <option key={t.id} value={t.id}>{t.nome} ({contar(t.itens.length, "bloco", "blocos")})</option>)}
                     </select>
                     <button type="button" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={!escolhaTreino || fila.ocupado} data-kids="por-na-fila" onClick={() => void mudarFila(() => porNaFila(filaDe(c.id), escolhaTreino, globalThis.crypto.randomUUID()))}>+ Pôr na fila</button>

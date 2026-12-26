@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { armarNavegador } from "./helpers/armadilha-navegador.mjs";
-import { BIOMAS, LUGARES_PARADA, LUGARES_REAIS, SEQUENCIAS_MONSTRO } from "../src/funcionalidades/kids/config/temporada-1.mjs";
+import { BIOMAS, LUGARES_PARADA, SEQUENCIAS_MONSTRO } from "../src/funcionalidades/kids/config/temporada-1.mjs";
+import { LUGARES_DEMONSTRACAO } from "../src/funcionalidades/kids/dados/lugares-demonstracao.mjs";
 import { criarAleatorio, criarMissao, dividirMissao, faceDoResultado, facesDoDado, sortearParadas } from "../src/funcionalidades/kids/missao.mjs";
 import { concluirExercicioMonstro, concluirTarefinha, conferirSenha, jogar, novoEncontroMonstro, resultadoJogada } from "../src/funcionalidades/kids/encontros.mjs";
 import { calcularPlacar, concluirSessao, confirmarDado, criarSessao, entrarParada, paradasPendentes, professorVisivel, reservarExercicio, resumoConclusao, sairDaParada, terminarParada, textoDuracao } from "../src/funcionalidades/kids/sessao.mjs";
@@ -64,7 +65,8 @@ test("paradas: lugares marcados sem repetir, espalhadas pelos biomas (diferença
     for (const p of m.paradas) {
       const lugar = LUGARES_PARADA[p.bioma].find((l) => l.n === p.n);
       assert.ok(lugar && lugar.x === p.x && lugar.y === p.y, `lugar marcado: ${p.id}`);
-      if (p.tipo === "bau") assert.ok(LUGARES_REAIS.some((l) => l.id === p.lugarReal));
+      // sem lista dada: a de demonstração (M-20261225-02), com o retrato do lugar
+      if (p.tipo === "bau") { const l = LUGARES_DEMONSTRACAO.find((x) => x.id === p.lugarReal); assert.ok(l); assert.deepEqual(p.bau, { lugar: l.lugar, charada: l.charada, senha: l.senha }); }
       if (p.tipo === "monstro") assert.ok(p.sequencia >= 0 && p.sequencia < SEQUENCIAS_MONSTRO.length);
     }
     assert.equal(m.paradas.filter((p) => p.tipo === "bau").length, m.baus);
@@ -75,11 +77,11 @@ test("paradas: lugares marcados sem repetir, espalhadas pelos biomas (diferença
 });
 
 test("baú: só a senha certa abre (tentativas ilimitadas)", () => {
-  const l = LUGARES_REAIS[0];
-  assert.equal(conferirSenha(l.id, "00"), false);
-  assert.equal(conferirSenha(l.id, ""), false);
-  assert.equal(conferirSenha(l.id, `${l.senha}0`), false);
-  assert.equal(conferirSenha(l.id, l.senha), true);
+  const l = LUGARES_DEMONSTRACAO[0];
+  assert.equal(conferirSenha(l, "00"), false);
+  assert.equal(conferirSenha(l, ""), false);
+  assert.equal(conferirSenha(l, `${l.senha}0`), false);
+  assert.equal(conferirSenha(l, l.senha), true);
 });
 
 test("pedra, papel e tesoura: regras de quem ganha", () => {

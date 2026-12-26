@@ -1,0 +1,178 @@
+MUTAÇÃO MANUAL item 1 (missao.mjs:118): biomasLidos(treino.biomas) -> biomasLidos(undefined) (o sorteio ignora os mapas do treino)
+warning: in the working copy of 'src/funcionalidades/kids/missao.mjs', LF will be replaced by CRLF the next time Git touches it
+diff --git a/src/funcionalidades/kids/missao.mjs b/src/funcionalidades/kids/missao.mjs
+index 48a5fd3..4ad21b4 100644
+--- a/src/funcionalidades/kids/missao.mjs
++++ b/src/funcionalidades/kids/missao.mjs
+@@ -115,7 +115,7 @@ export function criarMissao(treino, semente, { lugares, posicao } = {}) {
+   const aleatorio = criarAleatorio(semente);
+   const n = itensLidos(treino.itens).length;
+   const divisao = dividirMissao(n);
+-  const biomas = biomasLidos(treino.biomas);
++  const biomas = biomasLidos(undefined);
+   if (n > capacidadeDoTreino(biomas)) throw new Error(`${textoDaCapacidade(biomas)} Este treino tem ${n}.`);
+   const paradas = sortearParadas(divisao, aleatorio, LUGARES_PARADA, biomas);
+   const lista = Array.isArray(lugares) && lugares.length ? lugares : LUGARES_DEMONSTRACAO;
+✔ planilha colada: tabulação (a do Excel), «;» e «,» com aspas; cabeçalho com «lugar» sai; linha vazia sai (7.2417ms)
+✔ planilha: erros por linha em português (vazio, senha longa ou com letra); senha repetida é aviso, não erro (0.9546ms)
+✔ embaralhar UMA vez (gerador criptográfico): mesma lista, outra ordem, sem perder nem repetir (29.5289ms)
+✔ o k-ésimo baú recebe lugares[(posicao + k) mod n], com o retrato; a posição volta ao começo; vazia = demonstração (2.7083ms)
+✔ o painel do baú lê o retrato; sem retrato, o id na lista atual; sem os dois, o primeiro da lista; senha de qualquer tamanho (0.4129ms)
+✔ mesma rodada: a 2ª criança não repete os códigos da 1ª (anda só a posição DESTA rodada); lista curta aceita repetir (0.8362ms)
+✔ reiniciar a partida: mesmos códigos dos baús e a mesma posição usada (a posição não anda) (0.923ms)
+✔ partida salva de antes deste lote (baú só com o id): abre e fecha igual (a senha é a da demonstração de antes) (13.2062ms)
+✔ Supabase falso com o 009: importar embaralha uma vez (ordem 1..M); trocar a lista aposenta a antiga sem apagar; posições ficam (3.8787ms)
+✔ Supabase falso com o 009: a posição só anda quando o treino é CONCLUÍDO (posição usada + baús); abandonar não anda (2.9842ms)
+✔ local (appStorage): importar embaralha uma vez (ordem 1..M); trocar a lista aposenta a antiga sem apagar; posições ficam (0.8675ms)
+✔ local (appStorage): a posição só anda quando o treino é CONCLUÍDO (posição usada + baús); abandonar não anda (1.1326ms)
+✔ Supabase falso: falhar ao gravar a posição NÃO impede o registro da conclusão (volta um aviso) (0.7117ms)
+✔ Supabase falso SEM o 009 (o banco de hoje): baús da lista de demonstração; importar recusa; a posição não é gravada (1.8317ms)
+✔ na mesma rodada, duas crianças: códigos diferentes (a posição da rodada anda; a gravada não) (1.4101ms)
+✖ ensaio de ponta a ponta (Supabase falso com o 009): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (2.4465ms)
+✖ ensaio de ponta a ponta (local (appStorage)): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (0.4496ms)
+✔ leitura única: ausente, vazio, não-lista ou com mapa desconhecido = os 4; repetido sai; ordem a de BIOMAS (4.4337ms)
+✔ capacidade = 6·m − 1, calculada dos LUGARES_PARADA (não fixa); o editor para no menor entre ela e MAX_BLOCOS (0.8474ms)
+✔ editor: pelo menos 1 mapa; não desmarca se os blocos não cabem (diz quantos cabem); marcar sempre pode (1.0115ms)
+✖ sorteio com 1 mapa(s) (floresta): só neles, sem repetir lugar, rodízio equilibrado (4.2169ms)
+✖ sorteio com 2 mapa(s) (gelo, pantano): só neles, sem repetir lugar, rodízio equilibrado (0.4583ms)
+✖ sorteio com 3 mapa(s) (gelo, floresta, deserto): só neles, sem repetir lugar, rodízio equilibrado (0.2956ms)
+✔ sorteio com 4 mapa(s) (gelo, floresta, deserto, pantano): só neles, sem repetir lugar, rodízio equilibrado (12.5632ms)
+✖ capacidade estourada: erro claro (criarMissao e sortearParadas); sem `biomas` = o de hoje (os 4) (1.3525ms)
+✖ sessão: o ajuste do começo do jogo vale só para ela (o treino de origem não muda); a cópia guarda os mapas lidos (11.3265ms)
+✔ partida salva de ANTES deste lote (treino sem `biomas`, baú sem retrato): abre com os 4 mapas e o mesmo sorteio (4.6124ms)
+✔ Vila: a saída para um mapa FECHADO não atravessa e avisa uma vez; só avisa de novo depois de se afastar (0.5473ms)
+✔ minimapa: mapa fechado = cadeado (mesmo revelado no modo teste); a Vila nunca fecha; o resto como antes (0.1735ms)
+✔ Supabase falso com o 009: salvar e ler o treino com os mapas (ida e volta); recusa o que não cabe; sem o campo = os 4 (18.8139ms)
+✔ local (appStorage): salvar e ler o treino com os mapas (ida e volta); recusa o que não cabe; sem o campo = os 4 (1.2086ms)
+✔ Supabase falso SEM o 009 (o banco de hoje): o app funciona com os 4 mapas e não manda a coluna nova (1.0968ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 25
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 968.1546
+
+✖ failing tests:
+
+test at tests\kids-baus.test.mjs:275:3
+✖ ensaio de ponta a ponta (Supabase falso com o 009): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (2.4465ms)
+  AssertionError [ERR_ASSERTION]: semente 1: nenhuma parada fora dos 2 mapas
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-baus.test.mjs:290:14)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\kids-baus.test.mjs:275:3
+✖ ensaio de ponta a ponta (local (appStorage)): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (0.4496ms)
+  AssertionError [ERR_ASSERTION]: semente 1: nenhuma parada fora dos 2 mapas
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-baus.test.mjs:290:14)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\kids-mapas.test.mjs:75:3
+✖ sorteio com 1 mapa(s) (floresta): só neles, sem repetir lugar, rodízio equilibrado (4.2169ms)
+  AssertionError [ERR_ASSERTION]: semente 1: parada fora dos mapas: pantano,deserto
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-mapas.test.mjs:81:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\kids-mapas.test.mjs:75:3
+✖ sorteio com 2 mapa(s) (gelo, pantano): só neles, sem repetir lugar, rodízio equilibrado (0.4583ms)
+  AssertionError [ERR_ASSERTION]: semente 1: parada fora dos mapas: pantano,deserto
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-mapas.test.mjs:81:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\kids-mapas.test.mjs:75:3
+✖ sorteio com 3 mapa(s) (gelo, floresta, deserto): só neles, sem repetir lugar, rodízio equilibrado (0.2956ms)
+  AssertionError [ERR_ASSERTION]: semente 1: parada fora dos mapas: pantano,deserto
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-mapas.test.mjs:81:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\kids-mapas.test.mjs:89:1
+✖ capacidade estourada: erro claro (criarMissao e sortearParadas); sem `biomas` = o de hoje (os 4) (1.3525ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-mapas.test.mjs:90:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Com 1 mapa cabem até 5 blocos\. Este treino tem 6\./,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\kids-mapas.test.mjs:98:1
+✖ sessão: o ajuste do começo do jogo vale só para ela (o treino de origem não muda); a cópia guarda os mapas lidos (11.3265ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(s.missao.paradas.every((p) => ["gelo", "deserto"].includes(p.bioma)))
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-mapas.test.mjs:104:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

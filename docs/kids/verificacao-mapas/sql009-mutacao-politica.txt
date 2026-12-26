@@ -1,0 +1,60 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (6 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-009.test.mjs
+
+✖ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2445.1075ms)
+✔ os treinos que existiam ficam com os 4 mapas; a coluna recusa mapa desconhecido e lista vazia (1726.2251ms)
+✔ a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha tem de 1 a 12 caracteres sem espaço nas pontas (1731.1605ms)
+✖ quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos (1822.0274ms)
+✔ sem o 009 (o banco de hoje): a tabela e as colunas não existem (o app detecta e usa a demonstração) (1631.5984ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18052.2357
+
+✖ failing tests:
+
+test at tests\kids-supabase-009.test.mjs:74:1
+✖ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2445.1075ms)
+  AssertionError [ERR_ASSERTION]: kids_lugares_reais_le: só a equipe
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:108:84)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'true',
+    expected: /is_team_member\(\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\kids-supabase-009.test.mjs:148:1
+✖ quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos (1822.0274ms)
+  AssertionError [ERR_ASSERTION]: a RLS esconde as linhas
+  + actual - expected
+  
+  + [
+  +   {
+  +     senha: '11'
+  +   }
+  + ]
+  - []
+  
+      at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:152:12
+      at async como (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:48:16)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:151:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { senha: '11' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

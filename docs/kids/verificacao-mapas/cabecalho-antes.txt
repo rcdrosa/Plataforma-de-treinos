@@ -1,0 +1,34 @@
+✖ planilha colada: tabulação (a do Excel), «;» e «,» com aspas; cabeçalho com «lugar» sai; linha vazia sai (4.4041ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1080.563
+
+✖ failing tests:
+
+test at tests\kids-baus.test.mjs:40:1
+✖ planilha colada: tabulação (a do Excel), «;» e «,» com aspas; cabeçalho com «lugar» sai; linha vazia sai (4.4041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  -   'Lugar do sofá',
+      'lugar da porta'
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-baus.test.mjs:57:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'lugar da porta' ],
+    expected: [ 'Lugar do sofá', 'lugar da porta' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

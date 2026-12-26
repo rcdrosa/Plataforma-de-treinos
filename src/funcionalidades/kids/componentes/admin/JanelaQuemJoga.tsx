@@ -4,10 +4,15 @@
 // partida" (padrão) ou "Começar nova" (pede confirmação: a salva é descartada e conta como abandonada). Se o treino
 // da partida salva não é mais o próximo da fila: "O treino desta partida mudou de lugar na fila" e só "Começar nova".
 // Sem o 006 (não há fila): escolhe o treino de cada criança numa lista.
+// «Mapas por treino» (M-20261225-02, item 1.4; com o 009): cada criança marcada mostra as 4 caixas dos mapas do
+// próximo treino dela, com as mesmas regras do editor. A troca vale SÓ para esta partida (vai na cópia do treino da
+// sessão) e não muda o treino salvo. Escondido no «Continuar partida» (a partida já tem os mapas dela).
 import { useEffect, useRef, useState } from "react";
+import { alternarBioma, biomasLidos } from "../../biomas-treino.mjs";
 import { proximoItem } from "../../fila.mjs";
 import type { PartidaLida, RepositorioKids } from "../../repositorio-kids.mjs";
-import type { Praticante, Treino } from "../../sessao.mjs";
+import { NOME_BIOMA, type Praticante, type Treino } from "../../sessao.mjs";
+import { ORDEM_DAS_CAIXAS } from "./AbaTreinos";
 import { Avatar, contar, type DadosAdmin } from "./comum";
 
 export type EscolhaJogo = {
@@ -32,6 +37,9 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
   const [novaPara, setNovaPara] = useState<Set<string>>(() => new Set());
   const [treinoSem006, setTreinoSem006] = useState<Record<string, string>>({});
   const [confirmar, setConfirmar] = useState<string[] | null>(null);
+  // os mapas desta partida, por criança (sem escolha = os do treino); e o aviso de quem tentou desmarcar o que não cabe
+  const [mapasPara, setMapasPara] = useState<Record<string, string[]>>({});
+  const [avisoMapas, setAvisoMapas] = useState<Record<string, string>>({});
   const trava = useRef(false);
   const ativos = dados.treinos.filter((t) => !t.arquivado);
 
@@ -59,11 +67,19 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
   function alternar(id: string) {
     setMarcadas((m) => { const n = new Set(m); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }
+  const mapasDe = (l: Linha) => biomasLidos(mapasPara[l.crianca.id] ?? l.treino?.biomas);
+  function alternarMapa(l: Linha, b: string) {
+    if (!l.treino) return;
+    const r = alternarBioma(mapasDe(l), b, l.treino.itens.length);
+    setAvisoMapas((m) => ({ ...m, [l.crianca.id]: r.aviso ?? "" }));
+    if (!r.aviso) setMapasPara((m) => ({ ...m, [l.crianca.id]: r.biomas }));
+  }
   function escolhas(): EscolhaJogo[] {
     return linhas.filter((l) => marcadas.has(l.crianca.id) && podeMarcar(l)).flatMap((l): EscolhaJogo[] => {
       if (continua(l) && l.partida) return [{ crianca: l.crianca, treino: l.partida.sessao.treino, filaItemId: l.partida.filaItemId, continuar: l.partida, descartar: null }];
       if (!l.treino) return [];
-      return [{ crianca: l.crianca, treino: l.treino, filaItemId: l.filaItemId, continuar: null, descartar: l.partida }];
+      // a cópia do treino desta partida leva os mapas escolhidos aqui (o treino salvo não muda)
+      return [{ crianca: l.crianca, treino: dados.com009 ? { ...l.treino, biomas: mapasDe(l) } : l.treino, filaItemId: l.filaItemId, continuar: null, descartar: l.partida }];
     });
   }
   function comecar() {
@@ -108,6 +124,16 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
                       {ativos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
                     </select>
                   )}
+                  {dados.com009 && pode && marcadas.has(id) && !continua(l) && l.treino && (
+                    <div className="kj-ad-prox" data-kids="mapas-partida">
+                      <div className="kj-ad-radios">
+                        {ORDEM_DAS_CAIXAS.map((b) => (
+                          <label key={b}><input type="checkbox" checked={mapasDe(l).includes(b)} data-kids="mapa-partida" data-mapa={b} onChange={() => alternarMapa(l, b)} /> {NOME_BIOMA[b]}</label>
+                        ))}
+                      </div>
+                      {avisoMapas[id] && <p className="kj-ad-aviso kj-ad-aviso-ambar" role="alert" data-kids="aviso-mapas-partida">{avisoMapas[id]}</p>}
+                    </div>
+                  )}
                   {l.partida && !jaJogando.includes(id) && (
                     <div data-kids="partida-salva">
                       <span className="kj-ad-salva">partida salva</span>
@@ -129,7 +155,7 @@ export function JanelaQuemJoga({ dados, repo, jaJogando, onCancelar, onComecar }
         {erro && <p className="kj-ad-gravacao kj-ad-gravacao-erro" role="alert">{erro}</p>}
         <div className="kj-ad-acoes" style={{ justifyContent: "flex-end" }}>
           <button type="button" className="kj-ad-btn" onClick={onCancelar} data-kids="cancelar-quem-joga">Cancelar</button>
-          <button type="button" className="kj-ad-btn kj-ad-jogo" disabled={partidas === null} onClick={comecar} data-kids="comecar">▶ Começar</button>
+          <button type="button" className="kj-ad-btn kj-ad-jogo" disabled={partidas === null || !dados.lugares.length} title={dados.lugares.length ? undefined : "Cadastre os lugares dos baús na aba Baús."} onClick={comecar} data-kids="comecar">▶ Começar</button>
         </div>
       </div>
     </div>

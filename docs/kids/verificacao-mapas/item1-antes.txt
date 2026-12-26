@@ -1,0 +1,35 @@
+node:internal/modules/esm/resolve:989
+    throw error;
+    ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'G:\My Drive\Claude Projects\Plataforma Terra\src\funcionalidades\kids\biomas-treino.mjs' imported from G:\My Drive\Claude Projects\Plataforma Terra\tests\kids-mapas.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+    at moduleResolve (node:internal/modules/esm/resolve:846:10)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17)
+    at new ModuleJobSync (node:internal/modules/esm/module_job:616:26) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/biomas-treino.mjs'
+}
+
+Node.js v26.14.0
+✖ tests\kids-mapas.test.mjs (310.3624ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 330.1437
+
+✖ failing tests:
+
+test at tests\kids-mapas.test.mjs:1:1
+✖ tests\kids-mapas.test.mjs (310.3624ms)
+  'test failed'

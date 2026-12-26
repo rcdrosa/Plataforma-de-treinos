@@ -1,0 +1,20 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-009.test.mjs
+
+✔ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2560.699ms)
+✔ os treinos que existiam ficam com os 4 mapas; a coluna recusa mapa desconhecido e lista vazia (1539.3683ms)
+✔ a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha tem de 1 a 12 caracteres sem espaço nas pontas (1401.7974ms)
+✔ duas importações ao mesmo tempo não misturam listas: a mesma ordem não fica ativa duas vezes; criado_em nunca vazio (1753.1573ms)
+✔ quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos (1698.7824ms)
+✔ sem o 009 (o banco de hoje): a tabela e as colunas não existem (o app detecta e usa a demonstração) (1402.016ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10851.3929

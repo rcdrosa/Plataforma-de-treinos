@@ -40,8 +40,9 @@ test("ida e volta: mesma cena, posição, névoa, paradas, parada aberta, evento
   assert.equal(volta.id, s.id);
   assert.equal(volta.filaItemId, "fila-item-1");
   assert.deepEqual(volta.praticante, lia);
-  // o treino volta como blocos de 1 exercício e 1 série (a sessão guarda a cópia lida)
-  assert.deepEqual(volta.treino, { ...treino, itens: treino.itens.map((i) => ({ tipo: "bloco", series: 1, modo: "voltas", exercicios: [i] })) });
+  // o treino volta como blocos de 1 exercício e 1 série (a sessão guarda a cópia lida), com os mapas lidos (sem o
+  // campo = os 4; «mapas por treino», M-20261225-02)
+  assert.deepEqual(volta.treino, { ...treino, itens: treino.itens.map((i) => ({ tipo: "bloco", series: 1, modo: "voltas", exercicios: [i] })), biomas: ["gelo", "floresta", "deserto", "pantano"] });
   assert.deepEqual(volta.missao, s.missao);
   assert.equal(volta.fase, "jogo");
   assert.deepEqual(volta.estados, s.estados);

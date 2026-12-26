@@ -13,7 +13,16 @@
 // Sem o 006 aplicado (D5): o repositório detecta a falta da tabela ou da coluna (42P01, 42703, PGRST204, PGRST205),
 // as operações novas recusam com { tipo: "falta006" } e o resto funciona como antes (a sessão concluída grava sem
 // resultado e sem fila_item_id; o abandono não grava, porque a coluna nasceria 'concluida' e a fila andaria).
+//
+// O 009 (M-20261225-02: mapas por treino e lugares dos baús em lista privada), do mesmo jeito: detecta a falta da
+// tabela kids_lugares_reais ou das colunas kids_treinos.biomas e kids_praticantes.bau_pos e continua: o treino usa os
+// 4 mapas (a coluna não vai na gravação), os baús usam a lista de DEMONSTRAÇÃO e a posição não é gravada.
+// A lista real (com as senhas) só é lida pela equipe logada (RLS do 009); importar nunca apaga: aposenta a antiga.
 import { TEMPORADA } from "./config/temporada-1.mjs";
+import { LUGARES_DEMONSTRACAO } from "./dados/lugares-demonstracao.mjs";
+import { biomasLidos, erroDosBiomas } from "./biomas-treino.mjs";
+import { embaralharLugares, erroDoLugar, posicaoDepoisDoTreino } from "./lugares-baus.mjs";
+import { posicaoLida } from "./missao.mjs";
 import { filasComTreinoPendente, pendentes } from "./fila.mjs";
 import { chaveDoNome, erroDosBlocos, itensLidos, MEDIDAS, treinoUsaExercicio } from "./itens-treino.mjs";
 import { PARTIDA_VERSAO, partidaDoJson, partidaParaJson } from "./partida-salva.mjs";
@@ -22,10 +31,12 @@ import { registroDaSessao, registroDoAbandono, resumoDasSessoes } from "./regist
 export const CHAVES_LOCAIS = Object.freeze({
   praticantes: "terra-kids-praticantes-v1", treinos: "terra-kids-treinos-v1", sessoes: "terra-kids-sessoes-v1",
   exercicios: "terra-kids-exercicios-v1", filas: "terra-kids-filas-v1", partidas: "terra-kids-partidas-v1",
+  lugares: "terra-kids-lugares-v1",
 });
 
 export const MENSAGEM_FALTA_006 = "Falta aplicar a atualização 006 do banco. Avise o Claude do projeto.";
 export const MENSAGEM_FALTA_007 = "Falta aplicar a atualização 007 do banco (arquivar criança e excluir de vez). Avise o Claude do projeto.";
+export const MENSAGEM_FALTA_009 = "Falta aplicar a atualização 009 do banco (mapas por treino e lugares dos baús). Até lá, os treinos usam os 4 mapas e os baús, a lista de demonstração. Avise o Claude do projeto.";
 
 /** LGPD: só nome ou apelido (letras, espaço, hífen, apóstrofo; até 30). Devolve o nome limpo ou lança erro. */
 export function validarNomePraticante(nome) {
@@ -46,6 +57,7 @@ export function faltaO006(erro) {
 const erroTipado = (mensagem, tipo) => Object.assign(new Error(mensagem), { tipo });
 const falta006 = () => erroTipado(MENSAGEM_FALTA_006, "falta006");
 const falta007 = () => erroTipado(MENSAGEM_FALTA_007, "falta007");
+const falta009 = () => erroTipado(MENSAGEM_FALTA_009, "falta009");
 /** A recusa de uma regra (do banco ou do adaptador local): a frase com maiúscula e ponto. */
 const recusado = (msg) => { const t = String(msg || "recusado").trim(); return erroTipado(`${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`, "recusado"); };
 
@@ -77,6 +89,28 @@ export function remotoKidsSupabase(supabase) {
       try { await ok(supabase.from("kids_praticantes").select("arquivado").limit(1)); return true; }
       catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
     },
+    /** O 009 está aplicado? (a tabela kids_lugares_reais e as colunas biomas e bau_pos existem) */
+    async tem009() {
+      try {
+        await ok(supabase.from("kids_lugares_reais").select("id").limit(1));
+        await ok(supabase.from("kids_treinos").select("biomas").limit(1));
+        await ok(supabase.from("kids_praticantes").select("bau_pos").limit(1));
+        return true;
+      } catch (e) { if (e?.tipo === "falta006") return false; throw e?.tipo ? e : erroDe(e); }
+    },
+    listarLugares: () => tentar(() => ok(supabase.from("kids_lugares_reais").select("id,lugar,charada,senha,ordem").eq("ativo", true).order("ordem"))),
+    /** Aposenta a lista ativa (ativo = false; nada é apagado). Devolve os ids aposentados. */
+    async aposentarLugares() {
+      const linhas = await tentar(() => ok(supabase.from("kids_lugares_reais").update({ ativo: false }).eq("ativo", true).select("id")));
+      return Array.isArray(linhas) ? linhas.map((l) => l.id) : [];
+    },
+    reativarLugares: (ids) => tentar(() => ok(supabase.from("kids_lugares_reais").update({ ativo: true }).in("id", ids))),
+    inserirLugares: (linhas) => tentar(() => ok(supabase.from("kids_lugares_reais").insert(linhas))),
+    async lerPosicao(criancaId) {
+      const linhas = await tentar(() => ok(supabase.from("kids_praticantes").select("bau_pos").eq("id", criancaId)));
+      return Array.isArray(linhas) && linhas.length ? linhas[0].bau_pos : 0;
+    },
+    gravarPosicao: (criancaId, posicao) => tentar(() => ok(supabase.from("kids_praticantes").update({ bau_pos: posicao }).eq("id", criancaId))),
     // "*": funciona com e sem a coluna arquivado (o 007)
     listarPraticantes: () => tentar(() => ok(supabase.from("kids_praticantes").select("*").order("nome"))),
     inserirPraticante: (linha) => tentar(() => ok(supabase.from("kids_praticantes").upsert(linha, { onConflict: "id", ignoreDuplicates: true }))),
@@ -125,6 +159,21 @@ export function remotoKidsLocal(storage) {
   return {
     async tem006() { return true; },
     async tem007() { return true; },
+    async tem009() { return true; },
+    // sem a chave (nunca recebeu uma lista): null, e o repositório usa a de demonstração
+    async listarLugares() {
+      if (storage.getItem(CHAVES_LOCAIS.lugares) === null) return null;
+      return ler(CHAVES_LOCAIS.lugares).filter((l) => l && l.ativo !== false).sort((a, b) => Number(a.ordem) - Number(b.ordem));
+    },
+    async aposentarLugares() {
+      const ids = [];
+      gravar(CHAVES_LOCAIS.lugares, ler(CHAVES_LOCAIS.lugares).map((l) => { if (l.ativo === false) return l; ids.push(l.id); return { ...l, ativo: false }; }));
+      return ids;
+    },
+    async reativarLugares(ids) { gravar(CHAVES_LOCAIS.lugares, ler(CHAVES_LOCAIS.lugares).map((l) => (ids.includes(l.id) ? { ...l, ativo: true } : l))); },
+    async inserirLugares(linhas) { gravar(CHAVES_LOCAIS.lugares, [...ler(CHAVES_LOCAIS.lugares), ...linhas]); },
+    async lerPosicao(criancaId) { return ler(CHAVES_LOCAIS.praticantes).find((p) => p.id === criancaId)?.bau_pos ?? 0; },
+    async gravarPosicao(criancaId, posicao) { atualizar(CHAVES_LOCAIS.praticantes, "id", criancaId, { bau_pos: posicao }); },
     async listarPraticantes() { return ler(CHAVES_LOCAIS.praticantes).sort(porNome); },
     async inserirPraticante(linha) { inserirSeNovo(CHAVES_LOCAIS.praticantes, linha); },
     async atualizarPraticante(id, mudanca) { atualizar(CHAVES_LOCAIS.praticantes, "id", id, mudanca); },
@@ -193,6 +242,12 @@ export function criarRepositorioKids(remoto) {
     return tem007;
   }
   async function exige007() { if (!(await estado007())) throw falta007(); }
+  let tem009 = null;
+  async function estado009({ recarregar = false } = {}) {
+    if (tem009 === null || recarregar) tem009 = (await estado007({ recarregar })) && (await remoto.tem009());
+    return tem009;
+  }
+  async function exige009() { if (!(await estado009())) throw falta009(); }
 
   // Trava por id de sessão E resultado: quem chega junto (duplo clique) recebe a MESMA gravação; depois de salva, a
   // mesma sessão com o mesmo resultado não grava de novo. Uma sessão gravada como abandonada não bloqueia a gravação
@@ -239,9 +294,59 @@ export function criarRepositorioKids(remoto) {
   }
   const listarPraticantes = async () => (await remoto.listarPraticantes()).map((p) => ({ ...p, arquivado: p.arquivado === true }));
 
+  /**
+   * Concluiu o treino: a posição da criança na lista dos baús vai para (posição usada + baús). Grava só para a frente
+   * (uma conclusão antiga que chega depois não volta a posição; gravar de novo a mesma não anda outra vez). Falhou: o
+   * registro da conclusão já está gravado; devolve o aviso (não lança).
+   */
+  async function avancarBaus(sessao) {
+    const nova = posicaoDepoisDoTreino(sessao);
+    if (nova === null) return null;
+    try {
+      if (!(await estado009())) return null;
+      const id = sessao.praticante.id;
+      if (nova > posicaoLida(await remoto.lerPosicao(id))) await remoto.gravarPosicao(id, nova);
+      return null;
+    } catch (e) {
+      return `O treino foi registrado, mas não consegui guardar a posição dos baús (${String(e?.message || e).replace(/\.$/, "")}). Na próxima vez, os baús podem repetir.`;
+    }
+  }
+  const lugarLido = (l) => ({ id: String(l.id), lugar: String(l.lugar), charada: String(l.charada), senha: String(l.senha), ordem: Number(l.ordem) || 0 });
+  /** A lista dos baús: { lugares (ativos, na ordem), demo }. Sem o 009 ou (modo local) sem lista: a de demonstração. */
+  async function lugaresDosBaus() {
+    const demo = () => ({ lugares: LUGARES_DEMONSTRACAO.map((l, i) => ({ ...l, ordem: i + 1 })), demo: true });
+    if (!(await estado009())) return demo();
+    const linhas = await remoto.listarLugares();
+    if (linhas === null) return demo();
+    return { lugares: (Array.isArray(linhas) ? linhas : []).map(lugarLido).sort((a, b) => a.ordem - b.ordem), demo: false };
+  }
+
   return {
     estado006,
     estado007,
+    estado009,
+    // ---- lugares dos baús (009)
+    lugaresDosBaus,
+    async listarLugares() { return (await lugaresDosBaus()).lugares; },
+    /**
+     * «Trocar a lista»: embaralha UMA vez (gerador criptográfico) e grava com ordem 1..M; a lista antiga fica
+     * aposentada (ativo = false, nunca apagada). As posições das crianças ficam como estão. Se a nova não gravar, a
+     * antiga volta a valer. Devolve { importados, aposentados }.
+     */
+    async importarLugares(linhas, cripto = globalThis.crypto) {
+      await exige009();
+      const lista = Array.isArray(linhas) ? linhas : [];
+      if (!lista.length) throw erroTipado("Cole pelo menos 1 lugar.", "invalido");
+      for (const [i, l] of lista.entries()) { const e = erroDoLugar(l); if (e) throw erroTipado(`Lugar ${i + 1}: ${e}`, "invalido"); }
+      const novas = embaralharLugares(lista, cripto).map((l, i) => ({ id: cripto.randomUUID(), lugar: String(l.lugar).trim(), charada: String(l.charada).trim(), senha: String(l.senha).trim(), ordem: i + 1, ativo: true }));
+      const antigas = await remoto.aposentarLugares();
+      try { await remoto.inserirLugares(novas); }
+      catch (e) { if (antigas.length) { try { await remoto.reativarLugares(antigas); } catch { /* fica sem lista: o jogo pede para cadastrar */ } } throw e; }
+      return { importados: novas.length, aposentados: antigas.length };
+    },
+    /** Onde a criança está na lista dos baús (0 sem o 009). */
+    async lerPosicao(criancaId) { return (await estado009()) ? posicaoLida(await remoto.lerPosicao(criancaId)) : 0; },
+    async gravarPosicao(criancaId, posicao) { await exige009(); await remoto.gravarPosicao(criancaId, posicaoLida(posicao)); },
     listarPraticantes,
     async criarPraticante({ id, nome, personagem }) {
       const linha = { id, nome: validarNomePraticante(nome), personagem, temporada: TEMPORADA };
@@ -294,7 +399,7 @@ export function criarRepositorioKids(remoto) {
     async listarTreinos() {
       const com006 = await estado006();
       const exercicios = com006 ? await listarExercicios() : [];
-      return (await remoto.listarTreinos()).map((t) => ({ id: t.id, nome: t.nome, nevoa: t.nevoa, arquivado: Boolean(t.arquivado), itens: itensLidos(t.itens, exercicios) }));
+      return (await remoto.listarTreinos()).map((t) => ({ id: t.id, nome: t.nome, nevoa: t.nevoa, arquivado: Boolean(t.arquivado), itens: itensLidos(t.itens, exercicios), biomas: biomasLidos(t.biomas) }));
     },
     /** Grava só BLOCOS (item plano ou antigo vira bloco de 1 exercício e 1 série); recusa o que não cabe nos limites. */
     async salvarTreino(treino) {
@@ -306,8 +411,14 @@ export function criarRepositorioKids(remoto) {
       if (!nome) throw erroTipado("Dê um nome ao treino.", "invalido");
       const linha = { id: treino.id, nome: nome.slice(0, 60), itens, nevoa: treino.nevoa };
       if (com006) linha.arquivado = Boolean(treino.arquivado);
+      // os mapas do treino (009): sem a coluna, não vão (o treino usa os 4)
+      if (await estado009()) {
+        const erroMapas = erroDosBiomas(treino.biomas, itens.length);
+        if (erroMapas) throw erroTipado(erroMapas, "invalido");
+        linha.biomas = biomasLidos(treino.biomas);
+      }
       await remoto.gravarTreino(linha);
-      return { ...linha, arquivado: Boolean(linha.arquivado) };
+      return { ...linha, arquivado: Boolean(linha.arquivado), biomas: biomasLidos(linha.biomas) };
     },
     /** "Excluir" = arquivar; recusado se o treino estiver em alguma fila pendente (diz em qual criança). */
     async arquivarTreino(id) {
@@ -345,11 +456,17 @@ export function criarRepositorioKids(remoto) {
     async salvarSessao(sessao) {
       let linha;
       try { linha = registroDaSessao(sessao); } catch (e) { throw e; }
-      if (!(await estado006())) return gravarUmaVez(linhaSem006(linha));
-      // 006 aplicado pela metade (kids_filas já existe, as colunas de kids_sessoes ainda não): grava sem elas, para a
-      // conclusão não se perder nem prender a criança na tela (a fila só anda quando a coluna existir)
-      try { return await gravarUmaVez(linha); }
-      catch (e) { if (e?.tipo === "falta006") return gravarUmaVez(linhaSem006(linha)); throw e; }
+      let r;
+      if (!(await estado006())) r = await gravarUmaVez(linhaSem006(linha));
+      else {
+        // 006 aplicado pela metade (kids_filas já existe, as colunas de kids_sessoes ainda não): grava sem elas, para a
+        // conclusão não se perder nem prender a criança na tela (a fila só anda quando a coluna existir)
+        try { r = await gravarUmaVez(linha); }
+        catch (e) { if (e?.tipo === "falta006") r = await gravarUmaVez(linhaSem006(linha)); else throw e; }
+      }
+      // só DEPOIS do registro gravado: a posição dos baús anda (falhar aqui não desfaz nem impede a conclusão)
+      const avisoBaus = await avancarBaus(sessao);
+      return avisoBaus ? { ...r, avisoBaus } : r;
     },
     /** Encerrar partida / Começar nova: grava a sessão como 'abandonada' (nada antes do OK do dado; nada sem o 006). */
     async abandonarSessao(sessao, agora) {

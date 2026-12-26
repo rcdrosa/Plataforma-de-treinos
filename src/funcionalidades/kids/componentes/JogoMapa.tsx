@@ -6,7 +6,8 @@ import { CENAS } from "../config/temporada-1.mjs";
 import type { Biblioteca } from "../arquivos-kids.mjs";
 import { criarMotorMapa, revelarMapaInteiro, type MotorMapa } from "../motor/motor-mapa.mjs";
 import type { EstadoMusica, Musica } from "../motor/musica.mjs";
-import { bichinhosDaCena, calcularPlacar, concluirSessao, entrarParada, NOME_BIOMA, parada as paradaDe, paradasPendentes, professorVisivel, reservarExercicio, type Sessao } from "../sessao.mjs";
+import type { LugarBauLido } from "../repositorio-kids.mjs";
+import { biomasAbertos, bichinhosDaCena, calcularPlacar, concluirSessao, entrarParada, NOME_BIOMA, parada as paradaDe, paradasPendentes, professorVisivel, reservarExercicio, type Sessao } from "../sessao.mjs";
 import { AreaZoom } from "./AreaZoom";
 
 const ROTULO = { bau: "Baú", monstro: "Monstro", figurinha: "Figurinha" } as const;
@@ -19,7 +20,7 @@ const TEXTO_SOM: Record<EstadoMusica, { texto: string; dica: string }> = {
   bloqueada: { texto: "🔇 O navegador bloqueou o som: toque aqui", dica: "Toque para a música tocar" },
 };
 
-export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { sessao: Sessao; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
+export function JogoMapa({ sessao, biblioteca, atlas, musica, lugares, aoAtualizar }: { sessao: Sessao; biblioteca: Biblioteca; atlas: CanvasImageSource | null; musica: Musica | null; lugares: readonly LugarBauLido[]; aoAtualizar: (mudar: (s: Sessao) => Sessao) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const motorRef = useRef<MotorMapa | null>(null);
   const sessaoRef = useRef(sessao);
@@ -75,7 +76,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
       canvas, mapa: sessaoRef.current.mapa,
       arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
       atlas: () => atlasRef.current,
-      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, professor: profRef.current, professorTiras: tirasProfRef.current, bichinhoTiras: tirasBichinhoRef.current }),
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, biomasAbertos: biomasAbertos(sessaoRef.current), professor: profRef.current, professorTiras: tirasProfRef.current, bichinhoTiras: tirasBichinhoRef.current }),
       paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
       professorVisivel: () => professorVisivel(sessaoRef.current),
       bichinhos: (c: string) => bichinhosDaCena(sessaoRef.current, c),
@@ -87,6 +88,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
       get posicao() { return motor.posicao; }, get musica() { return musicaRef.current ? { estado: musicaRef.current.estado, ...musicaRef.current.diagnostico } : null; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; }, get bichinhos() { return motor.bichinhosDesenhados; },
+      get aviso() { return motor.avisoSaida; }, get avisos() { return motor.avisosSaida; }, get minimapa() { return motor.minimapa; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };
@@ -127,7 +129,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, aoAtualizar }: { s
       )}
       {erro && <div className="kj-aviso" role="alert">{erro}</div>}
       {aberta && p && (
-        <AreaZoom key={p.id} sessao={sessao} parada={p} biblioteca={biblioteca} atlas={atlas} musica={musica} aoAtualizar={aoAtualizar} />
+        <AreaZoom key={p.id} sessao={sessao} parada={p} biblioteca={biblioteca} atlas={atlas} musica={musica} lugares={lugares} aoAtualizar={aoAtualizar} />
       )}
     </div>
   );

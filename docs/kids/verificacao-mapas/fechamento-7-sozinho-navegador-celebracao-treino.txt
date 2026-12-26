@@ -1,0 +1,25 @@
+### 06:46:20 node scripts/local.mjs test:arquivo tests/navegador-celebracao-treino.test.mjs (sozinho, depois da suíte)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 1 apagado(s) (9 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-celebracao-treino.test.mjs
+
+▶ fluxo real: XP, celebração, Hall e notificações do perfil
+  ✔ sem conquista (9713.7117ms)
+  ✔ uma conquista (8412.8168ms)
+  ✔ duas conquistas (7851.6089ms)
+  ✔ três conquistas (8828.4346ms)
+  ✔ três conquistas com histórico remoto lento (23801.2769ms)
+✔ fluxo real: XP, celebração, Hall e notificações do perfil (92029.3803ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92732.217
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 06:48:05

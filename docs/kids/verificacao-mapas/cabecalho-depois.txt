@@ -1,0 +1,25 @@
+✔ planilha colada: tabulação (a do Excel), «;» e «,» com aspas; cabeçalho com «lugar» sai; linha vazia sai (2.0895ms)
+✔ planilha: erros por linha em português (vazio, senha longa ou com letra); senha repetida é aviso, não erro (0.2566ms)
+✔ embaralhar UMA vez (gerador criptográfico): mesma lista, outra ordem, sem perder nem repetir (8.5924ms)
+✔ o k-ésimo baú recebe lugares[(posicao + k) mod n], com o retrato; a posição volta ao começo; vazia = demonstração (0.8132ms)
+✔ o painel do baú lê o retrato; sem retrato, o id na lista atual; sem os dois, o primeiro da lista; senha de qualquer tamanho (0.1755ms)
+✔ mesma rodada: a 2ª criança não repete os códigos da 1ª (anda só a posição DESTA rodada); lista curta aceita repetir (0.4369ms)
+✔ reiniciar a partida: mesmos códigos dos baús e a mesma posição usada (a posição não anda) (0.4944ms)
+✔ partida salva de antes deste lote (baú só com o id): abre e fecha igual (a senha é a da demonstração de antes) (10.5864ms)
+✔ Supabase falso com o 009: importar embaralha uma vez (ordem 1..M); trocar a lista aposenta a antiga sem apagar; posições ficam (4.3788ms)
+✔ Supabase falso com o 009: a posição só anda quando o treino é CONCLUÍDO (posição usada + baús); abandonar não anda (2.3027ms)
+✔ local (appStorage): importar embaralha uma vez (ordem 1..M); trocar a lista aposenta a antiga sem apagar; posições ficam (0.9333ms)
+✔ local (appStorage): a posição só anda quando o treino é CONCLUÍDO (posição usada + baús); abandonar não anda (1.0515ms)
+✔ Supabase falso: falhar ao gravar a posição NÃO impede o registro da conclusão (volta um aviso) (1.0763ms)
+✔ Supabase falso SEM o 009 (o banco de hoje): baús da lista de demonstração; importar recusa; a posição não é gravada (1.5726ms)
+✔ na mesma rodada, duas crianças: códigos diferentes (a posição da rodada anda; a gravada não) (0.8682ms)
+✔ ensaio de ponta a ponta (Supabase falso com o 009): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (3.2742ms)
+✔ ensaio de ponta a ponta (local (appStorage)): treino de 3 blocos em 2 mapas, jogado até o fim; só os 2 mapas; a posição anda; o histórico sem senha (5.4148ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 748.1162

@@ -1,0 +1,10 @@
+import type { Sessao } from "./sessao.mjs";
+export const MAX_SENHA: number;
+export type LinhaPlanilha = { linha: number; lugar: string; charada: string; senha: string };
+export function erroDoLugar(l: { lugar?: unknown; charada?: unknown; senha?: unknown }): string | null;
+export function lerPlanilhaDeLugares(texto: string): { linhas: LinhaPlanilha[]; erros: Array<{ linha: number; mensagem: string }>; avisos: string[] };
+export function embaralharLugares<T>(lista: readonly T[], cripto?: { getRandomValues(a: Uint32Array): Uint32Array }): T[];
+export function codigosDosBaus(posicao: number, baus: number, lugares: ReadonlyArray<{ id: string }>): string[];
+export function posicaoSemRepetir(e: { posicao: number; baus: number; lugares: ReadonlyArray<{ id: string }>; usados: Iterable<string> }): number;
+export function idsDosBaus(sessao: Pick<Sessao, "missao"> | null | undefined): string[];
+export function posicaoDepoisDoTreino(sessao: { missao?: { posicaoBaus?: number; baus?: number } } | null | undefined): number | null;

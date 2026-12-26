@@ -15,7 +15,7 @@ import { propriaDe } from "../../../compartilhado/utilitarios/propriedade-propri
 import { desenharMarcaParada, desenharPersonagem, desenharProfessor, desenharQuadro } from "./desenhos.mjs";
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
 import { criarFaunaGelo } from "./fauna-gelo.mjs";
-import { layoutMinimapa } from "./minimapa.mjs";
+import { estadoNoMinimapa, layoutMinimapa } from "./minimapa.mjs";
 import { criarProtecao } from "./protecao.mjs";
 import { quadroDoProfessor } from "./professor.mjs";
 import { QUADROS, quadroDoBichinho } from "./sprites.mjs";
@@ -26,6 +26,11 @@ const COR_NEVOA = [205, 216, 242]; // azul-claro das nuvens (opaco: não deixa v
 // altura do bichinho no mapa, em px do cenário (o personagem tem ~30): decidido pela captura do Gelo
 export const ALTURA_BICHINHO = 26;
 export const IRIS_SEGUNDOS = 0.35; // tempo para a íris fechar (e o mesmo para abrir)
+// «Mapas por treino» (M-20261225-02, item 1.6): a saída da Vila para um mapa fora do treino não passa; um balão em
+// cima do personagem por ~2 s (uma vez; de novo só depois de se afastar da borda). Sem janela, sem travar o teclado,
+// sem íris e sem trocar de cena.
+export const AVISO_SAIDA_FECHADA = "Hoje não vamos por aí!";
+export const AVISO_SEGUNDOS = 2;
 
 // Textura de nuvens da névoa (ruído de valor em 5 oitavas), igual ao protótipo.
 let nuvem = null;
@@ -59,7 +64,8 @@ export function revelarMapaInteiro(mapa) {
 
 /**
  * Cria o motor. `arquivos`: { imagem(nome) -> Promise<HTMLImageElement|null>, esquecer(nome) }.
- * `opcoes()`: { raioNevoa, velocidade, professor } (lido a cada quadro). `atlas()`: imagem do personagem (atlas 8 x 6
+ * `opcoes()`: { raioNevoa, velocidade, professor, biomasAbertos } (lido a cada quadro; biomasAbertos = os mapas do
+ * treino da vez: a saída da Vila para os outros fica fechada e o minimapa os mostra com cadeado; sem ele, tudo aberto). `atlas()`: imagem do personagem (atlas 8 x 6
  * de 160 px; pode chegar depois, por isso é lido a cada quadro).
  * `paradas(cena)`: [{ id, x, y }] pendentes da cena. `professorVisivel()`: boolean.
  * `bichinhos(cena)`: [{ id, x, y, bioma }] dos monstros derrotados da cena (o bichinho fica no mapa; relato de
@@ -70,6 +76,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
   let veu = 0, profQuadro = "", bichinhosVistos = [];
+  let aviso = null, avisosDados = 0, estadosMinimapa = {}; // o balão da saída fechada e o minimapa (para os testes)
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
   // iris: 1 = aberta (vê tudo), 0 = fechada (tela preta). paradaPendente: a íris fecha e só então a parada abre.
@@ -173,9 +180,10 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     const n = mapa.nevoas[cena.id];
     if (revelarEmVolta(n, mapa.x, mapa.y, op.raioNevoa)) { aplicarNevoaGentil(n, cena.mascaras.estruturas); nevoaSujas[cena.id] = true; }
     // troca de cena pela borda
-    const tr = conferirTravessia({ armado, saidas: propriaDe(SAIDAS, cena.id) || [], x: mapa.x, y: mapa.y });
+    const tr = conferirTravessia({ armado, saidas: propriaDe(SAIDAS, cena.id) || [], x: mapa.x, y: mapa.y, abertos: op.biomasAbertos });
     armado = tr.armado;
     if (tr.saida) { iniciarTravessia(tr.saida); return; }
+    if (tr.fechada) { aviso = { texto: AVISO_SAIDA_FECHADA, resta: AVISO_SEGUNDOS }; avisosDados += 1; }
     // paradas
     for (const p of paradas(cena.id)) {
       const d = Math.hypot(p.x - mapa.x, p.y - mapa.y);
@@ -269,9 +277,20 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(X - 6 * dpr, Y - 6 * dpr, totW + 12 * dpr, totH + 12 * dpr, 10 * dpr); else ctx.rect(X - 6 * dpr, Y - 6 * dpr, totW + 12 * dpr, totH + 12 * dpr);
     ctx.fill();
+    const abertos = opcoes().biomasAbertos;
+    const estados = {};
     for (const c of Object.keys(MINIMAPA)) {
       const [i, j] = MINIMAPA[c]; const x = X + i * (cs + gap), y = Y + j * (chh + gap);
-      if (mapa.visitadas[c]) {
+      const estado = estadoNoMinimapa(c, mapa.visitadas, abertos);
+      estados[c] = estado;
+      if (estado === "fechado") {
+        // mapa fora do treino: escuro com um cadeado
+        ctx.fillStyle = "#0b0c0e"; ctx.fillRect(x, y, cs, chh);
+        const u = Math.min(cs, chh) / 40, cx = x + cs / 2, cy = y + chh / 2 + 3 * u;
+        ctx.strokeStyle = "#9aa0a8"; ctx.lineWidth = 2.2 * u; ctx.beginPath(); ctx.arc(cx, cy - 4 * u, 5 * u, Math.PI, 0); ctx.lineTo(cx + 5 * u, cy); ctx.moveTo(cx - 5 * u, cy - 4 * u); ctx.lineTo(cx - 5 * u, cy); ctx.stroke();
+        ctx.fillStyle = "#9aa0a8"; ctx.fillRect(cx - 8 * u, cy - 1 * u, 16 * u, 12 * u);
+        ctx.fillStyle = "#0b0c0e"; ctx.fillRect(cx - 1.2 * u, cy + 3 * u, 2.4 * u, 4.5 * u);
+      } else if (estado === "visitado") {
         if (thumbs[c]) ctx.drawImage(thumbs[c], x, y, cs, chh); else { ctx.fillStyle = "#3a4a3a"; ctx.fillRect(x, y, cs, chh); }
         ctx.drawImage(nevoaDe(c), x, y, cs, chh);
       } else {
@@ -282,6 +301,26 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
         ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(x + mapa.x / W * cs, y + mapa.y / H * chh, Math.max(3.5, 2.5 * escala) * dpr, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
       }
     }
+    estadosMinimapa = estados;
+    ctx.restore();
+  }
+
+  /** O balão «Hoje não vamos por aí!» em cima do personagem (some sozinho). */
+  function desenharAviso(px, py, dpr) {
+    if (!aviso) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = `bold ${20 * dpr}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(aviso.texto).width + 28 * dpr, h = 40 * dpr;
+    const bx = Math.max(8 * dpr, Math.min(canvas.width - w - 8 * dpr, px - w / 2)), by = Math.max(8 * dpr, py - 70 * dpr - h);
+    ctx.globalAlpha = Math.min(1, aviso.resta / 0.3);
+    ctx.fillStyle = "#fffdf5"; ctx.strokeStyle = "#4a2a00"; ctx.lineWidth = 3 * dpr;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 12 * dpr); else ctx.rect(bx, by, w, h);
+    ctx.fill(); ctx.stroke();
+    const tx = Math.max(bx + 16 * dpr, Math.min(bx + w - 16 * dpr, px));
+    ctx.beginPath(); ctx.moveTo(tx - 9 * dpr, by + h - 1); ctx.lineTo(tx, by + h + 12 * dpr); ctx.lineTo(tx + 9 * dpr, by + h - 1); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 9 * dpr, by + h); ctx.lineTo(tx, by + h + 12 * dpr); ctx.lineTo(tx + 9 * dpr, by + h); ctx.stroke();
+    ctx.fillStyle = "#2b1a00"; ctx.fillText(aviso.texto, bx + w / 2, by + h / 2 + 1);
     ctx.restore();
   }
 
@@ -294,6 +333,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     if (!cena) return;
     passo(dt);
     passoIris(dt);
+    if (aviso) { aviso.resta -= dt; if (aviso.resta <= 0) aviso = null; }
     const t = agora / 1000;
     const sc = ZOOM * dpr;
     const viewW = canvas.width / sc, viewH = canvas.height / sc;
@@ -356,6 +396,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     if (veu > 0) { ctx.save(); ctx.fillStyle = `rgba(96,40,160,${veu})`; ctx.fillRect(ox, oy, Math.round(W * sc), Math.round(H * sc)); ctx.restore(); }
     desenharNevoaPrincipal(ox, oy, sc, t);
     desenharSeta(x0, y0, sc, dpr);
+    desenharAviso(ox + mapa.x * sc, oy + (mapa.y - 12) * sc, dpr);
     desenharMinimapa(dpr);
     desenharIris(ox + mapa.x * sc, oy + (mapa.y - 12) * sc);
   }
@@ -400,6 +441,11 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     get bichinhosDesenhados() { return bichinhosVistos; },
     /** O quadro do Professor no último desenho ("terrinha_<tira>:<quadro>" ou "provisorio"). */
     get professorQuadro() { return profQuadro; },
+    /** O balão da saída fechada que está na tela (ou null) e quantas vezes ele já apareceu nesta aba. */
+    get avisoSaida() { return aviso ? aviso.texto : null; },
+    get avisosSaida() { return avisosDados; },
+    /** Como cada cena apareceu no minimapa no último quadro ("fechado" | "visitado" | "escondido"). */
+    get minimapa() { return { ...estadosMinimapa }; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
     pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {

@@ -12,7 +12,6 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { LUGARES_REAIS } from "../src/funcionalidades/kids/config/temporada-1.mjs";
 import { criarPastaKidsFalsa } from "./helpers/kids-arquivos-falsos.mjs";
 import { ajudasDoPlaneta } from "./helpers/kids-admin-navegador.mjs";
 import { ajudasDoJogo } from "./helpers/kids-jogo-navegador.mjs";
@@ -104,7 +103,7 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
   assert.deepEqual(await nomesDoBloco(2), ["Prancha"]);
   assert.deepEqual(await b.evaluate("[...document.querySelectorAll('[data-kids=series]')].map(x=>x.value)"), ["1", "1"]);
   assert.equal(await b.evaluate(existe("[data-kids=modo]")), false, "bloco de 1 exercício não mostra o modo");
-  assert.match(await texto("[data-kids=cartao-treino][data-treino='Treino antigo']"), /2 blocos · dado 1 a 4\s+2 exercícios no total/);
+  assert.match(await texto("[data-kids=cartao-treino][data-treino='Treino antigo']"), /2 blocos · dado 1 a 4 · 4 mapas\s+2 exercícios no total/);
   assert.equal((await treinosGuardados())[0].itens[0].tipo, undefined, "abrir no editor não regrava o antigo");
 
   marca("antigo conferido");
@@ -172,7 +171,7 @@ test("1. editor em blocos: séries, modo só com 2 ou mais, mover e tirar, recus
     ["bloco", 3, "voltas", [["Agachamento", "repeticoes", 10, "string"], ["Flexão", "repeticoes", 12, "string"]]],
     ["bloco", 2, "voltas", [["Prancha", "segundos", 30, "string"]]],
   ], "gravado só no formato de bloco");
-  assert.match(await texto("[data-kids=cartao-treino][data-treino='Treino em blocos']"), /2 blocos · dado 1 a 4\s+3 exercícios no total/);
+  assert.match(await texto("[data-kids=cartao-treino][data-treino='Treino em blocos']"), /2 blocos · dado 1 a 4 · 4 mapas\s+3 exercícios no total/);
   assert.match(await texto("[data-kids=usado-em]"), /Cada bloco vira uma parada no mapa/);
 });
 
@@ -182,7 +181,7 @@ async function abrirBloco(p) {
   await b.waitFor(existe("[data-kids=area-zoom]"), 30000);
   if (p.tipo === "bau") {
     await b.waitFor(existe("[data-kids=painel-bau]"), 30000);
-    const senha = LUGARES_REAIS.find((l) => l.id === p.lugarReal).senha;
+    const senha = p.bau.senha; // o retrato do lugar guardado na parada (M-20261225-02)
     for (const t of senha) await clicar(`[data-tecla=${js(t)}]`);
     await b.waitFor(`document.querySelector('[data-kids=visor]').textContent===${js(senha)}`);
     await clicar("[data-tecla=OK]");

@@ -5,7 +5,12 @@
 // blocos, relato de 23/12/2026 02:26, eram os exercícios: o treino antigo lê cada exercício como 1 bloco), e
 // o resultado é SEMPRE N. A divisão saiu do dado: DIVISAO_MISSAO (baús = arredondar para cima N/2, monstros = o
 // resto), +1 figurinha. A semente só sorteia os lugares das paradas.
-import { BIOMAS, DADO_FACES, DIVISAO_MISSAO, LUGARES_PARADA, LUGARES_REAIS, MAX_BLOCOS, SEQUENCIAS_MONSTRO, TAREFINHAS } from "./config/temporada-1.mjs";
+// «Mapas por treino» (M-20261225-02, item 1.5): as paradas só vão para os mapas do treino (treino.biomas, leitura
+// única biomasLidos). Item 3.4: o k-ésimo baú recebe lugares[(posicao + k) mod n] da lista de lugares reais (ativos,
+// na ordem), e a parada guarda o id (lugarReal) e o RETRATO { lugar, charada, senha } (a lista pode mudar depois).
+import { BIOMAS, DADO_FACES, DIVISAO_MISSAO, LUGARES_PARADA, MAX_BLOCOS, SEQUENCIAS_MONSTRO, TAREFINHAS } from "./config/temporada-1.mjs";
+import { LUGARES_DEMONSTRACAO } from "./dados/lugares-demonstracao.mjs";
+import { biomasLidos, capacidadeDoTreino, textoDaCapacidade } from "./biomas-treino.mjs";
 import { itensLidos } from "./itens-treino.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 
@@ -66,9 +71,9 @@ function embaralhar(lista, aleatorio) {
 }
 
 /**
- * Sorteia as paradas: cada parada vai para um lugar marcado (config LUGARES_PARADA), espalhadas pelos biomas em
- * rodízio (nenhum bioma recebe 2 a mais que outro), sem repetir lugar. Baús ganham um lugar do mundo real (charada
- * e senha); monstros ganham uma sequência de jogadas e uma tarefinha. O bloco NÃO fica preso à parada: a k-ésima
+ * Sorteia as paradas: cada parada vai para um lugar marcado (config LUGARES_PARADA), espalhadas pelos biomas dados
+ * em rodízio (nenhum bioma recebe 2 a mais que outro), sem repetir lugar. Monstros ganham uma sequência de jogadas e
+ * uma tarefinha (o lugar do mundo real de cada baú é dado por criarMissao). O bloco NÃO fica preso à parada: a k-ésima
  * parada de exercício que a criança encontra recebe o k-ésimo bloco da prescrição (na ordem do professor, sem sortear).
  */
 export function sortearParadas({ baus, monstros, figurinha = 1 }, aleatorio, lugares = LUGARES_PARADA, biomas = BIOMAS) {
@@ -77,8 +82,7 @@ export function sortearParadas({ baus, monstros, figurinha = 1 }, aleatorio, lug
   const livres = Object.fromEntries(biomas.map((b) => [b, embaralhar(propriaDe(lugares, b) || [], aleatorio)]));
   const capacidade = biomas.reduce((s, b) => s + livres[b].length, 0);
   if (tipos.length > capacidade) throw new Error(`lugares insuficientes: ${tipos.length} paradas para ${capacidade} lugares`);
-  const reais = embaralhar(LUGARES_REAIS, aleatorio);
-  let iReal = 0, k = 0;
+  let k = 0;
   const paradas = [];
   for (const tipo of tipos) {
     let bioma = ordem[k % ordem.length];
@@ -86,7 +90,6 @@ export function sortearParadas({ baus, monstros, figurinha = 1 }, aleatorio, lug
     k += 1;
     const lugar = livres[bioma].shift();
     const parada = { id: `${bioma}-${lugar.n}`, tipo, bioma, n: lugar.n, x: lugar.x, y: lugar.y };
-    if (tipo === "bau") { parada.lugarReal = reais[iReal % reais.length].id; iReal += 1; }
     if (tipo === "monstro") {
       parada.sequencia = Math.floor(aleatorio() * SEQUENCIAS_MONSTRO.length);
       parada.tarefinha = Math.floor(aleatorio() * TAREFINHAS.length);
@@ -96,13 +99,34 @@ export function sortearParadas({ baus, monstros, figurinha = 1 }, aleatorio, lug
   return paradas;
 }
 
+/** A posição na lista de lugares: inteiro >= 0 (o resto vira 0). */
+export function posicaoLida(v) {
+  const p = Math.floor(Number(v));
+  return Number.isFinite(p) && p >= 0 ? p : 0;
+}
+
 /**
- * Missão completa de uma criança: o dado (sempre N = número de BLOCOS), a divisão e as paradas. `semente` refaz o mesmo
- * sorteio de lugares. Os itens passam pela leitura única (item plano ou antigo = 1 bloco).
+ * Missão completa de uma criança: o dado (sempre N = número de BLOCOS), a divisão e as paradas, só nos mapas do
+ * treino (sem `biomas` = os 4). `semente` refaz o mesmo sorteio de lugares. Os itens passam pela leitura única (item
+ * plano ou antigo = 1 bloco). Os baús: `lugares` = a lista de lugares reais (ativos, na ordem; vazia ou ausente = a de
+ * DEMONSTRAÇÃO) e `posicao` = onde a criança está nela; a posição usada fica em `posicaoBaus`.
  */
-export function criarMissao(treino, semente) {
+export function criarMissao(treino, semente, { lugares, posicao } = {}) {
   const aleatorio = criarAleatorio(semente);
   const n = itensLidos(treino.itens).length;
   const divisao = dividirMissao(n);
-  return { semente, dado: n, ...divisao, paradas: sortearParadas(divisao, aleatorio) };
+  const biomas = biomasLidos(treino.biomas);
+  if (n > capacidadeDoTreino(biomas)) throw new Error(`${textoDaCapacidade(biomas)} Este treino tem ${n}.`);
+  const paradas = sortearParadas(divisao, aleatorio, LUGARES_PARADA, biomas);
+  const lista = Array.isArray(lugares) && lugares.length ? lugares : LUGARES_DEMONSTRACAO;
+  const pos = posicaoLida(posicao);
+  let k = 0;
+  for (const p of paradas) {
+    if (p.tipo !== "bau") continue;
+    const l = lista[(pos + k) % lista.length];
+    p.lugarReal = String(l.id);
+    p.bau = { lugar: String(l.lugar), charada: String(l.charada), senha: String(l.senha) };
+    k += 1;
+  }
+  return { semente, dado: n, ...divisao, paradas, posicaoBaus: pos };
 }

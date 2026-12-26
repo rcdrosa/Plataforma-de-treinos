@@ -201,17 +201,18 @@ Sem a atualização 006 do banco: faixa amarela e o que é novo (fila, exercíci
 | PIN | PIN do Professor (o do administrador); também para voltar do jogo à administração | `componentes/TelaPinKids.tsx` |
 | Administração › Início | Faixa do 006 (quando falta), avisos com "Montar fila", números, um cartão por criança com a fila | `componentes/admin/AdminKids.tsx`, `admin/AbaInicio.tsx`, `fila.mjs` |
 | Administração › Crianças | Cadastro (nome ou apelido), fila (pôr, ↑, ↓, ✕ só nos não jogados), frase do dado, histórico | `admin/AbaCriancas.tsx`, `fila.mjs`, `repositorio-kids.mjs` |
-| Administração › Treinos Kids | Lista e editor (exercícios da biblioteca, quantidade em repetições ou segundos, ordem, névoa com prévia), Salvar, Excluir (= arquivar; recusado se está numa fila) | `admin/AbaTreinos.tsx` |
+| Administração › Treinos Kids | Lista e editor (exercícios da biblioteca, quantidade em repetições ou segundos, ordem, névoa com prévia, «Mapas deste treino» com 1 a 4 mapas e o limite de blocos por mapa), Salvar, Excluir (= arquivar; recusado se está numa fila) | `admin/AbaTreinos.tsx`, `biomas-treino.mjs` |
+| Administração › Baús | Lista dos lugares dos baús (senha escondida, «Ver senhas»), «Colar da planilha» ou arquivo .csv/.txt com prévia e erros por linha, «Trocar a lista» (a antiga é aposentada, nunca apagada), «Usar lista de demonstração» | `admin/AbaBaus.tsx`, `lugares-baus.mjs`, `repositorio-kids.mjs`, `dados/lugares-demonstracao.mjs` |
 | Administração › Exercícios Kids | Nome e medida; nome repetido recusado; "Aposentar" (sai das escolhas, fica nos treinos antigos) | `admin/AbaExercicios.tsx`, `itens-treino.mjs` |
-| Quem vai jogar agora? | Marca uma ou mais crianças (sem treino: apagada); próximo treino; "partida salva" com Continuar ou Começar nova | `admin/JanelaQuemJoga.tsx`, `partida-salva.mjs` |
+| Quem vai jogar agora? | Marca uma ou mais crianças (sem treino: apagada); próximo treino; os mapas desta partida (só para ela; não aparecem em «Continuar partida»); "partida salva" com Continuar ou Começar nova | `admin/JanelaQuemJoga.tsx`, `partida-salva.mjs`, `biomas-treino.mjs` |
 | Carregando | Planeta girando, barra com o progresso real e frases; falta de arquivo ou sessão caída com "Tentar de novo" e "← Menu" | `componentes/CarregandoKids.tsx`, `arquivos-kids.mjs` |
 | Bichinho | Cada criança escolhe o bichinho (vem marcado o da última vez) | `componentes/TelaPersonagem.tsx` |
 | Abas no topo | Uma aba por criança (bichinho, nome, tempo ativo), "Tempo total", "+ Adicionar criança" (pede o PIN) | `componentes/KidsJogo.tsx`, `abas.mjs` |
 | Dado da missão | Dado animado; "Sua missão: x baús, y monstros e 1 figurinha"; "OK, vamos!" | `componentes/TelaDado.tsx`, `missao.mjs` |
-| Mapa | Vila e 4 biomas, setas/WASD, névoa, setas "🏠 Vila", minimapa, placar, Professor Terrinha na fonte | `componentes/JogoMapa.tsx`, `motor/motor-mapa.mjs`, `nevoa.mjs`, `mapa.mjs`, `config/temporada-1.mjs` |
+| Mapa | Vila e 4 biomas, setas/WASD, névoa, setas "🏠 Vila", minimapa (mapa fechado com cadeado), «Hoje não vamos por aí!» na saída para um mapa fechado, placar, Professor Terrinha na fonte | `componentes/JogoMapa.tsx`, `motor/motor-mapa.mjs`, `nevoa.mjs`, `mapa.mjs`, `config/temporada-1.mjs` |
 | Área de zoom | Baú (charada, teclado, "Quase! Procure de novo", exercício), monstro (exercício, pedra-papel-tesoura, tarefinha), figurinha | `componentes/AreaZoom.tsx`, `componentes/PedraPapelTesoura.tsx`, `motor/cena-zoom.mjs`, `encontros.mjs`, `sessao.mjs` |
 | Conclusão | 100% do treino, baús, monstros x de y, figurinha, tempo total; grava a sessão uma vez; "Fechar esta aba" | `componentes/TelaConclusao.tsx`, `registro-sessao.mjs`, `repositorio-kids.mjs` |
 
-Onde trocar: lugares das paradas, senhas, exercícios, bichinhos e arquivos obrigatórios em `config/temporada-1.mjs`;
-artes que faltam em `docs/kids/ARTES.md`. Testes: `tests/kids-*.test.mjs`, `tests/navegador-kids.test.mjs` e
+Onde trocar: lugares das paradas, exercícios, bichinhos e arquivos obrigatórios em `config/temporada-1.mjs`;
+artes que faltam em `docs/kids/ARTES.md`; os lugares de verdade dos baús (charada e senha) NÃO ficam no código: a equipe cola a lista na aba Baús (tabela `kids_lugares_reais`, migração 009). Testes: `tests/kids-*.test.mjs`, `tests/navegador-kids.test.mjs` e
 `tests/navegador-kids-admin.test.mjs` (administração com o Supabase falso, com e sem o 006).

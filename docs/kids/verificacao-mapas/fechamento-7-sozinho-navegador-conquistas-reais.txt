@@ -1,0 +1,29 @@
+### 06:48:05 node scripts/local.mjs test:arquivo tests/navegador-conquistas-reais.test.mjs (sozinho, depois da suíte)
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (6 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-conquistas-reais.test.mjs
+
+▶ conclusão de treino: barreiras de dado na tela
+  ✔ perfil real não passa do total do ciclo (5613.5923ms)
+  ✔ conclusão com falha de gravação não concede conquista (perfil real e de teste) (9529.7198ms)
+  ✔ outra aba avançou o ciclo: conclusão recusada sem gravar (3484.6787ms)
+  ✔ confirmar a conclusão duas vezes (dois cliques rápidos) não duplica histórico nem XP (4892.4946ms)
+  ✔ abertura do app recupera inventário a partir da ativação gravada (2979.8877ms)
+  ✔ perfil de teste conclui além do ciclo e usa a persistência de teste (6590.4853ms)
+✔ conclusão de treino: barreiras de dado na tela (65683.8703ms)
+▶ Mestre: quem concede conquistas
+  ✔ concessão especial pelo painel dá +3000 XP e notifica só o alvo (13560.5193ms)
+✔ Mestre: quem concede conquistas (13561.5129ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80433.3352
+
+[vigia] código 0; processos de teste mortos pelo vigia: 0
+### fim 06:49:33

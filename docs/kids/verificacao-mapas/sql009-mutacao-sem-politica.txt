@@ -1,0 +1,81 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-009.test.mjs
+
+✖ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2286.7608ms)
+✔ os treinos que existiam ficam com os 4 mapas; a coluna recusa mapa desconhecido e lista vazia (1525.4963ms)
+✖ a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha tem de 1 a 12 caracteres sem espaço nas pontas (1447.7994ms)
+✔ quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos (1557.012ms)
+✔ sem o 009 (o banco de hoje): a tabela e as colunas não existem (o app detecta e usa a demonstração) (1255.0233ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15609.0402
+
+✖ failing tests:
+
+test at tests\kids-supabase-009.test.mjs:74:1
+✖ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2286.7608ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'kids_lugares_reais.kids_lugares_reais_cria:INSERT:{authenticated}',
+      'kids_lugares_reais.kids_lugares_reais_edita:UPDATE:{authenticated}',
+  -   'kids_lugares_reais.kids_lugares_reais_le:SELECT:{authenticated}',
+      'kids_praticantes.kids_praticantes_arquiva:UPDATE:{authenticated}',
+      'kids_praticantes.kids_praticantes_bau_pos:UPDATE:{authenticated}',
+      'kids_praticantes.kids_praticantes_cadastra:INSERT:{authenticated}',
+      'kids_praticantes.kids_praticantes_le:SELECT:{authenticated}'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:99:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'kids_lugares_reais.kids_lugares_reais_cria:INSERT:{authenticated}', 'kids_lugares_reais.kids_lugares_reais_edita:UPDATE:{authenticated}', 'kids_praticantes.kids_praticantes_arquiva:UPDATE:{authenticated}', 'kids_praticantes.kids_praticantes_bau_pos:UPDATE:{authenticated}', 'kids_praticantes.kids_praticantes_cadastra:INSERT:{authenticated}', 'kids_praticantes.kids_praticantes_le:SELECT:{authenticated}' ],
+    expected: [ 'kids_lugares_reais.kids_lugares_reais_cria:INSERT:{authenticated}', 'kids_lugares_reais.kids_lugares_reais_edita:UPDATE:{authenticated}', 'kids_lugares_reais.kids_lugares_reais_le:SELECT:{authenticated}', 'kids_praticantes.kids_praticantes_arquiva:UPDATE:{authenticated}', 'kids_praticantes.kids_praticantes_bau_pos:UPDATE:{authenticated}', 'kids_praticantes.kids_praticantes_cadastra:INSERT:{authenticated}', 'kids_praticantes.kids_praticantes_le:SELECT:{authenticated}' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\kids-supabase-009.test.mjs:123:1
+✖ a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha tem de 1 a 12 caracteres sem espaço nas pontas (1447.7994ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   [
+  -     'lugar inventado 1',
+  -     '11',
+  -     1,
+  -     true
+  -   ],
+  -   [
+  -     'lugar inventado 2',
+  -     '12',
+  -     2,
+  -     true
+  -   ]
+  - ]
+  
+      at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:129:12
+      at async como (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:48:16)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:125:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'lugar inventado 1', '11', 1, true ], [ 'lugar inventado 2', '12', 2, true ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

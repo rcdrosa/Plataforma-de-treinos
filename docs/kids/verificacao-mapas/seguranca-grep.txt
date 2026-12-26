@@ -1,0 +1,6 @@
+### grep -n "senha:" src/funcionalidades/kids/config/temporada-1.mjs
+codigo de saida: 1 (1 = nada encontrado)
+
+### grep -rn "LUGARES_REAIS" src tests
+src/funcionalidades/kids/dados/lugares-demonstracao.mjs:6:// lista de demonstração» na aba Baús; e pelos testes. Os ids são os da lista sintética de antes (LUGARES_REAIS da
+codigo de saida: 0 (1 = nada encontrado)

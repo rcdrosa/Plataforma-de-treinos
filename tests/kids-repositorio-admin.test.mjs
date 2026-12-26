@@ -199,7 +199,8 @@ test("006 aplicado pela metade (kids_filas já existe, as colunas novas de kids_
 
 test("trava de gravação por sessão E resultado: gravada como abandonada não bloqueia a concluída; mesma sessão com o mesmo resultado continua gravando uma vez só", async () => {
   const gravadas = [];
-  const remoto = { tem006: async () => true, inserirSessao: async (linha) => { gravadas.push(`${linha.id}:${linha.resultado}`); } };
+  // sem o 009 (M-20261225-02): a posição dos baús não entra nesta conta
+  const remoto = { tem006: async () => true, tem007: async () => true, tem009: async () => false, inserirSessao: async (linha) => { gravadas.push(`${linha.id}:${linha.resultado}`); } };
   const repo = criarRepositorioKids(remoto);
   const treino = { id: uuid(24), nome: "Treino", nevoa: 15, itens: [{ exercicio_id: null, nome: "Agachamento", medida: "repeticoes", quantidade: 8 }] };
   const base = criarSessao({ id: uuid(60), praticante: joao, treino, semente: 5 });

@@ -8,14 +8,18 @@
 // 007 (supabase/migrations/007_kids_arquivar_excluir.sql): a coluna kids_praticantes.arquivado e as funções
 // /rest/v1/rpc/kids_excluir_exercicio e kids_excluir_crianca, com as MESMAS recusas do SQL. com007: false (o padrão
 // segue o com006) = a coluna não existe (42703/PGRST204) e as funções também não (PGRST202). "RPC <nome>" em falhar.
-const CHAVE = { kids_praticantes: "id", kids_exercicios: "id", kids_treinos: "id", kids_filas: "crianca_id", kids_sessoes: "id", kids_partidas_salvas: "crianca_id" };
+const CHAVE = { kids_praticantes: "id", kids_exercicios: "id", kids_treinos: "id", kids_filas: "crianca_id", kids_sessoes: "id", kids_partidas_salvas: "crianca_id", kids_lugares_reais: "id" };
 const TABELAS_006 = new Set(["kids_exercicios", "kids_filas", "kids_partidas_salvas"]);
 const COLUNAS_006 = { kids_treinos: ["arquivado"], kids_sessoes: ["resultado", "fila_item_id"] };
+// com009: false (o padrão, o banco de hoje) = a tabela kids_lugares_reais não existe (PGRST205) e as colunas biomas e
+// bau_pos também não (42703/PGRST204), como o Supabase de verdade responde antes da migração 009 (M-20261225-02).
+const TABELAS_009 = new Set(["kids_lugares_reais"]);
+const COLUNAS_009 = { kids_treinos: ["biomas"], kids_praticantes: ["bau_pos"] };
 const PADRAO_006 = { kids_treinos: { arquivado: false }, kids_sessoes: { resultado: "concluida", fila_item_id: null }, kids_exercicios: { aposentado: false } };
 
-export function criarKidsFalso({ com006 = true, com007 = com006, linhas = {} } = {}) {
+export function criarKidsFalso({ com006 = true, com007 = com006, com009 = false, linhas = {} } = {}) {
   const tabelas = Object.fromEntries(Object.keys(CHAVE).map((t) => [t, (linhas[t] || []).map((l) => ({ ...l }))]));
-  return { com006, com007, tabelas, pedidos: [], falhar: new Set() };
+  return { com006, com007, com009, tabelas, pedidos: [], falhar: new Set() };
 }
 
 const recusa = (message) => ({ status: 400, corpo: { code: "P0001", message } });
@@ -67,7 +71,8 @@ export function responderKids(kids, metodo, url, corpoTexto, cabecalhos = {}) {
   kids.pedidos.push(`${metodo} ${tabela}${url.search}`);
   if (kids.falhar?.has(`${metodo} ${tabela}`)) return { status: 503, corpo: { message: "a rede caiu (teste)" } };
   if (!kids.com006 && TABELAS_006.has(tabela)) return { status: 404, corpo: { code: "PGRST205", message: `Could not find the table 'public.${tabela}' in the schema cache` } };
-  const novas = [...(kids.com006 ? [] : COLUNAS_006[tabela] || []), ...(!kids.com007 && tabela === "kids_praticantes" ? ["arquivado"] : [])];
+  if (!kids.com009 && TABELAS_009.has(tabela)) return { status: 404, corpo: { code: "PGRST205", message: `Could not find the table 'public.${tabela}' in the schema cache` } };
+  const novas = [...(kids.com006 ? [] : COLUNAS_006[tabela] || []), ...(!kids.com007 && tabela === "kids_praticantes" ? ["arquivado"] : []), ...(kids.com009 ? [] : COLUNAS_009[tabela] || [])];
   const linhas = kids.tabelas[tabela];
   const prefer = texto(Object.entries(cabecalhos).find(([k]) => k.toLowerCase() === "prefer")?.[1]);
   const f = filtros(url);

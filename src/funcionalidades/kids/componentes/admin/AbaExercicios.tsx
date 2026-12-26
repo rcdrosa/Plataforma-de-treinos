@@ -4,6 +4,8 @@
 // recusado com aviso. A lista principal mostra só os ativos; os aposentados ficam em "Aposentados (N)", com "Voltar a
 // usar" e "Excluir de vez" (relato de 23/12/2026 02:29): duas confirmações, recusado se o exercício estiver num treino
 // não arquivado (diz quais), e desligado sem a atualização 007 do banco.
+// M-20261225-02, item 4.2: o aviso vermelho do «Adicionar» (nome vazio ou repetido) some assim que o professor mexe
+// no nome ou na medida (o mesmo do PR 30 no editor de treino); não some com o tempo, e o Adicionar confere de novo.
 import { useState } from "react";
 import { MEDIDAS, rotuloMedida, treinoUsaExercicio, type Medida } from "../../itens-treino.mjs";
 import type { RepositorioKids } from "../../repositorio-kids.mjs";
@@ -14,6 +16,7 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
   const [nome, setNome] = useState("");
   const [medida, setMedida] = useState<Medida>("repeticoes");
   const novo = useGravacao();
+  const { limparErro } = novo;
   const muda = useGravacao();
   const exclui = useGravacao();
   const [excluindo, setExcluindo] = useState<{ id: string; nome: string } | null>(null);
@@ -68,8 +71,8 @@ export function AbaExercicios({ dados, repo, recarregar }: { dados: DadosAdmin; 
         })}
         <AvisoGravacao g={muda.g} onde="aposentar" />
         <form className="kj-ad-acoes" onSubmit={(ev) => { ev.preventDefault(); void adicionar(); }}>
-          <input value={nome} maxLength={40} onChange={(ev) => setNome(ev.target.value)} placeholder="Nome do exercício" aria-label="Nome do exercício" style={{ flex: 1, minWidth: 0 }} data-kids="nome-exercicio" />
-          <select value={medida} onChange={(ev) => setMedida(ev.target.value as Medida)} aria-label="Como se mede" data-kids="medida-exercicio">
+          <input value={nome} maxLength={40} onChange={(ev) => { limparErro(); setNome(ev.target.value); }} placeholder="Nome do exercício" aria-label="Nome do exercício" style={{ flex: 1, minWidth: 0 }} data-kids="nome-exercicio" />
+          <select value={medida} onChange={(ev) => { limparErro(); setMedida(ev.target.value as Medida); }} aria-label="Como se mede" data-kids="medida-exercicio">
             {MEDIDAS.map((m) => <option key={m} value={m}>{rotuloMedida(m)}</option>)}
           </select>
           <button type="submit" className="kj-ad-btn kj-ad-pri kj-ad-peq" disabled={novo.ocupado} data-kids="adicionar-exercicio">Adicionar</button>

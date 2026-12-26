@@ -128,7 +128,7 @@ test("passoDoBloco no 1º passo (a tela da criança): título, aviso do modo e a
   assert.deepEqual(primeiro(bloco(1, [A])), { titulo: null, aviso: null, linhas: ["10 repetições de Agachamento"] });
   assert.deepEqual(primeiro(bloco(3, [A, F])), { titulo: "Volta 1 de 3", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
   assert.deepEqual(primeiro(bloco(3, [A, F], "sequencia")), { titulo: "Agachamento: vez 1 de 3", aviso: null, linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
-  assert.deepEqual(primeiro(bloco(1, [A, F], "sequencia")), { titulo: "Bloco: 1 série", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
+  assert.deepEqual(primeiro(bloco(1, [A, F], "sequencia")), { titulo: "Bloco: 1 volta", aviso: "Faça os exercícios nesta ordem", linhas: ["10 repetições de Agachamento", "12 repetições de Flexão"] });
 });
 
 test("treinoUsaExercicio olha o item plano, o antigo e DENTRO dos blocos", () => {

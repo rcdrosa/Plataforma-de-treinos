@@ -90,10 +90,14 @@ export function saidaAtingida(saidas, x, y) {
 
 /**
  * Controle da travessia: depois de chegar numa cena nova, a borda fica "desarmada" até o personagem se afastar
- * 50 px (senão ele voltaria na hora). Devolve { armado, saida }.
+ * 50 px (senão ele voltaria na hora). Devolve { armado, saida, fechada }.
+ * «Mapas por treino» (M-20261225-02, item 1.6): `abertos` = os biomas do treino da vez. A saída para um bioma FECHADO
+ * não atravessa (saida: null) e devolve `fechada` UMA vez (a borda desarma, como depois de uma travessia: só avisa de
+ * novo depois de se afastar 50 px). Sem `abertos`: tudo aberto (como antes). A volta para a Vila nunca fecha.
  */
-export function conferirTravessia({ armado, saidas, x, y }) {
-  if (!armado) return { armado: distanciaDaBorda(x, y) > 50, saida: null };
+export function conferirTravessia({ armado, saidas, x, y, abertos }) {
+  if (!armado) return { armado: distanciaDaBorda(x, y) > 50, saida: null, fechada: null };
   const saida = saidaAtingida(saidas, x, y);
-  return { armado: !saida, saida };
+  if (saida && Array.isArray(abertos) && saida.to !== "vila" && !abertos.includes(saida.to)) return { armado: false, saida: null, fechada: saida };
+  return { armado: !saida, saida, fechada: null };
 }

@@ -1,0 +1,38 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/kids-supabase-009.test.mjs
+
+✔ 009 roda duas vezes seguidas; só comandos que não apagam; anon e public sem nada na tabela nova (2292.7199ms)
+✔ os treinos que existiam ficam com os 4 mapas; a coluna recusa mapa desconhecido e lista vazia (1905.7675ms)
+✔ a equipe lê, cria e edita a lista e muda bau_pos; ninguém apaga; a senha tem de 1 a 12 caracteres sem espaço nas pontas (1440.937ms)
+✖ duas importações ao mesmo tempo não misturam listas: a mesma ordem não fica ativa duas vezes; criado_em nunca vazio (1746.7112ms)
+✔ quem não é da equipe (logado) e anon: não leem a lista, não gravam nela, não mudam bau_pos (1561.1461ms)
+✔ sem o 009 (o banco de hoje): a tabela e as colunas não existem (o app detecta e usa a demonstração) (1721.3984ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17651.8373
+
+✖ failing tests:
+
+test at tests\kids-supabase-009.test.mjs:148:1
+✖ duas importações ao mesmo tempo não misturam listas: a mesma ordem não fica ativa duas vezes; criado_em nunca vazio (1746.7112ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async falha (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:54:45)
+      at async file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:154:5
+      at async como (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:48:16)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/kids-supabase-009.test.mjs:152:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
