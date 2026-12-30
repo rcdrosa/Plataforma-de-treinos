@@ -29,17 +29,15 @@ export function instalarCapturaConsole(alvo) {
       original(...argumentos);
     };
   }
-  // M-20261230-01: o diagnóstico da conclusão do treino (console.info com "[diagnóstico]") também vai para o relato
-  if (typeof alvo.console.info === "function") {
-    const original = alvo.console.info.bind(alvo.console);
-    alvo.console.info = (...argumentos) => {
-      try { const texto = argumentos.map(emTexto).join(" "); if (texto.startsWith("[diagnóstico]")) guardar("diagnostico", texto); } catch { /* a captura nunca atrapalha o app */ }
-      original(...argumentos);
-    };
-  }
   alvo.addEventListener("error", (evento) => guardar("erro-nao-tratado", evento?.message || emTexto(evento?.error)));
   alvo.addEventListener("unhandledrejection", (evento) => guardar("promessa-rejeitada", emTexto(evento?.reason)));
-  const captura = { ultimos: () => itens.map((item) => ({ ...item })) };
+  const captura = { ultimos: () => itens.map((item) => ({ ...item })), diagnostico: (texto) => guardar("diagnostico", String(texto)) };
   alvo.__terraCapturaConsole = captura;
   return captura;
+}
+
+// M-20261230-01: o diagnóstico da conclusão do treino vai para o relato de erro por esta chamada direta.
+// NÃO trocar o console.info da página para isso: a 1ª versão trocava, e o Jogo Kids passou a falhar por tempo.
+export function registrarDiagnostico(alvo, texto) {
+  try { alvo?.__terraCapturaConsole?.diagnostico?.(texto); } catch { /* a captura nunca atrapalha o app */ }
 }

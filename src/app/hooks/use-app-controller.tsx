@@ -57,6 +57,7 @@ import { MENSAGEM_REMOVER_TREINO, MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSes
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
 import { diagnosticoConclusao, textoDiagnosticoConclusao } from "../../funcionalidades/treinos/diagnostico-conclusao.mjs";
 import { avisoConquistasConclusao } from "../../funcionalidades/gamificacao/aviso-conquistas-conclusao.mjs";
+import { registrarDiagnostico } from "../../funcionalidades/relatos/captura-console.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
 import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJson, treinoSyncChannelName, useStoredJsonState, historicoTreinosApi } from "../../compartilhado/armazenamento/armazenamento";
@@ -1635,7 +1636,7 @@ export function useAppController() {
         }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
       // M-20261230-01 (1.4): lê de volta o que a conclusão gravou e se a fila da nuvem ainda tem; vai para o relato de erro
-      try { const alvo={alunoId:studentKey,entryId:result.id,data:today}; console.info(textoDiagnosticoConclusao(diagnosticoConclusao(appStorage,alvo),alvo)); } catch { /* diagnóstico nunca atrapalha a conclusão */ }
+      try { const alvo={alunoId:studentKey,entryId:result.id,data:today}; const texto=textoDiagnosticoConclusao(diagnosticoConclusao(appStorage,alvo),alvo); console.info(texto); registrarDiagnostico(window,texto); } catch { /* diagnóstico nunca atrapalha a conclusão */ }
       setRegistroFrequencia(result.trainingLog);
       setHistoricoTreinos(result.workoutHistory as HistoricoTreinos);
       setPlanosCiclo(result.cyclePlans as PlanosCiclo);
