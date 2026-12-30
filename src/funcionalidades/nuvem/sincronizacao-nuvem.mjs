@@ -169,7 +169,7 @@ export function syncStatusMessage(status) {
  * Cria o motor. `storage` é o localStorage CRU (o motor grava nele sem passar pela fachada, para não gerar eco).
  * `remote` é o adaptador da nuvem (supabase-js no app; um falso nos testes). `special` é opcional (IndexedDB).
  */
-export function createCloudSync({ storage, remote, special: especial = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: setTimeout, clear: clearTimeout }, log = () => {}, versaoApp = VERSAO_DADOS_APP }) {
+export function createCloudSync({ storage, remote, special: especial = null, notify = () => {}, onChange = () => {}, debounceMs = 800, timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) }, log = () => {}, versaoApp = VERSAO_DADOS_APP }) {
   // F2: a nuvem exige uma versão do site maior que esta. Daí em diante o motor não envia nem recebe nada
   // (estado "outdated"); só recarregar a página (com a versão nova) volta ao normal.
   let desatualizado = false;
