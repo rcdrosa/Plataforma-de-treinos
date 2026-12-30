@@ -11,7 +11,7 @@ import { lerDocumentoPorAluno, PENDENTES_POR_NOME } from "../src/funcionalidades
 import { atribuirPendenteGuardado, listarPendentes } from "../src/funcionalidades/alunos/pendentes-por-nome.mjs";
 import { excluirAlunoDeVezConfirmado } from "../src/funcionalidades/alunos/arquivo-aluno.mjs";
 import { createCloudSync, historicoRow } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
-import { VERSAO_MINIMA_KEY, conferirVersaoMinimaGuardada, esquecerVersaoDesatualizadaParaTeste, garantirVersaoMinima } from "../src/compartilhado/armazenamento/versao-minima.mjs";
+import { VERSAO_DADOS_APP, VERSAO_MINIMA_KEY, conferirVersaoMinimaGuardada, esquecerVersaoDesatualizadaParaTeste, garantirVersaoMinima } from "../src/compartilhado/armazenamento/versao-minima.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos", PLANOS = "terra-planos-ciclo", FREQUENCIA = "terra-registro-frequencia", HISTORICO = "terra-historico-treinos";
@@ -24,7 +24,7 @@ const planoAntigo = { totalCycles: 3, workoutIds: ["w-a"], completed: [{ workout
 const planoDaLuiza2 = { totalCycles: 5, workoutIds: ["w-b"], completed: [], assignedAt: "2026-10-01", updatedAt: "2026-10-01" };
 const treino = (id, studentId, studentName, date) => ({ id, studentId, studentName, date, completedAt: `${date}T10:00:00.000Z`, workoutId: "w-a", workoutName: "Treino A", letter: "A" });
 
-async function computador(cloud, { versaoApp = 3 } = {}) {
+async function computador(cloud, { versaoApp = VERSAO_DADOS_APP } = {}) {
   const raw = memoryStorage();
   const engine = createCloudSync({ storage: raw, remote: cloud.remote, timers: noTimers, versaoApp });
   const hidratou = await engine.hydrate();
@@ -104,11 +104,12 @@ test("ensaio do segundo lote: duas Luizas, atribuição com plano existente, exc
   assert.equal(JSON.stringify([...cloud.state.history.values()]).includes("Carlos"), false);
   assert.equal(JSON.stringify(listaNuvem).includes("Carlos"), false);
 
-  // 4. a nuvem passa a exigir a versão 4 (um computador com o site ainda mais novo abriu); este app é a 3
-  const novo = await computador(cloud, { versaoApp: 4 });
-  assert.equal(garantirVersaoMinima(novo.app, 4), "gravou");
+  // 4. a nuvem passa a exigir a versão seguinte (um computador com o site ainda mais novo abriu); este app é a atual (VERSAO_DADOS_APP)
+  const MAIS_NOVA = VERSAO_DADOS_APP + 1;
+  const novo = await computador(cloud, { versaoApp: MAIS_NOVA });
+  assert.equal(garantirVersaoMinima(novo.app, MAIS_NOVA), "gravou");
   await novo.engine.flush();
-  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: 4 });
+  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: MAIS_NOVA });
   esquecerVersaoDesatualizadaParaTeste();
   const antesDoA = JSON.stringify(cloud.state.docs.get(ALUNOS).value);
   a.app.setItem(ALUNOS, JSON.stringify(a.json(ALUNOS).map((x) => (x.id === ana.id ? { ...x, nickname: "Aninha" } : x))));

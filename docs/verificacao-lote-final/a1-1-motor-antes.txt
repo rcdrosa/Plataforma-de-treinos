@@ -1,0 +1,84 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 87 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/nuvem-exclusao-explicita.test.mjs
+
+✖ sequência de 30/12 (01:19 a 01:23): nenhuma conclusão ganha deleted_at e a de 01:19 volta para este computador (16.5914ms)
+✖ registro que some deste computador entre duas atualizações não é apagado na nuvem e volta na atualização seguinte (1.3115ms)
+✖ histórico local zerado por uma aba antiga não apaga nada na nuvem (1.3994ms)
+✔ fila antiga (sem lista de exclusões) continua lendo: envios pendentes e conflitos guardados ficam (1.0741ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 280.5185
+
+✖ failing tests:
+
+test at tests\nuvem-exclusao-explicita.test.mjs:17:1
+✖ sequência de 30/12 (01:19 a 01:23): nenhuma conclusão ganha deleted_at e a de 01:19 volta para este computador (16.5914ms)
+  AssertionError [ERR_ASSERTION]: nenhum registro pode ganhar deleted_at sem exclusão pelo usuário (chamadas: upsert:h-0119 | update:terra-planos-ciclo | softDelete:h-0119)
+  + actual - expected
+  
+  + [
+  +   'h-0119'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusao-explicita.test.mjs:38:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-0119' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusao-explicita.test.mjs:44:1
+✖ registro que some deste computador entre duas atualizações não é apagado na nuvem e volta na atualização seguinte (1.3115ms)
+  AssertionError [ERR_ASSERTION]: h-b não pode ganhar deleted_at (chamadas: upsert:h-c | softDelete:h-b)
+  + actual - expected
+  
+  + [
+  +   'h-b'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusao-explicita.test.mjs:56:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-b' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusao-explicita.test.mjs:68:1
+✖ histórico local zerado por uma aba antiga não apaga nada na nuvem (1.3994ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'h-a',
+  +   'h-b'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusao-explicita.test.mjs:78:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-a', 'h-b' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

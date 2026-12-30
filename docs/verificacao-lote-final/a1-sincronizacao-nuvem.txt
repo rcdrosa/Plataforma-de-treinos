@@ -1,0 +1,34 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/sincronizacao-nuvem.test.mjs
+
+✔ primeira abertura numa máquina vazia carrega tudo da nuvem e não envia nada (16.2476ms)
+✔ nuvem vazia e navegador vazio: o que for criado aqui (até restaurar um backup) não sobe sozinho (0.6691ms)
+✔ nuvem vazia e dados neste computador: não envia nada sozinho e não mexe no local (0.3488ms)
+✔ primeiro contato com dados diferentes: guarda a cópia local antes de aplicar a nuvem, e a cópia nunca é sobrescrita (1.8933ms)
+✔ navegador sem espaço para a cópia e para a fila: o valor daqui é mantido e o app abre (0.6355ms)
+✔ primeiro contato com uma cópia antiga de outra vez: o valor daqui vai para a fila antes de ser trocado (1.1631ms)
+✔ gravação otimista: envia só o que mudou, com a versão que leu (0.3994ms)
+✔ conflito: outra pessoa salvou antes; a nuvem não é sobrescrita e o valor daqui fica na fila (0.6263ms)
+✔ sem eco: o que chega da nuvem não é reenviado, mesmo se o app regravar o mesmo valor (0.3991ms)
+✔ sem internet: a mudança fica na fila guardada e sobe quando a conexão volta (mesmo depois de recarregar) (0.4524ms)
+✔ histórico vai registro a registro; remover (exclusão explícita) vira deleted_at e nada é apagado de verdade (0.6878ms)
+✔ histórico local ilegível não é trocado nem enviado (0.2232ms)
+✔ chave que não é dado do usuário fica só neste computador; remover uma chave aqui não apaga a nuvem (0.6934ms)
+✔ hash do documento não depende da ordem das chaves (o jsonb reordena) (0.0944ms)
+✔ as chaves novas da sincronização estão classificadas e o backup continua funcionando (14.0905ms)
+✔ conquistas especiais: mesmo formato do envio de backup; só troca aqui se todas as imagens conferem (2.1224ms)
+✔ conquistas especiais sobem (imagem + documentos) e, se diferentes nos dois lados, nada é trocado (1.5934ms)
+✔ adaptador supabase-js: versão otimista, conflito, falta de rede e histórico paginado (2.2362ms)
+✔ o app só grava no localStorage pela porta única (appStorage) (52.2043ms)
+✔ aviso do topo só aparece quando algo não está sincronizado (0.3205ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 414.4812

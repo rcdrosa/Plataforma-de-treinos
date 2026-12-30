@@ -14,12 +14,15 @@
 //     terra-local-antes-da-nuvem-v1 (primeiro contato) ou na fila de conflitos;
 //   * nada é apagado na nuvem: remover um registro de histórico vira deleted_at (soft delete);
 //     remover uma chave do localStorage não apaga o documento da nuvem;
+//   * A1 (M-20261230-02): só vira deleted_at o registro que está na lista de exclusões EXPLÍCITAS (exclusoes-historico.mjs,
+//     dentro da fila). Registro que só sumiu deste computador volta da nuvem ("registro restaurado da nuvem");
 //   * nuvem vazia + dados locais -> não envia nada sozinho: espera o envio inicial confirmado (etapa 4).
 import { BACKUP_INCLUDED_KEYS } from "../backup/contrato-backup.mjs";
 import { civilDate, HISTORICO_KEY, toJsonbValue } from "./importacao-nuvem.mjs";
 import { PENDENTES_POR_NOME, resolverAlunoIdRegistro } from "../alunos/chave-aluno.mjs";
 import { exigeVersaoMaior, VERSAO_DADOS_APP, VERSAO_MINIMA_KEY } from "../../compartilhado/armazenamento/versao-minima.mjs";
 import { EPOCA_BASE_KEY, EPOCA_VISTA_KEY, avisoBaseZerada, chaveDescartado, lerEpoca, temTreinoDepoisDoZerar } from "./epoca-base.mjs";
+import { CAMPO_EXCLUSOES, lerExclusoesHistorico, registrarExclusoesHistorico, retirarExclusoesHistorico } from "./exclusoes-historico.mjs";
 
 export { HISTORICO_KEY };
 export const SYNC_QUEUE_KEY = "terra-nuvem-fila-v1";
@@ -195,11 +198,24 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   let pausado = false, envioLiberado = false;
 
   const saveBase = () => writeJson(storage, SYNC_BASE_KEY, base);
-  const saveQueue = () => { queue.pending = [...pending]; return writeJson(storage, SYNC_QUEUE_KEY, queue); };
+  // A1: a lista de exclusões explícitas é gravada por quem exclui (app, outra aba) direto na fila guardada; o motor
+  // nunca a guarda na memória: a cada gravação da fila ela é relida e mantida como está.
+  const saveQueue = () => {
+    queue.pending = [...pending];
+    const proxima = { ...queue }, exclusoes = [...lerExclusoesHistorico(storage)];
+    if (exclusoes.length) proxima[CAMPO_EXCLUSOES] = exclusoes; else delete proxima[CAMPO_EXCLUSOES];
+    return writeJson(storage, SYNC_QUEUE_KEY, proxima);
+  };
+  // A1: registros que sumiram daqui sem exclusão explícita e foram trazidos de volta da nuvem nesta aba
+  const restaurados = new Set();
+  function restaurado(id) {
+    restaurados.add(id);
+    log(`registro restaurado da nuvem: ${id}`);
+  }
   function status() {
     // avisoZerado: aparece até o botão "Entendi" (reconhecerZerado); guardado na base, então volta se a página recarregar antes
     const aviso = base.avisoZerado && base.avisoZerado.visto !== true ? { epoca: base.avisoZerado.epoca, zeradoEm: base.avisoZerado.zeradoEm, texto: avisoBaseZerada(base.avisoZerado.zeradoEm) } : null;
-    return { state, pending: pending.size, conflicts: [...sessionConflicts], savedConflicts: queue.conflicts.length, notices: [...notices], avisoZerado: aviso };
+    return { state, pending: pending.size, conflicts: [...sessionConflicts], savedConflicts: queue.conflicts.length, notices: [...notices], avisoZerado: aviso, restaurados: restaurados.size };
   }
   function setState(next) {
     if (next === "synced" || next === "pending") next = sessionConflicts.size ? "conflict" : pending.size ? "pending" : "synced";
@@ -268,7 +284,16 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       const row = historicoRow(item.name, item.entry, alunos);
       if (row) upserts.push({ row, hash: item.hash });
     }
-    const removed = Object.keys(base.history).filter((id) => !current.has(id));
+    // A1: o que saiu daqui só é apagado na nuvem se estiver na lista de exclusões explícitas. O resto volta: sai da
+    // base (a nuvem ainda o tem) e a leitura "desde" recomeça do início, para a próxima atualização recolocá-lo aqui.
+    const exclusoes = lerExclusoesHistorico(storage);
+    const removed = [], voltam = [];
+    for (const id of Object.keys(base.history)) if (!current.has(id)) (exclusoes.has(id) ? removed : voltam).push(id);
+    if (voltam.length) {
+      for (const id of voltam) { delete base.history[id]; restaurado(id); }
+      base.historySince = null;
+      saveBase();
+    }
     for (let i = 0; i < upserts.length; i += HISTORICO_BATCH) {
       const batch = upserts.slice(i, i + HISTORICO_BATCH);
       await remote.upsertHistory(batch.map((item) => item.row));
@@ -280,6 +305,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       await remote.softDeleteHistory(batch);
       for (const id of batch) delete base.history[id];
       saveBase();
+      retirarExclusoesHistorico(storage, batch); // a nuvem confirmou: a exclusão já não precisa ficar na lista
     }
   }
 
@@ -485,8 +511,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const changes = { add: [], replace: new Map(), remove: new Set() };
     let uploads = false;
     const seen = new Set();
+    const exclusoes = lerExclusoesHistorico(storage), confirmadas = [];
     for (const row of rows) {
       seen.add(row.id);
+      if (row.deleted_at && exclusoes.has(row.id)) confirmadas.push(row.id); // já apagado na nuvem: sai da lista
       const item = local.get(row.id), known = base.history[row.id];
       if (nuvemVence) {
         // C17 ("Não"): o histórico daqui fica igual ao da nuvem; nada sobe
@@ -504,8 +532,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
           else if (known !== undefined && item.hash !== known) uploads = true; // editado aqui: manda o daqui
           else if (known === undefined && !localCopyCovers) log(`registro ${row.id} difere da nuvem e não tem cópia: mantido como está nos dois lados`);
           else { changes.replace.set(row.id, row.entry); base.history[row.id] = remoteHash; }
-        } else if (known !== undefined && !firstContact) uploads = true; // apagado aqui: vira soft delete na nuvem
-        else { changes.add.push(row); base.history[row.id] = remoteHash; }
+        } else if (known !== undefined && !firstContact && exclusoes.has(row.id)) uploads = true; // excluído aqui de propósito: vira soft delete na nuvem
+        else {
+          // A1: sumiu daqui sem exclusão explícita (ou nunca esteve aqui): volta da nuvem
+          if (known !== undefined && !firstContact) restaurado(row.id);
+          changes.add.push(row); base.history[row.id] = remoteHash;
+        }
       } else if (item) {
         if (known !== undefined && item.hash !== known) uploads = true; // editado aqui depois de apagado lá
         else if (known === undefined && !localCopyCovers) uploads = true; // nunca sincronizado e sem cópia: o daqui volta para a nuvem
@@ -514,6 +546,9 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     }
     if (nuvemVence) { for (const [id] of local) if (!seen.has(id)) { changes.remove.add(id); delete base.history[id]; } } // só existe aqui: sai daqui (fica na fila de conflitos)
     else if (full) for (const [id] of local) if (!seen.has(id)) uploads = true; // só existe aqui: sobe
+    // A1: exclusão de registro que a nuvem nunca teve (leitura completa) não tem o que apagar; a já apagada lá também sai
+    if (full) for (const id of exclusoes) if (!seen.has(id) && base.history[id] === undefined && !local.has(id)) confirmadas.push(id);
+    if (confirmadas.length) retirarExclusoesHistorico(storage, confirmadas);
     if (uploads) pending.add(HISTORICO_KEY);
     if (!changes.add.length && !changes.replace.size && !changes.remove.size) return;
     if (nuvemVence && raw !== null) {
@@ -875,6 +910,9 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   async function enviarDadosRestaurados() {
     delete base.nuvemVence;
     saveBase();
+    // A1: "Sim" = a cópia restaurada vale também na nuvem; o que a nuvem tem e a cópia não tem é exclusão explícita
+    const restauradoAqui = historicoIndex(parseHistorico(storage.getItem(HISTORICO_KEY)) ?? {});
+    registrarExclusoesHistorico(storage, Object.keys(base.history).filter((id) => !restauradoAqui.has(id)));
     for (const key of SYNCED_SET) { if (SOMENTE_LEITURA.has(key)) continue; mark(key); pending.add(key); }
     if (especial) { mark(ESPECIAL_SYNC_KEY); pending.add(ESPECIAL_SYNC_KEY); }
     saveQueue();

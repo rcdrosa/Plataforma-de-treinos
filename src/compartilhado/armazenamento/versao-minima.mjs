@@ -17,7 +17,10 @@
 export const VERSAO_MINIMA_KEY = "terra-versao-minima-v1";
 //       3 = lote modo-base-real: marcador de época da base (terra-base-zerada-v1). Versão 2 não o conhece e RESSUSCITARIA dados
 //           apagados da nuvem; ao abrir, o app novo grava versão mínima 3 e as abas/versões 2 param de gravar (ver docs/base-real/).
-export const VERSAO_DADOS_APP = 3;
+//       4 = lote plataforma-lote-final (A1, M-20261230-02): a nuvem só marca registro de treino como apagado por exclusão
+//           EXPLÍCITA (lista na fila). A versão 3 apagava na nuvem todo registro que só sumiu do computador; ao abrir, o app
+//           novo grava versão mínima 4 e as abas/versões 3 param de gravar.
+export const VERSAO_DADOS_APP = 4;
 
 /** Número guardado no texto do documento; ausente, inválido ou estranho = 0. */
 export function versaoExigida(raw) {

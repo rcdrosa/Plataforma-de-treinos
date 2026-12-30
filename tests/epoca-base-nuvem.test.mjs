@@ -169,19 +169,20 @@ test("(f) duas abas abrindo ao mesmo tempo com dados antigos: nada sobe e a cóp
 });
 
 test("(g) versão antiga do app (simulada) é barrada pelo portão: com a mínima 3 na nuvem, a 2 não envia nem recebe", async () => {
-  assert.equal(VERSAO_DADOS_APP, 3, "este lote sobe a versão do formato dos dados de 2 para 3");
+  // o lote modo-base-real subiu a versão de 2 para 3; lotes seguintes sobem mais (versao-minima.mjs): a 2 continua barrada
+  assert.ok(VERSAO_DADOS_APP >= 3, "a versão do formato dos dados é a 3 ou maior");
   const cloud = fakeCloud();
   const novo = memoryStorage();
-  assert.equal(garantirVersaoMinima(novo), "gravou", "o app novo grava a versão mínima 3");
-  assert.deepEqual(lerJson(novo, VERSAO_MINIMA_KEY), { versao: 3 });
-  const { engine: motorNovo } = motor(novo, cloud, { versaoApp: 3 });
+  assert.equal(garantirVersaoMinima(novo), "gravou", "o app novo grava a versão mínima dele (3 ou maior)");
+  assert.deepEqual(lerJson(novo, VERSAO_MINIMA_KEY), { versao: VERSAO_DADOS_APP });
+  const { engine: motorNovo } = motor(novo, cloud, { versaoApp: VERSAO_DADOS_APP });
   await motorNovo.hydrate();
   await motorNovo.afterInitialUpload(); // nuvem nova: o primeiro envio já foi confirmado
   novo.setItem(ALUNOS, JSON.stringify([ana]));
   motorNovo.markDirty(VERSAO_MINIMA_KEY); // o app novo grava a versão mínima ao abrir e ela sobe pela fila
   motorNovo.markDirty(ALUNOS);
   await motorNovo.flush();
-  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: 3 });
+  assert.deepEqual(cloud.state.docs.get(VERSAO_MINIMA_KEY).value, { versao: VERSAO_DADOS_APP });
   // aba/versão antiga (2) tenta abrir com dados locais
   const velho = memoryStorage({ [ALUNOS]: JSON.stringify([bia]) });
   const { engine: motorVelho } = motor(velho, cloud, { versaoApp: 2 });

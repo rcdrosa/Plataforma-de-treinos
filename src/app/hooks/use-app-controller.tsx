@@ -66,6 +66,7 @@ import type { AdminAluno, PerfilTreinador, ExercicioFilterOption, ExercicioFilte
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
+import { excluirRegistroHistoricoGuardado } from "../../funcionalidades/treinos/excluir-registro-historico.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
@@ -1675,12 +1676,11 @@ export function useAppController() {
     try {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error("delete failed");
-      // o grupo é o do id do aluno; procura pelo id do REGISTRO (nunca pelo nome, que pode ser de outro aluno)
-      const grupo = Object.keys(historicoTreinos).find(chave => (propriaDe<RegistroTreino[]>(historicoTreinos, chave) || []).some(item => item.id === entry.id)) ?? studentKey;
-      const nextEntries = (propriaDe<RegistroTreino[]>(historicoTreinos, grupo) || []).filter((item) => item.id !== entry.id);
-      const nextHistorico = { ...historicoTreinos, [grupo]: nextEntries };
-      setHistoricoTreinos(nextHistorico);
-      appStorage.setItem("terra-historico-treinos", textoDocumentoPorAluno(appStorage, "terra-historico-treinos", nextHistorico));
+      // A1: parte do histórico GUARDADO (não da cópia da tela, que pode estar velha), procura pelo id do REGISTRO e
+      // registra a exclusão explícita, a única que a nuvem aceita para marcar o registro como apagado
+      const exclusao = excluirRegistroHistoricoGuardado(appStorage, entry.id);
+      if (!exclusao.aplicado || !exclusao.historico) throw new Error("delete failed");
+      setHistoricoTreinos(exclusao.historico as HistoricoTreinos);
       setPendingHistoricoDelete(null);
       setHistoricoDeleteStep("initial");
       setHistoricoDeleteConfirmation("");

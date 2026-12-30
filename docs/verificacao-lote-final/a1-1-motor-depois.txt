@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/nuvem-exclusao-explicita.test.mjs
+
+✔ sequência de 30/12 (01:19 a 01:23): nenhuma conclusão ganha deleted_at e a de 01:19 volta para este computador (15.5099ms)
+✔ registro que some deste computador entre duas atualizações não é apagado na nuvem e volta na atualização seguinte (2.2605ms)
+✔ histórico local zerado por uma aba antiga não apaga nada na nuvem (0.7894ms)
+✔ fila antiga (sem lista de exclusões) continua lendo: envios pendentes e conflitos guardados ficam (0.8245ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 294.9883

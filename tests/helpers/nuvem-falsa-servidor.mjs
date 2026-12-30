@@ -8,10 +8,14 @@ import { sessaoFalsa, USUARIO } from "./supabase-falso-http.mjs";
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
-/** Valor de um filtro do PostgREST (`eq.x`, `in.(a,b)`, `gte.x`). */
+/**
+ * Valor de um filtro do PostgREST (`eq.x`, `in.(a,b)`, `gte.x`). O texto já vem decodificado (URLSearchParams):
+ * decodificar de novo trocava o "%3A" que existe DENTRO dos ids das conclusões por ":" e o apagamento não achava a
+ * linha (achado no lote M-20261230-02: o pedido de apagar chegava, mas nuvem.apagadas() ficava vazio).
+ */
 function filtro(texto) {
   const ponto = texto.indexOf(".");
-  const op = texto.slice(0, ponto), valor = decodeURIComponent(texto.slice(ponto + 1));
+  const op = texto.slice(0, ponto), valor = texto.slice(ponto + 1);
   if (op === "in") return { op, valor: valor.replace(/^\(|\)$/g, "").split(",").map((item) => item.replace(/^"|"$/g, "")) };
   return { op, valor };
 }

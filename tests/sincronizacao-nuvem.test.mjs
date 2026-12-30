@@ -11,6 +11,7 @@ import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "../src/f
 import { especialDocumentsFromDatabase } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
 import { BACKUP_STORAGE_CATALOGO } from "../src/funcionalidades/backup/contrato-backup.mjs";
 import { createBackupPayload } from "../src/funcionalidades/backup/exportacao-backup.mjs";
+import { registrarExclusoesHistorico } from "../src/funcionalidades/nuvem/exclusoes-historico.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos";
@@ -191,7 +192,9 @@ test("sem internet: a mudança fica na fila guardada e sobe quando a conexão vo
   assert.deepEqual(JSON.parse(storage.getItem(SYNC_QUEUE_KEY)).pending, []);
 });
 
-test("histórico vai registro a registro; remover vira deleted_at e nada é apagado de verdade", async () => {
+// A1 (M-20261230-02): remover só vira deleted_at com exclusão explícita (sem ela, o registro volta da nuvem:
+// tests/nuvem-exclusao-explicita.test.mjs e tests/nuvem-exclusoes-legitimas.test.mjs).
+test("histórico vai registro a registro; remover (exclusão explícita) vira deleted_at e nada é apagado de verdade", async () => {
   const cloud = fakeCloud({ docs: { [ALUNOS]: ana }, history: [row(entry("h1"))] });
   const storage = memoryStorage();
   const { engine, notified } = engineFor(storage, cloud);
@@ -200,6 +203,7 @@ test("histórico vai registro a registro; remover vira deleted_at e nada é apag
   engine.markDirty(HISTORICO_KEY);
   await engine.flush();
   assert.deepEqual(cloud.writes(), ["upsert:h2"], "só o registro novo sobe");
+  registrarExclusoesHistorico(storage, ["h1"]);
   storage.setItem(HISTORICO_KEY, JSON.stringify({ "p-ana": [entry("h2", "Ana", "02")] }));
   engine.markDirty(HISTORICO_KEY);
   await engine.flush();
