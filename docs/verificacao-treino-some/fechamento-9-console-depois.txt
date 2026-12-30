@@ -1,0 +1,17 @@
+✔ conclusão completa: os 4 itens aparecem e a fila mostra o que ainda não subiu (4.3519ms)
+✔ conclusão que sumiu do histórico e do plano (o caso relatado) aparece como NÃO; documento ilegível não quebra (0.5701ms)
+✔ a captura não troca o console.info da página; registrarDiagnostico leva a linha [diagnóstico] para o relato (113.311ms)
+✔ o endereço do relato esconde chave, senha, PIN e tokens (2.4358ms)
+✔ o perfil do relato leva só papel e id, nunca nome nem PIN (0.9505ms)
+✔ montarRelato apara o texto, limita o tamanho e guarda no máximo 10 erros (0.8502ms)
+✔ o relato copiável traz o que aconteceu, a tela, o perfil e os erros do console (86.6467ms)
+✔ a captura guarda os últimos erros, não atrapalha o console e só instala uma vez (2.5079ms)
+✔ A5 (LGPD): texto do console com e-mail é guardado com o e-mail trocado por [e-mail removido] (0.989ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1769.9707

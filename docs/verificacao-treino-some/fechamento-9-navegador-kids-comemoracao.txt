@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (23 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-comemoracao.test.mjs
+
+✖ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (207611.949ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 210101.5683
+
+✖ failing tests:
+
+test at tests\navegador-kids-comemoracao.test.mjs:46:1
+✖ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (207611.949ms)
+  'test timed out after 120000ms'

@@ -1,0 +1,35 @@
+✔ conclusão completa: os 4 itens aparecem e a fila mostra o que ainda não subiu (4.5964ms)
+✔ conclusão que sumiu do histórico e do plano (o caso relatado) aparece como NÃO; documento ilegível não quebra (1.0088ms)
+✖ a captura não troca o console.info da página; registrarDiagnostico leva a linha [diagnóstico] para o relato (4.8034ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1572.7661
+
+✖ failing tests:
+
+test at tests\diagnostico-conclusao.test.mjs:45:1
+✖ a captura não troca o console.info da página; registrarDiagnostico leva a linha [diagnóstico] para o relato (4.8034ms)
+  AssertionError [ERR_ASSERTION]: console.info continua sendo a função original
+  + actual - expected
+  
+  + [Function (anonymous)]
+  - [Function: info]
+             ^
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/diagnostico-conclusao.test.mjs:50:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
