@@ -59,6 +59,8 @@ async function openSeeded(path, local, session = {}) {
 async function click(browser, expression) {
   assert.equal(await browser.evaluate(`Boolean((()=>{const target=${expression};if(!target)return false;target.click();return true})())`), true, `alvo ausente: ${expression}`);
 }
+const CAPTURAS = process.env.TERRA_CAPTURAS; // pasta (dentro de docs/) para guardar capturas de tela
+async function capturar(a, nome) { if (!CAPTURAS) return; const { data } = await a.send("Page.captureScreenshot", { format: "png" }); const { writeFile, mkdir } = await import("node:fs/promises"); await mkdir(CAPTURAS, { recursive: true }); await writeFile(`${CAPTURAS}/${nome}.png`, Buffer.from(data, "base64")); }
 const json = (browser, key) => browser.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(key)})||'null')`);
 const raw = (browser, key) => browser.evaluate(`localStorage.getItem(${JSON.stringify(key)})`);
 
@@ -189,6 +191,8 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
       await openCompletion(browser);
       await confirmCompletion(browser);
       await waitOrExplain(browser, "document.querySelector('.complete-screen .complete-achievement-notice[role=status]')!==null", 30000);
+      if (CAPTURAS) await browser.evaluate("document.querySelector('.complete-achievement-notice').scrollIntoView({block:'center'})");
+      await capturar(browser, "item2-aviso-ancora-ausente");
       assert.equal(await browser.evaluate("document.querySelector('.complete-achievement-notice').textContent"), "A sessão que ativou as conquistas não foi localizada. O histórico foi preservado e nenhuma contagem foi ampliada.");
       assert.equal(await historyCount(browser, profile.id), 4, "a conclusão foi gravada");
       assert.equal(await raw(browser, "terra-conquistas-ativacoes-v1"), activation, "ativação intacta (sem reancorar)");

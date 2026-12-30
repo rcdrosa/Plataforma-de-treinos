@@ -12,6 +12,8 @@ before(async () => { const app = await startViteApp(); appUrl = app.url; pararAp
 after(async () => { await navegador?.fechar().catch(() => {}); await pararApp?.(); });
 const url = (caminho) => new URL(caminho.replace(/^\//, ""), appUrl).href;
 
+const CAPTURAS = process.env.TERRA_CAPTURAS; // pasta (dentro de docs/) para guardar capturas de tela
+async function capturar(a, nome) { if (!CAPTURAS) return; const { data } = await a.send("Page.captureScreenshot", { format: "png" }); const { writeFile, mkdir } = await import("node:fs/promises"); await mkdir(CAPTURAS, { recursive: true }); await writeFile(`${CAPTURAS}/${nome}.png`, Buffer.from(data, "base64")); }
 const BOTOES = "[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='+ Novo treino'&&b.offsetParent!==null)";
 const subAba = (rotulo) => `[...document.querySelectorAll('.gr-subtabs button')].find(b=>b.textContent.trim().startsWith(${JSON.stringify(rotulo)}))`;
 
@@ -33,12 +35,14 @@ test("«+ Novo treino» aparece uma vez em Prescrever e em Biblioteca, some em O
   await a.esperar(`${subAba("Prescrever")}?.getAttribute('aria-pressed')==='true'`);
   assert.equal(await a.ev(`${BOTOES}.length`), 1, "Prescrever: um botão «+ Novo treino»");
   assert.equal(await a.ev(`${BOTOES}[0].classList.contains('primary')`), true, "mesma classe primary");
+  await capturar(a, "item4-prescrever-zero-treinos");
   assert.match(await a.ev("document.querySelector('.workouts-admin').innerText"), /Nenhum treino criado ainda\. Use «\+ Novo treino»/, "mensagem de zero treinos aponta para o botão");
 
   // Biblioteca: o mesmo botão, sem duplicar
   await a.clicar(subAba("Biblioteca"), "Biblioteca");
   await a.esperar(`${subAba("Biblioteca")}?.getAttribute('aria-pressed')==='true'`);
   assert.equal(await a.ev(`${BOTOES}.length`), 1, "Biblioteca: um botão só (sem duplicar)");
+  await capturar(a, "item4-biblioteca");
 
   // Treinos ocultos: escondido
   await a.clicarBotao("Ocultos (0)");
