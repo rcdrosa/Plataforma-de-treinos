@@ -1,0 +1,399 @@
+{
+  "tabela": [
+    {
+      "passo": "1. prescrito (admin)",
+      "aba": "chrome#1",
+      "local": {
+        "historico": [],
+        "frequencia": 0,
+        "ciclos": 0,
+        "xp": 0,
+        "conquistas": 0,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [],
+        "apagadas": [],
+        "frequencia": 0,
+        "ciclos": 0,
+        "xp": 0,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    }
+  ],
+  "medicoes": [
+    {
+      "rotulo": "admin sozinho, em repouso",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 41
+        }
+      ]
+    },
+    {
+      "rotulo": "perfil do aluno aberto (chrome#2)",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#2",
+          "gravacoes": {
+            "terra-nuvem-fila-v1": 2350,
+            "terra-biblioteca-treinos": 326,
+            "terra-planos-ciclo": 326,
+            "terra-historico-treinos": 523,
+            "terra-xp-recompensas-v1": 1175
+          },
+          "heapMB": 56
+        },
+        {
+          "aba": "chrome#1",
+          "gravacoes": {
+            "terra-nuvem-fila-v1": 1756,
+            "terra-biblioteca-treinos": 257,
+            "terra-historico-treinos": 364,
+            "terra-xp-recompensas-v1": 878,
+            "terra-planos-ciclo": 257
+          },
+          "heapMB": 42
+        }
+      ]
+    }
+  ],
+  "eventos": [
+    {
+      "em": "2026-12-30T16:05:29.595Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:29.595Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:29.595Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:30.535Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:30.535Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:31.965Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:31.965Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:31.965Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:31.997Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:31.997Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.007Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.007Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.020Z",
+      "tipo": "inserir",
+      "chave": "terra-versao-minima-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:32.032Z",
+      "tipo": "inserir",
+      "chave": "terra-limpeza-privacidade-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:32.047Z",
+      "tipo": "inserir",
+      "chave": "terra-perfil-administrador-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:32.674Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:32.674Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:32.676Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:32.701Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.701Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.719Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:32.719Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:33.374Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:33.374Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:33.377Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:33.393Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:33.393Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:33.407Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:33.407Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:33.424Z",
+      "tipo": "inserir",
+      "chave": "terra-exercicios-catalogo",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:34.368Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:34.368Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:34.371Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:34.387Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:34.388Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:34.407Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:34.407Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:34.432Z",
+      "tipo": "inserir",
+      "chave": "terra-biblioteca-treinos",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:35.164Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:35.164Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:35.166Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:35.212Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:35.212Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:35.228Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:35.228Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:35.242Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:05:35.262Z",
+      "tipo": "inserir",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:36.267Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:36.267Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:36.286Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:36.286Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:36.304Z",
+      "tipo": "inserir",
+      "chave": "terra-planos-ciclo",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:36.313Z",
+      "tipo": "inserir",
+      "chave": "terra-exercicios-substituicoes",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:05:41.306Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:05:41.306Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:05:41.307Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:05:41.328Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:41.328Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:41.342Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:05:41.342Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:06:20.388Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:06:20.388Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:07:43.518Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:07:43.518Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    }
+  ]
+}

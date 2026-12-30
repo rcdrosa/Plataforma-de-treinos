@@ -55,6 +55,7 @@ import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpez
 import { criarTravaPorRascunho } from "../../compartilhado/ui/trava-por-rascunho.mjs";
 import { MENSAGEM_REMOVER_TREINO, MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino, podeRemoverTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
+import { diagnosticoConclusao, textoDiagnosticoConclusao } from "../../funcionalidades/treinos/diagnostico-conclusao.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
 import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJson, treinoSyncChannelName, useStoredJsonState, historicoTreinosApi } from "../../compartilhado/armazenamento/armazenamento";
@@ -1627,6 +1628,8 @@ export function useAppController() {
           window.dispatchEvent(new Event(NOTIFICACOES_CONQUISTA_CHANGED_EVENT));
         }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
+      // M-20261230-01 (1.4): lê de volta o que a conclusão gravou e se a fila da nuvem ainda tem; vai para o relato de erro
+      try { const alvo={alunoId:studentKey,entryId:result.id,data:today}; console.info(textoDiagnosticoConclusao(diagnosticoConclusao(appStorage,alvo),alvo)); } catch { /* diagnóstico nunca atrapalha a conclusão */ }
       setRegistroFrequencia(result.trainingLog);
       setHistoricoTreinos(result.workoutHistory as HistoricoTreinos);
       setPlanosCiclo(result.cyclePlans as PlanosCiclo);

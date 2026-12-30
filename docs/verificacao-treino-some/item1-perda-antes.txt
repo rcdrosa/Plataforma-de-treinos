@@ -1,0 +1,29 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 7 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-some.test.mjs
+
+✖ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (279838.9297ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 281162.5864
+
+✖ failing tests:
+
+test at tests\navegador-treino-some.test.mjs:173:1
+✖ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (279838.9297ms)
+  Error: chrome#2: esperei document.querySelector('.workout-completion-confirmation')!==null
+  na tela: (sem página)
+  janelas: 
+  console: debug: [vite] connecting... | debug: [vite] connected. | info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold | info: [nuvem] etapa checking concluída em 19 ms | info: [nuvem] etapa syncing concluída em 51 ms | info: [nuvem] etapa ready concluída em 51 ms
+      at Object.esperar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/navegador-nuvem-abas.mjs:45:11)
+      at async concluirTreino (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:113:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:197:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

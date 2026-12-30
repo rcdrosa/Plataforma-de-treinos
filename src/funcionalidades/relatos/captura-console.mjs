@@ -29,6 +29,14 @@ export function instalarCapturaConsole(alvo) {
       original(...argumentos);
     };
   }
+  // M-20261230-01: o diagnóstico da conclusão do treino (console.info com "[diagnóstico]") também vai para o relato
+  if (typeof alvo.console.info === "function") {
+    const original = alvo.console.info.bind(alvo.console);
+    alvo.console.info = (...argumentos) => {
+      try { const texto = argumentos.map(emTexto).join(" "); if (texto.startsWith("[diagnóstico]")) guardar("diagnostico", texto); } catch { /* a captura nunca atrapalha o app */ }
+      original(...argumentos);
+    };
+  }
   alvo.addEventListener("error", (evento) => guardar("erro-nao-tratado", evento?.message || emTexto(evento?.error)));
   alvo.addEventListener("unhandledrejection", (evento) => guardar("promessa-rejeitada", emTexto(evento?.reason)));
   const captura = { ultimos: () => itens.map((item) => ({ ...item })) };

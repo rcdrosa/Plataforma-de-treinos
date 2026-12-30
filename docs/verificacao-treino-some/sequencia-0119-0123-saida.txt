@@ -1,0 +1,37 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 1 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 docs/verificacao-treino-some/sequencia-0119-0123.test.mjs
+
+chamadas à nuvem: upsert:h-0119 | update:terra-planos-ciclo | softDelete:h-0119
+✖ abertura de página não marca como apagado um registro que só sumiu deste computador (12.6728ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 359.4767
+
+✖ failing tests:
+
+test at docs\verificacao-treino-some\sequencia-0119-0123.test.mjs:15:1
+✖ abertura de página não marca como apagado um registro que só sumiu deste computador (12.6728ms)
+  AssertionError [ERR_ASSERTION]: a conclusão de 01:19 foi marcada como apagada na nuvem (deleted_at=2026-01-01T00:00:02.000Z) sem exclusão pelo usuário
+  + actual - expected
+  
+  + '2026-01-01T00:00:02.000Z'
+  - null
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/docs/verificacao-treino-some/sequencia-0119-0123.test.mjs:38:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '2026-01-01T00:00:02.000Z',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,40 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-some.test.mjs
+
+✖ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (242560.0574ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 243883.981
+
+✖ failing tests:
+
+test at tests\navegador-treino-some.test.mjs:169:1
+✖ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (242560.0574ms)
+  Error: chrome#2: esperei [...document.querySelectorAll('button,a')].find(b=>b.textContent.trim().startsWith("Finalizar treino")&&!b.disabled)
+  na tela: (sem página)
+  janelas: 
+  console: debug: [vite] connecting... | debug: [vite] connected. | info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold | info: [nuvem] etapa checking concluída em 20 ms | info: [nuvem] etapa syncing concluída em 53 ms | info: [nuvem] etapa ready concluída em 53 ms | exceção: DataCloneError: Failed to execute 'measure' on 'Performance': Data cannot be cloned, out of memory.
+      at logComponentRender (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:2466:803)
+      at commitPassiveMountOnFiber (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7609:124)
+      at recursivelyTraversePassiveMountEffects (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7599:5)
+      at commitPassiveMountOnFiber (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7665:14)
+      at recursivelyTraversePassiveMountEffects (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7599:5)
+      at commitPassiveMountOnFiber (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7610:6)
+      at recursivelyTraversePassiveMountEffects (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7599:5)
+      at commitPassiveMountOnFiber (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7610:6)
+      at recursivelyTraversePassiveMountEffects (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7599:5)
+      at commitPassiveMountOnFiber (http://127.0.0.1:61636/node_modules/.vite/deps/react-dom_client.js?v=8ce53241:7610:6)
+      at esperar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/navegador-nuvem-abas.mjs:45:11)
+      at async Object.clicarBotao (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/navegador-nuvem-abas.mjs:54:53)
+      at async concluirTreino (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:108:3)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:193:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

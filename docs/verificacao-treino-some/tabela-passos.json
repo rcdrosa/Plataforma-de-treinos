@@ -1,0 +1,2712 @@
+{
+  "tabela": [
+    {
+      "passo": "1. prescrito (admin)",
+      "aba": "chrome#1",
+      "local": {
+        "historico": [],
+        "frequencia": 0,
+        "ciclos": 0,
+        "xp": 0,
+        "conquistas": 0,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [],
+        "apagadas": [],
+        "frequencia": 0,
+        "ciclos": 0,
+        "xp": 0,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "2. 1ª conclusão (aba do aluno)",
+      "aba": "chrome#2",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+        ],
+        "frequencia": 1,
+        "ciclos": 1,
+        "xp": 900,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+        ],
+        "apagadas": [],
+        "frequencia": 1,
+        "ciclos": 1,
+        "xp": 900,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "3. volta à aba do admin (foco + atualização)",
+      "aba": "chrome#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+        ],
+        "frequencia": 1,
+        "ciclos": 1,
+        "xp": 900,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+        ],
+        "apagadas": [],
+        "frequencia": 1,
+        "ciclos": 1,
+        "xp": 900,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "4. 2ª conclusão (outra aba nova)",
+      "aba": "chrome#3",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "apagadas": [],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "5. admin recarregado",
+      "aba": "chrome#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "apagadas": [],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B1. 2º navegador abre o admin",
+      "aba": "firefox#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+        ],
+        "apagadas": [],
+        "frequencia": 2,
+        "ciclos": 2,
+        "xp": 1800,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B2. 3ª conclusão no navegador A",
+      "aba": "chrome#4",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "apagadas": [],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B3. abertura de página no navegador A logo depois (sequência 01:19–01:23)",
+      "aba": "chrome#5",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "apagadas": [],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B4. foco no navegador B + atualização",
+      "aba": "firefox#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "apagadas": [],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B5. recarrega B, depois A",
+      "aba": "firefox#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+        ],
+        "apagadas": [],
+        "frequencia": 3,
+        "ciclos": 3,
+        "xp": 2700,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B6. 4ª conclusão no navegador B",
+      "aba": "firefox#2",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "apagadas": [],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B7. foco no navegador A + 2 atualizações",
+      "aba": "chrome#1",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "apagadas": [],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    },
+    {
+      "passo": "B8. recarrega A, depois B, depois a aba do aluno no A",
+      "aba": "chrome#4",
+      "local": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "conquistas": 1,
+        "cargas": 0
+      },
+      "nuvem": {
+        "historico": [
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1",
+          "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+        ],
+        "apagadas": [],
+        "frequencia": 4,
+        "ciclos": 4,
+        "xp": 5100,
+        "cargas": 0
+      },
+      "tela": {
+        "registros": 0
+      }
+    }
+  ],
+  "medicoes": [
+    {
+      "rotulo": "admin sozinho, em repouso",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 32
+        }
+      ]
+    },
+    {
+      "rotulo": "perfil do aluno aberto (chrome#2)",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#2",
+          "gravacoes": {
+            "terra-nuvem-base-v1": 2,
+            "terra-nuvem-fila-v1": 4,
+            "terra-conquistas-notificacoes-v1": 1
+          },
+          "heapMB": 29
+        },
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 26
+        }
+      ]
+    },
+    {
+      "rotulo": "perfil do aluno aberto (chrome#3)",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#3",
+          "gravacoes": {},
+          "heapMB": 29
+        },
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 21
+        },
+        {
+          "aba": "chrome#2",
+          "gravacoes": {},
+          "heapMB": 29
+        }
+      ]
+    },
+    {
+      "rotulo": "perfil do aluno aberto (chrome#4)",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "chrome#4",
+          "gravacoes": {},
+          "heapMB": 31
+        },
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 24
+        },
+        {
+          "aba": "chrome#2",
+          "gravacoes": {},
+          "heapMB": 30
+        },
+        {
+          "aba": "chrome#3",
+          "gravacoes": {},
+          "heapMB": 38
+        },
+        {
+          "aba": "firefox#1",
+          "gravacoes": {},
+          "heapMB": 22
+        }
+      ]
+    },
+    {
+      "rotulo": "perfil do aluno aberto (firefox#2)",
+      "janelaMs": 4000,
+      "abas": [
+        {
+          "aba": "firefox#2",
+          "gravacoes": {},
+          "heapMB": 27
+        },
+        {
+          "aba": "chrome#1",
+          "gravacoes": {},
+          "heapMB": 26
+        },
+        {
+          "aba": "chrome#2",
+          "gravacoes": {},
+          "heapMB": 26
+        },
+        {
+          "aba": "chrome#3",
+          "gravacoes": {},
+          "heapMB": 37
+        },
+        {
+          "aba": "firefox#1",
+          "gravacoes": {},
+          "heapMB": 29
+        },
+        {
+          "aba": "chrome#4",
+          "gravacoes": {},
+          "heapMB": 35
+        },
+        {
+          "aba": "chrome#5",
+          "gravacoes": {},
+          "heapMB": 30
+        }
+      ]
+    }
+  ],
+  "eventos": [
+    {
+      "em": "2026-12-30T16:15:07.187Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:07.187Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:07.188Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:08.242Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.242Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.589Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:08.589Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:08.590Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:08.653Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.653Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.669Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.669Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:08.693Z",
+      "tipo": "inserir",
+      "chave": "terra-versao-minima-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:08.716Z",
+      "tipo": "inserir",
+      "chave": "terra-limpeza-privacidade-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:08.739Z",
+      "tipo": "inserir",
+      "chave": "terra-perfil-administrador-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:09.312Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:09.312Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:09.313Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:10.234Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:10.234Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:10.253Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:10.253Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:10.272Z",
+      "tipo": "inserir",
+      "chave": "terra-exercicios-catalogo",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:10.632Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:10.632Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:10.633Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:11.731Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:11.731Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:11.732Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:11.748Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:11.748Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:11.765Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:11.765Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:11.785Z",
+      "tipo": "inserir",
+      "chave": "terra-biblioteca-treinos",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:12.524Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:12.524Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:12.526Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:12.566Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:12.566Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:12.588Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:12.588Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:12.607Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:12.632Z",
+      "tipo": "inserir",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:13.619Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:13.619Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:13.640Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:13.640Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:13.665Z",
+      "tipo": "inserir",
+      "chave": "terra-planos-ciclo",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:13.689Z",
+      "tipo": "inserir",
+      "chave": "terra-exercicios-substituicoes",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:18.506Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:18.506Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:18.508Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:19.931Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:19.932Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:19.956Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:19.956Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:19.973Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 3
+    },
+    {
+      "em": "2026-12-30T16:15:20.003Z",
+      "tipo": "inserir",
+      "chave": "terra-conquistas-notificacoes-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:24.046Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.046Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.074Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.074Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.103Z",
+      "tipo": "inserir",
+      "chave": "terra-registro-frequencia",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:24.132Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:24.153Z",
+      "tipo": "atualizar",
+      "chave": "terra-planos-ciclo",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:24.168Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.168Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.174Z",
+      "tipo": "inserir",
+      "chave": "terra-exercicios-cargas",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:24.195Z",
+      "tipo": "inserir",
+      "chave": "terra-conquistas-ativacoes-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:24.216Z",
+      "tipo": "inserir",
+      "chave": "terra-conquistas-inventario-v1",
+      "versao": 1
+    },
+    {
+      "em": "2026-12-30T16:15:24.216Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.216Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.233Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 4
+    },
+    {
+      "em": "2026-12-30T16:15:24.249Z",
+      "tipo": "atualizar",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:24.254Z",
+      "tipo": "inserir-recusado",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:24.283Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:24.283Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:24.320Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:24.338Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "1",
+      "versaoNuvem": 2
+    },
+    {
+      "em": "2026-12-30T16:15:24.354Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:24.354Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:24.378Z",
+      "tipo": "inserir-recusado",
+      "chave": "terra-exercicios-cargas"
+    },
+    {
+      "em": "2026-12-30T16:15:24.396Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-exercicios-cargas"
+    },
+    {
+      "em": "2026-12-30T16:15:24.396Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-exercicios-cargas"
+    },
+    {
+      "em": "2026-12-30T16:15:24.416Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "2",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:24.434Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:24.434Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:24.454Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "1",
+      "versaoNuvem": 2
+    },
+    {
+      "em": "2026-12-30T16:15:24.470Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.470Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.615Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:24.615Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:24.680Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:24.680Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:24.683Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.683Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.699Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-ativacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.699Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-ativacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.700Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.700Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.715Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-ativacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.715Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-ativacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.716Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.716Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.735Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:24.735Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.735Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:24.750Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:25.588Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:25.589Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:25.589Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:31.231Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.231Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.252Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.252Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.270Z",
+      "tipo": "atualizar",
+      "chave": "terra-registro-frequencia",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:31.294Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:31.312Z",
+      "tipo": "atualizar",
+      "chave": "terra-planos-ciclo",
+      "versao": 3
+    },
+    {
+      "em": "2026-12-30T16:15:31.362Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 5
+    },
+    {
+      "em": "2026-12-30T16:15:31.381Z",
+      "tipo": "atualizar",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 3
+    },
+    {
+      "em": "2026-12-30T16:15:31.458Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.458Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.527Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.527Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.547Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "1",
+      "versaoNuvem": 2
+    },
+    {
+      "em": "2026-12-30T16:15:31.567Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:31.567Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:31.589Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:31.605Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:31.628Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:31.628Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:31.646Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:31.663Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:31.663Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:31.680Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:31.694Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.694Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:31.709Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:31.709Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:31.717Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:31.717Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:31.731Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:24.320Z"
+    },
+    {
+      "em": "2026-12-30T16:15:31.738Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:24.320Z"
+    },
+    {
+      "em": "2026-12-30T16:15:32.162Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:32.162Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:32.163Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:32.195Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:32.195Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:32.230Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:32.231Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:32.247Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "1",
+      "versaoNuvem": 2
+    },
+    {
+      "em": "2026-12-30T16:15:32.261Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:32.261Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:32.308Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:32.334Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:32.359Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:32.360Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:32.387Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:32.410Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:32.410Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:32.438Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:32.453Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:32.453Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:33.460Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:33.460Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:33.463Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:34.641Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:34.641Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:34.642Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:35.470Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:35.470Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:35.471Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:41.067Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.067Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.085Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.085Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.099Z",
+      "tipo": "atualizar",
+      "chave": "terra-registro-frequencia",
+      "versao": 3
+    },
+    {
+      "em": "2026-12-30T16:15:41.123Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:41.155Z",
+      "tipo": "atualizar",
+      "chave": "terra-planos-ciclo",
+      "versao": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.167Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.167Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.176Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 6
+    },
+    {
+      "em": "2026-12-30T16:15:41.176Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.177Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.184Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.184Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.188Z",
+      "tipo": "atualizar",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.207Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.207Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.214Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.214Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.221Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.221Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.245Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:41.246Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:41.246Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "2",
+      "versaoNuvem": 3
+    },
+    {
+      "em": "2026-12-30T16:15:41.258Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.258Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.265Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.265Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.272Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.272Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:41.276Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:41.290Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.311Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:41.325Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:41.330Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.330Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.345Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.370Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.370Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.370Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.371Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "5",
+      "versaoNuvem": 6
+    },
+    {
+      "em": "2026-12-30T16:15:41.400Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.400Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:41.401Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "5",
+      "versaoNuvem": 6
+    },
+    {
+      "em": "2026-12-30T16:15:41.415Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.415Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.422Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.422Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.435Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.439Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "5",
+      "versaoNuvem": 6
+    },
+    {
+      "em": "2026-12-30T16:15:41.473Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.473Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.482Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.484Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.484Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:41.520Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:41.523Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.523Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.577Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.577Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:41.983Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:41.983Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:41.983Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.059Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:43.059Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.059Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.166Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:43.166Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.189Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:43.189Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.241Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:43.241Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.244Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.244Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.252Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.252Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.260Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.260Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:43.269Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.269Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.290Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.290Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.290Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.290Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.298Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.298Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.310Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.310Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.311Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.311Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.326Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.326Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:43.333Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:32.308Z"
+    },
+    {
+      "em": "2026-12-30T16:15:43.334Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.334Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.359Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.359Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:43.359Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:32.308Z"
+    },
+    {
+      "em": "2026-12-30T16:15:43.372Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.372Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.385Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:41.325Z"
+    },
+    {
+      "em": "2026-12-30T16:15:43.385Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.385Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:43.965Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:43.965Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:43.966Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:45.724Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:45.724Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:45.724Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:46.605Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:46.605Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:46.606Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:15:52.328Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.328Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.350Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.350Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.375Z",
+      "tipo": "atualizar",
+      "chave": "terra-registro-frequencia",
+      "versao": 4
+    },
+    {
+      "em": "2026-12-30T16:15:52.400Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:52.418Z",
+      "tipo": "atualizar",
+      "chave": "terra-planos-ciclo",
+      "versao": 5
+    },
+    {
+      "em": "2026-12-30T16:15:52.439Z",
+      "tipo": "atualizar",
+      "chave": "terra-conquistas-inventario-v1",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:52.458Z",
+      "tipo": "atualizar",
+      "chave": "terra-alunos",
+      "versao": 7
+    },
+    {
+      "em": "2026-12-30T16:15:52.474Z",
+      "tipo": "atualizar",
+      "chave": "terra-xp-recompensas-v1",
+      "versao": 5
+    },
+    {
+      "em": "2026-12-30T16:15:52.490Z",
+      "tipo": "atualizar",
+      "chave": "terra-conquistas-notificacoes-v1",
+      "versao": 2
+    },
+    {
+      "em": "2026-12-30T16:15:52.583Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:52.583Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:52.668Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:15:52.668Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:15:52.685Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:52.685Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:52.694Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:52.695Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:52.711Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.711Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.726Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.726Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.732Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:52.732Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:52.754Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:52.754Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:52.754Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.754Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.775Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.775Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.776Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:52.776Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:52.795Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.795Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.795Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:52.795Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:52.816Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.817Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.817Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:41.325Z"
+    },
+    {
+      "em": "2026-12-30T16:15:52.869Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:52.400Z"
+    },
+    {
+      "em": "2026-12-30T16:15:52.870Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.870Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.903Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:52.903Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.162Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.162Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.175Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.175Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.184Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-registro-frequencia",
+      "versaoPedida": "3",
+      "versaoNuvem": 4
+    },
+    {
+      "em": "2026-12-30T16:15:53.194Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:53.194Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:15:53.212Z",
+      "tipo": "gravar-historico",
+      "ids": [
+        "completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy"
+      ]
+    },
+    {
+      "em": "2026-12-30T16:15:53.224Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-planos-ciclo",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:53.237Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:53.237Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:15:53.250Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-conquistas-inventario-v1",
+      "versaoPedida": "1",
+      "versaoNuvem": 2
+    },
+    {
+      "em": "2026-12-30T16:15:53.259Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.259Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.269Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-alunos",
+      "versaoPedida": "6",
+      "versaoNuvem": 7
+    },
+    {
+      "em": "2026-12-30T16:15:53.278Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:53.278Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:15:53.287Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:53.294Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:53.294Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.165Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.165Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.173Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.173Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.178Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.178Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.180Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.180Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.186Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.186Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-versao-minima-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.187Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.187Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.190Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:54.192Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.192Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.197Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:54.199Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.199Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-base-zerada-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.204Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.204Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.206Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:54.209Z",
+      "tipo": "atualizar-recusado",
+      "chave": "terra-xp-recompensas-v1",
+      "versaoPedida": "4",
+      "versaoNuvem": 5
+    },
+    {
+      "em": "2026-12-30T16:15:54.211Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.211Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.220Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.220Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.243Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:15:54.243Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-xp-recompensas-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:15.775Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:15.775Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:15.793Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:52.400Z"
+    },
+    {
+      "em": "2026-12-30T16:16:16.554Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:16.554Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:16.556Z",
+      "tipo": "ler-historico",
+      "desde": null
+    },
+    {
+      "em": "2026-12-30T16:16:16.675Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:16.675Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:16.699Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:41.325Z"
+    },
+    {
+      "em": "2026-12-30T16:16:16.748Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:16.748Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:16.807Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:16.807Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:16.824Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:16:16.824Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:16:16.838Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:16:16.838Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-alunos"
+    },
+    {
+      "em": "2026-12-30T16:16:16.839Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:16:16.839Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:16:16.852Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:16:16.852Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-planos-ciclo"
+    },
+    {
+      "em": "2026-12-30T16:16:16.853Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.853Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.867Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.867Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-notificacoes-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.868Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:16:16.868Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:16:16.882Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:16:16.882Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-registro-frequencia"
+    },
+    {
+      "em": "2026-12-30T16:16:16.883Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.883Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.898Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:32.308Z"
+    },
+    {
+      "em": "2026-12-30T16:16:16.898Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion&key=eq.terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.898Z",
+      "tipo": "ler-documentos",
+      "chave": "terra-conquistas-inventario-v1"
+    },
+    {
+      "em": "2026-12-30T16:16:16.912Z",
+      "tipo": "ler-historico",
+      "desde": "2026-12-30T16:15:32.308Z"
+    },
+    {
+      "em": "2026-12-30T16:16:17.301Z",
+      "tipo": "abertura-ou-leitura",
+      "caminho": "?select=key%2Cvalue%2Cversion"
+    },
+    {
+      "em": "2026-12-30T16:16:17.301Z",
+      "tipo": "ler-documentos",
+      "chave": null
+    },
+    {
+      "em": "2026-12-30T16:16:17.302Z",
+      "tipo": "ler-historico",
+      "desde": null
+    }
+  ]
+}

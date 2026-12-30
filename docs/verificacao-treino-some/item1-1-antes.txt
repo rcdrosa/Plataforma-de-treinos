@@ -1,0 +1,50 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 162 copiado(s), 1 apagado(s) (214 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/sincronizacao-nuvem-temporizador.test.mjs
+
+✖ o envio agendado depois de uma gravação dispara (temporizador padrão, com o setTimeout do Chrome) (2023.4276ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2316.9112
+
+✖ failing tests:
+
+test at tests\sincronizacao-nuvem-temporizador.test.mjs:20:1
+✖ o envio agendado depois de uma gravação dispara (temporizador padrão, com o setTimeout do Chrome) (2023.4276ms)
+  AssertionError [ERR_ASSERTION]: markDirty não pode lançar: Illegal invocation
+  + actual - expected
+  
+  + TypeError: Illegal invocation
+  +     at exige (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:14:82)
+  +     at Object.setTimeout [as set] (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:15:72)
+  +     at schedule (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/nuvem/sincronizacao-nuvem.mjs:378:20)
+  +     at Object.markDirty (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/nuvem/sincronizacao-nuvem.mjs:388:72)
+  +     at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:34:16
+  +     at async Test.run (node:internal/test_runner/test:1454:7)
+  +     at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  - null
+  
+      at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:40:10
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Illegal invocation
+        at exige (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:14:82)
+        at Object.setTimeout [as set] (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:15:72)
+        at schedule (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/nuvem/sincronizacao-nuvem.mjs:378:20)
+        at Object.markDirty (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/src/funcionalidades/nuvem/sincronizacao-nuvem.mjs:388:72)
+        at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/sincronizacao-nuvem-temporizador.test.mjs:34:16
+        at async Test.run (node:internal/test_runner/test:1454:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3),
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
