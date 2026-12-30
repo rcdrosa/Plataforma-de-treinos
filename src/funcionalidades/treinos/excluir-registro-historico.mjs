@@ -3,7 +3,7 @@
 // registros feitos em outra aba), tira só o registro pedido e registra o id na lista de exclusões explícitas, para a
 // nuvem marcá-lo como apagado (deleted_at). Regra pura: o armazenamento vem de fora (no app, appStorage).
 import { lerDocumentoPorAluno, textoDocumentoPorAluno } from "../alunos/chave-aluno.mjs";
-import { registrarExclusoesHistorico } from "../nuvem/exclusoes-historico.mjs";
+import { registrarExclusoesHistorico, retirarExclusoesHistorico } from "../nuvem/exclusoes-historico.mjs";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 
 const HISTORICO_KEY = "terra-historico-treinos";
@@ -21,6 +21,11 @@ export function excluirRegistroHistoricoGuardado(storage, registroId) {
   // a exclusão fica registrada ANTES de o registro sair daqui: sem o registro, a nuvem traria o registro de volta
   if (!registrarExclusoesHistorico(storage, [id])) return { aplicado: false, motivo: "fila", historico: mapa };
   const proximo = { ...mapa, [grupo]: propriaDe(mapa, grupo).filter((item) => item?.id !== id) };
-  storage.setItem(HISTORICO_KEY, textoDocumentoPorAluno(storage, HISTORICO_KEY, proximo));
+  try { storage.setItem(HISTORICO_KEY, textoDocumentoPorAluno(storage, HISTORICO_KEY, proximo)); }
+  catch (erro) {
+    // o registro continua aqui: a exclusão que não aconteceu sai da lista (senão um sumiço futuro, sem pedido, o apagaria)
+    retirarExclusoesHistorico(storage, [id]);
+    throw erro;
+  }
   return { aplicado: true, historico: proximo };
 }

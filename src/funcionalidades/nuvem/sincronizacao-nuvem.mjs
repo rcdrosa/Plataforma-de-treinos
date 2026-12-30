@@ -286,9 +286,11 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     }
     // A1: o que saiu daqui só é apagado na nuvem se estiver na lista de exclusões explícitas. O resto volta: sai da
     // base (a nuvem ainda o tem) e a leitura "desde" recomeça do início, para a próxima atualização recolocá-lo aqui.
+    // A exclusão explícita vale mesmo que a base desta aba não conheça o registro (ele chegou por outra aba depois da
+    // última leitura desta, ou a base guardada foi regravada por uma aba velha): revisão do A1.
     const exclusoes = lerExclusoesHistorico(storage);
-    const removed = [], voltam = [];
-    for (const id of Object.keys(base.history)) if (!current.has(id)) (exclusoes.has(id) ? removed : voltam).push(id);
+    const removed = [...exclusoes].filter((id) => !current.has(id)), voltam = [];
+    for (const id of Object.keys(base.history)) if (!current.has(id) && !exclusoes.has(id)) voltam.push(id);
     if (voltam.length) {
       for (const id of voltam) { delete base.history[id]; restaurado(id); }
       base.historySince = null;
@@ -532,7 +534,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
           else if (known !== undefined && item.hash !== known) uploads = true; // editado aqui: manda o daqui
           else if (known === undefined && !localCopyCovers) log(`registro ${row.id} difere da nuvem e não tem cópia: mantido como está nos dois lados`);
           else { changes.replace.set(row.id, row.entry); base.history[row.id] = remoteHash; }
-        } else if (known !== undefined && !firstContact && exclusoes.has(row.id)) uploads = true; // excluído aqui de propósito: vira soft delete na nuvem
+        } else if (exclusoes.has(row.id)) uploads = true; // excluído aqui de propósito (a base conhecendo o registro ou não): vira soft delete na nuvem
         else {
           // A1: sumiu daqui sem exclusão explícita (ou nunca esteve aqui): volta da nuvem
           if (known !== undefined && !firstContact) restaurado(row.id);
@@ -548,6 +550,9 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     else if (full) for (const [id] of local) if (!seen.has(id)) uploads = true; // só existe aqui: sobe
     // A1: exclusão de registro que a nuvem nunca teve (leitura completa) não tem o que apagar; a já apagada lá também sai
     if (full) for (const id of exclusoes) if (!seen.has(id) && base.history[id] === undefined && !local.has(id)) confirmadas.push(id);
+    // «Não» na restauração: a nuvem vence, e exclusão antiga que ainda não tinha subido não fica esperando (com o
+    // registro de volta aqui, um sumiço futuro sem pedido do usuário viraria deleted_at)
+    if (nuvemVence) for (const id of exclusoes) confirmadas.push(id);
     if (confirmadas.length) retirarExclusoesHistorico(storage, confirmadas);
     if (uploads) pending.add(HISTORICO_KEY);
     if (!changes.add.length && !changes.replace.size && !changes.remove.size) return;
@@ -911,11 +916,15 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     delete base.nuvemVence;
     saveBase();
     // A1: "Sim" = a cópia restaurada vale também na nuvem; o que a nuvem tem e a cópia não tem é exclusão explícita
+    // (e o que a cópia TEM deixa de estar na lista: exclusão antiga, de antes da restauração, não vale mais)
     const restauradoAqui = historicoIndex(parseHistorico(storage.getItem(HISTORICO_KEY)) ?? {});
-    registrarExclusoesHistorico(storage, Object.keys(base.history).filter((id) => !restauradoAqui.has(id)));
     for (const key of SYNCED_SET) { if (SOMENTE_LEITURA.has(key)) continue; mark(key); pending.add(key); }
     if (especial) { mark(ESPECIAL_SYNC_KEY); pending.add(ESPECIAL_SYNC_KEY); }
-    saveQueue();
+    saveQueue(); // primeiro a fila legível (uma fila ilegível é trocada aqui, como sempre), depois a lista dentro dela
+    retirarExclusoesHistorico(storage, [...lerExclusoesHistorico(storage)].filter((id) => restauradoAqui.has(id)));
+    if (!registrarExclusoesHistorico(storage, Object.keys(base.history).filter((id) => !restauradoAqui.has(id)))) {
+      log("restauração: a lista de exclusões não pôde ser gravada; o que a cópia não tem volta da nuvem (nada é apagado lá)");
+    }
     envioLiberado = true;
     try { await flush(); } finally { envioLiberado = false; }
     return status();

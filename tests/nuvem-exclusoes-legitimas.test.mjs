@@ -196,3 +196,81 @@ test("exclusão explícita vale mesmo quando a base deste navegador não conhece
   await reabrir(cloud, pc.storage);
   assert.deepEqual(todosIds(pc.storage), ["h-b"]);
 });
+
+// Revisão do A1 (revisor novo do diff df73378): os casos abaixo falhavam no código do commit A1.
+test("revisão 1: aba que ainda não conhece o registro (acabou de chegar de outra aba) exclui pela tela: apaga na nuvem e não volta", async () => {
+  const a = registro("h-a", "27");
+  const cloud = fakeCloud({ docs: { "terra-alunos": [JOY] }, history: [linha(a)] });
+  const abaA = await computador(cloud);
+  const abaB = createCloudSync({ storage: abaA.storage, remote: cloud.remote, timers: semTimers });
+  await abaB.hydrate();
+  const appB = { ...abaA.app, setItem: (k, v) => { abaA.storage.setItem(k, v); abaB.markDirty(k); } };
+  // a aba A conclui X e envia; a base NA MEMÓRIA da aba B não tem X
+  const x = registro("h-x", "30");
+  abaA.app.setItem(HISTORICO_KEY, JSON.stringify({ [JOY.id]: [a, x] }));
+  await abaA.engine.flush();
+  assert.ok(cloud.state.history.has("h-x"));
+  // na aba B o Mestre exclui X pela tela (antes da atualização de 30 s da aba B)
+  assert.equal(excluirRegistroHistoricoGuardado(appB, "h-x").aplicado, true);
+  await abaB.flush();
+  await abaB.refresh();
+  assert.deepEqual(apagadas(cloud), ["h-x"], "a exclusão explícita chega à nuvem");
+  assert.deepEqual(todosIds(abaA.storage), ["h-a"], "X não volta para o navegador");
+  assert.deepEqual([...lerExclusoesHistorico(abaA.storage)], [], "confirmada, sai da lista");
+});
+
+test("revisão 1b: computador cuja base perdeu o registro (outra aba regravou a base velha): a exclusão explícita ainda apaga", async () => {
+  const a = registro("h-a", "27"), x = registro("h-x", "30");
+  const cloud = fakeCloud({ docs: { "terra-alunos": [JOY] }, history: [linha(a), linha(x)] });
+  const pc = await computador(cloud);
+  assert.equal(excluirRegistroHistoricoGuardado(pc.app, "h-x").aplicado, true);
+  // a base guardada fica sem X (gravada por uma aba que não conhecia X) antes de o envio acontecer
+  const baseGuardada = JSON.parse(pc.storage.getItem("terra-nuvem-base-v1"));
+  delete baseGuardada.history["h-x"];
+  pc.storage.setItem("terra-nuvem-base-v1", JSON.stringify(baseGuardada));
+  await reabrir(cloud, pc.storage);
+  assert.deepEqual(apagadas(cloud), ["h-x"], "a exclusão explícita chega à nuvem");
+  assert.deepEqual(todosIds(pc.storage), ["h-a"], "X não volta");
+  assert.deepEqual([...lerExclusoesHistorico(pc.storage)], []);
+});
+
+test("revisão 2: a gravação do histórico falha depois de a exclusão ser registrada: a exclusão sai da lista (o registro continua e não fica marcado)", async () => {
+  const a = registro("h-a", "27"), b = registro("h-b", "29");
+  const cloud = fakeCloud({ docs: { "terra-alunos": [JOY] }, history: [linha(a), linha(b)] });
+  const pc = await computador(cloud);
+  const cheio = { ...pc.app, setItem: (k, v) => { if (k === HISTORICO_KEY) throw new Error("QuotaExceededError"); pc.app.setItem(k, v); } };
+  assert.throws(() => excluirRegistroHistoricoGuardado(cheio, "h-a"));
+  assert.deepEqual([...lerExclusoesHistorico(pc.storage)], [], "a exclusão que não aconteceu não fica na lista");
+  assert.deepEqual(todosIds(pc.storage), ["h-a", "h-b"]);
+  // mais tarde uma aba velha regrava o histórico sem h-a: não pode virar deleted_at
+  pc.app.setItem(HISTORICO_KEY, JSON.stringify({ [JOY.id]: [b] }));
+  await pc.engine.flush();
+  assert.deepEqual(apagadas(cloud), [], "nada apagado na nuvem");
+});
+
+test("revisão 2b: exclusão sem internet e depois restauração de backup que TEM o registro («Sim»): o registro fica e a exclusão sai da lista", async () => {
+  const a = registro("h-a", "27"), b = registro("h-b", "29");
+  const cloud = fakeCloud({ docs: { "terra-alunos": [JOY] }, history: [linha(a), linha(b)] });
+  const pc = await computador(cloud);
+  registrarExclusoesHistorico(pc.storage, ["h-a"]); // excluiu sem internet (ainda não enviado)
+  await pc.engine.pausarParaRestauracao();
+  pc.app.setItem(HISTORICO_KEY, JSON.stringify({ [JOY.id]: [a, b] })); // a cópia restaurada tem h-a
+  await pc.engine.enviarDadosRestaurados();
+  assert.deepEqual(apagadas(cloud), [], "o registro da cópia restaurada não é apagado");
+  assert.deepEqual([...lerExclusoesHistorico(pc.storage)], [], "a restauração tirou a exclusão antiga da lista");
+});
+
+test("revisão 2c: exclusão sem internet e depois restauração com «Não» (a nuvem vence): a lista é esvaziada", async () => {
+  const a = registro("h-a", "27"), b = registro("h-b", "29");
+  const cloud = fakeCloud({ docs: { "terra-alunos": [JOY] }, history: [linha(a), linha(b)] });
+  const pc = await computador(cloud);
+  registrarExclusoesHistorico(pc.storage, ["h-a"]);
+  await pc.engine.pausarParaRestauracao();
+  pc.app.setItem(HISTORICO_KEY, JSON.stringify({ [JOY.id]: [a, b] }));
+  pc.engine.manterNuvemAposRestauracao();
+  const engine = await reabrir(cloud, pc.storage);
+  assert.equal(engine.status().state === "error", false);
+  assert.deepEqual(apagadas(cloud), []);
+  assert.deepEqual(todosIds(pc.storage), ["h-a", "h-b"]);
+  assert.deepEqual([...lerExclusoesHistorico(pc.storage)], [], "a nuvem venceu: nenhuma exclusão antiga fica esperando");
+});
