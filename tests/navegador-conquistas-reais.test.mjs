@@ -179,6 +179,23 @@ test("conclusão de treino: barreiras de dado na tela", { timeout: 300000 }, asy
     } finally { await browser.close(); }
   });
 
+  // M-20261230-01 (item 2): a sessão que ativou as conquistas sumiu do histórico. Nada é concedido
+  // (falha fechada, como antes), mas a tela de treino concluído mostra o aviso da Galeria em vez de ficar muda.
+  await sub(t, "âncora ausente: conclusão não concede nada e avisa na tela de treino concluído", async () => {
+    const profile = realProfile(), done = Array.from({ length: 3 }, (_, index) => historyEntry(profile, index));
+    const activation = JSON.stringify({ schemaVersion: 1, activations: [{ schemaVersion: 1, practitionerId: profile.id, activationCivilDate: "2026-09-01", activationWorkoutEntryId: "history-e2e-sumiu", createdAt: "2026-09-01T12:00:00.000Z" }] });
+    const browser = await openSeeded(`/aluno/${profile.id}`, realState(profile, done, { extra: { "terra-conquistas-ativacoes-v1": activation } }));
+    try {
+      await openCompletion(browser);
+      await confirmCompletion(browser);
+      await waitOrExplain(browser, "document.querySelector('.complete-screen .complete-achievement-notice[role=status]')!==null", 30000);
+      assert.equal(await browser.evaluate("document.querySelector('.complete-achievement-notice').textContent"), "A sessão que ativou as conquistas não foi localizada. O histórico foi preservado e nenhuma contagem foi ampliada.");
+      assert.equal(await historyCount(browser, profile.id), 4, "a conclusão foi gravada");
+      assert.equal(await raw(browser, "terra-conquistas-ativacoes-v1"), activation, "ativação intacta (sem reancorar)");
+      assert.equal(((await json(browser, "terra-conquistas-inventario-v1"))?.inventories || []).some((item) => item.practitionerId === profile.id), false, "nada concedido");
+    } finally { await browser.close(); }
+  });
+
   await sub(t, "perfil de teste conclui além do ciclo e usa a persistência de teste", async () => {
     const real = realProfile();
     // base zerada: o app não cria mais os perfis de teste; o teste os semeia (perfis, treinos, exercícios e planos) como o app semeava
