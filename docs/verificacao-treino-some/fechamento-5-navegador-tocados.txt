@@ -1,0 +1,43 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-some.test.mjs tests/navegador-novo-treino-prescrever.test.mjs tests/navegador-conquistas-reais.test.mjs
+
+✖ conclusão de treino: barreiras de dado na tela (24073.1537ms)
+✖ Mestre: quem concede conquistas (2.172ms)
+✖ «+ Novo treino» aparece uma vez em Prescrever e em Biblioteca, some em Ocultos, e a mensagem de zero treinos aponta para ele (24539.4288ms)
+✔ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (107585.1661ms)
+✔ 1.5b dois navegadores (localStorage separado) contra a mesma nuvem: conclusões, recargas em várias ordens, foco e atualização de 30 s não apagam registro (65732.5537ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 2
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 176841.965
+
+✖ failing tests:
+
+test at tests\navegador-conquistas-reais.test.mjs:94:1
+✖ conclusão de treino: barreiras de dado na tela (24073.1537ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async before.timeout (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-conquistas-reais.test.mjs:17:49)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-conquistas-reais.test.mjs:246:1
+✖ Mestre: quem concede conquistas (2.172ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async before.timeout (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-conquistas-reais.test.mjs:17:49)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+
+test at tests\navegador-novo-treino-prescrever.test.mjs:20:1
+✖ «+ Novo treino» aparece uma vez em Prescrever e em Biblioteca, some em Ocultos, e a mensagem de zero treinos aponta para ele (24539.4288ms)
+  Error: Vite exited before ready
+      at startViteApp (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:100:41)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-novo-treino-prescrever.test.mjs:11:34)
+      at async TestHook.run (node:internal/test_runner/test:1454:7)
+exit 1

@@ -31,7 +31,13 @@ export function instalarCapturaConsole(alvo) {
   }
   alvo.addEventListener("error", (evento) => guardar("erro-nao-tratado", evento?.message || emTexto(evento?.error)));
   alvo.addEventListener("unhandledrejection", (evento) => guardar("promessa-rejeitada", emTexto(evento?.reason)));
-  const captura = { ultimos: () => itens.map((item) => ({ ...item })) };
+  const captura = { ultimos: () => itens.map((item) => ({ ...item })), diagnostico: (texto) => guardar("diagnostico", String(texto)) };
   alvo.__terraCapturaConsole = captura;
   return captura;
+}
+
+// M-20261230-01: o diagnóstico da conclusão do treino vai para o relato de erro por esta chamada direta.
+// NÃO trocar o console.info da página para isso: a 1ª versão trocava, e o Jogo Kids passou a falhar por tempo.
+export function registrarDiagnostico(alvo, texto) {
+  try { alvo?.__terraCapturaConsole?.diagnostico?.(texto); } catch { /* a captura nunca atrapalha o app */ }
 }

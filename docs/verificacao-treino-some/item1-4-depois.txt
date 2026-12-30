@@ -1,0 +1,23 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 4 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/diagnostico-conclusao.test.mjs tests/relato-erro.test.mjs
+
+✔ conclusão completa: os 4 itens aparecem e a fila mostra o que ainda não subiu (1.8818ms)
+✔ conclusão que sumiu do histórico e do plano (o caso relatado) aparece como NÃO; documento ilegível não quebra (0.2581ms)
+✔ a captura do console guarda a linha [diagnóstico] do console.info (vai para o relato) e ignora os outros console.info (7.213ms)
+✔ o endereço do relato esconde chave, senha, PIN e tokens (2.0207ms)
+✔ o perfil do relato leva só papel e id, nunca nome nem PIN (1.0538ms)
+✔ montarRelato apara o texto, limita o tamanho e guarda no máximo 10 erros (0.8571ms)
+✔ o relato copiável traz o que aconteceu, a tela, o perfil e os erros do console (7.4775ms)
+✔ a captura guarda os últimos erros, não atrapalha o console e só instala uma vez (2.699ms)
+✔ A5 (LGPD): texto do console com e-mail é guardado com o e-mail trocado por [e-mail removido] (0.6319ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 440.5283

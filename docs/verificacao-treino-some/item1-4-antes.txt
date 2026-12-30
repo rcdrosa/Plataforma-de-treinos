@@ -1,0 +1,47 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/diagnostico-conclusao.test.mjs
+
+✔ conclusão completa: os 4 itens aparecem e a fila mostra o que ainda não subiu (3.1997ms)
+✔ conclusão que sumiu do histórico e do plano (o caso relatado) aparece como NÃO; documento ilegível não quebra (0.4812ms)
+✖ a captura do console guarda a linha [diagnóstico] do console.info (vai para o relato) e ignora os outros console.info (1.5814ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 333.2783
+
+✖ failing tests:
+
+test at tests\diagnostico-conclusao.test.mjs:41:1
+✖ a captura do console guarda a linha [diagnóstico] do console.info (vai para o relato) e ignora os outros console.info (1.5814ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   [
+  -     'diagnostico',
+  -     '[diagnóstico] conclusão x: histórico sim'
+  -   ]
+  - ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/diagnostico-conclusao.test.mjs:48:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'diagnostico', '[diagnóstico] conclusão x: histórico sim' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

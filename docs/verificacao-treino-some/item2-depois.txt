@@ -1,0 +1,27 @@
+✔ elegibilidade real exige praticante ativo, ID estável e ausência de quarentena (2.3208ms)
+✔ nome semelhante não autoriza perfil sem identidade e estado elegíveis (0.1925ms)
+✔ abrir, hidratar, selecionar treino e abandonar não ativam perfil real (2.4847ms)
+✔ primeiro commit válido cria ativação versionada e inclui a própria sessão (22.5364ms)
+✔ fronteira pela sessão âncora exclui anteriores inclusive no mesmo dia (5.6277ms)
+✔ âncora ausente falha fechada sem ampliar histórico ou inventário (0.8257ms)
+✔ ativação e inventário sobrevivem à recarga com hidratação idempotente (6.06ms)
+✔ ativações reais são individuais e não usam a chave controlada (1.7927ms)
+✔ catálogo global permanece com ativação nula (2.7902ms)
+✔ Galeria real mostra estado inativo, depois progresso iniciado em um (22.8568ms)
+✔ pipeline real preserva e reidrata quatro sessões C como 6,64 t (17.6624ms)
+✔ as oito famílias atravessam conclusão, commit, JSON, adaptador e Galeria reais (9.8759ms)
+✔ linha de base real é silenciosa e aquisição posterior gera notificação automática (5.5636ms)
+✔ conquista especial pode existir e notificar antes da ativação automática (2.8013ms)
+✔ lote especial aceita reais e controlados, exclui quarentena e bloqueia duplicação (0.751ms)
+✔ adaptador real grava só ativação e inventário, sem tocar navegador, rede, XP, ranking ou histórico (7.0543ms)
+✔ âncora ausente: a conclusão não concede nada, não mexe na ativação e devolve o aviso já usado na Galeria (10.8688ms)
+✔ caso saudável: âncora presente concede a conquista e não há aviso (23.3076ms)
+✔ aviso é regra pura: outros motivos, nulo e lixo não geram aviso, e não toca no navegador (2.7699ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 925.0776

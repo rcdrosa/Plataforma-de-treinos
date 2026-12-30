@@ -1,0 +1,53 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-conquistas-reais.test.mjs
+
+▶ conclusão de treino: barreiras de dado na tela
+  ﹣ perfil real não passa do total do ciclo (0.5428ms) # SKIP
+  ﹣ conclusão com falha de gravação não concede conquista (perfil real e de teste) (0.0671ms) # SKIP
+  ﹣ outra aba avançou o ciclo: conclusão recusada sem gravar (0.0412ms) # SKIP
+  ﹣ confirmar a conclusão duas vezes (dois cliques rápidos) não duplica histórico nem XP (0.0557ms) # SKIP
+  ﹣ abertura do app recupera inventário a partir da ativação gravada (0.1022ms) # SKIP
+  ✖ âncora ausente: conclusão não concede nada e avisa na tela de treino concluído (33798.5852ms)
+  ﹣ perfil de teste conclui além do ciclo e usa a persistência de teste (0.9163ms) # SKIP
+✖ conclusão de treino: barreiras de dado na tela (61742.9817ms)
+▶ Mestre: quem concede conquistas
+  ﹣ concessão especial pelo painel dá +3000 XP e notifica só o alvo (0.0893ms) # SKIP
+✔ Mestre: quem concede conquistas (0.5205ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 7
+ℹ todo 0
+ℹ duration_ms 62913.2831
+
+✖ failing tests:
+
+test at tests\navegador-conquistas-reais.test.mjs:28:32
+✖ âncora ausente: conclusão não concede nada e avisa na tela de treino concluído (33798.5852ms)
+  Error: Timed out waiting for document.querySelector('.complete-screen .complete-achievement-notice[role=status]')!==null
+  em http://127.0.0.1:62421/aluno/practitioner-e2e-19464-1798652333472-79ca2v: Encerrar sessão
+  
+  TREINO CONCLUÍDO!
+  
+  Bom trabalho.
+  
+  Treino E2E foi concluído com sucesso.
+  
+  +900 pontos
+  Você ganhou 900 pontos
+  Treino concluído: +900 pontos
+  Nível 1
+  900 / 2.000 pontos
+  Fechar treino
+  Registrar erro
+      at waitOrExplain (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-conquistas-reais.test.mjs:66:77)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-conquistas-reais.test.mjs:191:7)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-conquistas-reais.test.mjs:184:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

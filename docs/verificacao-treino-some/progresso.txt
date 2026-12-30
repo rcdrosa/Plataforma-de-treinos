@@ -1,0 +1,23 @@
+2026-12-30T16:15:05.340Z entrar admin
+2026-12-30T16:15:08.789Z exercicio
+2026-12-30T16:15:09.495Z treino
+2026-12-30T16:15:11.076Z aluno
+2026-12-30T16:15:11.979Z prescrever
+2026-12-30T16:15:12.845Z fila admin
+2026-12-30T16:15:13.747Z aba s1
+2026-12-30T16:15:17.775Z medição admin sozinho, em repouso: [{"aba":"chrome#1","gravacoes":{},"heapMB":32}]
+2026-12-30T16:15:17.845Z concluir 1
+2026-12-30T16:15:23.116Z medição perfil do aluno aberto (chrome#2): [{"aba":"chrome#2","gravacoes":{"terra-nuvem-base-v1":2,"terra-nuvem-fila-v1":4,"terra-conquistas-notificacoes-v1":1},"heapMB":29},{"aba":"chrome#1","gravacoes":{},"heapMB":26}]
+2026-12-30T16:15:23.253Z diagnóstico: info: [diagnóstico] conclusão completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647323162-2y406 (aluno practitioner-1798647311944-wufwh): histórico sim, plano sim, frequência sim, xp sim; na fila da nuvem: historico, plano, frequencia, xp
+2026-12-30T16:15:24.571Z foco admin
+2026-12-30T16:15:24.882Z aba s2
+2026-12-30T16:15:24.959Z concluir 2
+2026-12-30T16:15:30.272Z medição perfil do aluno aberto (chrome#3): [{"aba":"chrome#3","gravacoes":{},"heapMB":29},{"aba":"chrome#1","gravacoes":{},"heapMB":21},{"aba":"chrome#2","gravacoes":{},"heapMB":29}]
+2026-12-30T16:15:30.430Z diagnóstico: info: [diagnóstico] conclusão completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647330334-fuzda (aluno practitioner-1798647311944-wufwh): histórico sim, plano sim, frequência sim, xp sim; na fila da nuvem: historico, plano, frequencia, xp
+2026-12-30T16:15:32.377Z B: entrar admin
+2026-12-30T16:15:34.790Z A: concluir 3
+2026-12-30T16:15:40.135Z medição perfil do aluno aberto (chrome#4): [{"aba":"chrome#4","gravacoes":{},"heapMB":31},{"aba":"chrome#1","gravacoes":{},"heapMB":24},{"aba":"chrome#2","gravacoes":{},"heapMB":30},{"aba":"chrome#3","gravacoes":{},"heapMB":38},{"aba":"firefox#1","gravacoes":{},"heapMB":22}]
+2026-12-30T16:15:40.271Z diagnóstico: info: [diagnóstico] conclusão completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647340187-keqf1 (aluno practitioner-1798647311944-wufwh): histórico sim, plano sim, frequência sim, xp sim; na fila da nuvem: historico, plano, frequencia, xp
+2026-12-30T16:15:45.966Z B: concluir 4
+2026-12-30T16:15:51.334Z medição perfil do aluno aberto (firefox#2): [{"aba":"firefox#2","gravacoes":{},"heapMB":27},{"aba":"chrome#1","gravacoes":{},"heapMB":26},{"aba":"chrome#2","gravacoes":{},"heapMB":26},{"aba":"chrome#3","gravacoes":{},"heapMB":37},{"aba":"firefox#1","gravacoes":{},"heapMB":29},{"aba":"chrome#4","gravacoes":{},"heapMB":35},{"aba":"chrome#5","gravacoes":{},"heapMB":30}]
+2026-12-30T16:15:51.539Z diagnóstico: info: [diagnóstico] conclusão completion-practitioner-1798647311944-wufwh-2026-12-30T16%3A15%3A12.804Z-workout-1798647310848-oz26v-workout-session-1798647351417-blnmy (aluno practitioner-1798647311944-wufwh): histórico sim, plano sim, frequência sim, xp sim; na fila da nuvem: historico, plano, frequencia, xp

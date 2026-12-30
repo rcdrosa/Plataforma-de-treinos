@@ -44,11 +44,17 @@ export const appStorage: Storage = {
   },
   setItem(key: string, value: string) {
     if (versaoDesatualizadaAgora()) return;
+    // Gravação que não muda nada não grava nem avisa a nuvem (M-20261230-01). Sem isto, com duas abas abertas, cada
+    // evento "storage" fazia a outra aba regravar os mesmos textos; cada regravação marcava a chave na fila da nuvem,
+    // e a fila (diferente em cada aba) gerava um novo evento na outra: milhares de gravações por segundo, a tela
+    // travava e a aba caía sem memória. O texto guardado continua exatamente o mesmo.
+    if (local().getItem(key) === String(value)) return;
     local().setItem(key, value);
     afterWrite(String(key));
   },
   removeItem(key: string) {
     if (versaoDesatualizadaAgora()) return;
+    if (local().getItem(key) === null) return; // nada a remover: não avisa a nuvem (mesmo motivo acima)
     local().removeItem(key);
     afterWrite(String(key));
   },

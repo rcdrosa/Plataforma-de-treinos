@@ -1,0 +1,290 @@
+// Item 1 (M-20261230-01): «treino concluído que some». Reprodução PELA TELA, em modo nuvem, com a nuvem falsa COM
+// ESTADO como servidor local (tests/helpers/nuvem-falsa-servidor.mjs): várias abas do mesmo navegador e dois
+// navegadores (perfis separados = localStorage separado, como o Chrome e o Firefox do Ricardo) contra a MESMA nuvem.
+// Dados de teste são de demonstração (nomes inventados); nada toca o Supabase real.
+// Em cada passo confere, na TELA/armazenamento local e na NUVEM FALSA: registro de treinos, frequência, ciclos do
+// plano (completed), XP, conquistas e cargas; e se algum registro do histórico ganhou deleted_at sem exclusão.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { writeFile, mkdir } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+const PROGRESSO = process.env.TERRA_PROGRESSO;
+const marca = (texto) => { if (PROGRESSO) appendFileSync(PROGRESSO, `${new Date().toISOString()} ${texto}\n`); };
+const { iniciarNuvemFalsa } = await import("./helpers/nuvem-falsa-servidor.mjs");
+const nuvem = await iniciarNuvemFalsa({ docs: { "terra-alunos": [] } }); // nuvem não vazia (como a real): sem envio inicial
+process.env.NEXT_PUBLIC_SUPABASE_URL = nuvem.url;
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_chave_de_teste";
+const { startViteApp } = await import("./helpers/browser.mjs");
+const { abrirNavegador } = await import("./helpers/navegador-nuvem-abas.mjs");
+
+let appUrl, pararApp = async () => {};
+const navegadores = [];
+const tabela = [];
+const SAIDA = process.env.TERRA_SAIDA_TREINO_SOME;
+// TERRA_REPRODUZIR_PERDA=1: roda o cenário no código ANTIGO só para registrar o que acontece (sem as afirmações do eco)
+const REPRODUZIR = process.env.TERRA_REPRODUZIR_PERDA === "1"; // pasta (dentro de docs/) para a tabela passo × painel
+
+before(async () => { const app = await startViteApp(); appUrl = app.url; pararApp = app.stop; });
+after(async () => {
+  for (const n of navegadores) await n.fechar().catch(() => {});
+  await pararApp(); await nuvem.parar();
+  if (SAIDA) { await mkdir(SAIDA, { recursive: true }); await writeFile(`${SAIDA}/tabela-passos.json`, JSON.stringify({ tabela, medicoes, eventos: nuvem.estado.eventos }, null, 2)); }
+});
+
+const url = (caminho) => new URL(caminho.replace(/^\//, ""), appUrl).href;
+const PIN_ADMIN = "4826", PIN_ALUNO = "2468";
+const NOME = "Joy Demonstração";
+
+/** Na nuvem o endereço raiz mostra os 3 módulos; endereços internos abrem direto (depois do portão da nuvem). */
+async function entrarAdministrador(a, { primeiraVez }) {
+  await a.ir(url("entrar/administrador"));
+  await a.pin("0000".length && primeiraVez ? "0000" : PIN_ADMIN);
+  if (primeiraVez) {
+    await a.esperar("document.querySelector('#troca-pin-admin-novo')!==null", 60000);
+    await a.preencher("#troca-pin-admin-novo", PIN_ADMIN);
+    await a.preencher("#troca-pin-admin-confirmacao", PIN_ADMIN);
+    await a.clicarBotao("Salvar PIN");
+  }
+  await a.esperar("document.querySelector('.admin-tabs')!==null", 120000);
+}
+
+async function cadastrarExercicio(a, nome) {
+  await a.ir(url("treinador/exercicios?perfil=administrador"));
+  await a.esperar("document.querySelector('input[placeholder=\"Ex.: Goblet squat\"]')!==null", 60000);
+  await a.preencher("input[placeholder=\"Ex.: Goblet squat\"]", nome);
+  await a.clicar("document.querySelector('form.admin-form button[type=submit]')", "Salvar exercício");
+  await a.esperar(`(JSON.parse(localStorage.getItem('terra-exercicios-catalogo')||'[]')).some(x=>x.name===${JSON.stringify(nome)})`);
+}
+
+async function criarTreino(a, nome, exercicio) {
+  await a.ir(url("treinador/treinos/novo?perfil=administrador"));
+  await a.esperar("document.querySelector('input[placeholder=\"Ex.: Força de Base\"]')!==null", 60000);
+  await a.preencher("input[placeholder=\"Ex.: Força de Base\"]", nome);
+  if (await a.ev("document.querySelector('.builder-exercise-row')===null")) await a.clicarBotao("+ Adicionar exercício ao bloco");
+  await a.preencher("document.querySelector('.builder-exercise-row input[aria-label=\"Exercício\"]')", exercicio);
+  await a.esperar("[...document.querySelectorAll('[aria-label=\"Exercícios encontrados\"] button,[aria-label=\"Exercícios encontrados\"] [role=option]')].length>0", 10000).catch(() => {});
+  await a.ev(`(()=>{const o=[...document.querySelectorAll('[aria-label="Exercícios encontrados"] button,[aria-label="Exercícios encontrados"] [role=option]')].find(x=>x.textContent.includes(${JSON.stringify(exercicio)}));if(o){o.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));o.click();}return true})()`);
+  const quantidade = "[...document.querySelectorAll('.builder-exercise-row label')].find(l=>l.textContent.trim().startsWith('Quantidade'))?.querySelector('input')";
+  if (await a.ev(`Boolean(${quantidade})`)) await a.preencher(quantidade, "8");
+  await a.clicarBotao("Adicionar à biblioteca");
+  await a.esperar(`(JSON.parse(localStorage.getItem('terra-biblioteca-treinos')||'[]')).some(x=>x.name===${JSON.stringify(nome)})`, 30000);
+  return (await a.lido("terra-biblioteca-treinos")).find((x) => x.name === nome).id;
+}
+
+async function cadastrarAluno(a, nome) {
+  await a.ir(url("treinador/alunos?perfil=administrador"));
+  await a.clicarBotao("+ Novo aluno");
+  await a.esperar("document.querySelector('#practitioner-form-title')!==null");
+  await a.preencher("document.querySelector('.practitioner-form label input')", nome);
+  await a.preencher("[...document.querySelectorAll('.practitioner-form label')].find(l=>l.textContent.trim().startsWith('PIN'))?.querySelector('input')", PIN_ALUNO);
+  await a.clicarBotao("Salvar aluno");
+  await a.esperar(`(JSON.parse(localStorage.getItem('terra-alunos')||'[]')).some(x=>x.name===${JSON.stringify(nome)})`, 30000);
+  return (await a.lido("terra-alunos")).find((x) => x.name === nome).id;
+}
+
+async function prescrever(a, alunoId, treinoNome, ciclos) {
+  await a.ir(url("treinador/treinos?perfil=administrador"));
+  await a.esperar("document.querySelector('.gr-subtabs')!==null", 60000);
+  await a.clicarBotao("Prescrever", "document.querySelector('.gr-subtabs')");
+  await a.esperar("document.querySelector('.sequence-prescription')!==null");
+  await a.preencher(".prescription-fields select", alunoId);
+  await a.clicar(`[...document.querySelectorAll('.workout-picker-grid button[aria-pressed=false]')].find(x=>x.textContent.includes(${JSON.stringify(treinoNome)}))`, "escolher treino");
+  await a.preencher(".prescription-fields input[type=number]", ciclos);
+  await a.clicar("document.querySelector('.prescription-actions button[type=submit]')", "Prescrever");
+  await a.esperar("document.querySelector('.prescription-confirmation-modal')!==null");
+  await a.clicar("document.querySelector('.prescription-confirmation-actions button.primary')", "confirmar prescrição");
+  await a.esperar("document.querySelector('.prescription-confirmation-modal')===null");
+  await a.esperar(`(JSON.parse(localStorage.getItem('terra-planos-ciclo')||'{}'))[${JSON.stringify(alunoId)}]?.workoutIds?.length>0`);
+}
+
+/** Aluno em aba própria: PIN, treino de hoje, todos os blocos, Finalizar, confirmar. */
+async function concluirTreino(s, alunoId) {
+  await s.ir(url(`aluno/${alunoId}`));
+  await s.pin(PIN_ALUNO);
+  await s.esperar("document.querySelector('.profile-tabs')!==null", 60000);
+  const eco = await medirGravacoes(`perfil do aluno aberto (${s.rotulo})`, [s, ...abasAbertas.filter((x) => x !== s)]);
+  // em repouso (só o perfil aberto), nenhuma aba regrava sem parar: mais de 20 gravações de uma chave em 4 s é eco entre abas
+  if (!REPRODUZIR) for (const linha of eco.abas) for (const [chave, n] of Object.entries(linha.gravacoes)) assert.ok(n <= 20, `eco entre abas: ${linha.aba} gravou ${chave} ${n} vezes em 4 s, em repouso`);
+  const antes = ((await s.lido("terra-historico-treinos"))?.[alunoId] || []).length;
+  await s.clicar("document.querySelector('.profile-tabs button[data-tab=training]')", "aba Treino");
+  await s.esperar("document.querySelector('.block-complete-button')!==null", 60000);
+  await s.ev("[...document.querySelectorAll('.block-complete-button[aria-pressed=false]')].forEach(b=>b.click());true");
+  await s.clicarBotao("Finalizar treino");
+  await s.esperar("document.querySelector('.workout-completion-confirmation')!==null", 30000);
+  await s.clicar("document.querySelector('.workout-completion-confirmation button.primary')", "Concluir treino");
+  await s.esperar(`((JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}'))[${JSON.stringify(alunoId)}]||[]).length===${antes + 1}`, 30000);
+  // 1.4: o diagnóstico permanente aparece no console da aba (e vai para o relato de erro)
+  const inicio = Date.now();
+  while (!s.consoleLinhas.some((l) => l.includes("[diagnóstico] conclusão")) && Date.now() - inicio < 10000) await new Promise((r) => setTimeout(r, 100));
+  const linha = s.consoleLinhas.find((l) => l.includes("[diagnóstico] conclusão"));
+  marca(`diagnóstico: ${linha}`);
+  assert.match(linha || "", /histórico sim, plano sim, frequência sim, xp sim/, "diagnóstico da conclusão no console");
+}
+
+const abasAbertas = [];
+const compartilhado = {};
+const medicoes = [];
+/** Mede gravações no localStorage por chave em cada aba numa janela de 4 s (medição, não espera de condição). */
+async function medirGravacoes(rotulo, abas, janelaMs = 4000) {
+  const ler = async () => Promise.all(abas.map((a) => a.ev("({g:{...(window.__gravacoes||{})},heap:performance.memory?performance.memory.usedJSHeapSize:null})").catch(() => null)));
+  const antes = await ler();
+  await new Promise((r) => setTimeout(r, janelaMs));
+  const depois = await ler();
+  const linha = { rotulo, janelaMs, abas: abas.map((a, i) => {
+    const d = {};
+    for (const [k, v] of Object.entries(depois[i]?.g || {})) { const n = v - (antes[i]?.g?.[k] || 0); if (n) d[k] = n; }
+    return { aba: a.rotulo, gravacoes: d, heapMB: depois[i]?.heap ? Math.round(depois[i].heap / 1e6) : null };
+  }) };
+  medicoes.push(linha);
+  marca(`medição ${rotulo}: ${JSON.stringify(linha.abas)}`);
+  return linha;
+}
+/** Espera o motor desta aba terminar de enviar (fila vazia) — condição, não pausa. */
+async function esperarFilaVazia(a, ms = 20000) {
+  await a.esperar("(()=>{const f=JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')||'{}');return !(f.pending||[]).length})()", ms);
+}
+/** Espera N atualizações periódicas (30 s) ou de foco chegarem à nuvem falsa (leituras de versões). */
+async function esperarAtualizacoes(n, ms = 120000) {
+  const conta = () => nuvem.estado.eventos.filter((e) => e.tipo === "abertura-ou-leitura" && /select=key%2Cversion|select=key,version/.test(e.caminho || "")).length;
+  const alvo = conta() + n, inicio = Date.now();
+  while (conta() < alvo) { if (Date.now() - inicio > ms) throw Error(`esperei ${n} atualizações da nuvem`); await new Promise((r) => setTimeout(r, 200)); }
+}
+
+/** Painéis que a conclusão alimenta: no armazenamento desta aba (o que a tela lê) e na nuvem falsa. */
+async function painel(passo, a, alunoId) {
+  const local = {
+    historico: ((await a.lido("terra-historico-treinos"))?.[alunoId] || []).map((x) => x.id),
+    frequencia: ((await a.lido("terra-registro-frequencia"))?.[alunoId] || []).length,
+    ciclos: ((await a.lido("terra-planos-ciclo"))?.[alunoId]?.completed || []).length,
+    xp: (await a.lido("terra-alunos"))?.find((x) => x.id === alunoId)?.xpTotal ?? null,
+    conquistas: ((await a.lido("terra-conquistas-inventario-v1"))?.inventories || (await a.lido("terra-conquistas-inventario-v1"))?.items || []).length ?? 0,
+    cargas: Object.keys((await a.lido("terra-exercicios-cargas"))?.[alunoId] || {}).length,
+  };
+  const docNuvem = (k) => nuvem.documento(k)?.value;
+  const ativas = nuvem.linhas().filter((r) => !r.deleted_at && r.practitioner_id === alunoId).map((r) => r.id);
+  const apagadas = nuvem.apagadas().map((r) => r.id);
+  const remoto = {
+    historico: ativas,
+    apagadas,
+    frequencia: (docNuvem("terra-registro-frequencia")?.[alunoId] || []).length,
+    ciclos: (docNuvem("terra-planos-ciclo")?.[alunoId]?.completed || []).length,
+    xp: (docNuvem("terra-alunos") || []).find((x) => x.id === alunoId)?.xpTotal ?? null,
+    cargas: Object.keys(docNuvem("terra-exercicios-cargas")?.[alunoId] || {}).length,
+  };
+  // a tela do aluno: registro de treinos e frequência (quando a aba está no perfil do aluno)
+  const tela = await a.ev("(()=>{const t=document.body.innerText;return {registros:(t.match(/Registro de treinos/g)||[]).length}})()").catch(() => null);
+  tabela.push({ passo, aba: a.rotulo, local, nuvem: remoto, tela });
+  return { local, remoto };
+}
+
+test("reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão", { timeout: 1_200_000 }, async () => {
+  const A = await abrirNavegador({ rotulo: "chrome", scriptSessao: nuvem.scriptSessao, limparMedidas: REPRODUZIR });
+  navegadores.push(A);
+  const adm = A.abaInicial;
+  abasAbertas.push(adm);
+  marca("entrar admin");
+  await entrarAdministrador(adm, { primeiraVez: true });
+  marca("exercicio");
+  await cadastrarExercicio(adm, "Agachamento demonstração");
+  marca("treino");
+  await criarTreino(adm, "Treino para testar", "Agachamento demonstração");
+  marca("aluno");
+  const alunoId = await cadastrarAluno(adm, NOME);
+  marca("prescrever");
+  await prescrever(adm, alunoId, "Treino para testar", 6);
+  compartilhado.alunoId = alunoId; compartilhado.A = A;
+  marca("fila admin");
+  await esperarFilaVazia(adm);
+  await painel("1. prescrito (admin)", adm, alunoId);
+
+  marca("aba s1");
+  await medirGravacoes("admin sozinho, em repouso", [adm]);
+  const s1 = await A.novaAba();
+  abasAbertas.push(s1);
+  marca("concluir 1");
+  await concluirTreino(s1, alunoId);
+  await esperarFilaVazia(s1);
+  const p2 = await painel("2. 1ª conclusão (aba do aluno)", s1, alunoId);
+  assert.equal(p2.local.historico.length, 1, "1 registro no navegador");
+  assert.equal(p2.remoto.historico.length, 1, "1 registro na nuvem (envio agendado, sem recarregar)");
+
+  marca("foco admin");
+  await adm.focar();
+  await esperarAtualizacoes(1);
+  await painel("3. volta à aba do admin (foco + atualização)", adm, alunoId);
+
+  marca("aba s2");
+  const s2 = await A.novaAba();
+  abasAbertas.push(s2);
+  marca("concluir 2");
+  await concluirTreino(s2, alunoId);
+  await esperarFilaVazia(s2);
+  const p4 = await painel("4. 2ª conclusão (outra aba nova)", s2, alunoId);
+  await adm.focar(); await adm.recarregar();
+  await esperarFilaVazia(adm);
+  const p5 = await painel("5. admin recarregado", adm, alunoId);
+
+  for (const p of [p4, p5]) {
+    assert.equal(p.local.historico.length, 2, "2 registros no navegador");
+    assert.equal(p.remoto.historico.length, 2, "2 registros na nuvem");
+    assert.equal(p.remoto.ciclos, 2, "plano com 2 sessões concluídas na nuvem");
+    assert.equal(p.remoto.frequencia, 2, "frequência com 2 dias na nuvem");
+  }
+  assert.deepEqual(nuvem.apagadas(), [], "nenhum registro marcado como apagado sem exclusão do usuário");
+});
+
+/** Nada na nuvem falsa foi marcado como apagado (ninguém excluiu registro pela tela neste teste). */
+function semApagados(passo) { assert.deepEqual(nuvem.apagadas().map((r) => r.id), [], `${passo}: registro marcado como apagado na nuvem sem exclusão do usuário`); }
+const ativasDoAluno = (id) => nuvem.linhas().filter((r) => !r.deleted_at && r.practitioner_id === id).length;
+
+test("1.5b dois navegadores (localStorage separado) contra a mesma nuvem: conclusões, recargas em várias ordens, foco e atualização de 30 s não apagam registro", { timeout: 1_200_000 }, async () => {
+  const { alunoId, A } = compartilhado;
+  assert.ok(alunoId && A, "o teste anterior preparou aluno, treino e prescrição");
+  const admA = abasAbertas[0];
+  const B = await abrirNavegador({ rotulo: "firefox", scriptSessao: nuvem.scriptSessao });
+  navegadores.push(B);
+  const admB = B.abaInicial;
+  abasAbertas.push(admB);
+  marca("B: entrar admin");
+  await entrarAdministrador(admB, { primeiraVez: false });
+  let total = ativasDoAluno(alunoId);
+  await painel("B1. 2º navegador abre o admin", admB, alunoId); semApagados("B1");
+
+  // conclui no navegador A (aba nova), com o B parado com o estado de antes
+  const s3 = await A.novaAba(); abasAbertas.push(s3);
+  marca("A: concluir 3");
+  await concluirTreino(s3, alunoId); await esperarFilaVazia(s3); total += 1;
+  await painel("B2. 3ª conclusão no navegador A", s3, alunoId); semApagados("B2");
+  assert.equal(ativasDoAluno(alunoId), total);
+
+  // 01:19 a 01:23: logo depois da conclusão, uma abertura de página no MESMO navegador envia o que tem
+  const p = await A.novaAba(url("entrar/administrador")); abasAbertas.push(p);
+  await p.pin(PIN_ADMIN); await p.esperar("document.querySelector('.admin-tabs')!==null", 120000); await esperarFilaVazia(p);
+  await painel("B3. abertura de página no navegador A logo depois (sequência 01:19–01:23)", p, alunoId); semApagados("B3");
+
+  // volta ao B: foco e atualização de 30 s; depois recarrega B e então A (ordem 1)
+  await admB.focar(); await esperarAtualizacoes(1);
+  await painel("B4. foco no navegador B + atualização", admB, alunoId); semApagados("B4");
+  await admB.recarregar(); await admB.esperar("document.querySelector('.admin-tabs')!==null||document.querySelector('.keypad')!==null", 120000); await esperarFilaVazia(admB);
+  await admA.recarregar(); await admA.esperar("document.querySelector('.admin-tabs')!==null||document.querySelector('.keypad')!==null", 120000); await esperarFilaVazia(admA);
+  await painel("B5. recarrega B, depois A", admB, alunoId); semApagados("B5");
+  assert.equal(((await admB.lido("terra-historico-treinos"))?.[alunoId] || []).length, total, "o navegador B recebeu todas as conclusões");
+
+  // conclui no navegador B; A parado; recarrega A e então B (ordem 2), com foco trocado
+  const sB = await B.novaAba(); abasAbertas.push(sB);
+  marca("B: concluir 4");
+  await concluirTreino(sB, alunoId); await esperarFilaVazia(sB); total += 1;
+  await painel("B6. 4ª conclusão no navegador B", sB, alunoId); semApagados("B6");
+  await admA.focar(); await esperarAtualizacoes(2);
+  await painel("B7. foco no navegador A + 2 atualizações", admA, alunoId); semApagados("B7");
+  await admA.recarregar(); await esperarFilaVazia(admA);
+  await admB.recarregar(); await esperarFilaVazia(admB);
+  await s3.focar(); await s3.recarregar(); await esperarFilaVazia(s3);
+  await painel("B8. recarrega A, depois B, depois a aba do aluno no A", s3, alunoId); semApagados("B8");
+  assert.equal(ativasDoAluno(alunoId), total, "todas as conclusões continuam ativas na nuvem");
+  for (const aba of [admA, admB, s3]) assert.equal(((await aba.lido("terra-historico-treinos"))?.[alunoId] || []).length, total, `${aba.rotulo} tem todas as conclusões`);
+  const nuvemPlano = nuvem.documento("terra-planos-ciclo")?.value?.[alunoId]?.completed?.length;
+  const nuvemFreq = nuvem.documento("terra-registro-frequencia")?.value?.[alunoId]?.length;
+  assert.equal(nuvemPlano, total, "plano na nuvem conta todas as conclusões");
+  assert.equal(nuvemFreq, total, "frequência na nuvem conta todas as conclusões");
+});

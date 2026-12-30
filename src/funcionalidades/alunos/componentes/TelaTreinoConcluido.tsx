@@ -27,6 +27,7 @@ function useCountUp(target: number, duration = 600) {
 export function TelaTreinoConcluido({ ctx }: { ctx: AppController }) {
   const {
     advanceConclusaoTreino,
+    avisoConquistas,
     conquistaConclusaoItems,
     conclusaoPhase,
     isAbaAluno,
@@ -53,6 +54,7 @@ export function TelaTreinoConcluido({ ctx }: { ctx: AppController }) {
               <div className="gr-bar" role="progressbar" aria-label="Experiência no nível atual" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpProgress)}><i style={{width:`${xpProgress}%`}} /></div>
             </div> : null}
           </div>
+          {avisoConquistas?<p className="gr-mute complete-achievement-notice" role="status">{avisoConquistas}</p>:null}
           {conclusaoPhase==="summary"&&<button className="primary" onClick={advanceConclusaoTreino}>{conquistaConclusaoItems.length>0?"Ver conquistas":isAbaAluno?"Fechar treino":"Voltar à escolha de perfil"}</button>}
         </section>
   );

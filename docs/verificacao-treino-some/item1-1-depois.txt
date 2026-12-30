@@ -1,0 +1,44 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/sincronizacao-nuvem-temporizador.test.mjs tests/sincronizacao-nuvem.test.mjs tests/revisao-sincronizacao-nuvem.test.mjs
+
+✔ mudança feita DURANTE o envio da mesma chave também sobe (não fica parada só neste computador) (3.5669ms)
+✔ hidratação que quebra no meio (navegador sem espaço) não derruba o portão e tenta de novo depois (0.9567ms)
+✔ o cliente do navegador liga a fila de envio mesmo quando a primeira hidratação falha (6.0344ms)
+✔ sem a primeira hidratação (abriu sem internet), nada sobe sozinho para uma nuvem vazia (0.4187ms)
+✔ sem a primeira hidratação, a volta da internet faz a hidratação completa (com a cópia local) antes de enviar (6.2313ms)
+✔ uma chave recusada pela nuvem não trava o envio das outras e continua na fila (0.7793ms)
+✔ sessão expirada ou login sem acesso: aviso claro, fila guardada, nada local apagado (0.995ms)
+✔ adaptador supabase-js: o status HTTP da resposta chega ao motor (401/403 viram aviso de sessão) (1.4441ms)
+✔ registro de histórico com data impossível não trava o lote: usa o dia de completedAt (o banco recusaria a data) (0.8975ms)
+✔ o envio agendado depois de uma gravação dispara (temporizador padrão, com o setTimeout do Chrome) (25.8313ms)
+✔ primeira abertura numa máquina vazia carrega tudo da nuvem e não envia nada (9.924ms)
+✔ nuvem vazia e navegador vazio: o que for criado aqui (até restaurar um backup) não sobe sozinho (0.4136ms)
+✔ nuvem vazia e dados neste computador: não envia nada sozinho e não mexe no local (0.1909ms)
+✔ primeiro contato com dados diferentes: guarda a cópia local antes de aplicar a nuvem, e a cópia nunca é sobrescrita (0.9382ms)
+✔ navegador sem espaço para a cópia e para a fila: o valor daqui é mantido e o app abre (0.3838ms)
+✔ primeiro contato com uma cópia antiga de outra vez: o valor daqui vai para a fila antes de ser trocado (0.2376ms)
+✔ gravação otimista: envia só o que mudou, com a versão que leu (0.2983ms)
+✔ conflito: outra pessoa salvou antes; a nuvem não é sobrescrita e o valor daqui fica na fila (0.4399ms)
+✔ sem eco: o que chega da nuvem não é reenviado, mesmo se o app regravar o mesmo valor (0.3376ms)
+✔ sem internet: a mudança fica na fila guardada e sobe quando a conexão volta (mesmo depois de recarregar) (0.3877ms)
+✔ histórico vai registro a registro; remover vira deleted_at e nada é apagado de verdade (0.5915ms)
+✔ histórico local ilegível não é trocado nem enviado (0.204ms)
+✔ chave que não é dado do usuário fica só neste computador; remover uma chave aqui não apaga a nuvem (0.1467ms)
+✔ hash do documento não depende da ordem das chaves (o jsonb reordena) (0.1035ms)
+✔ as chaves novas da sincronização estão classificadas e o backup continua funcionando (16.1932ms)
+✔ conquistas especiais: mesmo formato do envio de backup; só troca aqui se todas as imagens conferem (2.9915ms)
+✔ conquistas especiais sobem (imagem + documentos) e, se diferentes nos dois lados, nada é trocado (0.9994ms)
+✔ adaptador supabase-js: versão otimista, conflito, falta de rede e histórico paginado (1.2222ms)
+✔ o app só grava no localStorage pela porta única (appStorage) (1235.448ms)
+✔ aviso do topo só aparece quando algo não está sincronizado (0.6221ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1757.0784

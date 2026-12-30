@@ -1,0 +1,27 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (46 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-comemoracao.test.mjs
+
+✖ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (229651.8675ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 233718.0687
+
+✖ failing tests:
+
+test at tests\navegador-kids-comemoracao.test.mjs:46:1
+✖ Professor: ciclo de exercícios longe, acena perto; comemoração: high five, pose e placar (229651.8675ms)
+  Error: Timed out waiting for document.querySelector("[data-kids=texto-exercicio]")!==null
+      at Object.waitFor (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/browser.mjs:160:193)
+      at async Object.resolverParada (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/kids-jogo-navegador.mjs:47:7)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-comemoracao.test.mjs:54:37)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+navegador-kids-comemoracao exit 1

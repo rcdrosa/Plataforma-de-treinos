@@ -55,6 +55,9 @@ import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpez
 import { criarTravaPorRascunho } from "../../compartilhado/ui/trava-por-rascunho.mjs";
 import { MENSAGEM_REMOVER_TREINO, MENSAGEM_TREINO_DE_OUTRO_PROFESSOR, autorDaSessao, podeEditarTreino, podeRemoverTreino } from "../../funcionalidades/treinos/autoria-treino.mjs";
 import { TREINO_ARCHIVE_SNAPSHOTS_KEY, QUARENTENA_TREINOS_KEY, archiveTreino, commitConclusaoTreino, createConclusaoTreino, duplicateModeloTreino, matchesPermanentDeleteConfirmation, permanentlyDeleteTreino, persistBibliotecaTreinos, recoverPendingBibliotecaMutation, recoverPendingConclusaoTreino, removeTreinoSourceCargas, restoreTreino, saveTreinoToStorage, snapshotTreinosPrescricao, sortTreinosForDisplay } from "../../funcionalidades/treinos/operacoes-treino.mjs";
+import { diagnosticoConclusao, textoDiagnosticoConclusao } from "../../funcionalidades/treinos/diagnostico-conclusao.mjs";
+import { avisoConquistasConclusao } from "../../funcionalidades/gamificacao/aviso-conquistas-conclusao.mjs";
+import { registrarDiagnostico } from "../../funcionalidades/relatos/captura-console.mjs";
 import type { AdminExercicio, ConclusaoCiclo, PlanoCiclo, PlanosCiclo, ExercicioEditState, HistoricoCargasExercicios, SubstituicaoExercicio, SubstituicoesExercicio, RemocaoAlunoState, TreinoQuarentenado, Tela, RegistroFrequencia, TreinoSyncMessage, BlocoTreino, ExercicioTreino, HistoricoTreinos, RegistroTreino, ModeloTreino, NivelTreino } from "../../compartilhado/tipos";
 import { flattenHistoricoTreinos, mergeHistoricoTreinos, normalizeAdminExercicios, normalizePlanoCiclo, normalizePerfisAluno, normalizeHistoricoTreinos, snapshotBlocosTreino } from "../../compartilhado/utilitarios/normalizadores";
 import { emitStoredState, notifyTreinoSync, persistHistoricoTreinos, readStoredJson, treinoSyncChannelName, useStoredJsonState, historicoTreinosApi } from "../../compartilhado/armazenamento/armazenamento";
@@ -462,6 +465,8 @@ export function useAppController() {
   const [notificacaoEspecialSources,setNotificacaoEspecialSources]=useState<{definitions:any[];grants:any[]}>({definitions:[],grants:[]});
   const [notificacaoConquistaItems,setNotificacaoConquistaItems]=useState<NotificacaoConquistaView[]>([]);
   const [conquistaConclusaoItems,setConquistaConclusaoItems]=useState<NotificacaoConquistaView[]>([]);
+  // M-20261230-01 (item 2): aviso da âncora ausente na tela de treino concluído (mesmo texto da Galeria)
+  const [avisoConquistas,setAvisoConquistas]=useState<string|null>(null);
   const [conclusaoPhase,setConclusaoPhase]=useState<"summary"|"celebration">("summary");
   const [notificacaoConquistaBusy,setNotificacaoConquistaBusy]=useState(false);
   const notificacaoConquistaBusyRef=useRef(false);
@@ -1076,6 +1081,7 @@ export function useAppController() {
   function confirmCelebracaoConquistaTreino(){
     if(conclusaoPhase!=="celebration"||!conquistaConclusaoItems.length)return;
     setConquistaConclusaoItems([]);
+    setAvisoConquistas(null);
     setConclusaoPhase("summary");
     encerrarAposTreino();
   }
@@ -1519,6 +1525,7 @@ export function useAppController() {
     setConclusaoTreinoSubmitting(true);
     setConclusaoNotice("");
     setConquistaConclusaoItems([]);
+    setAvisoConquistas(null);
     setConclusaoPhase("summary");
     setLastXpRecompensa({workout:0,achievements:0,total:0});
     const today = localIsoDate();
@@ -1610,6 +1617,7 @@ export function useAppController() {
             catalog: catalogo,
             exerciseCatalog: catalogoExerciciosLeitura,
           }):null;
+          setAvisoConquistas(avisoConquistasConclusao(conquistasConclusao));
           const after=readAutomaticInventarioConquistas(appStorage,perfilConquista);
           const celebracaoItems=buildCelebracaoConquistaTreino({profile:perfilConquista,beforeInventory:before.inventory,completionInventory:conquistasConclusao?.inventory,catalog: catalogo}) as NotificacaoConquistaView[];
           const xpResult=reconcileXpRecompensasFromBaseline({storage:appStorage,profile:perfilConquista,baselineSources:{workout:Object.values(storedHistorico).flat().filter((entry:any)=>entry?.studentId===perfilConquista!.id),automatic:before.inventory?.items||[]},sources:{workout:Object.values(result.workoutHistory).flat().filter((entry:any)=>entry?.studentId===perfilConquista!.id),automatic:after.inventory?.items||[]}});
@@ -1627,6 +1635,8 @@ export function useAppController() {
           window.dispatchEvent(new Event(NOTIFICACOES_CONQUISTA_CHANGED_EVENT));
         }
       } catch { /* conclusão principal já confirmada; hidratação posterior pode recuperar */ }
+      // M-20261230-01 (1.4): lê de volta o que a conclusão gravou e se a fila da nuvem ainda tem; vai para o relato de erro
+      try { const alvo={alunoId:studentKey,entryId:result.id,data:today}; const texto=textoDiagnosticoConclusao(diagnosticoConclusao(appStorage,alvo),alvo); console.info(texto); registrarDiagnostico(window,texto); } catch { /* diagnóstico nunca atrapalha a conclusão */ }
       setRegistroFrequencia(result.trainingLog);
       setHistoricoTreinos(result.workoutHistory as HistoricoTreinos);
       setPlanosCiclo(result.cyclePlans as PlanosCiclo);
@@ -2445,6 +2455,7 @@ export function useAppController() {
     completedPlanosCiclo,
     completedTreinoSessions,
     conquistaConclusaoItems,
+    avisoConquistas,
     conclusaoNotice,
     conclusaoPhase,
     confirmNotificacoesConquista,

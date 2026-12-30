@@ -1,3 +1,4 @@
+import { MENSAGEM_ANCORA_CONQUISTAS_AUSENTE } from "./aviso-conquistas-conclusao.mjs";
 import {
   CATALOGO_CONQUISTAS_STORAGE_KEY,
   INITIAL_CATALOGO_CONQUISTAS,
@@ -212,7 +213,7 @@ export function buildGaleriaConquistasAlunos({ profile, storage, history, exerci
   };
 
   const anchored=registrosForPerfil(profile,history,ativacao);
-  if(!anchored.compatible)return{visible:true,state:"error",practitionerId:profile.id,specialAchievements:especial,message:"A sessão que ativou as conquistas não foi localizada. O histórico foi preservado e nenhuma contagem foi ampliada."};
+  if(!anchored.compatible)return{visible:true,state:"error",practitionerId:profile.id,specialAchievements:especial,message:MENSAGEM_ANCORA_CONQUISTAS_AUSENTE};
   const evaluationDate = civilDate(typeof getEvaluationDate === "function" ? getEvaluationDate() : null) || ativacao.activationCivilDate;
   const catalogo = catalogoForGaleria(storage);
   const inventario = inventarioForPerfil(storage, profile.id);

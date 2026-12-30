@@ -1,0 +1,16 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-relato-erro.test.mjs
+
+✔ Registrar erro: abre a caixa, grava o relato e mostra a confirmação (27665.8914ms)
+✔ Registrar erro: se a nuvem recusar, o texto continua na caixa e há aviso (2332.2949ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31235.1204

@@ -777,3 +777,7 @@ a.primary,a.secondary{display:inline-flex;align-items:center;justify-content:cen
 
 /* C8: aviso depois do treino, no mesmo estilo dos avisos do histórico */
 .gr-hall .aviso-sessao-encerrada{display:inline-block;margin:0 0 10px;padding:6px 12px;border-radius:var(--r-field);background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:var(--fs2)}
+
+/* M-20261230-01 (item 4): «+ Novo treino» na mesma linha das sub-abas Prescrever/Biblioteca */
+.workouts-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.workouts-topbar .gr-subtabs,.gr-trainer .workouts-topbar .gr-subtabs{margin:0}
