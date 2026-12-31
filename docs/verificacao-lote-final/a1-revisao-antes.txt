@@ -1,0 +1,131 @@
+✔ (a) excluir registro de treino pela tela: apaga na nuvem, sai da lista de exclusões e não volta (10.5841ms)
+✔ (a) excluir registro que não existe aqui não grava nada (0.8607ms)
+✔ (b) arquivar e excluir aluno de vez: os registros ficam na nuvem, anônimos, e nada é apagado (como antes) (2.5654ms)
+✔ (c) excluir o aluno de demonstração: os registros dele são apagados na nuvem e os da Joy ficam (2.654ms)
+✔ (d) restauração de backup com «Sim»: o que a cópia restaurada não tem é apagado na nuvem (0.7662ms)
+✔ (d') restauração com «Não»: a nuvem vence e nada é apagado nela (0.4765ms)
+✔ (e) descartar grupo em pendentes por nome: apaga na nuvem só os registros descartados (0.6491ms)
+✔ exclusão feita SEM internet ainda apaga quando a internet volta (reabrindo a página), e não ressuscita (0.6372ms)
+✔ duas abas do mesmo navegador: a fila gravada pela outra aba não perde a exclusão registrada (0.477ms)
+✔ lista de exclusões: grava dentro da fila, sem tocar no resto; fila ilegível não é sobrescrita (0.2817ms)
+✔ exclusão explícita vale mesmo quando a base deste navegador não conhece o registro (0.6882ms)
+✖ revisão 1: aba que ainda não conhece o registro (acabou de chegar de outra aba) exclui pela tela: apaga na nuvem e não volta (1.6413ms)
+✖ revisão 1b: computador cuja base perdeu o registro (outra aba regravou a base velha): a exclusão explícita ainda apaga (1.7465ms)
+✖ revisão 2: a gravação do histórico falha depois de a exclusão ser registrada: a exclusão sai da lista (o registro continua e não fica marcado) (0.5358ms)
+✖ revisão 2b: exclusão sem internet e depois restauração de backup que TEM o registro («Sim»): o registro fica e a exclusão sai da lista (0.3417ms)
+✖ revisão 2c: exclusão sem internet e depois restauração com «Não» (a nuvem vence): a lista é esvaziada (0.2912ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 11
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 623.1367
+
+✖ failing tests:
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:201:1
+✖ revisão 1: aba que ainda não conhece o registro (acabou de chegar de outra aba) exclui pela tela: apaga na nuvem e não volta (1.6413ms)
+  AssertionError [ERR_ASSERTION]: a exclusão explícita chega à nuvem
+  + actual - expected
+  
+  + []
+  - [
+  -   'h-x'
+  - ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-exclusoes-legitimas.test.mjs:217:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'h-x' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:222:1
+✖ revisão 1b: computador cuja base perdeu o registro (outra aba regravou a base velha): a exclusão explícita ainda apaga (1.7465ms)
+  AssertionError [ERR_ASSERTION]: a exclusão explícita chega à nuvem
+  + actual - expected
+  
+  + []
+  - [
+  -   'h-x'
+  - ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-exclusoes-legitimas.test.mjs:232:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'h-x' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:237:1
+✖ revisão 2: a gravação do histórico falha depois de a exclusão ser registrada: a exclusão sai da lista (o registro continua e não fica marcado) (0.5358ms)
+  AssertionError [ERR_ASSERTION]: a exclusão que não aconteceu não fica na lista
+  + actual - expected
+  
+  + [
+  +   'h-a'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-exclusoes-legitimas.test.mjs:243:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:251:1
+✖ revisão 2b: exclusão sem internet e depois restauração de backup que TEM o registro («Sim»): o registro fica e a exclusão sai da lista (0.3417ms)
+  AssertionError [ERR_ASSERTION]: a restauração tirou a exclusão antiga da lista
+  + actual - expected
+  
+  + [
+  +   'h-a'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-exclusoes-legitimas.test.mjs:260:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:263:1
+✖ revisão 2c: exclusão sem internet e depois restauração com «Não» (a nuvem vence): a lista é esvaziada (0.2912ms)
+  AssertionError [ERR_ASSERTION]: a nuvem venceu: nenhuma exclusão antiga fica esperando
+  + actual - expected
+  
+  + [
+  +   'h-a'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-exclusoes-legitimas.test.mjs:275:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'h-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

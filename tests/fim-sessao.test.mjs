@@ -8,6 +8,8 @@ import { enderecoDaRaiz } from "../src/funcionalidades/area-logada/modulo-ativo.
 import {
   AVISO_SESSAO_ENCERRADA_TEXTO,
   encerrarSessaoAposTreino,
+  encerrarSessaoFechandoAba,
+  ESPERA_FECHAR_ABA_MS,
   enderecoAposTreino,
   enderecoSemAviso,
   lerAvisoSessaoEncerrada,
@@ -80,4 +82,37 @@ test("encerrar após o treino: limpa a sessão de acesso, fica em Treinos e nave
   assert.equal(sessao.getItem("terra-sessao-acesso-v1"), null, "a sessão de acesso termina");
   assert.equal(sessao.getItem("terra-modulo-ativo-v1"), "treinos", "volta à escolha de perfil, não ao menu dos módulos");
   assert.deepEqual(destinos, [`${BASE}/?aviso=sessao-encerrada`]);
+});
+
+// C2 (M-20261230-02): «Fechar treino» na aba do aluno tenta fechar a aba; se ela continua aberta em 300 ms, o de sempre.
+function janelaFalsa(fecha) {
+  const agendados = [];
+  return { agendados, fechou: 0, closed: false, close() { this.fechou += 1; if (fecha) this.closed = true; } };
+}
+test("C2: a aba fecha (o navegador deixou): só a sessão de acesso termina; nada de navegar", () => {
+  const sessao = sessaoFalsa({ "terra-sessao-acesso-v1": JSON.stringify({ role: "practitioner", profileId: "p1" }) });
+  const janela = janelaFalsa(true), destinos = [], agenda = [];
+  const armadilha = armarNavegador();
+  try {
+    encerrarSessaoFechandoAba({ janela, sessionStorage: sessao, location: { assign: (u) => destinos.push(u) }, base: BASE, agendar: (fn, ms) => agenda.push([fn, ms]) });
+    assert.equal(janela.fechou, 1, "pediu para fechar");
+    assert.deepEqual(agenda.map(([, ms]) => ms), [ESPERA_FECHAR_ABA_MS]);
+    agenda[0][0]();
+  } finally { armadilha.desarmar(); }
+  assert.deepEqual(armadilha.acessos, []);
+  assert.equal(ESPERA_FECHAR_ABA_MS, 300);
+  assert.equal(sessao.getItem("terra-sessao-acesso-v1"), null, "a sessão de acesso termina antes de fechar");
+  assert.deepEqual(destinos, [], "a aba fechou: não navega");
+});
+test("C2: o navegador não deixa fechar (ou close lança): em 300 ms volta à escolha de perfil com o aviso, como antes", () => {
+  for (const close of [null, () => { throw new Error("bloqueado"); }]) {
+    const sessao = sessaoFalsa({ "terra-sessao-acesso-v1": "{}" });
+    const janela = janelaFalsa(false); if (close) janela.close = close;
+    const destinos = [], agenda = [];
+    encerrarSessaoFechandoAba({ janela, sessionStorage: sessao, location: { assign: (u) => destinos.push(u) }, base: BASE, agendar: (fn, ms) => agenda.push([fn, ms]) });
+    assert.deepEqual(destinos, [], "antes dos 300 ms, nada");
+    agenda[0][0]();
+    assert.deepEqual(destinos, [`${BASE}/?aviso=sessao-encerrada`]);
+    assert.equal(sessao.getItem("terra-modulo-ativo-v1"), "treinos");
+  }
 });

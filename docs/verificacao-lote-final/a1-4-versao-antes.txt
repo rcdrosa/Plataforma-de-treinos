@@ -1,0 +1,32 @@
+✔ sequência de 30/12 (01:19 a 01:23): nenhuma conclusão ganha deleted_at e a de 01:19 volta para este computador (7.4565ms)
+✔ registro que some deste computador entre duas atualizações não é apagado na nuvem e volta na atualização seguinte (0.7046ms)
+✔ histórico local zerado por uma aba antiga não apaga nada na nuvem (0.2862ms)
+✔ fila antiga (sem lista de exclusões) continua lendo: envios pendentes e conflitos guardados ficam (0.3196ms)
+✖ o site novo exige a versão 4 dos dados; uma aba com a versão 3 (que apagava por sumiço) não envia nada (0.8267ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 279.3372
+
+✖ failing tests:
+
+test at tests\nuvem-exclusao-explicita.test.mjs:106:1
+✖ o site novo exige a versão 4 dos dados; uma aba com a versão 3 (que apagava por sumiço) não envia nada (0.8267ms)
+  AssertionError [ERR_ASSERTION]: este lote sobe a versão do formato dos dados de 3 para 4
+  
+  3 !== 4
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusao-explicita.test.mjs:108:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

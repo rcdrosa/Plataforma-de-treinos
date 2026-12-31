@@ -1,0 +1,24 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/nuvem-exclusoes-legitimas.test.mjs
+
+✔ (a) excluir registro de treino pela tela: apaga na nuvem, sai da lista de exclusões e não volta (10.3253ms)
+✔ (a) excluir registro que não existe aqui não grava nada (0.309ms)
+✔ (b) arquivar e excluir aluno de vez: os registros ficam na nuvem, anônimos, e nada é apagado (como antes) (0.9857ms)
+✔ (c) excluir o aluno de demonstração: os registros dele são apagados na nuvem e os da Joy ficam (1.5492ms)
+✔ (d) restauração de backup com «Sim»: o que a cópia restaurada não tem é apagado na nuvem (0.5573ms)
+✔ (d') restauração com «Não»: a nuvem vence e nada é apagado nela (0.4738ms)
+✔ (e) descartar grupo em pendentes por nome: apaga na nuvem só os registros descartados (0.5928ms)
+✔ exclusão feita SEM internet ainda apaga quando a internet volta (reabrindo a página), e não ressuscita (0.4703ms)
+✔ duas abas do mesmo navegador: a fila gravada pela outra aba não perde a exclusão registrada (0.3675ms)
+✔ lista de exclusões: grava dentro da fila, sem tocar no resto; fila ilegível não é sobrescrita (0.1796ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 336.26

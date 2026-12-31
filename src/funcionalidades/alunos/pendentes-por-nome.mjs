@@ -10,11 +10,13 @@
 //   "manter" -> o plano do aluno fica; o plano guardado pelo nome continua em pendentesPorNome, com o motivo;
 //   "trocar" -> o plano guardado vai para o aluno; o plano que ele tinha vai para pendentesPorNome, com o motivo.
 //   O guardado com motivo fica numa chave própria ("guardado:<data>:<nome>") com { motivo, nome, alunoId, em, valor }.
-// Descartar tira o grupo do documento (para o histórico, a nuvem marca as linhas como removidas: deleted_at).
+// Descartar tira o grupo do documento (para o histórico, a nuvem marca as linhas como removidas: deleted_at; A1: os ids
+// descartados entram ANTES na lista de exclusões explícitas da fila, sem a qual a nuvem traria os registros de volta).
 // Regra pura, sem navegador: o armazenamento vem de fora (no app, appStorage, que avisa a nuvem).
 import { propriaDe, temPropria } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { alunosGuardados, DOCUMENTOS_POR_ALUNO, indiceAlunos, migrarDocumentoPorAluno, PENDENTES_POR_NOME, semPendentes } from "./chave-aluno.mjs";
 import { alunoExcluido } from "./arquivo-aluno.mjs";
+import { idsQueSairam, registrarExclusoesHistorico } from "../nuvem/exclusoes-historico.mjs";
 
 export const FRASE_DESCARTE_PENDENTE = "descartar dados";
 export const PREFIXO_GUARDADO = "guardado:";
@@ -215,6 +217,7 @@ export function descartarPendenteGuardado(storage, chaveDocumento, chavePendente
   const documento = lerDocumento(storage, chaveDocumento);
   const resultado = descartarPendente(documento, chavePendente, indiceAlunos(alunosGuardados(storage)).ids, chaveDocumento);
   if (!resultado.aplicado) return resultado;
+  if (chaveDocumento === HISTORICO_KEY && !registrarExclusoesHistorico(storage, idsQueSairam(documento, resultado.documento, PENDENTES_POR_NOME))) return { aplicado: false, motivo: "fila" };
   storage.setItem(chaveDocumento, JSON.stringify(resultado.documento));
   return { aplicado: true };
 }

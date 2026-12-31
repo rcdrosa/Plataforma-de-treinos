@@ -1,0 +1,91 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/nuvem-exclusoes-legitimas.test.mjs tests/pendentes-por-nome.test.mjs
+
+✔ (a) excluir registro de treino pela tela: apaga na nuvem, sai da lista de exclusões e não volta (11.5762ms)
+✔ (a) excluir registro que não existe aqui não grava nada (0.3301ms)
+✔ (b) arquivar e excluir aluno de vez: os registros ficam na nuvem, anônimos, e nada é apagado (como antes) (1.1061ms)
+✖ (c) excluir o aluno de demonstração: os registros dele são apagados na nuvem e os da Joy ficam (3.1165ms)
+✔ (d) restauração de backup com «Sim»: o que a cópia restaurada não tem é apagado na nuvem (1.3504ms)
+✔ (d') restauração com «Não»: a nuvem vence e nada é apagado nela (1.1825ms)
+✖ (e) descartar grupo em pendentes por nome: apaga na nuvem só os registros descartados (1.036ms)
+✔ exclusão feita SEM internet ainda apaga quando a internet volta (reabrindo a página), e não ressuscita (0.7047ms)
+✔ duas abas do mesmo navegador: a fila gravada pela outra aba não perde a exclusão registrada (0.5493ms)
+✔ lista de exclusões: grava dentro da fila, sem tocar no resto; fila ilegível não é sobrescrita (0.242ms)
+✔ lista: um grupo por documento e nome guardado, com tipo, quantidade e intervalo de datas (1.802ms)
+✔ atribuir usa o mesmo caminho da migração: o resultado é o que a migração daria se o nome fosse só deste aluno (9.8484ms)
+✔ atribuir os pendentes das duas Luizas, cada um a uma Luiza diferente, pelo armazenamento (1.5586ms)
+✔ plano em conflito: nada muda sem escolha; 'manter' guarda o pendente com o motivo; 'trocar' guarda o da aluna com o motivo (1.0172ms)
+✔ só para aluno cadastrado e não excluído; descartar exige a frase e tira só aquele grupo (0.7178ms)
+✔ na nuvem: o histórico atribuído num computador sai dos pendentes do outro e vai para a aluna certa (5.4499ms)
+✖ descartar histórico pendente: a nuvem marca as linhas como removidas (nada é apagado de verdade) (0.9908ms)
+✔ registro do grupo com id de outro aluno: vai para esse aluno, nunca para o escolhido nem para o descarte (0.4355ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 15
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 404.827
+
+✖ failing tests:
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:80:1
+✖ (c) excluir o aluno de demonstração: os registros dele são apagados na nuvem e os da Joy ficam (3.1165ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'demo-001',
+  -   'demo-002'
+  - ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusoes-legitimas.test.mjs:87:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'demo-001', 'demo-002' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-exclusoes-legitimas.test.mjs:118:1
+✖ (e) descartar grupo em pendentes por nome: apaga na nuvem só os registros descartados (1.036ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'h-p1'
+  - ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/nuvem-exclusoes-legitimas.test.mjs:125:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'h-p1' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\pendentes-por-nome.test.mjs:155:1
+✖ descartar histórico pendente: a nuvem marca as linhas como removidas (nada é apagado de verdade) (0.9908ms)
+  AssertionError [ERR_ASSERTION]: linha marcada como removida
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/pendentes-por-nome.test.mjs:165:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

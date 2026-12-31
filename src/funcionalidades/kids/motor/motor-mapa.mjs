@@ -6,11 +6,11 @@
 //
 // O estado do mapa (`mapa`) é da aba da criança e é ALTERADO aqui (posição, névoa, cenas visitadas); quem cria o motor
 // guarda esse objeto. Eventos para fora: aoEvento({ tipo: "parada", id }) | { tipo: "professor" } | { tipo: "cena", cena }.
-import { MINIMAPA, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS, VEU_ROXO_NO_MAPA } from "../config/temporada-1.mjs";
+import { CENAS_SEM_NEVOA, MINIMAPA, PROFESSOR_DESENHO, PROFESSOR_TERRA, RAIO_PARADA, SAIDAS, VEU_ROXO_NO_MAPA } from "../config/temporada-1.mjs";
 import { mascarasDaCena } from "../mapa.mjs";
 import { ALTURA_CENA as H, LARGURA_CENA as W, andavel, pontoAndavelProximo } from "../mascara.mjs";
 import { conferirTravessia, intervaloDoQuadro, passoMovimento, tecladoOcupado, vetorDasTeclas } from "../movimento.mjs";
-import { aplicarNevoaGentil, celulaDoPonto, criarNevoa, NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH, revelarEmVolta, revelarTudo } from "../nevoa.mjs";
+import { aplicarNevoaGentil, cenaTemNevoa, celulaDoPonto, criarNevoa, NEVOA_COLUNAS as FW, NEVOA_LINHAS as FH, pontoVisivelNaCena, revelarEmVolta, revelarTudo } from "../nevoa.mjs";
 import { propriaDe } from "../../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { desenharMarcaParada, desenharPersonagem, desenharProfessor, desenharQuadro } from "./desenhos.mjs";
 import { criarEfeitosVila } from "./efeitos-vila.mjs";
@@ -75,7 +75,7 @@ export function revelarMapaInteiro(mapa) {
 export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento, bichinhos = () => [] }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
-  let veu = 0, profQuadro = "", bichinhosVistos = [];
+  let veu = 0, profQuadro = "", bichinhosVistos = [], nevoaNaTela = true;
   let aviso = null, avisosDados = 0, estadosMinimapa = {}; // o balão da saída fechada e o minimapa (para os testes)
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
@@ -292,7 +292,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
         ctx.fillStyle = "#0b0c0e"; ctx.fillRect(cx - 1.2 * u, cy + 3 * u, 2.4 * u, 4.5 * u);
       } else if (estado === "visitado") {
         if (thumbs[c]) ctx.drawImage(thumbs[c], x, y, cs, chh); else { ctx.fillStyle = "#3a4a3a"; ctx.fillRect(x, y, cs, chh); }
-        ctx.drawImage(nevoaDe(c), x, y, cs, chh);
+        if (cenaTemNevoa(c, CENAS_SEM_NEVOA)) ctx.drawImage(nevoaDe(c), x, y, cs, chh); // C3: a Vila aparece aberta
       } else {
         ctx.fillStyle = "#111"; ctx.fillRect(x, y, cs, chh); ctx.fillStyle = "#666"; ctx.font = `bold ${Math.round(16 * escala) * dpr}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x + cs / 2, y + chh / 2);
       }
@@ -357,8 +357,7 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     const figuras = [];
     const vistos = [];
     for (const bi of bichinhos(cena.id)) {
-      const [ci, cj] = celulaDoPonto(bi.x, bi.y);
-      if (n[cj * FW + ci] < 128) continue; // ainda debaixo da névoa
+      if (!pontoVisivelNaCena(n, cena.id, bi.x, bi.y, CENAS_SEM_NEVOA)) continue; // ainda debaixo da névoa (a Vila não tem: C3)
       const img = opcoes().bichinhoTiras?.[bi.bioma] ?? null;
       if (!img) continue; // sem a tira no depósito: não desenha (sem erro)
       const q = quadroDoBichinho(t);
@@ -374,11 +373,12 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     bichinhosVistos = vistos;
     const prof = cena.id === PROFESSOR_TERRA.cena && professorVisivel();
     if (prof) {
-      // tiras do pacote v3 (terrinha_*): ciclo de exercícios longe, acena perto, fala na conversa
-      const q = quadroDoProfessor(t, Math.hypot(PROFESSOR_TERRA.x - mapa.x, PROFESSOR_TERRA.y - mapa.y), PROFESSOR_TERRA.raioConversa, !professorArmado);
+      // tiras do pacote v3 (terrinha_*): ciclo de exercícios (em loop até a conversa, C4), fala na conversa
+      const aj = opcoes().professorDesenho ?? PROFESSOR_DESENHO; // C4: só os testes do servidor de desenvolvimento trocam
+      const q = quadroDoProfessor(t, Math.hypot(PROFESSOR_TERRA.x - mapa.x, PROFESSOR_TERRA.y - mapa.y), PROFESSOR_TERRA.raioConversa, !professorArmado, undefined, { cicloSempre: aj.cicloSempre });
       const img = opcoes().professorTiras?.[q.tira] ?? null;
       profQuadro = img ? `${q.tira}:${q.quadro}` : "provisorio";
-      figuras.push([PROFESSOR_TERRA.y, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor, img ? { img, quadros: QUADROS[q.tira] ?? 6, quadro: q.quadro } : null)]);
+      figuras.push([PROFESSOR_TERRA.y + aj.descerPx, () => desenharProfessor(ctx, ox + PROFESSOR_TERRA.x * sc, oy + PROFESSOR_TERRA.y * sc, sc, t, opcoes().professor, img ? { img, quadros: QUADROS[q.tira] ?? 6, quadro: q.quadro } : null, aj)]);
     }
     const desenharEu = (sil) => desenharPersonagem(ctx, atlas(), ox + mapa.x * sc, oy + (mapa.y + 0.4) * sc, sc, mapa.direcao, andando ? Math.floor(tAnim * 10) % 6 : 0, sil);
     figuras.push([mapa.y, () => {
@@ -394,7 +394,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     // véu roxo: o bioma tem um monstro ainda não enfrentado (some quando ele é derrotado ou vai embora)
     veu = paradas(cena.id).some((p) => p.tipo === "monstro") ? VEU_ROXO_NO_MAPA : 0;
     if (veu > 0) { ctx.save(); ctx.fillStyle = `rgba(96,40,160,${veu})`; ctx.fillRect(ox, oy, Math.round(W * sc), Math.round(H * sc)); ctx.restore(); }
-    desenharNevoaPrincipal(ox, oy, sc, t);
+    nevoaNaTela = cenaTemNevoa(cena.id, CENAS_SEM_NEVOA); // C3: a Vila aparece sem névoa (o estado dela continua gravado)
+    if (nevoaNaTela) desenharNevoaPrincipal(ox, oy, sc, t);
     desenharSeta(x0, y0, sc, dpr);
     desenharAviso(ox + mapa.x * sc, oy + (mapa.y - 12) * sc, dpr);
     desenharMinimapa(dpr);
@@ -446,6 +447,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     get avisosSaida() { return avisosDados; },
     /** Como cada cena apareceu no minimapa no último quadro ("fechado" | "visitado" | "escondido"). */
     get minimapa() { return { ...estadosMinimapa }; },
+    /** C3: o último quadro desenhou a névoa sobre a cena? (false na Vila) */
+    get nevoaNaTela() { return nevoaNaTela; },
     nevoaEm(id, x, y) { const [i, j] = celulaDoPonto(x, y); return mapa.nevoas[id]?.[j * FW + i] ?? null; },
     pontoDaTela(px, py) { return { x: (px - vista.ox) / vista.sc, y: (py - vista.oy) / vista.sc }; },
     destruir() {

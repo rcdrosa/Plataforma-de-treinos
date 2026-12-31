@@ -45,3 +45,15 @@ export async function signInEquipe(client, email, password) {
   }
   return { ok: false, message: membro.reason === "network" ? OFFLINE_LOGIN_MESSAGE : "Não foi possível conferir o acesso agora. Tente de novo." };
 }
+
+/**
+ * C1 (M-20261230-02): «Sair da conta» no menu dos módulos. Encerra a sessão da equipe SÓ NESTE computador (escopo
+ * local: a sessão sai daqui antes do pedido ao servidor, então funciona sem internet; os outros computadores continuam
+ * entrados). Os dados guardados neste navegador ficam, como no «Sair da nuvem neste computador» do cartão Nuvem; o
+ * que ainda não subiu continua na fila e sobe no próximo login. Depois recarrega a página (volta o login da equipe).
+ */
+export async function sairDaContaEquipe(client, recarregar) {
+  try { await client?.auth?.signOut({ scope: "local" }); }
+  catch { /* a sessão local já tinha saído antes do pedido ao servidor */ }
+  finally { recarregar(); }
+}

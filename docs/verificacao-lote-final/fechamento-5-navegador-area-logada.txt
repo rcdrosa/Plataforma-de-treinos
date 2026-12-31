@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-area-logada.test.mjs
+
+✔ sem login: só o formulário de entrada, nenhum cartão nem módulo (25826.7378ms)
+✔ com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); Educacional tem Menu (2084.8446ms)
+✔ C1: «Sair da conta» no menu dos módulos: sai do login da equipe neste computador e volta o login; os dados do navegador ficam (1354.7991ms)
+✔ endereço de dentro do app entra direto em Treinos, sem passar pelo menu, e tem ← Menu (D1) (2040.357ms)
+✔ Planeta Terrinha: PIN e administração sem baixar o jogo; ao começar, sem arquivos no depósito, explica, tem Tentar de novo e ← Menu volta (2251.2262ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34879.0832

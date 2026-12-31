@@ -52,24 +52,26 @@ export function desenharMarcaParada(ctx, x, y, sc, t) {
  * pacote v3 (terrinha_*): desenhada com 32 px do cenário para um quadro de 480 px de altura (um pouco maior que o
  * personagem), pés no chão, sem o "!" (a tira já mostra que ele chama).
  */
-export function desenharProfessor(ctx, x, y, sc, t, img, tira = null) {
+export function desenharProfessor(ctx, x, y, sc, t, img, tira = null, { escala = 1, descerPx = 0 } = {}) {
+  // C4: o desenho pode ficar maior (escala) e mais para baixo (descerPx, px do cenário); sem o ajuste, como antes
+  y += descerPx * sc; const e = Number.isFinite(escala) && escala > 0 ? escala : 1;
   if (tira?.img) {
     const h = tira.img.naturalHeight || tira.img.height;
     ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 8 * sc, 2.6 * sc, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 8 * sc * e, 2.6 * sc * e, 0, 0, 7); ctx.fill();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-    desenharQuadro(ctx, tira.img, tira.quadros, tira.quadro, x, y + 0.5 * sc, 32 * sc * (h / 480));
+    desenharQuadro(ctx, tira.img, tira.quadros, tira.quadro, x, y + 0.5 * sc, 32 * sc * e * (h / 480));
     ctx.restore();
     return;
   }
-  const alt = 32 * sc;
+  const alt = 32 * sc * e;
   ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 7 * sc, 2.4 * sc, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(x, y, 7 * sc * e, 2.4 * sc * e, 0, 0, 7); ctx.fill();
   if (img) {
     const w = alt * (img.naturalWidth / img.naturalHeight);
     ctx.imageSmoothingEnabled = true; ctx.drawImage(img, x - w / 2, y - alt, w, alt);
   } else {
-    const u = sc; // 1 px do cenário
+    const u = sc * e; // 1 px do cenário (vezes a escala do C4)
     ctx.fillStyle = "#2f7a3e"; ctx.beginPath(); ctx.moveTo(x - 7 * u, y); ctx.lineTo(x + 7 * u, y); ctx.lineTo(x + 4 * u, y - 18 * u); ctx.lineTo(x - 4 * u, y - 18 * u); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#e9c46a"; ctx.fillRect(x - 6 * u, y - 9 * u, 12 * u, 2 * u);
     ctx.fillStyle = "#f0c9a0"; ctx.beginPath(); ctx.arc(x, y - 22 * u, 4.5 * u, 0, 7); ctx.fill();

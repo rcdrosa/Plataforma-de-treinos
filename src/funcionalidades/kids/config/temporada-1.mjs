@@ -45,6 +45,13 @@ export const MINIMAPA = Object.freeze({ vila: [1, 1], gelo: [1, 0], floresta: [2
 
 /** Professor Terra: aparece na fonte da Vila quando a missão termina. Arquivo: professor_terra.png. */
 export const PROFESSOR_TERRA = Object.freeze({ cena: "vila", x: 838, y: 546, raioConversa: 30 });
+/** C4 (M-20261230-02): como o Professor aparece no mapa (ajuste aqui).
+ *  - cicloSempre: o ciclo de exercícios roda em LOOP até a conversa começar (false = como antes: perto da criança ele
+ *    para e acena);
+ *  - escala: tamanho (1 = o de antes; 1.2 = 20% maior);
+ *  - descerPx: quanto ele aparece mais para baixo, em px do cenário. Só o DESENHO desce: o ponto da conversa
+ *    (PROFESSOR_TERRA.x/y e raioConversa) não muda. */
+export const PROFESSOR_DESENHO = Object.freeze({ cicloSempre: true, escala: 1.2, descerPx: 40 });
 
 /**
  * LUGARES DAS PARADAS (provisórios; o Vinicius marca os definitivos). Formato de cada lugar:
@@ -174,6 +181,9 @@ export const SEQUENCIAS_MONSTRO = Object.freeze([
 export const NEVOA = Object.freeze({ min: 6, max: 30, padrao: 15 });
 /** Névoa gentil: com 80% de uma estrutura (ou do caminho em volta dela) já visto, a estrutura inteira aparece. */
 export const NEVOA_GENTIL_LIMIAR = 0.8;
+/** C3 (M-20261230-02): cenas que aparecem SEM névoa (na tela e no minimapa). O estado da névoa continua sendo gravado
+ *  igual (nada muda na partida salva, nos caminhos ou nas máscaras): tirar "vila" daqui volta a névoa como era. */
+export const CENAS_SEM_NEVOA = Object.freeze(["vila"]);
 
 /** Velocidade do personagem (px do cenário por segundo). O "modo teste" deixa subir até `maxTeste`. */
 export const VELOCIDADE = Object.freeze({ padrao: 70, maxTeste: 420 });

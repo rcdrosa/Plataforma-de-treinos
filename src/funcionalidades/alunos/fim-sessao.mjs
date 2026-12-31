@@ -48,3 +48,19 @@ export function encerrarSessaoAposTreino({ sessionStorage, location, base = "" }
   gravarModulo(sessionStorage, "treinos");
   location.assign(enderecoAposTreino(base));
 }
+
+/** C2 (M-20261230-02): quanto esperar (ms) para ver se a aba fechou antes de voltar à escolha de perfil. */
+export const ESPERA_FECHAR_ABA_MS = 300;
+
+/**
+ * C2: no fim do treino na aba própria do aluno, tenta FECHAR a aba (window.close). O navegador só deixa fechar a aba
+ * que um script abriu (ou que só tem uma página no histórico); se a aba continua aberta depois de `espera` ms, faz o
+ * de sempre (encerrarSessaoAposTreino: escolha de perfil com «Sessão encerrada»). A sessão de acesso termina antes,
+ * nos dois caminhos. `agendar` e `janela` vêm de fora (no app, window.setTimeout e window).
+ */
+export function encerrarSessaoFechandoAba({ janela, sessionStorage, location, base = "", espera = ESPERA_FECHAR_ABA_MS, agendar }) {
+  clearAccessSession(sessionStorage);
+  try { janela.close(); } catch { /* sem fechar: segue para a escolha de perfil */ }
+  const depois = () => { if (!janela.closed) encerrarSessaoAposTreino({ sessionStorage, location, base }); };
+  (agendar || ((f, ms) => janela.setTimeout(f, ms)))(depois, espera);
+}

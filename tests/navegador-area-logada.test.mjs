@@ -43,6 +43,31 @@ test("com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); 
   await b.waitFor("document.querySelectorAll('.al-card').length===3", 60000);
 });
 
+test("C1: «Sair da conta» no menu dos módulos: sai do login da equipe neste computador e volta o login; os dados do navegador ficam", async () => {
+  await semearSessao(b);
+  await b.navigate(appUrl);
+  await b.waitFor("document.querySelectorAll('.al-card').length===3", 90000);
+  await b.evaluate("localStorage.setItem('terra-marca-c1','fica')");
+  if (process.env.TERRA_CAPTURAS) {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    await mkdir(process.env.TERRA_CAPTURAS, { recursive: true });
+    const { data } = await b.send("Page.captureScreenshot", { format: "png" });
+    await writeFile(`${process.env.TERRA_CAPTURAS}/c1-menu-sair-da-conta.png`, Buffer.from(data, "base64"));
+  }
+  const antes = b.__supabaseFalso ? b.__supabaseFalso.estado.requisicoes.length : 0;
+  assert.ok(await clicarTexto("[data-sair-conta]", "Sair da conta"));
+  await b.waitFor("document.querySelector('form[aria-label=\"Login da equipe\"]')!==null", 60000);
+  assert.equal(await b.evaluate("document.querySelectorAll('.al-card').length"), 0, "sem login, sem os cartões");
+  assert.equal(await b.evaluate("Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))"), false, "a sessão saiu deste navegador");
+  assert.equal(await b.evaluate("localStorage.getItem('terra-marca-c1')"), "fica", "os dados do navegador continuam");
+  if (b.__supabaseFalso) {
+    const pedidos = b.__supabaseFalso.estado.requisicoes.slice(antes).filter((r) => r.includes("/auth/v1/logout"));
+    assert.ok(pedidos.length >= 1 && pedidos.every((r) => /scope=local/.test(r)), `logout só deste computador: ${pedidos}`);
+  }
+  // o próximo teste entra de novo (semearSessao só semeia numa aba sem a marca)
+  await b.evaluate("sessionStorage.removeItem('__sem')");
+});
+
 test("endereço de dentro do app entra direto em Treinos, sem passar pelo menu, e tem ← Menu (D1)", async () => {
   await b.navigate(`${appUrl}?papel=guild-master`);
   await b.waitFor("document.querySelector('.pin-screen,.select-screen,.admin-tabs,.profile-tabs')!==null||document.body.innerText.includes('PIN')", 90000);

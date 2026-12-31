@@ -257,22 +257,30 @@ test("6. névoa: opaca onde não passou; onde passou fica 255 ao trocar de cena,
   // um ponto por onde passou
   await irPara("vila", 836, 600);
   await b.waitFor("window.__terraKids.nevoaEm('vila',836,600)===255");
-  // névoa opaca: num canto ainda não explorado da Vila, numa tela de 1920 x 1080, os pixels bem dentro da névoa têm a
-  // cor das nuvens, não a do cenário (verde nos arquivos falsos). Fica de fora o canto de cima à direita (minimapa).
+  // névoa opaca: num canto ainda não explorado de uma cena COM névoa (a Floresta: o cenário falso é 40,110,50, bem
+  // diferente das nuvens; o Gelo falso é claro demais para provar), numa tela de 1920 x 1080, os pixels bem dentro da
+  // névoa têm a cor das nuvens. Fica de fora o canto de cima à direita (minimapa). A Vila não tem névoa (C3,
+  // CENAS_SEM_NEVOA): ali a mesma amostra mostra o cenário, e a névoa guardada continua fechada.
   await b.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await b.waitFor("document.querySelector('.kj-canvas').width===1920", 15000);
-  await irPara("vila", 200, 200);
-  await b.waitFor("window.__terraKids.nevoaEm('vila',200,200)===255&&window.__terraKids.iris===1");
-  const amostra = await b.evaluate(`(()=>{
+  const amostrar = (id) => b.evaluate(`(()=>{
     const c=document.querySelector('.kj-canvas'),g=c.getContext('2d'),k=window.__terraKids,cores=[];
     for(let py=10;py<c.height-10;py+=Math.round(c.height/14))for(let px=10;px<c.width-10;px+=Math.round(c.width/18)){
       if(px>c.width*0.5&&py<c.height*0.5)continue;
       const p=k.pontoDaTela(px,py); if(p.x<0||p.y<0||p.x>1672||p.y>941)continue;
-      let fundo=true; for(const dx of [-24,0,24])for(const dy of [-24,0,24])if(k.nevoaEm('vila',Math.min(1671,Math.max(0,p.x+dx)),Math.min(940,Math.max(0,p.y+dy)))!==0)fundo=false;
+      let fundo=true; for(const dx of [-24,0,24])for(const dy of [-24,0,24])if(k.nevoaEm('${id}',Math.min(1671,Math.max(0,p.x+dx)),Math.min(940,Math.max(0,p.y+dy)))!==0)fundo=false;
       if(!fundo)continue; const d=g.getImageData(px,py,1,1).data; cores.push([d[0],d[1],d[2]]);
     } return cores; })()`);
+  await irPara("floresta", 1400, 700);
+  await b.waitFor("window.__terraKids.cena==='floresta'&&window.__terraKids.nevoaEm('floresta',1400,700)===255&&window.__terraKids.iris===1", 15000);
+  const amostra = await amostrar("floresta");
   assert.ok(amostra.length >= 5, `achou ${amostra.length} pixels bem dentro da névoa`);
-  for (const [r, g, bl] of amostra) assert.ok(r >= 200 && g >= 210 && bl >= 238, `névoa opaca (cor ${r},${g},${bl}; o cenário falso é 96,160,90)`);
+  for (const [r, g, bl] of amostra) assert.ok(r >= 200 && g >= 210 && bl >= 238, `névoa opaca (cor ${r},${g},${bl}; o cenário falso da Floresta é 40,110,50)`);
+  await irPara("vila", 200, 200);
+  await b.waitFor("window.__terraKids.cena==='vila'&&window.__terraKids.nevoaEm('vila',200,200)===255&&window.__terraKids.iris===1", 15000);
+  const semNevoa = await amostrar("vila");
+  assert.ok(semNevoa.length >= 5, `achou ${semNevoa.length} pontos da Vila ainda não explorados`);
+  for (const [r, g, bl] of semNevoa) assert.ok(!(r >= 200 && g >= 210 && bl >= 238), `Vila sem névoa: cor ${r},${g},${bl} é de nuvem (o cenário falso é 96,160,90)`);
   await b.send("Emulation.clearDeviceMetricsOverride");
   await b.waitFor("document.querySelector('.kj-canvas').width!==1920", 15000);
 

@@ -66,6 +66,7 @@ import type { AdminAluno, PerfilTreinador, ExercicioFilterOption, ExercicioFilte
 import { useTreinadorManagement } from "../../funcionalidades/treinadores/use-gestao-treinadores";
 import { propriaDe } from "../../compartilhado/utilitarios/propriedade-propria.mjs";
 import { gravarDocumentoPorAluno, lerDocumentoPorAluno, lerHistoricoGuardado, textoDocumentoPorAluno } from "../../funcionalidades/alunos/chave-aluno.mjs";
+import { excluirRegistroHistoricoGuardado } from "../../funcionalidades/treinos/excluir-registro-historico.mjs";
 import { applySubstituicoesExercicio, createId, getLocationSearch, localIsoDate, normalizeExercicioSearch, resolveStateUpdate, sequenciaLabel, subscribeLocation, letrasTreino } from "../../compartilhado/utilitarios/utilitarios";
 import { appStorage } from "../../compartilhado/armazenamento/app-storage";
 import { cloudSyncEngine } from "../../funcionalidades/nuvem/cliente-sincronizacao";
@@ -76,7 +77,7 @@ import { resolverAlunoDaRota } from "../../funcionalidades/alunos/rota-aluno.mjs
 import { ABAS_ALUNO, ABAS_TREINADOR, baseDoSite, enderecoComAba, escreverRota } from "../rotas.mjs";
 import { abrirAbaDaConsulta, enderecoDoPerfil, enderecoVoltarAoAcompanhamento } from "../navegacao-perfis.mjs";
 import { gravarModulo, irAoMenu } from "../../funcionalidades/area-logada/modulo-ativo.mjs";
-import { encerrarSessaoAposTreino, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
+import { encerrarSessaoAposTreino, encerrarSessaoFechandoAba, enderecoSemAviso, lerAvisoSessaoEncerrada, limparEnderecoDoTreino } from "../../funcionalidades/alunos/fim-sessao.mjs";
 
 const ABAS_ALUNO_VALORES: string[] = Object.values(ABAS_ALUNO);
 // C8: o aviso "Sessão encerrada" vem no endereço (?aviso=sessao-encerrada) e é lido UMA vez por carga da página;
@@ -1090,7 +1091,13 @@ export function useAppController() {
   function encerrarAposTreino(){
     setAssistidoAccess(null);setAdministradorPin("");setAdministradorPinMessage("");
     pinSubmittingRef.current=false;administradorPinSubmittingRef.current=false;
-    if (route.accessRole || isAbaAluno || treinadorStandalone) {
+    // C2 (M-20261230-02): na aba própria do aluno, «Fechar treino» tenta fechar a aba; se o navegador não deixar,
+    // em 300 ms faz o de sempre (escolha de perfil com «Sessão encerrada»)
+    if (isAbaAluno) {
+      encerrarSessaoFechandoAba({ janela: window, sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
+      return;
+    }
+    if (route.accessRole || treinadorStandalone) {
       encerrarSessaoAposTreino({ sessionStorage: window.sessionStorage, location: window.location, base: baseDoSite() });
       return;
     }
@@ -1675,12 +1682,11 @@ export function useAppController() {
     try {
       const response = await historicoTreinosApi(`/api/workout-history?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
       if (!response.ok) throw new Error("delete failed");
-      // o grupo é o do id do aluno; procura pelo id do REGISTRO (nunca pelo nome, que pode ser de outro aluno)
-      const grupo = Object.keys(historicoTreinos).find(chave => (propriaDe<RegistroTreino[]>(historicoTreinos, chave) || []).some(item => item.id === entry.id)) ?? studentKey;
-      const nextEntries = (propriaDe<RegistroTreino[]>(historicoTreinos, grupo) || []).filter((item) => item.id !== entry.id);
-      const nextHistorico = { ...historicoTreinos, [grupo]: nextEntries };
-      setHistoricoTreinos(nextHistorico);
-      appStorage.setItem("terra-historico-treinos", textoDocumentoPorAluno(appStorage, "terra-historico-treinos", nextHistorico));
+      // A1: parte do histórico GUARDADO (não da cópia da tela, que pode estar velha), procura pelo id do REGISTRO e
+      // registra a exclusão explícita, a única que a nuvem aceita para marcar o registro como apagado
+      const exclusao = excluirRegistroHistoricoGuardado(appStorage, entry.id);
+      if (!exclusao.aplicado || !exclusao.historico) throw new Error("delete failed");
+      setHistoricoTreinos(exclusao.historico as HistoricoTreinos);
       setPendingHistoricoDelete(null);
       setHistoricoDeleteStep("initial");
       setHistoricoDeleteConfirmation("");

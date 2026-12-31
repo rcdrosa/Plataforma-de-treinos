@@ -1,0 +1,41 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 10 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-some.test.mjs
+
+✔ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (51106.4571ms)
+✔ 1.5b dois navegadores (localStorage separado) contra a mesma nuvem: conclusões, recargas em várias ordens, foco e atualização de 30 s não apagam registro (46163.6034ms)
+✖ A1 dois navegadores: histórico regravado sem a conclusão não apaga na nuvem; exclusão pela tela apaga só o registro pedido (2079.6831ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100989.6186
+
+✖ failing tests:
+
+test at tests\navegador-treino-some.test.mjs:301:1
+✖ A1 dois navegadores: histórico regravado sem a conclusão não apaga na nuvem; exclusão pela tela apaga só o registro pedido (2079.6831ms)
+  AssertionError [ERR_ASSERTION]: A1-1: registro marcado como apagado na nuvem sem exclusão do usuário
+  + actual - expected
+  
+  + [
+  +   'completion-practitioner-1798671459906-35q0n-2026-12-30T22%3A57%3A40.709Z-workout-1798671458815-cxssy-workout-session-1798671499800-0gyi1'
+  + ]
+  - []
+  
+      at semApagados (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:238:10)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-some.test.mjs:324:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'completion-practitioner-1798671459906-35q0n-2026-12-30T22%3A57%3A40.709Z-workout-1798671458815-cxssy-workout-session-1798671499800-0gyi1' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

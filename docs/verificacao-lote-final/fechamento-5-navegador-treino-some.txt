@@ -1,0 +1,20 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-some.test.mjs
+
+A2 (iv) depois da 1ª conclusão: {"ativacao":{"schemaVersion":1,"practitionerId":"practitioner-1798676250370-pm41e","activationCivilDate":"2026-12-31","activationWorkoutEntryId":"completion-practitioner-1798676250370-pm41e-2026-12-31T00%3A17%3A31.150Z-workout-1798676249283-7577o-workout-session-1798676261580-3qtbw","createdAt":"2026-12-31T00:17:41.633Z"},"temInventario":true,"itens":[]}
+A2 (iv) depois da 2ª conclusão: {"ativacao":{"schemaVersion":1,"practitionerId":"practitioner-1798676250370-pm41e","activationCivilDate":"2026-12-31","activationWorkoutEntryId":"completion-practitioner-1798676250370-pm41e-2026-12-31T00%3A17%3A31.150Z-workout-1798676249283-7577o-workout-session-1798676261580-3qtbw","createdAt":"2026-12-31T00:17:41.633Z"},"temInventario":true,"itens":["achievement-coffee-workouts-v1"]}
+✔ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (81734.7746ms)
+✔ 1.5b dois navegadores (localStorage separado) contra a mesma nuvem: conclusões, recargas em várias ordens, foco e atualização de 30 s não apagam registro (44710.2501ms)
+A1-1 console [nuvem]: info: [nuvem] etapa checking concluída em 18 ms | info: [nuvem] registro restaurado da nuvem: completion-practitioner-1798676250370-pm41e-2026-12-31T00%3A17%3A31.150Z-workout-1798676249283-7577o-workout-session-1798676319730-ue0k7 | info: [nuvem] etapa syncing concluída em 71 ms | info: [nuvem] etapa ready concluída em 71 ms | info: [nuvem] etapa checking concluída em 13 ms | info: [nuvem] etapa syncing concluída em 25 ms | info: [nuvem] etapa ready concluída em 25 ms
+✔ A1 dois navegadores: histórico regravado sem a conclusão não apaga na nuvem; exclusão pela tela apaga só o registro pedido (6096.8231ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 134298.9663

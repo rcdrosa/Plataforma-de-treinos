@@ -1,0 +1,30 @@
+✔ elegibilidade real exige praticante ativo, ID estável e ausência de quarentena (1.2531ms)
+✔ nome semelhante não autoriza perfil sem identidade e estado elegíveis (0.1103ms)
+✔ abrir, hidratar, selecionar treino e abandonar não ativam perfil real (1.2929ms)
+✔ primeiro commit válido cria ativação versionada e inclui a própria sessão (12.465ms)
+✔ fronteira pela sessão âncora exclui anteriores inclusive no mesmo dia (2.5189ms)
+✔ âncora ausente falha fechada sem ampliar histórico ou inventário (0.4183ms)
+✔ ativação e inventário sobrevivem à recarga com hidratação idempotente (3.2397ms)
+✔ ativações reais são individuais e não usam a chave controlada (1.4363ms)
+✔ catálogo global permanece com ativação nula (1.0435ms)
+✔ Galeria real mostra estado inativo, depois progresso iniciado em um (14.6779ms)
+✔ pipeline real preserva e reidrata quatro sessões C como 6,64 t (22.4328ms)
+✔ as oito famílias atravessam conclusão, commit, JSON, adaptador e Galeria reais (5.9256ms)
+✔ linha de base real é silenciosa e aquisição posterior gera notificação automática (2.8342ms)
+✔ conquista especial pode existir e notificar antes da ativação automática (1.5509ms)
+✔ lote especial aceita reais e controlados, exclui quarentena e bloqueia duplicação (0.7545ms)
+✔ adaptador real grava só ativação e inventário, sem tocar navegador, rede, XP, ranking ou histórico (2.7271ms)
+✔ âncora ausente: sem gravar, só mostra o que mudaria; nada é gravado (15.4608ms)
+✔ âncora ausente: com gravar, troca só a âncora deste aluno, guarda a antiga e não concede nada (inventário, XP, histórico intactos) (4.7033ms)
+✔ âncora presente: recusa e não grava (0.3164ms)
+✔ recusa quando a entrada confirmada não é a conclusão mais antiga, quando não há ativação ou não há conclusão (0.304ms)
+✔ a avaliação automática com âncora ausente continua falhando fechada (nada concedido, nada reancorado) (0.2699ms)
+✔ a reancoragem não toca no navegador (localStorage, window, document, fetch) (0.2685ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 343.0433
