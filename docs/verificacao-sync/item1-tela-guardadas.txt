@@ -1,0 +1,15 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (10 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-alteracoes-guardadas.test.mjs
+
+✔ «Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» pede 2 confirmações e «Usar esta versão» aplica (31451.7143ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33068.8616
