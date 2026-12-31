@@ -121,7 +121,7 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
                   <strong>Usar a versão guardada?</strong>
                   <p>{item.inteiro
                     ? `A versão guardada substitui ${item.titulo} INTEIRO, em todos os computadores. Tudo o que mudou nele depois, neste e nos outros computadores, deixa de valer.`
-                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""}, em todos os computadores. O que mudou depois nesta parte, e não está na versão guardada, continua.`}</p>
+                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""}, em todos os computadores: o que a versão guardada mudou passa a valer no lugar do que o outro computador gravou. O que ela não mudou continua como está.`}</p>
                   <div className="backup-verification-actions">
                     <button type="button" className="primary" onClick={() => usar(item)}>Confirmar</button>
                     <button type="button" className="secondary" onClick={fechar}>Cancelar</button>
@@ -141,7 +141,7 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
               {ativo?.tipo === "descartar-2" && (
                 <div className="restoration-danger">
                   <h4>Última confirmação</h4>
-                  <p>Para descartar, digite o nome do documento abaixo.</p>
+                  <p>Para descartar, digite o nome abaixo. É o nome técnico de onde fica {item.titulo}{item.aluno ? ` de ${item.aluno}` : ""}: só esta versão guardada é apagada, nada mais.</p>
                   <label>Digite <strong>{item.documento}</strong>
                     <input className="data-security-restoration-input" type="text" value={ativo.digitado} onChange={(event) => setPasso({ tipo: "descartar-2", digitado: event.target.value })} />
                   </label>
