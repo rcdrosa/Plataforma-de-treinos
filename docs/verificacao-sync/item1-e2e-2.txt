@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 0 copiado(s), 0 apagado(s) (18 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-juncao.test.mjs
+
+{"cenario":"cenário 1","nuvem":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"chrome":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"firefox":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800}}
+{"cenario":"cenário 2","nuvem":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100},"chrome":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100},"firefox":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100}}
+{"cenario":"cenário 3","nuvem":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900},"chrome":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900},"firefox":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900}}
+✔ Item 1 (D1): 3 cenários Chrome × Firefox pela tela: nenhuma conclusão some e os painéis ficam coerentes (108880.9531ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111672.9232

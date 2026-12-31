@@ -228,7 +228,40 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   // o que vale se a aba fechar sem resposta. Só o "Sim" (enviarDadosRestaurados) tira a marca e envia.
   let pausado = false, envioLiberado = false;
 
-  const saveBase = () => writeJson(storage, SYNC_BASE_KEY, base);
+  // A base também é UMA por navegador (como a fila), e cada aba tem a sua cópia na memória. Antes de usar e antes de
+  // gravar, junta com a base guardada: em cada documento vale a versão MAIOR (a versão da nuvem só sobe), salvo o que
+  // esta aba tirou de propósito (esquecerBase). Sem isso, a aba do administrador apagava a versão que a aba do aluno
+  // acabou de enviar, e a aba do aluno guardava o documento inteiro como conflito (o que estava na tela sumia).
+  // Na troca de época (base zerada na nuvem) a base é trocada inteira: a cópia velha guardada não volta (baseTrocada).
+  const baseApagadas = new Set();
+  let baseTrocada = false;
+  function esquecerBase(key) { delete base.docs[key]; baseApagadas.add(key); }
+  // A fila também: o que outra aba deixou pendente (fechou antes de enviar, ou está escondida com o relógio atrasado)
+  // entra na rodada desta aba. Enviar duas vezes o mesmo conteúdo não muda nada (a nuvem já tem: segue).
+  function adotarPendentesDeOutrasAbas() {
+    const guardada = readJson(storage, SYNC_QUEUE_KEY, null);
+    if (!isObject(guardada) || !Array.isArray(guardada.pending)) return;
+    for (const key of guardada.pending) {
+      if (typeof key !== "string" || pending.has(key) || sessionConflicts.has(key)) continue;
+      if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
+    }
+  }
+  function juntarBaseGuardada() {
+    if (baseTrocada) return;
+    const guardada = readJson(storage, SYNC_BASE_KEY, null);
+    if (!isObject(guardada) || !isObject(guardada.docs)) return;
+    for (const [key, outro] of Object.entries(guardada.docs)) {
+      if (key === "__proto__" || baseApagadas.has(key) || !isObject(outro) || typeof outro.version !== "number" || typeof outro.hash !== "string") continue;
+      const meu = Object.hasOwn(base.docs, key) ? base.docs[key] : null;
+      if (!isObject(meu) || typeof meu.version !== "number" || outro.version > meu.version) base.docs[key] = outro;
+    }
+  }
+  const saveBase = () => {
+    juntarBaseGuardada();
+    const ok = writeJson(storage, SYNC_BASE_KEY, base);
+    if (ok) { baseApagadas.clear(); baseTrocada = false; }
+    return ok;
+  };
   // A1: a lista de exclusões explícitas é gravada por quem exclui (app, outra aba) direto na fila guardada; o motor
   // nunca a guarda na memória: a cada gravação da fila ela é relida e mantida como está.
   const mesmoConflito = (a, b) => a.key === b.key && (a.id ?? null) === (b.id ?? null) && a.localValue === b.localValue;
@@ -524,8 +557,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   async function flushNow() {
     if (desatualizado) return; // F2: aba com versão antiga não envia nada
+    juntarBaseGuardada(); // outra aba pode ter enviado (e registrado a versão nova) desde a última vez
     if (state === "initial-upload" || !hydrated) return; // a fila fica guardada até a hidratação completa
     if (pausado && !envioLiberado) return; // C17: restauração em andamento ou pergunta sem resposta
+    adotarPendentesDeOutrasAbas();
     const keys = [...pending];
     let refused = null;
     try {
@@ -620,12 +655,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (SOMENTE_LEITURA.has(key)) {
       // marcador da época: a nuvem manda; nunca é reenviado (sem ele na nuvem, a cópia daqui é descartada)
       if (doc) { if (local !== rawFromCloudValue(doc.value) || known?.version !== doc.version) applyRemoteDocument(key, doc); return; }
-      delete base.docs[key];
+      esquecerBase(key);
       if (local !== null) { applyingRemote = true; try { storage.removeItem(key); } finally { applyingRemote = false; } notify(key, local, null); }
       return;
     }
     if (!doc) {
-      if (known) delete base.docs[key]; // sumiu da nuvem (não deveria): volta a ser inserido
+      if (known) esquecerBase(key); // sumiu da nuvem (não deveria): volta a ser inserido
       // Item 1: a nuvem não tem este documento: se outro computador o criar antes, a junção parte da base vazia
       if (temRegraDeJuncao(key)) { base.semNuvem = { ...(isObject(base.semNuvem) ? base.semNuvem : {}), [key]: true }; }
       if (local !== null) pending.add(key);
@@ -679,7 +714,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   function reconcileDocumentNuvemVence(key, doc) {
     if (SOMENTE_LEITURA.has(key)) return reconcileDocument(key, doc, false);
     const local = storage.getItem(key);
-    if (!doc) { delete base.docs[key]; return; }
+    if (!doc) { esquecerBase(key); return; }
     if (local !== null && documentHash(local) !== documentHash(rawFromCloudValue(doc.value))) {
       if (!archiveConflict(key, local, base.docs[key]?.version ?? null, doc.version)) {
         sessionConflicts.add(key);
@@ -868,6 +903,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       if (epocaTratada !== null && epocaTratada !== info.epoca) {
         // outra aba deste navegador já tratou a época: esta aba recarrega base, fila e dados do armazenamento antes de seguir
         base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
+        baseApagadas.clear(); baseTrocada = false;
         queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
         pending.clear();
         for (const key of queue.pending) if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
@@ -886,7 +922,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const especialTemDado = Boolean(especialLocal && (especialLocal.definitions.length || especialLocal.grants.length));
     const temDados = chaves.some((key) => temConteudo(storage.getItem(key))) || pending.size > 0 || queue.conflicts.length > 0 || especialTemDado;
     if (!temDados) {
-      base = { ...emptyBase(), initialUploadDone: true }; // nuvem zerada é a verdade: o uso normal (cadastrar e subir) vale daqui em diante
+      base = { ...emptyBase(), initialUploadDone: true }; baseTrocada = true; // nuvem zerada é a verdade: o uso normal (cadastrar e subir) vale daqui em diante
       saveBase();
       gravarEpocaVista(info.epoca);
       epocaTratada = info.epoca;
@@ -941,6 +977,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     sessionConflicts.clear();
     if (storage.getItem(SYNC_BASE_VALORES_KEY) !== null) writeJson(storage, SYNC_BASE_VALORES_KEY, { v: 1, docs: {} });
     base = { ...emptyBase(), initialUploadDone: true, avisoZerado: { epoca: info.epoca, zeradoEm: info.zeradoEm, visto: false } };
+    baseTrocada = true;
     saveQueue();
     saveBase();
     gravarEpocaVista(info.epoca); // (c)
@@ -960,6 +997,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   }
   async function hydrateOnce() {
     if (desatualizado) return { status: "outdated" };
+    juntarBaseGuardada();
     let docs, rows;
     try {
       [docs, rows] = await Promise.all([remote.listDocuments(), remote.listHistory({ since: null })]);
@@ -1024,6 +1062,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (desatualizado || state === "initial-upload") return;
     if (pausado) return; // C17: nada chega da nuvem durante a restauração (a verificação final não pode ser atrapalhada)
     if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
+    juntarBaseGuardada();
+    adotarPendentesDeOutrasAbas();
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
     try {

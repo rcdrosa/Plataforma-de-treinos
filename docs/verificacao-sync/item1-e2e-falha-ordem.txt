@@ -1,0 +1,120 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 1 copiado(s), 0 apagado(s) (9 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-juncao.test.mjs
+
+{"cenario":"cenário 1","nuvem":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"chrome":{"historico":2,"frequencia":1,"ciclos":2,"xp":1800},"firefox":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800}}
+DIAGNÓSTICO Chrome:
+-- chrome#1
+info: [nuvem] etapa syncing concluída em 977 ms
+info: [nuvem] etapa ready concluída em 977 ms
+info: [nuvem] etapa checking concluída em 49 ms
+info: [nuvem] etapa syncing concluída em 73 ms
+info: [nuvem] etapa ready concluída em 73 ms
+info: [nuvem] etapa checking concluída em 32 ms
+info: [nuvem] etapa syncing concluída em 217 ms
+info: [nuvem] etapa ready concluída em 217 ms
+info: [nuvem] etapa checking concluída em 49 ms
+info: [nuvem] etapa syncing concluída em 387 ms
+info: [nuvem] etapa ready concluída em 387 ms
+info: [nuvem] etapa checking concluída em 41 ms
+info: [nuvem] etapa syncing concluída em 427 ms
+info: [nuvem] etapa ready concluída em 427 ms
+-- chrome#2
+info: [nuvem] etapa checking concluída em 88 ms
+info: [nuvem] etapa syncing concluída em 430 ms
+info: [nuvem] etapa ready concluída em 430 ms
+info: [nuvem] etapa checking concluída em 78 ms
+info: [nuvem] etapa syncing concluída em 126 ms
+info: [nuvem] etapa ready concluída em 126 ms
+-- firefox#1
+info: [nuvem] etapa checking concluída em 30 ms
+info: [nuvem] etapa syncing concluída em 69 ms
+info: [nuvem] etapa ready concluída em 70 ms
+info: [nuvem] terra-registro-frequencia: juntado com a nuvem
+info: [nuvem] terra-planos-ciclo: juntado com a nuvem
+info: [nuvem] terra-exercicios-cargas: juntado com a nuvem
+info: [nuvem] terra-conquistas-ativacoes-v1: juntado com a nuvem
+info: [nuvem] terra-conquistas-inventario-v1: juntado com a nuvem
+info: [nuvem] terra-alunos: juntado com a nuvem
+info: [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+info: [nuvem] etapa checking concluída em 92 ms
+info: [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+info: [nuvem] etapa syncing concluída em 377 ms
+info: [nuvem] etapa ready concluída em 378 ms
+fila aqui: {"v":1,"pending":[],"conflicts":[]}
+frequência aqui: {"practitioner-1798753282034-ol5s0":["2027-01-01"]}
+na nuvem: {"key":"terra-registro-frequencia","value":{"practitioner-1798753282034-ol5s0":["2027-01-01","2027-01-01"]},"version":2}
+base aqui: {"version":1,"hash":"j151h2vw0wwi"}
+DIAGNÓSTICO Firefox:
+-- chrome#1
+info: [nuvem] etapa syncing concluída em 977 ms
+info: [nuvem] etapa ready concluída em 977 ms
+info: [nuvem] etapa checking concluída em 49 ms
+info: [nuvem] etapa syncing concluída em 73 ms
+info: [nuvem] etapa ready concluída em 73 ms
+info: [nuvem] etapa checking concluída em 32 ms
+info: [nuvem] etapa syncing concluída em 217 ms
+info: [nuvem] etapa ready concluída em 217 ms
+info: [nuvem] etapa checking concluída em 49 ms
+info: [nuvem] etapa syncing concluída em 387 ms
+info: [nuvem] etapa ready concluída em 387 ms
+info: [nuvem] etapa checking concluída em 41 ms
+info: [nuvem] etapa syncing concluída em 427 ms
+info: [nuvem] etapa ready concluída em 427 ms
+-- chrome#2
+info: [nuvem] etapa checking concluída em 88 ms
+info: [nuvem] etapa syncing concluída em 430 ms
+info: [nuvem] etapa ready concluída em 430 ms
+info: [nuvem] etapa checking concluída em 78 ms
+info: [nuvem] etapa syncing concluída em 126 ms
+info: [nuvem] etapa ready concluída em 126 ms
+-- firefox#1
+info: [nuvem] etapa checking concluída em 30 ms
+info: [nuvem] etapa syncing concluída em 69 ms
+info: [nuvem] etapa ready concluída em 70 ms
+info: [nuvem] terra-registro-frequencia: juntado com a nuvem
+info: [nuvem] terra-planos-ciclo: juntado com a nuvem
+info: [nuvem] terra-exercicios-cargas: juntado com a nuvem
+info: [nuvem] terra-conquistas-ativacoes-v1: juntado com a nuvem
+info: [nuvem] terra-conquistas-inventario-v1: juntado com a nuvem
+info: [nuvem] terra-alunos: juntado com a nuvem
+info: [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+info: [nuvem] etapa checking concluída em 92 ms
+info: [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+info: [nuvem] etapa syncing concluída em 377 ms
+info: [nuvem] etapa ready concluída em 378 ms
+fila aqui: {"v":1,"pending":[],"conflicts":[]}
+frequência aqui: {"practitioner-1798753282034-ol5s0":["2027-01-01","2027-01-01"]}
+na nuvem: {"key":"terra-registro-frequencia","value":{"practitioner-1798753282034-ol5s0":["2027-01-01","2027-01-01"]},"version":2}
+base aqui: {"version":2,"hash":"jgk3npvtij0"}
+✖ Item 1 (D1): 3 cenários Chrome × Firefox pela tela: nenhuma conclusão some e os painéis ficam coerentes (65667.9748ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69484.4994
+
+✖ failing tests:
+
+test at tests\navegador-nuvem-juncao.test.mjs:149:1
+✖ Item 1 (D1): 3 cenários Chrome × Firefox pela tela: nenhuma conclusão some e os painéis ficam coerentes (65667.9748ms)
+  AssertionError [ERR_ASSERTION]: cenário 1: frequencia no Chrome ({"cenario":"cenário 1","nuvem":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"chrome":{"historico":2,"frequencia":1,"ciclos":2,"xp":1800},"firefox":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800}})
+  
+  1 !== 2
+  
+      at conferir (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-juncao.test.mjs:175:14)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-juncao.test.mjs:190:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
