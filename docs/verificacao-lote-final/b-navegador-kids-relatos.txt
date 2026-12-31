@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-relatos.test.mjs
+
+✔ R1/R2: efeitos da Vila no canvas de verdade, primeiro quadro com intervalo negativo perto de uma chaminé: desenha sem erro (28153.6807ms)
+✔ R1/R2: no jogo (1920 x 1080), com o horário do primeiro quadro anterior ao performance.now() de continuar(): nenhum erro no console (7719.6634ms)
+✔ captura: canto inferior esquerdo da Vila (só com TERRA_CAPTURAS) (11918.9527ms)
+✔ um efeito de desenho que falha não para o resto do quadro: o que vem depois dos efeitos (minimapa) continua desenhado, o personagem anda, o erro aparece no console uma vez por efeito; e a Vila aparece SEM névoa (C3) (6628.9889ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55764.6807

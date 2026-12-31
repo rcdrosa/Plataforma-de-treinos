@@ -12,9 +12,10 @@ const CELL = 512, COLS = 5;
 const COR = ["#2a0f4a", "#4b1f7a"] as const; // roxo do protótipo
 const OURO = "#e9c46a";
 
-/** Agrupa os triângulos de mesma normal em faces (o icosaedro tem 20). */
-function agruparFaces(geo0: THREE.BufferGeometry) {
-  const geo = geo0.toNonIndexed();
+/** Agrupa os triângulos de mesma normal em faces (o icosaedro tem 20). Exportada só para o teste (tests/kids-dado-3d-faces.test.mjs). */
+export function agruparFaces(geo0: THREE.BufferGeometry) {
+  // o icosaedro do three já vem sem índice: pedir a versão sem índice de novo só gerava o aviso (e devolvia a mesma)
+  const geo = geo0.index ? geo0.toNonIndexed() : geo0;
   const p = geo.attributes.position as THREE.BufferAttribute;
   const fs: Face[] = [];
   for (let t = 0; t < p.count / 3; t += 1) {
