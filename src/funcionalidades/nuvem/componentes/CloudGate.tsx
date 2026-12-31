@@ -3,12 +3,13 @@
 // Sem configuração do Supabase, deixa o app abrir em modo local, igual a antes.
 // Com configuração: pede o login da equipe, confere o acesso (team_members), carrega os dados
 // da nuvem para o cache local e só então abre o app. Depois, mostra um aviso no topo apenas
-// quando algo não está sincronizado (sem internet, conflito, nuvem vazia).
+// quando algo não está sincronizado (sem internet, conflito, nuvem vazia) e, no Item 3 (D2), «Enviando para a nuvem…»
+// enquanto há algo na fila de envio e «Salvo na nuvem» por alguns segundos depois.
 // Usa apenas classes que já existiam (restoration-maintenance, inline-practitioner-form, primary,
 // field-error, restoration-gate-message, secondary).
 // Nenhuma etapa fica sem saída: a conferência de acesso e a carga têm limite de tempo (cloud-load-guard),
 // e depois de 12 s a tela de carga oferece "Tentar de novo" e "Abrir com os dados deste computador".
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { signInEquipe } from "../autenticacao-nuvem.mjs";
 import { membershipWithLimit } from "../limite-carga-nuvem.mjs";
 import { syncStatusMessage } from "../sincronizacao-nuvem.mjs";
@@ -29,12 +30,34 @@ function logStage(stage: string, startedAt: number) {
   console.info(`[nuvem] etapa ${stage} concluída em ${elapsed} ms`);
 }
 
+// Item 3 (M-20261231-01, decisão D2): quanto tempo o «Salvo na nuvem» fica na faixa depois que a fila esvazia (ajustável).
+const SALVO_NA_NUVEM_MS = 3000;
+const TEXTO_ENVIANDO = "Enviando para a nuvem…";
+const TEXTO_SALVO = "Salvo na nuvem";
+
 function CloudSyncNotice() {
   const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
   const [dismissed, setDismissed] = useState("");
-  const text = syncStatusMessage(status);
-  if (!text || text === dismissed) return null;
-  return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(text)}>{text}</p>;
+  const [salvo, setSalvo] = useState(false);
+  // só mostra «Salvo» depois de um envio de verdade (a fila tinha algo e esvaziou); uma leitura da nuvem não mostra nada
+  const estavaEnviando = useRef(false);
+  const enviando = status.state === "pending" && status.pending > 0;
+  useEffect(() => {
+    if (enviando) { estavaEnviando.current = true; setSalvo(false); return; }
+    if (status.state === "synced" && estavaEnviando.current) { estavaEnviando.current = false; setSalvo(true); return; }
+    if (status.state !== "pending") estavaEnviando.current = false; // sem internet, conflito, erro: não é «Salvo»
+  }, [enviando, status.state]);
+  useEffect(() => {
+    if (!salvo) return;
+    const timer = window.setTimeout(() => setSalvo(false), SALVO_NA_NUVEM_MS);
+    return () => window.clearTimeout(timer);
+  }, [salvo]);
+  // avisos de erro, conflito e alterações guardadas vêm primeiro (e continuam podendo ser ocultados com um clique)
+  const aviso = syncStatusMessage(status);
+  if (aviso && aviso !== dismissed) return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(aviso)}>{aviso}</p>;
+  if (enviando) return <p className="restoration-gate-message" role="status">{TEXTO_ENVIANDO}</p>;
+  if (salvo && status.state === "synced") return <p className="restoration-gate-message" role="status">{TEXTO_SALVO}</p>;
+  return null;
 }
 
 // Item 3 (modo-base-real): aviso mostrado até o "Entendi" depois que a base foi zerada e os dados antigos deste aparelho
