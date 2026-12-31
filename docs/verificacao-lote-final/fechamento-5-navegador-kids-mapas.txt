@@ -1,0 +1,17 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-mapas.test.mjs
+
+✔ 1. editor: as 4 caixas, pelo menos 1 mapa, o limite de blocos por mapa e o cartão; o aviso vermelho de Exercícios e Crianças some ao mexer (31095.4571ms)
+✔ 2. «Quem vai jogar agora?» com os mapas; saída fechada e cadeado; 3 blocos em 2 mapas até o Professor; a posição dos baús só anda na conclusão (56373.6232ms)
+✔ 3. aba Baús: demonstração com senha escondida, colar da planilha com prévia e erros, trocar a lista; lista vazia desliga «Começar o jogo» (3034.4147ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91901.6762
