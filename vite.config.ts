@@ -61,6 +61,13 @@ export default defineConfig(async ({ mode }) => {
     return { plugins: [vinext()] };
   }
 
+  // Testes de navegador num Windows em que o Controle Inteligente de Aplicativos bloqueia o workerd.exe (o programa que
+  // o plugin da Cloudflare abre): TERRA_SEM_WORKERD=1 sobe o servidor de desenvolvimento só com o vinext e os arquivos
+  // do Kids, sem o Worker/D1 (que o app com a nuvem ligada não usa). Sem a variável, nada muda.
+  if (process.env.TERRA_SEM_WORKERD === "1") {
+    return { server: { host: "0.0.0.0", strictPort: true }, plugins: [vinext(), kidsArquivosLocais(pastaKids)] };
+  }
+
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";

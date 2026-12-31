@@ -14,6 +14,7 @@ export type MotorMapa = {
   readonly professorQuadro: string;
   /** Os bichinhos desenhados no último quadro ("<id da parada>:<quadro>"). */
   readonly bichinhosDesenhados: string[];
+  readonly paradasDesenhadas: string[] | null;
   readonly avisoSaida: string | null;
   readonly avisosSaida: number;
   readonly minimapa: Record<string, "fechado" | "visitado" | "escondido">;
