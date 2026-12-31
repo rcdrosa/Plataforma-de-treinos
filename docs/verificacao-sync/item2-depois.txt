@@ -1,0 +1,14 @@
+# Item 2, depois: motor desta branch
+# comando: node --test tests/nuvem-fila-abas.test.mjs
+✔ duas abas gravando em seguida: nenhuma pendência de envio se perde (3.3038ms)
+✔ conflito guardado por uma aba continua na fila depois de a outra aba gravar (5.8529ms)
+✔ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (0.8528ms)
+✔ a aba que enviou tira da fila só o que ela enviou; o que a outra aba marcou depois continua (0.4869ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 642.1277

@@ -1,0 +1,82 @@
+# Item 2, antes: os testes novos contra o motor da main (3738c82), sem a releitura da fila
+# comando: node --test tests/nuvem-fila-abas.test.mjs (com src/funcionalidades/nuvem/sincronizacao-nuvem.mjs da main)
+✖ duas abas gravando em seguida: nenhuma pendência de envio se perde (2.4715ms)
+✖ conflito guardado por uma aba continua na fila depois de a outra aba gravar (4.8181ms)
+✖ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (0.9439ms)
+✖ a aba que enviou tira da fila só o que ela enviou; o que a outra aba marcou depois continua (0.2572ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 377.9341
+
+✖ failing tests:
+
+test at tests\nuvem-fila-abas.test.mjs:28:1
+✖ duas abas gravando em seguida: nenhuma pendência de envio se perde (2.4715ms)
+  AssertionError [ERR_ASSERTION]: a pendência de terra-planos-ciclo sumiu da fila: terra-alunos,terra-exercicios-notas
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-fila-abas.test.mjs:36:53)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-fila-abas.test.mjs:46:1
+✖ conflito guardado por uma aba continua na fila depois de a outra aba gravar (4.8181ms)
+  AssertionError [ERR_ASSERTION]: o conflito guardado pela aba A sumiu quando a aba B gravou a fila
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-fila-abas.test.mjs:58:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-fila-abas.test.mjs:62:1
+✖ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (0.9439ms)
+  AssertionError [ERR_ASSERTION]: a exclusão explícita sumiu quando a aba B gravou a fila
+  + actual - expected
+  
+  + []
+  - [
+  -   'h-123'
+  - ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-fila-abas.test.mjs:69:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'h-123' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-fila-abas.test.mjs:73:1
+✖ a aba que enviou tira da fila só o que ela enviou; o que a outra aba marcou depois continua (0.2572ms)
+  AssertionError [ERR_ASSERTION]: a pendência da aba B sumiu quando a aba A terminou o envio
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-fila-abas.test.mjs:81:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
