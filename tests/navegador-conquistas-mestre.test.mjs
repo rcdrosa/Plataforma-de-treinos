@@ -136,7 +136,7 @@ test("conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente
         await click(browser, "[...document.querySelectorAll('.workout-beverage-option input')][0]");
         await click(browser, "document.querySelector('.workout-completion-confirmation button.primary')");
         await browser.waitFor("document.querySelector('.complete-screen')!==null", 30000);
-        await browser.evaluate("window.close=()=>window.location.assign('/')");
+        await browser.evaluate("window.close=()=>{}"); // C2: o navegador recusa fechar esta aba (como numa aba que o script não abriu): em 300 ms volta à escolha de perfil
         await click(browser, "document.querySelector('.complete-screen button.primary')");
         await browser.waitFor(`${dialogo}!==null`, 30000);
         assert.equal(await browser.evaluate("document.querySelector('.select-screen')!==null"), false, "o Hall só aparece depois de confirmar a celebração");

@@ -46,6 +46,8 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, lugares, aoAtualiz
 
   // a tira "derrotado" de cada monstro: o bichinho que ele vira fica no mapa (sem a tira, não aparece)
   const tirasBichinhoRef = useRef<Record<string, HTMLImageElement | null> | null>(null);
+  // C4: só os testes do servidor de desenvolvimento trocam (capturas lado a lado); no site vale PROFESSOR_DESENHO
+  const ajusteProfRef = useRef<{ cicloSempre: boolean; escala: number; descerPx: number } | null>(null);
   useEffect(() => {
     const biomas = ["gelo", "floresta", "deserto", "pantano"];
     void Promise.all(biomas.map((bi) => biblioteca.imagem(`monstro_${bi}_derrotado.png`))).then((imgs) => { tirasBichinhoRef.current = Object.fromEntries(biomas.map((bi, i) => [bi, imgs[i]])); });
@@ -76,7 +78,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, lugares, aoAtualiz
       canvas, mapa: sessaoRef.current.mapa,
       arquivos: { imagem: (n: string) => biblioteca.imagem(n), esquecer: (n: string) => biblioteca.esquecer(n) },
       atlas: () => atlasRef.current,
-      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, biomasAbertos: biomasAbertos(sessaoRef.current), professor: profRef.current, professorTiras: tirasProfRef.current, bichinhoTiras: tirasBichinhoRef.current }),
+      opcoes: () => ({ raioNevoa: sessaoRef.current.treino.nevoa, velocidade: sessaoRef.current.opcoes.velocidade, biomasAbertos: biomasAbertos(sessaoRef.current), professor: profRef.current, professorTiras: tirasProfRef.current, bichinhoTiras: tirasBichinhoRef.current, professorDesenho: ajusteProfRef.current }),
       paradas: (c: string) => paradasPendentes(sessaoRef.current, c),
       professorVisivel: () => professorVisivel(sessaoRef.current),
       bichinhos: (c: string) => bichinhosDaCena(sessaoRef.current, c),
@@ -88,7 +90,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, lugares, aoAtualiz
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
       get posicao() { return motor.posicao; }, get musica() { return musicaRef.current ? { estado: musicaRef.current.estado, ...musicaRef.current.diagnostico } : null; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; }, get bichinhos() { return motor.bichinhosDesenhados; },
-      get aviso() { return motor.avisoSaida; }, get avisos() { return motor.avisosSaida; }, get minimapa() { return motor.minimapa; },
+      get aviso() { return motor.avisoSaida; }, get avisos() { return motor.avisosSaida; }, get minimapa() { return motor.minimapa; }, ajustarProfessor: (a: { cicloSempre: boolean; escala: number; descerPx: number } | null) => { ajusteProfRef.current = a; }, get nevoaNaTela() { return motor.nevoaNaTela; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };
     return () => { vivo = false; motor.destruir(); motorRef.current = null; };

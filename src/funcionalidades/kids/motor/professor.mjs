@@ -10,11 +10,12 @@ export const QUADRO_BASE = Object.freeze({ frente: 0, costas: 1, esquerda: 2, di
 
 /**
  * `t`: segundos; `distancia`: px do cenário entre a criança e ele; `raio`: raioConversa; `conversando`: a conversa
- * começou. Devolve { tira: "terrinha_base" | "terrinha_<exercicio>", quadro }.
+ * começou. `cicloSempre` (C4, PROFESSOR_DESENHO na temporada): o ciclo continua em loop perto da criança, sem parar
+ * para acenar. Devolve { tira: "terrinha_base" | "terrinha_<exercicio>", quadro }.
  */
-export function quadroDoProfessor(t, distancia, raio, conversando, ciclo = CICLO_TERRINHA) {
+export function quadroDoProfessor(t, distancia, raio, conversando, ciclo = CICLO_TERRINHA, { cicloSempre = false } = {}) {
   if (conversando) return { tira: "terrinha_base", quadro: QUADRO_BASE.fala };
-  if (distancia <= raio * PERTO_PROFESSOR) return { tira: "terrinha_base", quadro: QUADRO_BASE.acena };
+  if (!cicloSempre && distancia <= raio * PERTO_PROFESSOR) return { tira: "terrinha_base", quadro: QUADRO_BASE.acena };
   const porExercicio = ciclo.voltas * 6; // quadros
   const k = Math.floor(Math.max(0, t) * ciclo.quadrosPorSegundo) % (porExercicio * ciclo.exercicios.length);
   return { tira: `terrinha_${ciclo.exercicios[Math.floor(k / porExercicio)]}`, quadro: k % 6 };

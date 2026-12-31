@@ -4,8 +4,9 @@
 // - Endereços de dentro do app (/aluno/…, /treinador/…, ?perfil=…) abrem direto em Treinos, como sempre.
 // - "← Menu" (em todas as telas de Treinos, em Educacional e Kids) volta ao menu SEM PIN (D1; antes pedia o PIN do
 //   administrador). Dado não salvo continua protegido pelo aviso do navegador ao sair da página (beforeunload).
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "../../nuvem/cliente-supabase";
+import { sairDaContaEquipe } from "../../nuvem/autenticacao-nuvem.mjs";
 import { baseDoSite } from "../../../app/rotas.mjs";
 import { enderecoDaRaiz, gravarModulo, irAoMenu, lerModulo } from "../modulo-ativo.mjs";
 
@@ -31,6 +32,9 @@ export function AreaLogada({ children }: { children: ReactNode }) {
   const [pronto, setPronto] = useState(false);
   const [modulo, setModulo] = useState<Modulo>(null);
   const [kidsLocal, setKidsLocal] = useState(false);
+  // C1: «Sair da conta» (trava síncrona: um duplo clique chega antes de a tela redesenhar)
+  const saindoRef = useRef(false);
+  const [saindo, setSaindo] = useState(false);
 
   // lê o endereço e a sessão só no navegador (a página é gerada estática); por isso o estado nasce vazio e é preenchido aqui
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -53,6 +57,12 @@ export function AreaLogada({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
   if (!pronto) return null;
+
+  function sairDaConta() {
+    if (saindoRef.current) return;
+    saindoRef.current = true; setSaindo(true);
+    void sairDaContaEquipe(supabase, () => window.location.reload());
+  }
 
   function abrir(m: "treinos" | "educacional" | "kids") { gravarModulo(window.sessionStorage, m); setModulo(m); }
   function voltarAoMenu() {
@@ -84,7 +94,7 @@ export function AreaLogada({ children }: { children: ReactNode }) {
 
   return (
     <main className="al-pagina">
-      <header className="al-topo"><div><strong>Academia Terra</strong><small>Área logada</small></div></header>
+      <header className="al-topo"><div><strong>Academia Terra</strong><small>Área logada</small></div><button type="button" className="secondary" data-sair-conta onClick={sairDaConta} disabled={saindo} title="Encerra o login da equipe neste computador; os dados daqui continuam guardados">{saindo ? "Saindo…" : "Sair da conta"}</button></header>
       <section className="al-conteudo">
         <h1>O que você quer abrir hoje?</h1>
         <p>Escolha um módulo. Para trocar de módulo depois, use o botão ← Menu.</p>

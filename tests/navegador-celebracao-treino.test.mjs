@@ -72,7 +72,7 @@ async function runScenario(scenario){
     assert.match(summary,new RegExp(scenario.total.toLocaleString("pt-BR")));
     assert.equal(dialogBefore,null,"resumo de XP deve aparecer antes da celebração");
     assert.equal(historicoCount,scenario.priorSessions+1,"conclusão deve ser persistida uma única vez");
-    await browser.evaluate("window.close=()=>window.location.assign('/')");
+    await browser.evaluate("window.close=()=>{}"); // C2: o navegador recusa fechar esta aba (como numa aba que o script não abriu): em 300 ms volta à escolha de perfil
     await click(browser,"document.querySelector('.complete-screen button.primary')");
     if(scenario.count){
       await browser.waitFor("document.querySelector('.achievement-notification-dialog')!==null",60000);

@@ -7,6 +7,17 @@
 // aparece. Ela NUNCA abre caminho novo: só as células da estrutura.
 import { ALTURA_CENA, LARGURA_CENA } from "./mascara.mjs";
 
+/** C3: a cena aparece com névoa? (lista CENAS_SEM_NEVOA da temporada; sem a lista, todas têm névoa) */
+export function cenaTemNevoa(cena, semNevoa = []) {
+  return !(Array.isArray(semNevoa) && semNevoa.includes(cena));
+}
+/** C3: o ponto da cena já aparece (marca de parada, bichinho)? Na cena sem névoa, sempre; nas outras, célula aberta. */
+export function pontoVisivelNaCena(nevoa, cena, x, y, semNevoa = []) {
+  if (!cenaTemNevoa(cena, semNevoa)) return true;
+  const [i, j] = celulaDoPonto(x, y);
+  return (nevoa?.[j * NEVOA_COLUNAS + i] ?? 0) >= VISTA;
+}
+
 export const NEVOA_COLUNAS = 209;
 export const NEVOA_LINHAS = 118;
 const VISTA = 128;
