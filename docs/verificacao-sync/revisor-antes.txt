@@ -1,0 +1,73 @@
+# Achados do revisor novo, antes da correção
+# comando: node --test --test-name-pattern=revisor tests/nuvem-juncao-conflitos.test.mjs
+✖ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (167.626ms)
+✖ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (3.1253ms)
+✖ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (99.9407ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4014.3056
+
+✖ failing tests:
+
+test at tests\nuvem-juncao-conflitos.test.mjs:300:1
+✖ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (167.626ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '2026-12-01',
+  +   '2026-12-01',
+      '2026-12-02',
+  +   '2026-12-02',
+      '2026-12-03'
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:304:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '2026-12-01', '2026-12-01', '2026-12-02', '2026-12-02', '2026-12-03' ],
+    expected: [ '2026-12-01', '2026-12-02', '2026-12-03' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:309:1
+✖ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (3.1253ms)
+  AssertionError [ERR_ASSERTION]: ligada nos dois
+  
+  16900 !== 13900
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:314:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 16900,
+    expected: 13900,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:319:1
+✖ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (99.9407ms)
+  AssertionError [ERR_ASSERTION]: aqui: o XP ganho depois não sumiu
+  
+  0 !== 900
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:335:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 900,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

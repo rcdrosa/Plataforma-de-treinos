@@ -120,8 +120,8 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
                 <div className="data-security-locked-note" role="alert">
                   <strong>Usar a versão guardada?</strong>
                   <p>{item.inteiro
-                    ? `A versão guardada substitui ${item.titulo} INTEIRO, em todos os computadores. O que o outro computador mudou nele deixa de valer.`
-                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""}, em todos os computadores. O resto não muda.`}</p>
+                    ? `A versão guardada substitui ${item.titulo} INTEIRO, em todos os computadores. Tudo o que mudou nele depois, neste e nos outros computadores, deixa de valer.`
+                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""}, em todos os computadores. O que mudou depois nesta parte, e não está na versão guardada, continua.`}</p>
                   <div className="backup-verification-actions">
                     <button type="button" className="primary" onClick={() => usar(item)}>Confirmar</button>
                     <button type="button" className="secondary" onClick={fechar}>Cancelar</button>

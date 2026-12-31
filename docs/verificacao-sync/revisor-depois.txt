@@ -1,0 +1,25 @@
+✔ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (8.6605ms)
+✔ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (1.8654ms)
+✔ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (12.1166ms)
+✔ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (7.5484ms)
+✔ (iii) cenário 2: Chrome conclui e envia; Firefox recarrega (F5) e conclui: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (2.8603ms)
+✔ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.9657ms)
+✔ (iv) documento de valor único (perfil do administrador) segue como hoje: a nuvem fica e o valor daqui vai inteiro para a fila (1.0013ms)
+✔ (v) fila antiga com conflitos já guardados (documento inteiro) passa a aparecer na tela, sem perda (0.2957ms)
+✔ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (0.2886ms)
+✔ reserva do número de remoção: a junção nunca aceita o mesmo número para dois alunos (o 2º a confirmar recebe conflito) (56.6994ms)
+✔ a tela mostra um resumo legível, com o nome do documento, e nunca o PIN (0.485ms)
+✔ «Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número (0.469ms)
+✔ o aviso da barra some quando não sobra nenhuma alteração guardada (0.389ms)
+✔ a cópia da base tem teto: documento enorme não ocupa o espaço que o app precisa (conflito nele volta ao jeito antigo) (28.66ms)
+✔ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (2.7981ms)
+✔ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (1.2145ms)
+✔ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (1.7878ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 855.2584

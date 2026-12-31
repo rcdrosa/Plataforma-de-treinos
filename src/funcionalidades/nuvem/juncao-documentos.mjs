@@ -23,13 +23,17 @@ function estavel(v) {
 const igual = (a, b) => estavel(a) === estavel(b);
 const proprio = (obj, k) => (ehObjeto(obj) && Object.hasOwn(obj, k) ? obj[k] : undefined);
 
+// «Usar esta versão» (revisor 1): a mesma junção, com o lado "local" sendo a versão guardada; o que os dois mudaram fica
+// com a guardada (a pessoa escolheu), e o que só mudou depois (o outro lado) também entra.
+let preferirLocal = false;
 /** Três vias: se só um lado mudou (ou os dois do mesmo jeito), sem perguntar nada; senão `dentro` junta, ou é conflito. */
 function tresVias(b, l, r, dentro) {
   if (igual(l, r)) return l;
   if (igual(l, b)) return r;
   if (igual(r, b)) return l;
-  if (!dentro) throw new Conflito();
-  return dentro(b, l, r);
+  if (!dentro) { if (preferirLocal) return l; throw new Conflito(); }
+  try { return dentro(b, l, r); }
+  catch (error) { if (preferirLocal && error instanceof Conflito) return l; throw error; }
 }
 const atomico = (b, l, r) => tresVias(b, l, r, null);
 
@@ -66,6 +70,14 @@ function multiconjunto(ordenar = null) {
   return (b, l, r) => tresVias(b, l, r, (b0, l0, r0) => {
     if ((b0 !== undefined && !Array.isArray(b0)) || !Array.isArray(l0) || !Array.isArray(r0)) throw new Conflito();
     const conta = (lista) => { const m = new Map(); for (const x of lista) { const k = estavel(x); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    if (b0 === undefined) {
+      // sem base desta parte (os dois lados a criaram, ou a mudaram de nome para id do mesmo jeito): não dá para saber o
+      // que é novo de cada lado. Cada item fica o MAIOR número de vezes que aparece num dos lados: nada conta em dobro.
+      // (Duas conclusões de verdade no mesmo dia, nos dois lados, a frequência recupera pelo histórico: ver aConferir.)
+      const cr = conta(r0), out = [...r0];
+      for (const x of l0) { const k = estavel(x); if ((cr.get(k) || 0) > 0) cr.set(k, cr.get(k) - 1); else out.push(x); }
+      return ordenar ? out.sort(ordenar) : out;
+    }
     const cb = conta(b0 || []), cl = conta(l0);
     const out = [...r0];
     for (const [k, n] of cb) { // saiu daqui: sai do resultado (as últimas ocorrências)
@@ -140,7 +152,13 @@ function perfilAluno(b, l, r) {
     else {
       const base = new Set(proprio(b0, "xpRewardIds") || []), daqui = new Set(proprio(l0, "xpRewardIds") || []);
       const dosDois = (proprio(r0, "xpRewardIds") || []).filter((id) => !base.has(id) && daqui.has(id));
-      const repetido = dosDois.reduce((soma, id) => soma + valorRecompensa(id), 0);
+      // conquista especial que já existia na base e os dois lados ligaram (ou desligaram): o valor dela conta uma vez só
+      const ativos = (p) => new Set(proprio(p, "activeSpecialXpRewardIds") || []);
+      const ab = ativos(b0), al = ativos(l0), ar = ativos(r0);
+      const ligadaNosDois = [...al].filter((id) => base.has(id) && !ab.has(id) && ar.has(id));
+      const desligadaNosDois = [...ab].filter((id) => !al.has(id) && !ar.has(id));
+      const repetido = dosDois.reduce((soma, id) => soma + valorRecompensa(id), 0)
+        + ligadaNosDois.reduce((soma, id) => soma + valorRecompensa(id), 0) - desligadaNosDois.reduce((soma, id) => soma + valorRecompensa(id), 0);
       const total = legitimateTotalXp(r0) + (legitimateTotalXp(l0) - legitimateTotalXp(b0 || {})) - repetido;
       if (!Number.isFinite(total) || total < 0) throw new Conflito();
       const p = progressaoFromTotalXp(total);
@@ -263,7 +281,7 @@ export function juntarDocumento(key, baseRaw, localRaw, nuvemRaw) {
     try { return item(vb, vl, vr); }
     catch (error) {
       if (!(error instanceof Conflito)) throw error;
-      conflitos.push({ unidade: id, local: vl });
+      conflitos.push({ unidade: id, local: vl, base: vb });
       return vr; // conflito verdadeiro: a nuvem fica; o daqui vai para a fila
     }
   };
@@ -277,7 +295,10 @@ export function juntarDocumento(key, baseRaw, localRaw, nuvemRaw) {
     if (regra.contagem && regra.colecao === "mapa" && !regra.campo && ehObjeto(l.valor) && ehObjeto(r.valor)) {
       for (const id of Object.keys(l.valor)) {
         if (id === PENDENTES_POR_NOME) continue;
-        if (igual(l.valor[id], proprio(r.valor, id)) && !igual(l.valor[id], proprio(b.valor, id))) aConferir.push(id);
+        const vb = proprio(b.valor, id), vr = proprio(r.valor, id);
+        // iguais dos dois lados, ou os dois sem base desta parte (a junção pela maior contagem pode ter juntado duas
+        // conclusões de verdade do mesmo dia): o motor confere pelo histórico (só acrescenta)
+        if ((igual(l.valor[id], vr) && !igual(l.valor[id], vb)) || (vb === undefined && vr !== undefined && !igual(l.valor[id], vr))) aConferir.push(id);
       }
     }
     return { raw: JSON.stringify(valor), conflitos, aConferir, reservasRecusadas };
@@ -285,6 +306,31 @@ export function juntarDocumento(key, baseRaw, localRaw, nuvemRaw) {
     if (error instanceof Conflito) return null;
     throw error;
   }
+}
+
+/**
+ * Revisor 1: «Usar esta versão» de uma unidade com a base guardada: junta base × guardada × atual, com a guardada
+ * vencendo onde as duas mudaram. O que mudou depois na unidade (neste ou no outro computador) e a guardada não mexeu
+ * fica. Aluno anonimizado ("excluir de vez") vai inteiro, sem juntar (nada do nome volta). Devolve o texto novo ou null.
+ */
+export function aplicarUnidadeGuardada(key, atualRaw, id, base, guardado) {
+  if (!temRegraDeJuncao(key)) return null;
+  const atual = atualRaw === null ? { ok: true, valor: undefined } : lerJson(atualRaw);
+  if (!atual.ok) return null;
+  const regra = REGRAS_JUNCAO[key];
+  const raiz = atual.valor;
+  const colecao = regra.campo ? proprio(raiz, regra.campo) : raiz;
+  let corrente;
+  if (regra.colecao === "lista") corrente = Array.isArray(colecao) ? colecao.find((x) => regra.idDe(x) === id) : undefined;
+  else corrente = proprio(colecao, id);
+  const anonimizado = key === "terra-alunos" && ehObjeto(guardado) && numeroValido(guardado.removedNumber);
+  let valor = guardado;
+  if (!anonimizado && corrente !== undefined && guardado !== undefined) {
+    const item = typeof regra.item === "function" && regra.item.porChave ? regra.item.porChave(id) : regra.item;
+    preferirLocal = true;
+    try { valor = item(base, guardado, corrente); } finally { preferirLocal = false; }
+  }
+  return trocarUnidade(key, atualRaw, id, valor);
 }
 
 /**

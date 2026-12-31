@@ -295,3 +295,44 @@ test("a cópia da base tem teto: documento enorme não ocupa o espaço que o app
   assert.ok(guardado.length <= LIMITE_BASE_VALORES, `a base ocupou ${guardado.length} caracteres`);
   assert.ok(guardado.includes("terra-alunos"), "documento pequeno continua com base (a junção funciona nele)");
 });
+
+// ---- achados do revisor novo do diff (01/01/2027) ----
+test("revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro", async () => {
+  const { juntarDocumento } = await import("../src/funcionalidades/nuvem/juncao-documentos.mjs");
+  const J = JSON.stringify, freq = (b, l, r) => JSON.parse(juntarDocumento(FREQ, b === null ? null : J(b), J(l), J(r)).raw);
+  // os dois mudaram pendentesPorNome.Ana para a-ana; aqui também entrou um treino novo
+  assert.deepEqual(freq({ pendentesPorNome: { Ana: ["2026-12-01", "2026-12-02"] } }, { "a-ana": ["2026-12-01", "2026-12-02", "2026-12-03"] }, { "a-ana": ["2026-12-01", "2026-12-02"] })["a-ana"], ["2026-12-01", "2026-12-02", "2026-12-03"]);
+  // a nuvem não tinha o documento e as duas abas o criaram com o mesmo começo
+  assert.deepEqual(freq(null, { "a-ana": ["d1", "d2", "d3"] }, { "a-ana": ["d1", "d2"] })["a-ana"], ["d1", "d2", "d3"]);
+});
+
+test("revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só", async () => {
+  const { juntarDocumento } = await import("../src/funcionalidades/nuvem/juncao-documentos.mjs");
+  const J = JSON.stringify, sid = "xp-reward-v1:special:a-ana:s1", w9 = "xp-reward-v1:workout:a-ana:w9";
+  const xp = (b, l, r) => JSON.parse(juntarDocumento(ALUNOS, J([b]), J([l]), J([r])).raw)[0].xpTotal;
+  const pb = { id: "a-ana", name: "Ana", xpTotal: 10000, level: 5, xpBalance: 0, xpRewardIds: [sid], activeSpecialXpRewardIds: [] };
+  assert.equal(xp(pb, { ...pb, xpTotal: 13000, activeSpecialXpRewardIds: [sid] }, { ...pb, xpTotal: 13900, xpRewardIds: [sid, w9], activeSpecialXpRewardIds: [sid] }), 13900, "ligada nos dois");
+  const pb2 = { ...pb, xpTotal: 13000, activeSpecialXpRewardIds: [sid] };
+  assert.equal(xp(pb2, { ...pb2, xpTotal: 10000, activeSpecialXpRewardIds: [] }, { ...pb2, xpTotal: 10900, xpRewardIds: [sid, w9], activeSpecialXpRewardIds: [] }), 10900, "desligada nos dois");
+});
+
+test("revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica", async () => {
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [aluno("p-ana", "Ana")] } });
+  const n = await abrir(cloud);
+  cloud.other.setDoc(ALUNOS, [aluno("p-ana", "Ana Maria")]);
+  n.fachada.setItem(ALUNOS, JSON.stringify([aluno("p-ana", "Ana Paula")]));
+  await n.engine.flush();
+  assert.equal(ler(n.storage, ALUNOS)[0].name, "Ana Maria");
+  // depois do conflito, a Ana treina neste computador (XP e recompensa novos)
+  const w2 = "xp-reward-v1:workout:p-ana:w2";
+  n.fachada.setItem(ALUNOS, JSON.stringify([{ ...ler(n.storage, ALUNOS)[0], xpTotal: 900, xpBalance: 900, xpRewardIds: [w2] }]));
+  await n.engine.flush();
+  const [item] = alteracoesGuardadas(n.storage);
+  assert.deepEqual(usarAlteracaoGuardada(n.fachada, item.id), { ok: true });
+  await n.engine.flush();
+  for (const [onde, ana] of [["aqui", ler(n.storage, ALUNOS)[0]], ["na nuvem", cloud.state.docs.get(ALUNOS).value[0]]]) {
+    assert.equal(ana.name, "Ana Paula", `${onde}: a versão guardada passou a valer`);
+    assert.equal(ana.xpTotal, 900, `${onde}: o XP ganho depois não sumiu`);
+    assert.deepEqual(ana.xpRewardIds, [w2], `${onde}: a recompensa ganha depois não sumiu`);
+  }
+});

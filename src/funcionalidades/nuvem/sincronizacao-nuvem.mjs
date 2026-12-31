@@ -304,7 +304,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (!conflitos.length) return true;
     const at = new Date().toISOString();
     for (const c of conflitos) {
-      const entry = { key, id: c.unidade, localValue: c.local === undefined ? null : JSON.stringify(c.local), ...(c.local === undefined ? { removido: true } : {}), baseVersion, remoteVersion, at };
+      const entry = { key, id: c.unidade, localValue: c.local === undefined ? null : JSON.stringify(c.local), ...(c.local === undefined ? { removido: true } : {}), temBase: true, baseUnidade: c.base === undefined ? null : JSON.stringify(c.base), baseVersion, remoteVersion, at };
       queue.conflicts = [...queue.conflicts.filter((item) => !mesmoConflito(item, entry)), entry];
       conflitosNovos = [...conflitosNovos.filter((item) => !mesmoConflito(item, entry)), entry];
     }

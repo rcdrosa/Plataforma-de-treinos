@@ -7,7 +7,7 @@
 // fila. «Descartar» só tira o item depois de duas confirmações (a segunda com o nome do documento digitado).
 // A fila é lida e regravada na hora (sem cópia velha); o motor junta a fila guardada com a dele (Item 2).
 import { FILA_NUVEM_KEY as SYNC_QUEUE_KEY_FILA } from "./exclusoes-historico.mjs";
-import { REGRAS_JUNCAO, semReservaRepetida, temRegraDeJuncao, trocarUnidade } from "./juncao-documentos.mjs";
+import { aplicarUnidadeGuardada, REGRAS_JUNCAO, semReservaRepetida, temRegraDeJuncao, trocarUnidade } from "./juncao-documentos.mjs";
 
 const RESUMO_MAX = 140;
 const ehObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -116,7 +116,12 @@ export function usarAlteracaoGuardada(fachada, id) {
   if (item.id !== undefined && item.id !== null) {
     let valor;
     if (!item.removido) { try { valor = JSON.parse(item.localValue); } catch { return { ok: false, motivo: "valor-ilegivel" }; } }
-    novo = trocarUnidade(item.key, fachada.getItem(item.key), item.id, item.removido ? undefined : valor);
+    // revisor 1: com a base da parte guardada, aplica só o que a versão guardada mudou (o que mudou depois fica)
+    let base;
+    if (item.temBase === true && typeof item.baseUnidade === "string") { try { base = JSON.parse(item.baseUnidade); } catch { return { ok: false, motivo: "valor-ilegivel" }; } }
+    novo = item.temBase === true
+      ? aplicarUnidadeGuardada(item.key, fachada.getItem(item.key), item.id, base, item.removido ? undefined : valor)
+      : trocarUnidade(item.key, fachada.getItem(item.key), item.id, item.removido ? undefined : valor);
     if (novo === null) return { ok: false, motivo: "documento-ilegivel" };
   } else {
     if (typeof item.localValue !== "string") return { ok: false, motivo: "valor-ilegivel" };
