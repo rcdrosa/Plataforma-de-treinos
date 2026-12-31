@@ -1,0 +1,26 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (43 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-conquistas-reais.test.mjs
+
+▶ conclusão de treino: barreiras de dado na tela
+  ✔ perfil real não passa do total do ciclo (14207.1665ms)
+  ✔ conclusão com falha de gravação não concede conquista (perfil real e de teste) (21958.8525ms)
+  ✔ outra aba avançou o ciclo: conclusão recusada sem gravar (12458.6456ms)
+  ✔ confirmar a conclusão duas vezes (dois cliques rápidos) não duplica histórico nem XP (18389.3747ms)
+  ✔ abertura do app recupera inventário a partir da ativação gravada (23297.8626ms)
+  ✔ âncora ausente: conclusão não concede nada e avisa na tela de treino concluído (17656.8612ms)
+  ✔ perfil de teste conclui além do ciclo e usa a persistência de teste (27026.8058ms)
+✔ conclusão de treino: barreiras de dado na tela (158065.0955ms)
+▶ Mestre: quem concede conquistas
+  ✔ concessão especial pelo painel dá +3000 XP e notifica só o alvo (47539.0051ms)
+✔ Mestre: quem concede conquistas (47540.4087ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 207339.088

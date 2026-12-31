@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import vinext from "vinext";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { kidsArquivosLocais } from "./build/kids-arquivos-locais";
 import { sites } from "./build/sites-vite-plugin";
@@ -64,8 +64,21 @@ export default defineConfig(async ({ mode }) => {
   // Testes de navegador num Windows em que o Controle Inteligente de Aplicativos bloqueia o workerd.exe (o programa que
   // o plugin da Cloudflare abre): TERRA_SEM_WORKERD=1 sobe o servidor de desenvolvimento só com o vinext e os arquivos
   // do Kids, sem o Worker/D1 (que o app com a nuvem ligada não usa). Sem a variável, nada muda.
+  // Sem o Worker, a mesma regra dele (worker/index.ts, paginaDoApp) fica aqui: caminho sem extensão de arquivo
+  // (/treinador/…, /aluno/…, /entrar/…) recebe a página principal; o app lê o endereço no navegador.
   if (process.env.TERRA_SEM_WORKERD === "1") {
-    return { server: { host: "0.0.0.0", strictPort: true }, plugins: [vinext(), kidsArquivosLocais(pastaKids)] };
+    const rotasDoApp: Plugin = {
+      name: "terra-rotas-sem-workerd",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = new URL(req.url || "/", "http://local");
+          const pagina = (req.method === "GET" || req.method === "HEAD") && url.pathname !== "/" && !/^\/(_|@|api\/|assets\/|node_modules\/|src\/)/.test(url.pathname) && !/\.[A-Za-z0-9]+$/.test(url.pathname);
+          if (pagina) req.url = req.originalUrl = "/" + url.search; // o vinext lê o originalUrl
+          next();
+        });
+      },
+    };
+    return { server: { host: "0.0.0.0", strictPort: true }, plugins: [rotasDoApp, vinext(), kidsArquivosLocais(pastaKids)] };
   }
 
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
