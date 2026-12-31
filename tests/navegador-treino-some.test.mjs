@@ -98,7 +98,7 @@ async function prescrever(a, alunoId, treinoNome, ciclos) {
 }
 
 /** Aluno em aba própria: PIN, treino de hoje, todos os blocos, Finalizar, confirmar. */
-async function concluirTreino(s, alunoId) {
+async function concluirTreino(s, alunoId, { cafe = false } = {}) {
   await s.ir(url(`aluno/${alunoId}`));
   await s.pin(PIN_ALUNO);
   await s.esperar("document.querySelector('.profile-tabs')!==null", 60000);
@@ -111,6 +111,11 @@ async function concluirTreino(s, alunoId) {
   await s.ev("[...document.querySelectorAll('.block-complete-button[aria-pressed=false]')].forEach(b=>b.click());true");
   await s.clicarBotao("Finalizar treino");
   await s.esperar("document.querySelector('.workout-completion-confirmation')!==null", 30000);
+  if (cafe) {
+    const caixa = "[...document.querySelectorAll('.workout-beverage-option')].find(l=>l.textContent.includes('Tomei caf'))?.querySelector('input')";
+    await s.clicar(caixa, "Tomei café");
+    await s.esperar(`${caixa}?.checked===true`, 10000);
+  }
   await s.clicar("document.querySelector('.workout-completion-confirmation button.primary')", "Concluir treino");
   await s.esperar(`((JSON.parse(localStorage.getItem('terra-historico-treinos')||'{}'))[${JSON.stringify(alunoId)}]||[]).length===${antes + 1}`, 30000);
   // 1.4: o diagnóstico permanente aparece no console da aba (e vai para o relato de erro)
@@ -207,6 +212,22 @@ test("reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin a
   const p2 = await painel("2. 1ª conclusão (aba do aluno)", s1, alunoId);
   assert.equal(p2.local.historico.length, 1, "1 registro no navegador");
   assert.equal(p2.remoto.historico.length, 1, "1 registro na nuvem (envio agendado, sem recarregar)");
+  // A2 (iv): aluna NOVA cadastrada pela tela (não demo, não isTestData): a 1ª conclusão cria a ativação ancorada nela
+  const perfilNovo = (await s1.lido("terra-alunos")).find((x) => x.id === alunoId);
+  assert.notEqual(perfilNovo.isTestData, true, "aluna comum, não perfil de teste");
+  const conquistasDe = async (aba) => {
+    const ativacao = ((await aba.lido("terra-conquistas-ativacoes-v1"))?.activations || []).find((x) => x.practitionerId === alunoId) || null;
+    const inventario = ((await aba.lido("terra-conquistas-inventario-v1"))?.inventories || []).find((x) => x.practitionerId === alunoId) || null;
+    return { ativacao, temInventario: Boolean(inventario), itens: (inventario?.items || []).map((x) => x.definitionId).sort() };
+  };
+  const primeira = ((await s1.lido("terra-historico-treinos"))[alunoId] || [])[0];
+  await s1.esperar(`((JSON.parse(localStorage.getItem('terra-conquistas-inventario-v1')||'{}').inventories||[]).some(x=>x.practitionerId===${JSON.stringify(alunoId)})`, 30000).catch(() => {});
+  const c1 = await conquistasDe(s1);
+  marca(`A2 (iv) 1ª conclusão: ativação ${JSON.stringify(c1.ativacao)} itens ${JSON.stringify(c1.itens)}`);
+  console.log("A2 (iv) depois da 1ª conclusão:", JSON.stringify(c1));
+  assert.equal(c1.ativacao?.activationWorkoutEntryId, primeira.id, "a ativação aponta para a 1ª conclusão");
+  assert.equal(c1.ativacao?.activationCivilDate, primeira.date);
+  // (o que a 1ª conclusão rende fica na saída: sem café, pode ser nenhuma; o inventário é avaliado a partir da âncora)
 
   marca("foco admin");
   await adm.focar();
@@ -217,9 +238,18 @@ test("reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin a
   const s2 = await A.novaAba();
   abasAbertas.push(s2);
   marca("concluir 2");
-  await concluirTreino(s2, alunoId);
+  await concluirTreino(s2, alunoId, { cafe: true });
   await esperarFilaVazia(s2);
   const p4 = await painel("4. 2ª conclusão (outra aba nova)", s2, alunoId);
+  // A2 (iv): a 2ª conclusão (com «Tomei café») amplia o inventário; a âncora continua na 1ª
+  await s2.esperar(`(((JSON.parse(localStorage.getItem('terra-conquistas-inventario-v1')||'{}').inventories||[]).find(x=>x.practitionerId===${JSON.stringify(alunoId)})||{}).items||[]).length>${c1.itens.length}`, 30000).catch(() => {});
+  const c2 = await conquistasDe(s2);
+  marca(`A2 (iv) 2ª conclusão: ativação ${JSON.stringify(c2.ativacao)} itens ${JSON.stringify(c2.itens)}`);
+  console.log("A2 (iv) depois da 2ª conclusão:", JSON.stringify(c2));
+  assert.equal(c2.ativacao?.activationWorkoutEntryId, primeira.id, "a âncora não muda na 2ª conclusão");
+  assert.ok(c2.itens.length > c1.itens.length, "a 2ª conclusão amplia o inventário");
+  assert.ok(c2.itens.includes("achievement-coffee-workouts-v1"), "a conquista do café (contada desde a âncora) entrou");
+  for (const item of c1.itens) assert.ok(c2.itens.includes(item), `conquista da 1ª conclusão continua: ${item}`);
   await adm.focar(); await adm.recarregar();
   await esperarFilaVazia(adm);
   const p5 = await painel("5. admin recarregado", adm, alunoId);

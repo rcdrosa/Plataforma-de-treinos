@@ -1,0 +1,798 @@
+{
+  "minutos": 6,
+  "eventosNuvem": 219,
+  "pedidosNuvem": 320,
+  "apagadas": 0,
+  "linhas": [
+    {
+      "min": 0.2,
+      "fase": "1 aba",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 27.7,
+          "ouvintes": 1314,
+          "nos": 2884,
+          "tarefaS": 0.36,
+          "scriptS": 0.07,
+          "layouts": 7,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 8,
+          "porChave": {
+            "lswt-0.190725475202483620.22640354554975128": 1,
+            "terra-nuvem-base-v1": 3,
+            "terra-nuvem-fila-v1": 4
+          },
+          "fila": 35,
+          "base": 667,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 35,
+          "ateRespostaMs": 40,
+          "mousedown": true,
+          "atrasoPaginaMs": 14,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 36,
+          "ateRespostaMs": 39,
+          "mousedown": true,
+          "atrasoPaginaMs": 14,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 1.2,
+      "fase": "1 aba",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 7.8,
+          "ouvintes": 210,
+          "nos": 267,
+          "tarefaS": 0.66,
+          "scriptS": 0.15,
+          "layouts": 7,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 14,
+          "porChave": {
+            "lswt-0.190725475202483620.22640354554975128": 1,
+            "terra-nuvem-base-v1": 6,
+            "terra-nuvem-fila-v1": 7
+          },
+          "fila": 35,
+          "base": 667,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 42,
+          "ateRespostaMs": 44,
+          "mousedown": true,
+          "atrasoPaginaMs": 21,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 32,
+          "ateRespostaMs": 34,
+          "mousedown": true,
+          "atrasoPaginaMs": 16,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 2.3,
+      "fase": "1 aba",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 7.7,
+          "ouvintes": 210,
+          "nos": 267,
+          "tarefaS": 0.8,
+          "scriptS": 0.17,
+          "layouts": 9,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 18,
+          "porChave": {
+            "lswt-0.190725475202483620.22640354554975128": 1,
+            "terra-nuvem-base-v1": 8,
+            "terra-nuvem-fila-v1": 9
+          },
+          "fila": 35,
+          "base": 667,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 30,
+          "ateRespostaMs": 34,
+          "mousedown": true,
+          "atrasoPaginaMs": 11,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 29,
+          "ateRespostaMs": 33,
+          "mousedown": true,
+          "atrasoPaginaMs": 9,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 3.3,
+      "fase": "1 aba",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 7.8,
+          "ouvintes": 210,
+          "nos": 267,
+          "tarefaS": 0.95,
+          "scriptS": 0.19,
+          "layouts": 11,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 22,
+          "porChave": {
+            "lswt-0.190725475202483620.22640354554975128": 1,
+            "terra-nuvem-base-v1": 10,
+            "terra-nuvem-fila-v1": 11
+          },
+          "fila": 35,
+          "base": 667,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 40,
+          "ateRespostaMs": 43,
+          "mousedown": true,
+          "atrasoPaginaMs": 21,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 32,
+          "ateRespostaMs": 34,
+          "mousedown": true,
+          "atrasoPaginaMs": 9,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 3.5,
+      "fase": "3 abas",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 12.5,
+          "ouvintes": 268,
+          "nos": 664,
+          "tarefaS": 0.33,
+          "scriptS": 0.13,
+          "layouts": 3,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 8,
+          "porChave": {
+            "lswt-0.62874065862129890.615382715649455": 1,
+            "terra-nuvem-fila-v1": 4,
+            "terra-alunos": 1,
+            "terra-nuvem-base-v1": 2
+          },
+          "fila": 35,
+          "base": 1150,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#2",
+          "heapMB": 21.6,
+          "ouvintes": 588,
+          "nos": 688,
+          "tarefaS": 1.63,
+          "scriptS": 1.19,
+          "layouts": 23,
+          "longas": {
+            "n": 1,
+            "ms": 85,
+            "max": 85
+          },
+          "gravacoes": 49,
+          "porChave": {
+            "lswt-0.74420294320851840.7471304679576505": 1,
+            "terra-nuvem-base-v1": 11,
+            "terra-nuvem-fila-v1": 25,
+            "terra-alunos": 2,
+            "terra-conquistas-notificacoes-v1": 1,
+            "terra-pendente-conclusao-treino-v1": 1,
+            "terra-registro-frequencia": 1,
+            "terra-historico-treinos": 1,
+            "terra-planos-ciclo": 1,
+            "terra-exercicios-cargas": 1,
+            "terra-conquistas-ativacoes-v1": 1,
+            "terra-conquistas-inventario-v1": 1,
+            "terra-xp-recompensas-v1": 2
+          },
+          "fila": 35,
+          "base": 1150,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#3",
+          "heapMB": 20.1,
+          "ouvintes": 1392,
+          "nos": 957,
+          "tarefaS": 0.45,
+          "scriptS": 0.23,
+          "layouts": 13,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 12,
+          "porChave": {
+            "lswt-0.50315142693325020.3393030512981329": 1,
+            "terra-nuvem-base-v1": 3,
+            "terra-nuvem-fila-v1": 6,
+            "terra-alunos": 1,
+            "terra-xp-recompensas-v1": 1
+          },
+          "fila": 35,
+          "base": 1150,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 29,
+          "ateRespostaMs": 38,
+          "mousedown": true,
+          "atrasoPaginaMs": 16,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 28,
+          "ateRespostaMs": 30,
+          "mousedown": true,
+          "atrasoPaginaMs": 9,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 4.5,
+      "fase": "3 abas",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 9.8,
+          "ouvintes": 266,
+          "nos": 280,
+          "tarefaS": 0.76,
+          "scriptS": 0.39,
+          "layouts": 3,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 13,
+          "porChave": {
+            "lswt-0.62874065862129890.615382715649455": 1,
+            "terra-nuvem-fila-v1": 7,
+            "terra-alunos": 1,
+            "terra-nuvem-base-v1": 4
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#2",
+          "heapMB": 14.3,
+          "ouvintes": 216,
+          "nos": 92,
+          "tarefaS": 2.02,
+          "scriptS": 1.39,
+          "layouts": 26,
+          "longas": {
+            "n": 1,
+            "ms": 85,
+            "max": 85
+          },
+          "gravacoes": 58,
+          "porChave": {
+            "lswt-0.74420294320851840.7471304679576505": 1,
+            "terra-nuvem-base-v1": 14,
+            "terra-nuvem-fila-v1": 30,
+            "terra-alunos": 3,
+            "terra-conquistas-notificacoes-v1": 1,
+            "terra-pendente-conclusao-treino-v1": 1,
+            "terra-registro-frequencia": 1,
+            "terra-historico-treinos": 1,
+            "terra-planos-ciclo": 1,
+            "terra-exercicios-cargas": 1,
+            "terra-conquistas-ativacoes-v1": 1,
+            "terra-conquistas-inventario-v1": 1,
+            "terra-xp-recompensas-v1": 2
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#3",
+          "heapMB": 15.2,
+          "ouvintes": 550,
+          "nos": 274,
+          "tarefaS": 0.85,
+          "scriptS": 0.46,
+          "layouts": 13,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 13,
+          "porChave": {
+            "lswt-0.50315142693325020.3393030512981329": 1,
+            "terra-nuvem-base-v1": 3,
+            "terra-nuvem-fila-v1": 7,
+            "terra-alunos": 1,
+            "terra-xp-recompensas-v1": 1
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 36,
+          "ateRespostaMs": 38,
+          "mousedown": true,
+          "atrasoPaginaMs": 19,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 37,
+          "ateRespostaMs": 40,
+          "mousedown": true,
+          "atrasoPaginaMs": 17,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 5.6,
+      "fase": "3 abas",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 8.7,
+          "ouvintes": 248,
+          "nos": 280,
+          "tarefaS": 1.13,
+          "scriptS": 0.61,
+          "layouts": 3,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 18,
+          "porChave": {
+            "lswt-0.62874065862129890.615382715649455": 1,
+            "terra-nuvem-fila-v1": 10,
+            "terra-alunos": 1,
+            "terra-nuvem-base-v1": 6
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#2",
+          "heapMB": 15.3,
+          "ouvintes": 256,
+          "nos": 92,
+          "tarefaS": 2.31,
+          "scriptS": 1.65,
+          "layouts": 26,
+          "longas": {
+            "n": 1,
+            "ms": 85,
+            "max": 85
+          },
+          "gravacoes": 65,
+          "porChave": {
+            "lswt-0.74420294320851840.7471304679576505": 1,
+            "terra-nuvem-base-v1": 17,
+            "terra-nuvem-fila-v1": 34,
+            "terra-alunos": 3,
+            "terra-conquistas-notificacoes-v1": 1,
+            "terra-pendente-conclusao-treino-v1": 1,
+            "terra-registro-frequencia": 1,
+            "terra-historico-treinos": 1,
+            "terra-planos-ciclo": 1,
+            "terra-exercicios-cargas": 1,
+            "terra-conquistas-ativacoes-v1": 1,
+            "terra-conquistas-inventario-v1": 1,
+            "terra-xp-recompensas-v1": 2
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#3",
+          "heapMB": 16.3,
+          "ouvintes": 870,
+          "nos": 274,
+          "tarefaS": 1.06,
+          "scriptS": 0.63,
+          "layouts": 13,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 18,
+          "porChave": {
+            "lswt-0.50315142693325020.3393030512981329": 1,
+            "terra-nuvem-base-v1": 5,
+            "terra-nuvem-fila-v1": 10,
+            "terra-alunos": 1,
+            "terra-xp-recompensas-v1": 1
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 49,
+          "ateRespostaMs": 62,
+          "mousedown": true,
+          "atrasoPaginaMs": 33,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 26,
+          "ateRespostaMs": 29,
+          "mousedown": true,
+          "atrasoPaginaMs": 11,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 6.6,
+      "fase": "3 abas",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 8.8,
+          "ouvintes": 248,
+          "nos": 280,
+          "tarefaS": 1.5,
+          "scriptS": 0.86,
+          "layouts": 3,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 23,
+          "porChave": {
+            "lswt-0.62874065862129890.615382715649455": 1,
+            "terra-nuvem-fila-v1": 13,
+            "terra-alunos": 1,
+            "terra-nuvem-base-v1": 8
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#2",
+          "heapMB": 13.5,
+          "ouvintes": 196,
+          "nos": 92,
+          "tarefaS": 2.61,
+          "scriptS": 1.9,
+          "layouts": 26,
+          "longas": {
+            "n": 2,
+            "ms": 158,
+            "max": 85
+          },
+          "gravacoes": 72,
+          "porChave": {
+            "lswt-0.74420294320851840.7471304679576505": 1,
+            "terra-nuvem-base-v1": 20,
+            "terra-nuvem-fila-v1": 38,
+            "terra-alunos": 3,
+            "terra-conquistas-notificacoes-v1": 1,
+            "terra-pendente-conclusao-treino-v1": 1,
+            "terra-registro-frequencia": 1,
+            "terra-historico-treinos": 1,
+            "terra-planos-ciclo": 1,
+            "terra-exercicios-cargas": 1,
+            "terra-conquistas-ativacoes-v1": 1,
+            "terra-conquistas-inventario-v1": 1,
+            "terra-xp-recompensas-v1": 2
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#3",
+          "heapMB": 15.2,
+          "ouvintes": 454,
+          "nos": 274,
+          "tarefaS": 1.45,
+          "scriptS": 0.87,
+          "layouts": 14,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 23,
+          "porChave": {
+            "lswt-0.50315142693325020.3393030512981329": 1,
+            "terra-nuvem-base-v1": 7,
+            "terra-nuvem-fila-v1": 13,
+            "terra-alunos": 1,
+            "terra-xp-recompensas-v1": 1
+          },
+          "fila": 1513,
+          "base": 1173,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 34,
+          "ateRespostaMs": 42,
+          "mousedown": true,
+          "atrasoPaginaMs": 15,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 37,
+          "ateRespostaMs": 41,
+          "mousedown": true,
+          "atrasoPaginaMs": 20,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    },
+    {
+      "min": 6.7,
+      "fase": "3 abas (fim)",
+      "abas": [
+        {
+          "aba": "medicao#1",
+          "heapMB": 11.4,
+          "ouvintes": 396,
+          "nos": 435,
+          "tarefaS": 1.67,
+          "scriptS": 0.97,
+          "layouts": 3,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 23,
+          "porChave": {
+            "lswt-0.62874065862129890.615382715649455": 1,
+            "terra-nuvem-fila-v1": 13,
+            "terra-alunos": 1,
+            "terra-nuvem-base-v1": 8
+          },
+          "fila": 35,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#2",
+          "heapMB": 13.7,
+          "ouvintes": 205,
+          "nos": 92,
+          "tarefaS": 2.73,
+          "scriptS": 2,
+          "layouts": 26,
+          "longas": {
+            "n": 2,
+            "ms": 158,
+            "max": 85
+          },
+          "gravacoes": 72,
+          "porChave": {
+            "lswt-0.74420294320851840.7471304679576505": 1,
+            "terra-nuvem-base-v1": 20,
+            "terra-nuvem-fila-v1": 38,
+            "terra-alunos": 3,
+            "terra-conquistas-notificacoes-v1": 1,
+            "terra-pendente-conclusao-treino-v1": 1,
+            "terra-registro-frequencia": 1,
+            "terra-historico-treinos": 1,
+            "terra-planos-ciclo": 1,
+            "terra-exercicios-cargas": 1,
+            "terra-conquistas-ativacoes-v1": 1,
+            "terra-conquistas-inventario-v1": 1,
+            "terra-xp-recompensas-v1": 2
+          },
+          "fila": 35,
+          "base": 1173,
+          "pendentes": 0
+        },
+        {
+          "aba": "medicao#3",
+          "heapMB": 15.3,
+          "ouvintes": 454,
+          "nos": 274,
+          "tarefaS": 1.48,
+          "scriptS": 0.89,
+          "layouts": 14,
+          "longas": {
+            "n": 0,
+            "ms": 0,
+            "max": 0
+          },
+          "gravacoes": 28,
+          "porChave": {
+            "lswt-0.50315142693325020.3393030512981329": 1,
+            "terra-nuvem-base-v1": 9,
+            "terra-nuvem-fila-v1": 16,
+            "terra-alunos": 1,
+            "terra-xp-recompensas-v1": 1
+          },
+          "fila": 35,
+          "base": 1173,
+          "pendentes": 0
+        }
+      ],
+      "selects": [
+        {
+          "rotulo": "Aluno",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 33,
+          "ateRespostaMs": 36,
+          "mousedown": true,
+          "atrasoPaginaMs": 15,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        },
+        {
+          "rotulo": "Nível",
+          "existe": true,
+          "desabilitado": false,
+          "idaMs": 26,
+          "ateRespostaMs": 29,
+          "mousedown": true,
+          "atrasoPaginaMs": 7,
+          "cancelado": false,
+          "focado": true,
+          "mesmoNo": true
+        }
+      ]
+    }
+  ]
+}
