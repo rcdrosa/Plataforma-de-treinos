@@ -50,13 +50,31 @@ for (const [nome, criar] of ADAPTADORES) {
     await semear(a);
     assert.equal(await a.repo.estado007(), true);
     assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false], ["Beto", false]]);
-    await a.repo.arquivarCrianca(ANA);
+    // Item 5 (D4): com a partida salva, arquivar é recusado; encerrada a partida, arquiva
+    await assert.rejects(a.repo.arquivarCrianca(ANA, "Ana"), (e) => e.tipo === "recusado");
+    await a.repo.descartarPartida(ANA);
+    await a.repo.arquivarCrianca(ANA, "Ana");
     assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", true], ["Beto", false]]);
     assert.equal(deAna(a.linhas.sessoes()), 2, "histórico fica");
     assert.equal(deAna(a.linhas.filas(), "crianca_id"), 1, "fila fica");
     assert.equal(deAna(a.linhas.partidas(), "crianca_id"), 1, "partida salva fica");
     await a.repo.desarquivarCrianca(ANA);
     assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false], ["Beto", false]]);
+  });
+
+  test(`${nome}: Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda`, async () => {
+    const a = criar();
+    await semear(a);
+    await assert.rejects(a.repo.arquivarCrianca(ANA, "Ana"), (e) => e.tipo === "recusado" && e.message === "Há uma partida salva de Ana. Termine ou encerre essa partida antes de arquivar.");
+    assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false], ["Beto", false]]);
+    assert.equal(deAna(a.linhas.partidas(), "crianca_id"), 1, "a partida continua");
+  });
+
+  test(`${nome}: Item 5 (D4): sem partida salva, arquiva`, async () => {
+    const a = criar();
+    await a.repo.criarPraticante({ id: ANA, nome: "Ana", personagem: "unicornio" });
+    await a.repo.arquivarCrianca(ANA, "Ana");
+    assert.deepEqual((await a.repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", true]]);
   });
 
   test(`${nome}: excluir de vez recusa criança NÃO arquivada (nada é apagado)`, async () => {
@@ -74,7 +92,8 @@ for (const [nome, criar] of ADAPTADORES) {
     await semear(a);
     const antes = await a.repo.contagemDe(ANA);
     assert.deepEqual(antes, { sessoes: 2, itensNaFila: 1, partidaSalva: true });
-    await a.repo.arquivarCrianca(ANA);
+    await a.repo.descartarPartida(ANA); // Item 5 (D4): arquivar pede a partida encerrada (a linha da partida fica)
+    await a.repo.arquivarCrianca(ANA, "Ana");
     await a.repo.excluirCrianca(ANA);
     assert.deepEqual(a.linhas.criancas().map((c) => c.nome), ["Beto"]);
     assert.equal(deAna(a.linhas.sessoes()), 0);
@@ -130,6 +149,23 @@ test("sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta0
     await assert.rejects(fazer(), (e) => e.tipo === "falta007" && e.message === MENSAGEM_FALTA_007);
   }
   assert.ok(!nuvem.state.chamadas.some((c) => c.startsWith("rpc:")), "nem tenta chamar a função");
+});
+
+test("Item 5 (D4): a rede caiu na conferência da partida: arquivar é recusado dizendo que não deu para conferir; nada muda", async () => {
+  const nuvem = fakeSupabaseKids();
+  const repo = criarRepositorioKids(remotoKidsSupabase(nuvem.supabase));
+  await repo.criarPraticante({ id: ANA, nome: "Ana", personagem: "unicornio" });
+  assert.equal(await repo.estado007(), true);
+  nuvem.state.offline = true;
+  await assert.rejects(repo.arquivarCrianca(ANA, "Ana"), (e) => e.tipo === "rede" && /não deu para conferir/i.test(e.message) && /partida salva de Ana/.test(e.message));
+  nuvem.state.offline = false;
+  assert.deepEqual((await repo.listarPraticantes()).map((c) => [c.nome, c.arquivado]), [["Ana", false]], "não arquivou");
+});
+
+test("Item 5 (D4): sem a atualização 006 (não há tabela de partidas) arquivar é recusado dizendo que não deu para conferir", async () => {
+  const remoto = { ...remotoKidsLocal(memoryStorage()), tem006: async () => false, tem007: async () => true };
+  const repo = criarRepositorioKids(remoto);
+  await assert.rejects(repo.arquivarCrianca(ANA, "Ana"), (e) => /não deu para conferir/i.test(e.message));
 });
 
 test("a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado", async () => {
