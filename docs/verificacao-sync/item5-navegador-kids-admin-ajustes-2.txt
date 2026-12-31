@@ -1,0 +1,19 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (15 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-admin-ajustes-2.test.mjs
+
+✔ 5. Resumo de <nome>: cinco números acima do histórico, das mesmas linhas; sem sessão, zeros e 'Ainda não jogou.' (47891.9734ms)
+✔ 6. Excluir treino: uma confirmação não exclui; Não e Esc cancelam; duas excluem; o da fila continua recusado (8059.9395ms)
+✔ 7. Exercícios: a lista mostra só os ativos; 'Aposentados (N)'; excluir de vez pede duas confirmações; em treino ativo é recusado (diz qual) (6041.156ms)
+✔ 8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em 'Arquivadas'); excluir de vez só com o nome digitado; voltar a ativas (4597.7768ms)
+✔ 8b. a nuvem SEM o 007: a faixa avisa; arquivar e excluir de vez ficam desligados; o resto funciona (2052.5571ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70386.9

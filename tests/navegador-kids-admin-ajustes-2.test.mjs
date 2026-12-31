@@ -233,6 +233,20 @@ test("8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em '
   assert.ok((await textos("[data-kids=aviso] [data-kids=texto-aviso]")).some((t) => /Ana/.test(t)), "antes de arquivar, a Ana aparece nos avisos");
   await aba("criancas");
   await abrirCrianca("Ana");
+  // D4 (M-20261231-01): com uma partida salva (outro aparelho pode estar no meio dela), não arquiva: avisa e não grava
+  await clicar("[data-kids=arquivar-crianca]");
+  await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"));
+  await clicar("[data-kids=confirmar-sim-final]");
+  await b.waitFor("document.querySelector('[data-kids=gravacao-arquivar]')?.dataset.estado==='erro'", 30000);
+  assert.equal(await textoDe("[data-kids=gravacao-arquivar]"), "Há uma partida salva de Ana. Termine ou encerre essa partida antes de arquivar.");
+  assert.equal(kids.pedidos.filter((p) => p.startsWith("PATCH kids_praticantes")).length, 0, "recusado: nada gravado");
+  assert.notEqual(kids.tabelas.kids_praticantes.find((p) => p.id === ANA).arquivado, true);
+  await b.evaluate("document.querySelector('[data-kids=gravacao-arquivar]').scrollIntoView({block:'center'});true");
+  await capturar("arquivar-recusado-partida-salva.png");
+  // a partida é encerrada (estado vazio, como «Descartar» no jogo): agora arquiva
+  const partidaDaAna = kids.tabelas.kids_partidas_salvas.find((p) => p.crianca_id === ANA);
+  const estadoDaPartida = partidaDaAna.estado;
+  partidaDaAna.estado = null;
   await clicar("[data-kids=arquivar-crianca]");
   await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"));
   assert.match(await textoDe("[data-kids=confirmar-texto]"), /Arquivar Ana\? Ela sai das escolhas; histórico e fila ficam guardados/);
@@ -256,7 +270,9 @@ test("8. Crianças: arquivar (sai de Quem joga, dos avisos e da lista; fica em '
   await clicar("[data-kids=cancelar-quem-joga]");
   await b.waitFor(`!(${existe("[data-kids=quem-joga]")})`);
 
-  // excluir de vez: mostra o que some; a 2ª só liga com o nome certo
+  // excluir de vez: mostra o que some; a 2ª só liga com o nome certo. A partida volta a ter estado (dado antigo: criança
+  // arquivada antes da regra D4), para o «excluir de vez» mostrar e apagar a partida salva também
+  partidaDaAna.estado = estadoDaPartida;
   await aba("criancas");
   await clicar("[data-kids=item-arquivada][data-crianca=Ana] [data-kids=excluir-crianca]");
   await b.waitFor(existe("[data-kids=confirmar-duas][data-passo='1']"), 30000);
