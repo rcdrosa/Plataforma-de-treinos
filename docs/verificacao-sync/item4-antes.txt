@@ -1,0 +1,39 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 0 apagado(s) (35 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-dados-locais.test.mjs
+
+▶ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro
+  ✔ F1: restauração pela metade bloqueia antes de o app montar; chaves antigas são migradas antes de o app ler (15408.9665ms)
+  ✖ F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console (9707.246ms)
+  ✔ F3: com restauração ou migração pela metade, "Está demorando" não oferece abrir com os dados deste computador (29496.9619ms)
+  ✔ F4: restauração completa pela tela volta ao endereço do site com os dados restaurados (10350.5498ms)
+  ✔ F5: D-06 — o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura (11049.6972ms)
+✖ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro (104028.5928ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104809.9029
+
+✖ failing tests:
+
+test at tests\navegador-dados-locais.test.mjs:94:13
+✖ F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console (9707.246ms)
+  AssertionError [ERR_ASSERTION]: o cartão não diz o que a cópia tem: Backup e restauraçãoBackup integral de alunos, treinos, históricos, cargas, pontos, conquistas e imagens especiais.Um backup só está realmente seguro quando foi gerado, verificado e guardado fora deste computador.1Gerar backupCrie uma cópia integral criptografada.Saiba maisNenhuma cópia registrada n
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-dados-locais.test.mjs:106:14)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-dados-locais.test.mjs:94:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
