@@ -9,7 +9,7 @@
 // field-error, restoration-gate-message, secondary).
 // Nenhuma etapa fica sem saída: a conferência de acesso e a carga têm limite de tempo (cloud-load-guard),
 // e depois de 12 s a tela de carga oferece "Tentar de novo" e "Abrir com os dados deste computador".
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { signInEquipe } from "../autenticacao-nuvem.mjs";
 import { membershipWithLimit } from "../limite-carga-nuvem.mjs";
 import { syncStatusMessage } from "../sincronizacao-nuvem.mjs";
@@ -39,19 +39,27 @@ function CloudSyncNotice() {
   const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
   const [dismissed, setDismissed] = useState("");
   const [salvo, setSalvo] = useState(false);
-  // só mostra «Salvo» depois de um envio de verdade (a fila tinha algo e esvaziou); uma leitura da nuvem não mostra nada
-  const estavaEnviando = useRef(false);
   const enviando = status.state === "pending" && status.pending > 0;
+  // só mostra «Salvo» depois de um envio de verdade (a fila tinha algo e esvaziou); uma leitura da nuvem não mostra nada.
+  // A passagem é vista a cada aviso do motor (na assinatura, não no corpo do efeito).
   useEffect(() => {
-    if (enviando) { estavaEnviando.current = true; setSalvo(false); return; }
-    if (status.state === "synced" && estavaEnviando.current) { estavaEnviando.current = false; setSalvo(true); return; }
-    if (status.state !== "pending") estavaEnviando.current = false; // sem internet, conflito, erro: não é «Salvo»
-  }, [enviando, status.state]);
-  useEffect(() => {
-    if (!salvo) return;
-    const timer = window.setTimeout(() => setSalvo(false), SALVO_NA_NUVEM_MS);
-    return () => window.clearTimeout(timer);
-  }, [salvo]);
+    const atual = getCloudSyncStatus();
+    let estavaEnviando = atual.state === "pending" && atual.pending > 0;
+    let timer = 0;
+    const cancelar = subscribeCloudSyncStatus(() => {
+      const s = getCloudSyncStatus();
+      if (s.state === "pending" && s.pending > 0) { estavaEnviando = true; window.clearTimeout(timer); setSalvo(false); return; }
+      if (s.state === "synced" && estavaEnviando) {
+        estavaEnviando = false;
+        setSalvo(true);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setSalvo(false), SALVO_NA_NUVEM_MS);
+        return;
+      }
+      if (s.state !== "pending") estavaEnviando = false; // sem internet, conflito, erro: não é «Salvo»
+    });
+    return () => { cancelar(); window.clearTimeout(timer); };
+  }, []);
   // avisos de erro, conflito e alterações guardadas vêm primeiro (e continuam podendo ser ocultados com um clique)
   const aviso = syncStatusMessage(status);
   if (aviso && aviso !== dismissed) return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(aviso)}>{aviso}</p>;
