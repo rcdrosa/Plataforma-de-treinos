@@ -45,14 +45,28 @@ test("leitura da nuvem em andamento troca a lista local: a exclusão para e não
   soltar();
   await leitura;
   const r = await exclusao;
-  assert.equal(r.aplicado, false, "não seguiu");
-  assert.equal(r.motivo, "conflito");
-  assert.equal(JSON.parse(a.raw.getItem(ALUNOS)).find((x) => x.id === ana.id).name, "Ana", "Ana não foi anonimizada com número não confirmado");
+  // Item 1 (D1): a leitura que chega no meio JUNTA (a Bia mudou em B, a reserva da Ana é daqui): a reserva não some, a
+  // nuvem a recebe e a exclusão termina com o número que a nuvem tem. Antes da junção a leitura trocava a lista e a
+  // exclusão parava com "conflito". O que não pode: anonimizar com número que a nuvem não tem.
+  if (r.aplicado) {
+    assert.equal(r.confirmado, true);
+    assert.equal(cloud.state.docs.get(ALUNOS).value.find((x) => x.id === ana.id).name, r.rotulo, "anonimizou só com o número que a nuvem tem");
+    assert.equal(cloud.state.docs.get(ALUNOS).value.find((x) => x.id === bia.id).name, "Bia L.", "a mudança de B ficou");
+  } else {
+    assert.equal(r.motivo, "conflito");
+    assert.equal(JSON.parse(a.raw.getItem(ALUNOS)).find((x) => x.id === ana.id).name, "Ana", "Ana não foi anonimizada com número não confirmado");
+  }
 
-  // B exclui o Caio em seguida: pega 001; ninguém mais tem 001
-  const rb = await excluirAlunoDeVezConfirmado({ storage: b.app, alunoId: caio.id, agora: "2026-12-17T10:00:01.000Z", confirmar: b.confirmar });
+  // B exclui o Caio em seguida: pega o próximo número livre; ninguém repete número. Se a Ana já ficou com o 001 na
+  // nuvem (junção acima), o 001 que B calculou com a lista velha é recusado (conflito) e repetir pega o 002.
+  let rb = await excluirAlunoDeVezConfirmado({ storage: b.app, alunoId: caio.id, agora: "2026-12-17T10:00:01.000Z", confirmar: b.confirmar });
+  if (!rb.aplicado && r.aplicado) {
+    assert.equal(rb.motivo, "conflito");
+    rb = await excluirAlunoDeVezConfirmado({ storage: b.app, alunoId: caio.id, agora: "2026-12-17T10:00:02.000Z", confirmar: b.confirmar });
+  }
   assert.equal(rb.aplicado, true);
   assert.equal(rb.confirmado, true);
+  assert.equal(rb.rotulo, r.aplicado ? "Aluno removido 002" : "Aluno removido 001");
   await a.engine.flush();
   semRepetidos(cloud.state.docs.get(ALUNOS).value);
   semRepetidos(JSON.parse(a.raw.getItem(ALUNOS)));
@@ -67,6 +81,27 @@ test("lista alterada em outro computador antes da gravação final: a exclusão 
       await b.engine.refresh();
       const lista = JSON.parse(b.raw.getItem(ALUNOS));
       b.app.setItem(ALUNOS, JSON.stringify(lista.map((x) => (x.id === bia.id ? { ...x, name: "Bia L." } : x))));
+      await b.engine.flush();
+      return true;
+    },
+  });
+  // Item 1 (D1): B mudou OUTRO aluno: a gravação final junta e a nuvem aceita
+  assert.equal(r.aplicado, true, "anonimizou neste computador");
+  assert.equal(r.confirmado, true, "outro aluno mudado em B: junta e termina");
+  assert.equal(cloud.state.docs.get(ALUNOS).value.find((x) => x.id === ana.id).name, "Aluno removido 001");
+  assert.equal(cloud.state.docs.get(ALUNOS).value.find((x) => x.id === bia.id).name, "Bia L.");
+  semRepetidos(cloud.state.docs.get(ALUNOS).value);
+});
+
+test("o MESMO aluno alterado em outro computador antes da gravação final: a exclusão avisa que não terminou; repetir termina com o mesmo número", async () => {
+  const cloud = fakeCloud({ docs: { [ALUNOS]: [ana, bia, caio] } });
+  const a = await computador(cloud.remote), b = await computador(cloud.remote);
+  const r = await excluirAlunoDeVezConfirmado({
+    storage: a.app, alunoId: ana.id, agora: "2026-12-17T10:00:00.000Z", confirmar: a.confirmar,
+    antesDeAnonimizar: async () => { // B vê a reserva e muda a própria Ana no meio (conflito verdadeiro)
+      await b.engine.refresh();
+      const lista = JSON.parse(b.raw.getItem(ALUNOS));
+      b.app.setItem(ALUNOS, JSON.stringify(lista.map((x) => (x.id === ana.id ? { ...x, pin: "9999" } : x.id === bia.id ? { ...x, name: "Bia L." } : x))));
       await b.engine.flush();
       return true;
     },

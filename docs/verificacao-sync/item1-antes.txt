@@ -1,0 +1,111 @@
+✖ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (16.171ms)
+✖ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (3.6642ms)
+✖ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (1.7186ms)
+✖ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (20.826ms)
+✔ (iii) cenário 2: Chrome conclui e envia; Firefox recarrega (F5) e conclui: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (5.7616ms)
+✖ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.2928ms)
+✔ (iv) documento de valor único (perfil do administrador) segue como hoje: a nuvem fica e o valor daqui vai inteiro para a fila (0.8918ms)
+✔ (v) fila antiga com conflitos já guardados (documento inteiro) passa a aparecer na tela, sem perda (0.5042ms)
+✔ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (9.417ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 4
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6373.5914
+
+✖ failing tests:
+
+test at tests\nuvem-juncao-conflitos.test.mjs:81:1
+✖ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (16.171ms)
+  AssertionError [ERR_ASSERTION]: a nuvem ficou com as duas
+  + actual - expected
+  
+    {
+  +   'p-ana': 'Ana',
+  -   'p-ana': 'Ana Souza',
+      'p-joy': 'Joy Silva'
+    }
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:89:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'p-joy': 'Joy Silva', 'p-ana': 'Ana' },
+    expected: { 'p-joy': 'Joy Silva', 'p-ana': 'Ana Souza' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:96:1
+✖ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (3.6642ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== 8
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:107:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 8,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:113:1
+✖ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (1.7186ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'p-joy'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:126:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'p-joy',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:165:3
+✖ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (20.826ms)
+  AssertionError [ERR_ASSERTION]: a frequência conta todas as conclusões
+  
+  1 !== 2
+  
+      at coerentes (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:71:10)
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:175:7)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-juncao-conflitos.test.mjs:165:3
+✖ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.2928ms)
+  AssertionError [ERR_ASSERTION]: a frequência conta todas as conclusões
+  
+  1 !== 2
+  
+      at coerentes (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:71:10)
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:175:7)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

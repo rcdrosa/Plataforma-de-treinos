@@ -6,6 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
 import {
   createCloudSync, documentHash, HISTORICO_KEY, historicoRow, LOCAL_BEFORE_CLOUD_KEY, SYNC_BASE_KEY, SYNC_QUEUE_KEY,
   SYNCED_DOCUMENT_KEYS, syncStatusMessage, SYNC_MESSAGES,
+  AVISO_ALTERACOES_GUARDADAS,
 } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
 import { createConquistasEspeciaisAdapter, createSupabaseRemote } from "../src/funcionalidades/nuvem/remoto-nuvem.mjs";
 import { especialDocumentsFromDatabase } from "../src/funcionalidades/nuvem/importacao-nuvem.mjs";
@@ -132,7 +133,25 @@ test("gravação otimista: envia só o que mudou, com a versão que leu", async 
   assert.equal(engine.status().state, "synced");
 });
 
-test("conflito: outra pessoa salvou antes; a nuvem não é sobrescrita e o valor daqui fica na fila", async () => {
+// Item 1 (D1): a outra pessoa mudou a Ana; daqui, a Bia foi acrescentada (parte diferente): junta, nada se perde
+test("outra pessoa salvou antes, numa parte diferente: junta (a nuvem fica com as duas mudanças)", async () => {
+  const cloud = fakeCloud({ docs: { [ALUNOS]: ana } });
+  const storage = memoryStorage();
+  await engineFor(storage, cloud).engine.hydrate();
+  const { engine } = engineFor(storage, cloud);
+  await engine.hydrate();
+  cloud.other.setDoc(ALUNOS, [{ id: "p-ana", name: "Ana Maria" }]);
+  storage.setItem(ALUNOS, JSON.stringify([...ana, { id: "p-bia", name: "Bia" }]));
+  engine.markDirty(ALUNOS);
+  await engine.flush();
+  const juntos = [{ id: "p-ana", name: "Ana Maria" }, { id: "p-bia", name: "Bia" }];
+  assert.deepEqual(cloud.state.docs.get(ALUNOS).value, juntos, "a nuvem tem a mudança da outra pessoa e a daqui");
+  assert.deepEqual(JSON.parse(storage.getItem(ALUNOS)), juntos);
+  assert.equal(engine.status().state, "synced");
+  assert.equal(engine.status().savedConflicts, 0);
+});
+
+test("conflito: outra pessoa salvou antes, na MESMA parte; a nuvem não é sobrescrita e o valor daqui fica na fila", async () => {
   const cloud = fakeCloud({ docs: { [ALUNOS]: ana } });
   const storage = memoryStorage();
   await engineFor(storage, cloud).engine.hydrate();
@@ -140,21 +159,23 @@ test("conflito: outra pessoa salvou antes; a nuvem não é sobrescrita e o valor
   await engine.hydrate();
   const theirs = [{ id: "p-ana", name: "Ana Maria" }];
   cloud.other.setDoc(ALUNOS, theirs);
-  const mine = JSON.stringify([...ana, { id: "p-bia", name: "Bia" }]);
+  const mine = JSON.stringify([{ id: "p-ana", name: "Ana Paula" }]);
   storage.setItem(ALUNOS, mine);
   engine.markDirty(ALUNOS);
   await engine.flush();
   assert.deepEqual(cloud.state.docs.get(ALUNOS).value, theirs, "a nuvem ficou com a versão da outra pessoa");
-  assert.equal(storage.getItem(ALUNOS), mine, "nada daqui foi trocado sem aviso");
+  // D1: naquela parte a nuvem fica (também aqui) e o valor daqui vai para a fila, com aviso
+  assert.deepEqual(JSON.parse(storage.getItem(ALUNOS)), theirs);
   const queue = JSON.parse(storage.getItem(SYNC_QUEUE_KEY));
-  assert.ok(queue.conflicts.some((item) => item.key === ALUNOS && item.localValue === mine));
-  assert.equal(engine.status().state, "conflict");
-  assert.equal(syncStatusMessage(engine.status()), "Outra pessoa alterou isto. Recarregue para ver a versão mais nova.");
+  assert.ok(queue.conflicts.some((item) => item.key === ALUNOS && item.id === "p-ana" && JSON.parse(item.localValue).name === "Ana Paula"), "o valor daqui ficou guardado");
+  assert.equal(engine.status().savedConflicts, 1);
+  assert.equal(syncStatusMessage(engine.status()), AVISO_ALTERACOES_GUARDADAS);
   // ao recarregar: a versão mais nova é mostrada e a daqui continua guardada na fila
   const reopened = engineFor(storage, cloud).engine;
   await reopened.hydrate();
   assert.deepEqual(JSON.parse(storage.getItem(ALUNOS)), theirs);
-  assert.ok(JSON.parse(storage.getItem(SYNC_QUEUE_KEY)).conflicts.some((item) => item.localValue === mine));
+  assert.ok(JSON.parse(storage.getItem(SYNC_QUEUE_KEY)).conflicts.some((item) => item.id === "p-ana" && JSON.parse(item.localValue).name === "Ana Paula"));
+  assert.equal(syncStatusMessage(reopened.status()), AVISO_ALTERACOES_GUARDADAS, "o aviso continua depois de recarregar");
 });
 
 test("sem eco: o que chega da nuvem não é reenviado, mesmo se o app regravar o mesmo valor", async () => {

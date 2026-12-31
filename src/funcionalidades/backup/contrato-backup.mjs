@@ -31,7 +31,9 @@ const transient=["terra-pendente-biblioteca-treinos-v1","terra-pendente-conclusa
 // "música desligada" (técnica). Mesma classificação das outras terra-kids-*.
 // terra-kids-lugares-v1 (M-20261225-02): no modo local, a lista dos lugares dos baús (com as senhas); só deste
 // navegador, como as outras terra-kids-* (na nuvem ela fica na tabela kids_lugares_reais, só para a equipe).
-const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-base-zerada-v1","terra-base-epoca-vista-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1","terra-kids-exercicios-v1","terra-kids-filas-v1","terra-kids-partidas-v1","terra-kids-musica-v1","terra-kids-lugares-v1"];
+// terra-nuvem-base-valores-v1 (M-20261231-01, Item 1): o texto de cada documento na última vez em que este navegador e a
+// nuvem estavam iguais (a "base" da junção por aluno). Técnica, só deste navegador, como terra-nuvem-base-v1.
+const exclude=["terra-sinal-sincronizacao-treino","terra-sessao-acesso-v1","terra-nuvem-fila-v1","terra-nuvem-base-v1","terra-nuvem-base-valores-v1","terra-local-antes-da-nuvem-v1","terra-tentativas-pin-v1","terra-ultima-copia-v1","terra-versao-minima-v1","terra-base-zerada-v1","terra-base-epoca-vista-v1","terra-kids-jogo-v1","terra-kids-praticantes-v1","terra-kids-treinos-v1","terra-kids-sessoes-v1","terra-kids-exercicios-v1","terra-kids-filas-v1","terra-kids-partidas-v1","terra-kids-musica-v1","terra-kids-lugares-v1"];
 const forbidden=[...CHAVES_ANTIGAS_PROIBIDAS];
 // Chaves antigas já copiadas para os nomes novos pela migração: ficam no navegador (nunca apagadas), mas não entram no backup.
 const legacyRenamed=Object.keys(MAPA_CHAVES);

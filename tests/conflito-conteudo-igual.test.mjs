@@ -45,6 +45,10 @@ test("conteúdo diferente continua sendo conflito: o valor local fica guardado",
   b.app.setItem(PLANOS, JSON.stringify({ "practitioner-ana": { totalCycles: 6, workoutIds: ["w"] } }));
   await a.engine.flush();
   await b.engine.flush();
-  assert.equal(b.engine.status().state, "conflict");
+  // Item 1 (D1): o mesmo aluno mudado nos dois: a nuvem fica com quem gravou primeiro (5), aqui também, e o 6 vai para a
+  // fila (tela «Alterações guardadas neste computador»). Nada se perde.
   assert.equal(b.engine.status().savedConflicts, 1);
+  assert.equal(JSON.parse(b.raw.getItem(PLANOS))["practitioner-ana"].totalCycles, 5);
+  const fila = JSON.parse(b.raw.getItem("terra-nuvem-fila-v1"));
+  assert.equal(JSON.parse(fila.conflicts.find((c) => c.id === "practitioner-ana").localValue).totalCycles, 6, "o valor local fica guardado");
 });
