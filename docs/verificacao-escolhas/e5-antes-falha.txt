@@ -1,0 +1,44 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 7 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-prescricao-concluida.test.mjs
+
+✖ fim do plano: o perfil do aluno troca «Iniciar treino A» por «Prescrição concluída», sem mudar registro, frequência, XP nem ciclo (6534.3998ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7691.0161
+
+✖ failing tests:
+
+test at tests\navegador-prescricao-concluida.test.mjs:23:1
+✖ fim do plano: o perfil do aluno troca «Iniciar treino A» por «Prescrição concluída», sem mudar registro, frequência, XP nem ciclo (6534.3998ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Prescrição concluída/. Input:
+  
+  'Próximo treino · 1º de 1 na sequência A\n' +
+    '\n' +
+    'Treino A · Treino E5\n' +
+    '\n' +
+    '1 bloco · 1 exercício\n' +
+    '\n' +
+    'Iniciar treino A\n' +
+    'Escolher outro treino\n' +
+    'A\n' +
+    '\n' +
+    'Toque numa sessão para escolher o treino. Sessões feitas abrem o registro.'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-prescricao-concluida.test.mjs:54:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Próximo treino · 1º de 1 na sequência A\n\nTreino A · Treino E5\n\n1 bloco · 1 exercício\n\nIniciar treino A\nEscolher outro treino\nA\n\nToque numa sessão para escolher o treino. Sessões feitas abrem o registro.',
+    expected: /Prescrição concluída/,
+    operator: 'match',
+    diff: 'simple'
+  }
