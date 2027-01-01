@@ -1,0 +1,18 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (8 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-base-vazia.test.mjs
+
+✔ primeira abertura: nenhum aluno, treino, exercício nem treinador de demonstração (10743.8822ms)
+✔ depois de recarregar a página continua vazio (610.881ms)
+✔ abas do administrador abrem vazias, com frase de estado vazio e sem erro no console (6778.0463ms)
+✔ depois de passar pelas abas, o armazenamento continua sem dado de demonstração (4.7509ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19499.3684

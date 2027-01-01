@@ -75,7 +75,7 @@ export function revelarMapaInteiro(mapa) {
 export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas, professorVisivel, aoEvento, bichinhos = () => [] }) {
   const ctx = canvas.getContext("2d");
   const teclas = new Set();
-  let veu = 0, profQuadro = "", bichinhosVistos = [], nevoaNaTela = true;
+  let veu = 0, profQuadro = "", bichinhosVistos = [], paradasVistas = null, nevoaNaTela = true;
   let aviso = null, avisosDados = 0, estadosMinimapa = {}; // o balão da saída fechada e o minimapa (para os testes)
   let raf = 0, ultimo = 0, rodando = false, destruido = false;
   let cena = null; // { id, img, ss, mascaras, efeitos, fauna, embaixoCanvas, embaixoBorda, nevoaCanvas, nevoaSuja }
@@ -349,10 +349,14 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     if (cena.fauna) protegido("bichos do Gelo", () => { ctx.save(); try { cena.fauna.desenhar(ctx, ox, oy, sc, dt, mapa.x, mapa.y); } finally { ctx.restore(); } });
     // marcas das paradas que já foram vistas (debaixo da névoa)
     const n = mapa.nevoas[cena.id];
+    const marcas = [];
     for (const p of paradas(cena.id)) {
-      if (n[celulaDoPonto(p.x, p.y)] < 128) continue;
+      // Item 6: celulaDoPonto devolve [coluna, linha]; usado como índice dava sempre undefined e toda marca aparecia
+      if (!pontoVisivelNaCena(n, cena.id, p.x, p.y, CENAS_SEM_NEVOA)) continue;
       desenharMarcaParada(ctx, ox + p.x * sc, oy + p.y * sc, sc, t);
+      marcas.push(p.id);
     }
+    paradasVistas = marcas;
     // personagem, Professor Terra e os bichinhos (monstros derrotados), do fundo para a frente
     const figuras = [];
     const vistos = [];
@@ -440,6 +444,8 @@ export function criarMotorMapa({ canvas, mapa, arquivos, atlas, opcoes, paradas,
     get veuRoxo() { return veu; },
     /** Os bichinhos desenhados no último quadro ("<id da parada>:<quadro>"). */
     get bichinhosDesenhados() { return bichinhosVistos; },
+    /** As marcas de parada desenhadas no último quadro (ids; null antes do primeiro quadro). */
+    get paradasDesenhadas() { return paradasVistas; },
     /** O quadro do Professor no último desenho ("terrinha_<tira>:<quadro>" ou "provisorio"). */
     get professorQuadro() { return profQuadro; },
     /** O balão da saída fechada que está na tela (ou null) e quantas vezes ele já apareceu nesta aba. */

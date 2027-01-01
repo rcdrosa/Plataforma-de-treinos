@@ -2,7 +2,8 @@
 // Planeta Terrinha, administração > Crianças: cadastro (só nome ou apelido: LGPD), a fila da criança escolhida
 // (pôr da biblioteca; subir, descer e tirar SÓ os que ainda não foram jogados), a frase do dado, o resumo e o histórico.
 // Arquivar (007; relato de 23/12/2026 02:23): uma confirmação; a criança sai das escolhas (Quem joga, avisos, lista) e o
-// histórico, a fila e a partida ficam; recusado se ela estiver jogando NESTE aparelho. "Arquivadas (N)": resumo, "Voltar
+// histórico, a fila e a partida ficam; recusado se ela estiver jogando NESTE aparelho e (Item 5, D4) se o banco tem uma
+// partida salva dela (de qualquer aparelho) ou se não deu para conferir. "Arquivadas (N)": resumo, "Voltar
 // a ativas" e "Excluir de vez" (mostra o que vai sumir; 2ª confirmação só liga com o nome digitado igual).
 // M-20261225-02, item 4.2: o aviso vermelho some assim que o professor mexe no que estava errado (o padrão do PR 30):
 // o do cadastro ao mexer no nome; o da fila ao trocar o treino a pôr. Não some com o tempo; o botão confere de novo.
@@ -63,7 +64,7 @@ export function AbaCriancas({ dados, repo, escolhida, onEscolher, focarNome, rec
     setArquivando(x);
   }
   async function arquivar(x: PraticanteLido) {
-    const ok = await arquivo.rodar(() => repo.arquivarCrianca(x.id), `Arquivada: ${x.nome}. Ela está em "Arquivadas", com o histórico e a fila guardados.`);
+    const ok = await arquivo.rodar(() => repo.arquivarCrianca(x.id, x.nome), `Arquivada: ${x.nome}. Ela está em "Arquivadas", com o histórico e a fila guardados.`);
     if (ok) recarregar();
   }
   async function desarquivar(x: PraticanteLido) {

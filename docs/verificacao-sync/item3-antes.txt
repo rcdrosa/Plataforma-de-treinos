@@ -1,0 +1,75 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 1 apagado(s) (5 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-indicador.test.mjs
+
+✖ indicador da nuvem: «Enviando…» enquanto sobe, «Salvo na nuvem» depois; nada sem mudança; sem internet, o aviso de hoje (48355.358ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51233.813
+
+✖ failing tests:
+
+test at tests\navegador-nuvem-indicador.test.mjs:46:1
+✖ indicador da nuvem: «Enviando…» enquanto sobe, «Salvo na nuvem» depois; nada sem mudança; sem internet, o aviso de hoje (48355.358ms)
+  Error: indicador#1: esperei [...document.querySelectorAll('.restoration-gate-message')].map(e=>e.textContent).join('|')==="Enviando para a nuvem…"
+  na tela: Fechar aba
+  Administrador
+  Administrador
+  Acompanhamento
+  0
+  Treinos
+  0
+  Exercícios
+  1
+  Conquistas
+  18
+  Avatares
+  135
+  Alunos
+  0
+  Treinadores
+  0
+  Segurança dos dados
+  Exercícios
+  
+  Biblioteca de exercícios usada nos treinos.
+  
+  Cadastrar exercício
+  O exercício entra na biblioteca e pode ser usado nos treinos.
+  Nome *
+  Lateralidade *
+  Bilateral
+  Unilateral
+  Tipo de medida *
+  Repetições
+  Tempo
+  Distância
+  Classificação e instrução
+  Grupo de exercício
+  Salvar
+  
+  Exercício salvo na Biblioteca.
+  
+  Biblioteca (1)
+  Aposentados (0)
+  Gerenciar filtros
+  Biblioteca de exercícios
+  1 resultado(s)
+  Busca
+  Organizar
+  Ordem alfabética
+  Por categoria
+  Limp
+  janelas: 
+  console: info: [nuvem] etapa syncing concluída em 683 ms | info: [nuvem] etapa ready concluída em 683 ms | debug: [vite] connecting... | debug: [vite] connected. | info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold | info: [nuvem] etapa checking concluída em 91 ms | info: [nuvem] etapa syncing concluída em 101 ms | info: [nuvem] etapa ready concluída em 101 ms
+      at Object.esperar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/navegador-nuvem-abas.mjs:45:11)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-indicador.test.mjs:76:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

@@ -1,0 +1,30 @@
+✖ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (4.8534ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6282.7081
+
+✖ failing tests:
+
+test at tests\nuvem-juncao-conflitos.test.mjs:216:1
+✖ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (4.8534ms)
+  AssertionError [ERR_ASSERTION]: só a primeira confirmação
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:222:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

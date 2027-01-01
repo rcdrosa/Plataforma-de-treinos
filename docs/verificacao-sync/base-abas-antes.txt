@@ -1,0 +1,36 @@
+✔ duas abas gravando em seguida: nenhuma pendência de envio se perde (15.5012ms)
+✔ conflito guardado por uma aba continua na fila depois de a outra aba gravar (76.0512ms)
+✔ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (2.6795ms)
+✔ a aba que enviou tira da fila só o que ela enviou; o que a outra aba marcou depois continua (7.0999ms)
+✖ base de uma aba não apaga a versão que a outra aba enviou: sem conflito falso ao reabrir nem na aba aberta (4.0934ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3066.3645
+
+✖ failing tests:
+
+test at tests\nuvem-fila-abas.test.mjs:89:1
+✖ base de uma aba não apaga a versão que a outra aba enviou: sem conflito falso ao reabrir nem na aba aberta (4.0934ms)
+  AssertionError [ERR_ASSERTION]: a aba aberta guardou um conflito que não existe
+  + actual - expected
+  
+  + [
+  +   'terra-alunos'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-fila-abas.test.mjs:97:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'terra-alunos' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

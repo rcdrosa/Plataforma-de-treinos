@@ -101,6 +101,12 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       const capturaConsole = "window.__consoleE2E=[];for(const nome of ['log','info','warn','error','debug']){const original=console[nome].bind(console);console[nome]=(...args)=>{try{window.__consoleE2E.push(args.map(item=>{try{return typeof item==='string'?item:JSON.stringify(item)}catch{return String(item)}}).join(' '))}catch{}return original(...args)}}";
       await abrirCom("/treinador/seguranca-dados?perfil=administrador", semente({ sessao: { [SESSAO]: JSON.stringify(MESTRE) }, extra: capturaConsole }));
       await esperar(`[...document.querySelectorAll('h3')].some(item=>item.textContent==='Gerar backup')`, 120000);
+      // Item 4 (M-20261231-01): o cartão diz, em texto leigo, que a cópia tem a plataforma de treinos e NÃO o Planeta Terrinha
+      const cartao = await browser.evaluate("document.querySelector('[aria-labelledby=\"data-security-title\"]')?.textContent || ''");
+      assert.ok(cartao.includes("plataforma de treinos"), `o cartão não diz o que a cópia tem: ${cartao.slice(0, 300)}`);
+      assert.match(cartao, /Planeta Terrinha[^.]*não entra/, "o cartão não diz que o Planeta Terrinha fica fora da cópia");
+      assert.ok(cartao.includes("banco de dados da nuvem"), "o cartão não diz onde o Planeta Terrinha fica");
+      assert.ok(!/cópia integral|Backup integral/.test(cartao), "o texto antigo («cópia integral») continua");
       const senhas = ".data-security-card:not(.backup-verification):not(.backup-restoration) .data-security-passwords input";
       await delay(500);
       const chaves = "JSON.stringify({local:Object.keys(localStorage).sort(),sessao:Object.keys(sessionStorage).sort()})";

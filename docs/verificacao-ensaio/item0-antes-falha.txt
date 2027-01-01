@@ -1,0 +1,71 @@
+✖ computador com o motor do PR 33 não guarda o cadastro inteiro, e «Usar esta versão» não apaga a mudança do outro (13.1189ms)
+✖ com a versão do site novo na nuvem, a aba na versão 4 para de gravar: nada sobe e a fila dela fica guardada (0.6023ms)
+✖ aba antiga que ficou offline: ao voltar, lê a versão mínima ANTES de enviar (0.9041ms)
+✔ aba antiga com mudança não enviada, reaberta no site novo: a nuvem fica intacta e a mudança fica guardada, sem aplicar sozinha (0.7159ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 584.9139
+
+✖ failing tests:
+
+test at tests\versao-5-motor-antigo.test.mjs:43:1
+✖ computador com o motor do PR 33 não guarda o cadastro inteiro, e «Usar esta versão» não apaga a mudança do outro (13.1189ms)
+  AssertionError [ERR_ASSERTION]: a mudança de A na Joy continua na nuvem
+  
+  'Joy' !== 'Joy2'
+  
+      at TestContext.<anonymous> (file:///g:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/versao-5-motor-antigo.test.mjs:53:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Joy',
+    expected: 'Joy2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\versao-5-motor-antigo.test.mjs:56:1
+✖ com a versão do site novo na nuvem, a aba na versão 4 para de gravar: nada sobe e a fila dela fica guardada (0.6023ms)
+  AssertionError [ERR_ASSERTION]: a aba antiga não tentou gravar nada na nuvem
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///g:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/versao-5-motor-antigo.test.mjs:61:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\versao-5-motor-antigo.test.mjs:67:1
+✖ aba antiga que ficou offline: ao voltar, lê a versão mínima ANTES de enviar (0.9041ms)
+  AssertionError [ERR_ASSERTION]: só leu a versão mínima; não gravou
+  + actual - expected
+  
+    [
+      'getDocument:terra-versao-minima-v1',
+  +   'getDocument:terra-base-zerada-v1',
+  +   'update:terra-alunos',
+  +   'getDocument:terra-alunos'
+    ]
+  
+      at TestContext.<anonymous> (file:///g:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/versao-5-motor-antigo.test.mjs:82:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'getDocument:terra-versao-minima-v1', 'getDocument:terra-base-zerada-v1', 'update:terra-alunos', 'getDocument:terra-alunos' ],
+    expected: [ 'getDocument:terra-versao-minima-v1' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

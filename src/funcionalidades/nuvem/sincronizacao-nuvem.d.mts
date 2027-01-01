@@ -1,6 +1,9 @@
 export declare const HISTORICO_KEY: "terra-historico-treinos";
 export declare const SYNC_QUEUE_KEY: "terra-nuvem-fila-v1";
 export declare const SYNC_BASE_KEY: "terra-nuvem-base-v1";
+export declare const SYNC_BASE_VALORES_KEY: "terra-nuvem-base-valores-v1";
+export declare const LIMITE_BASE_VALORES: number;
+export declare const AVISO_ALTERACOES_GUARDADAS: string;
 export declare const LOCAL_BEFORE_CLOUD_KEY: "terra-local-antes-da-nuvem-v1";
 export declare const ESPECIAL_DEFINITIONS_KEY: "special-achievements/definitions";
 export declare const CONCESSOES_ESPECIAIS_KEY: "special-achievements/grants";

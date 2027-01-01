@@ -354,7 +354,23 @@ export function criarRepositorioKids(remoto) {
       return linha;
     },
     // ---- arquivar e excluir de vez (007)
-    async arquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: true }); },
+    /**
+     * Item 5 (M-20261231-01, decisão D4): antes de arquivar, confere no banco se a criança tem partida salva (a de
+     * "Continuar mais tarde" e a gravação automática de uma partida em andamento, neste ou em outro aparelho). Tem:
+     * recusa com o nome. Não deu para conferir (sem a 006, sem internet): recusa dizendo isso. Só leituras que já existem.
+     */
+    async arquivarCrianca(id, nome = "") {
+      const quem = String(nome || "").trim() || "esta criança";
+      const naoConferiu = (motivo, tipo) => erroTipado(`Não deu para conferir se há uma partida salva de ${quem} (${motivo}). Nada foi arquivado. Tente de novo.`, tipo);
+      let com006;
+      try { com006 = await estado006(); } catch (e) { throw naoConferiu("sem resposta do banco", e?.tipo || "rede"); }
+      if (!com006) throw naoConferiu("falta a atualização 006 do banco", "falta006");
+      await exige007();
+      let partida;
+      try { partida = await remoto.lerPartida(id); } catch (e) { throw naoConferiu(e?.tipo === "sessao" ? "a sessão da equipe caiu" : "sem internet ou sem resposta do banco", e?.tipo || "rede"); }
+      if (partida?.estado) throw erroTipado(`Há uma partida salva de ${quem}. Termine ou encerre essa partida antes de arquivar.`, "recusado");
+      await remoto.atualizarPraticante(id, { arquivado: true });
+    },
     async desarquivarCrianca(id) { await exige007(); await remoto.atualizarPraticante(id, { arquivado: false }); },
     /** O que "Excluir de vez" apaga, para a tela mostrar antes: sessões, itens ainda na fila e se há partida salva. */
     async contagemDe(id) {

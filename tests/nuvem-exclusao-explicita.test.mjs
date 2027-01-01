@@ -103,14 +103,14 @@ test("fila antiga (sem lista de exclusões) continua lendo: envios pendentes e c
 
 // A1: aba ou computador ainda com a versão anterior do site (3) apagaria pela regra velha. O site novo grava a versão
 // mínima 4 (versao-minima.mjs); com ela na nuvem, a versão 3 fica "desatualizada": não envia nem recebe nada.
-test("o site novo exige a versão 4 dos dados; uma aba com a versão 3 (que apagava por sumiço) não envia nada", async () => {
+test("o site novo exige a versão 4 dos dados ou maior; uma aba com a versão 3 (que apagava por sumiço) não envia nada", async () => {
   const { VERSAO_DADOS_APP, VERSAO_MINIMA_KEY, garantirVersaoMinima } = await import("../src/compartilhado/armazenamento/versao-minima.mjs");
-  assert.equal(VERSAO_DADOS_APP, 4, "este lote sobe a versão do formato dos dados de 3 para 4");
+  assert.ok(VERSAO_DADOS_APP >= 4, "aquele lote subiu a versão do formato dos dados de 3 para 4; lotes seguintes sobem mais");
   const novo = memoryStorage();
   assert.equal(garantirVersaoMinima(novo), "gravou");
-  assert.deepEqual(JSON.parse(novo.getItem(VERSAO_MINIMA_KEY)), { versao: 4 });
+  assert.deepEqual(JSON.parse(novo.getItem(VERSAO_MINIMA_KEY)), { versao: VERSAO_DADOS_APP });
   const a = registro("h-a", "10:00:00");
-  const cloud = fakeCloud({ docs: { "terra-alunos": [{ id: ALUNO, name: "Joy" }], [VERSAO_MINIMA_KEY]: { versao: 4 } }, history: [linha(a)] });
+  const cloud = fakeCloud({ docs: { "terra-alunos": [{ id: ALUNO, name: "Joy" }], [VERSAO_MINIMA_KEY]: { versao: VERSAO_DADOS_APP } }, history: [linha(a)] });
   const storage = memoryStorage({ [HISTORICO_KEY]: JSON.stringify({}) });
   const velho = createCloudSync({ storage, remote: cloud.remote, timers: semTimers, versaoApp: 3 });
   assert.equal((await velho.hydrate()).status, "outdated");

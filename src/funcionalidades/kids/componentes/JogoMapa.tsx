@@ -89,7 +89,7 @@ export function JogoMapa({ sessao, biblioteca, atlas, musica, lugares, aoAtualiz
     // só para os testes no servidor de desenvolvimento (npm run dev): leva o personagem a um ponto. Não existe no site.
     if (import.meta.env.DEV) (window as unknown as { __terraKids?: unknown }).__terraKids = {
       irPara: (c: string, x: number, y: number) => motor.irPara(c, x, y), get cena() { return motor.cenaAtual; },
-      get posicao() { return motor.posicao; }, get musica() { return musicaRef.current ? { estado: musicaRef.current.estado, ...musicaRef.current.diagnostico } : null; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; }, get bichinhos() { return motor.bichinhosDesenhados; },
+      get posicao() { return motor.posicao; }, get musica() { return musicaRef.current ? { estado: musicaRef.current.estado, ...musicaRef.current.diagnostico } : null; }, get iris() { return motor.iris; }, get veu() { return motor.veuRoxo; }, get professor() { return motor.professorQuadro; }, get bichinhos() { return motor.bichinhosDesenhados; }, get paradasDesenhadas() { return motor.paradasDesenhadas; },
       get aviso() { return motor.avisoSaida; }, get avisos() { return motor.avisosSaida; }, get minimapa() { return motor.minimapa; }, ajustarProfessor: (a: { cicloSempre: boolean; escala: number; descerPx: number } | null) => { ajusteProfRef.current = a; }, get nevoaNaTela() { return motor.nevoaNaTela; },
       nevoaEm: (c: string, x: number, y: number) => motor.nevoaEm(c, x, y), pontoDaTela: (px: number, py: number) => motor.pontoDaTela(px, py),
     };

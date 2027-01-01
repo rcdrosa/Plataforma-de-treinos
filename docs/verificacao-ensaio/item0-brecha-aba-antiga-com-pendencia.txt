@@ -1,0 +1,4 @@
+aba antiga: outdated
+reaberta no site novo; itens guardados: 1 inteiro: true
+nuvem antes do clique: [{"id":"j","name":"Joy2"},{"id":"a","name":"Ana"}]
+nuvem depois de «Usar esta versão»: [{"id":"j","name":"Joy"},{"id":"a","name":"Ana2"}]

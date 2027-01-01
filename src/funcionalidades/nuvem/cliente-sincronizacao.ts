@@ -84,6 +84,13 @@ export function startCloudSync(client: any): Promise<CloudHydrateResult> {
   return starting;
 }
 
+/** Item 1.3: a tela das alterações guardadas mudou a fila; a barra relê o estado do motor (quantos itens sobraram). */
+export function atualizarStatusNuvem() {
+  if (!engine) return;
+  current = engine.status();
+  listeners.forEach((listener) => listener(current));
+}
+
 /** Para o envio inicial (etapa 4): depois de enviar, o motor passa a sincronizar normalmente. */
 export function cloudSyncEngine() {
   return engine;

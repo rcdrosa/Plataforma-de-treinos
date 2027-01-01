@@ -23,10 +23,22 @@ import { PENDENTES_POR_NOME, resolverAlunoIdRegistro } from "../alunos/chave-alu
 import { exigeVersaoMaior, VERSAO_DADOS_APP, VERSAO_MINIMA_KEY } from "../../compartilhado/armazenamento/versao-minima.mjs";
 import { EPOCA_BASE_KEY, EPOCA_VISTA_KEY, avisoBaseZerada, chaveDescartado, lerEpoca, temTreinoDepoisDoZerar } from "./epoca-base.mjs";
 import { CAMPO_EXCLUSOES, lerExclusoesHistorico, registrarExclusoesHistorico, retirarExclusoesHistorico } from "./exclusoes-historico.mjs";
+import { juntarDocumento, temRegraDeJuncao } from "./juncao-documentos.mjs";
 
 export { HISTORICO_KEY };
 export const SYNC_QUEUE_KEY = "terra-nuvem-fila-v1";
 export const SYNC_BASE_KEY = "terra-nuvem-base-v1";
+/**
+ * Item 1 (M-20261231-01): o TEXTO do último valor de cada documento juntável que este navegador sabe estar igual à nuvem
+ * (a base só guarda versão e hash). Sem ele não dá para comparar base, local e nuvem; só vale quando o hash confere com a
+ * base. Técnica, só deste navegador ("exclude"); ausente = comportamento de antes (o valor daqui vai inteiro para a fila).
+ */
+export const SYNC_BASE_VALORES_KEY = "terra-nuvem-base-valores-v1";
+/** Aviso da barra quando a fila de conflitos tem itens (tela em Segurança dos dados). */
+// Item 1: teto da cópia da base (caracteres). O navegador tem ~5 MB; a cópia não pode tomar o espaço que o app precisa
+// para gravar os dados. Documento que não cabe fica sem base: um conflito nele vai inteiro para a fila, como antes.
+export const LIMITE_BASE_VALORES = 1_000_000;
+export const AVISO_ALTERACOES_GUARDADAS = "Há alterações guardadas neste computador. Veja em Segurança dos dados.";
 export const LOCAL_BEFORE_CLOUD_KEY = "terra-local-antes-da-nuvem-v1";
 export const ESPECIAL_DEFINITIONS_KEY = "special-achievements/definitions";
 export const CONCESSOES_ESPECIAIS_KEY = "special-achievements/grants";
@@ -165,7 +177,11 @@ export function syncStatusMessage(status) {
   if (!status) return "";
   if (status.state === "offline" || status.state === "auth" || status.state === "error" || status.state === "initial-upload") return SYNC_MESSAGES[status.state];
   if (status.state === "conflict") return status.notices?.find((text) => /Outra pessoa|conquistas especiais/.test(text)) || SYNC_MESSAGES.conflict;
-  return status.notices?.[status.notices.length - 1] || "";
+  // o aviso das alterações guardadas só vale enquanto há itens (a tela pode ter usado ou descartado todos)
+  const avisos = (status.notices || []).filter((text) => text !== AVISO_ALTERACOES_GUARDADAS || status.savedConflicts > 0);
+  const ultimo = avisos[avisos.length - 1] || "";
+  if (ultimo) return ultimo;
+  return status.savedConflicts > 0 ? AVISO_ALTERACOES_GUARDADAS : "";
 }
 
 /**
@@ -179,8 +195,23 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   const exigeMaior = (doc) => Boolean(doc) && exigeVersaoMaior(rawFromCloudValue(doc.value), versaoApp);
   let base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
   let queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
-  const pending = new Set(queue.pending.filter((key) => (isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY));
+  // Item 2 (M-20261231-01): outras abas deste navegador gravam a mesma fila. Esta aba nunca regrava a cópia que leu ao abrir:
+  // a cada gravação relê a fila guardada e aplica só o que ESTA aba mudou desde a última gravação (chaves que entraram ou
+  // saíram da fila de envio, conflitos novos, limpeza pedida). Pendências e conflitos das outras abas ficam.
+  const pendTocadas = new Set();
+  let conflitosNovos = [], limparPendentes = false, limparConflitos = false;
+  class FilaDeEnvio extends Set {
+    add(key) { pendTocadas.add(key); return super.add(key); }
+    delete(key) { pendTocadas.add(key); return super.delete(key); }
+    clear() { limparPendentes = true; pendTocadas.clear(); return super.clear(); }
+  }
+  const pending = new FilaDeEnvio(queue.pending.filter((key) => (isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY));
+  pendTocadas.clear();
   const sessionConflicts = new Set();
+  // Item 1: chaves em que a junção NÃO levou à nuvem tudo o que era daqui (parte mudada nos dois lados, que foi para a
+  // fila, ou reserva de número de remoção que outro computador fez antes): o próximo confirmarEnvio dessa chave
+  // responde "conflito", como antes da junção. Quem confirma (a exclusão de vez) não pode dizer que terminou.
+  const recusadasNaJuncao = new Set();
   let state = "idle"; // idle | synced | pending | offline | auth | conflict | initial-upload | error
   let flushing = null, rerun = false, timer = null, applyingRemote = false;
   // Só envia depois de uma hidratação completa: sem ela o motor não sabe se a nuvem está vazia
@@ -197,15 +228,81 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   // o que vale se a aba fechar sem resposta. Só o "Sim" (enviarDadosRestaurados) tira a marca e envia.
   let pausado = false, envioLiberado = false;
 
-  const saveBase = () => writeJson(storage, SYNC_BASE_KEY, base);
+  // A base também é UMA por navegador (como a fila), e cada aba tem a sua cópia na memória. Antes de usar e antes de
+  // gravar, junta com a base guardada: em cada documento vale a versão MAIOR (a versão da nuvem só sobe), salvo o que
+  // esta aba tirou de propósito (esquecerBase). Sem isso, a aba do administrador apagava a versão que a aba do aluno
+  // acabou de enviar, e a aba do aluno guardava o documento inteiro como conflito (o que estava na tela sumia).
+  // Na troca de época (base zerada na nuvem) a base é trocada inteira: a cópia velha guardada não volta (baseTrocada).
+  const baseApagadas = new Set();
+  let baseTrocada = false;
+  function esquecerBase(key) { delete base.docs[key]; baseApagadas.add(key); }
+  // A fila também: o que outra aba deixou pendente (fechou antes de enviar, ou está escondida com o relógio atrasado)
+  // entra na rodada desta aba. Enviar duas vezes o mesmo conteúdo não muda nada (a nuvem já tem: segue).
+  function adotarPendentesDeOutrasAbas() {
+    const guardada = readJson(storage, SYNC_QUEUE_KEY, null);
+    if (!isObject(guardada) || !Array.isArray(guardada.pending)) return;
+    for (const key of guardada.pending) {
+      if (typeof key !== "string" || pending.has(key) || sessionConflicts.has(key)) continue;
+      if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
+    }
+  }
+  function juntarBaseGuardada() {
+    if (baseTrocada) return;
+    const guardada = readJson(storage, SYNC_BASE_KEY, null);
+    if (!isObject(guardada) || !isObject(guardada.docs)) return;
+    for (const [key, outro] of Object.entries(guardada.docs)) {
+      if (key === "__proto__" || baseApagadas.has(key) || !isObject(outro) || typeof outro.version !== "number" || typeof outro.hash !== "string") continue;
+      const meu = Object.hasOwn(base.docs, key) ? base.docs[key] : null;
+      if (!isObject(meu) || typeof meu.version !== "number" || outro.version > meu.version) base.docs[key] = outro;
+    }
+  }
+  const saveBase = () => {
+    juntarBaseGuardada();
+    const ok = writeJson(storage, SYNC_BASE_KEY, base);
+    if (ok) { baseApagadas.clear(); baseTrocada = false; }
+    return ok;
+  };
   // A1: a lista de exclusões explícitas é gravada por quem exclui (app, outra aba) direto na fila guardada; o motor
   // nunca a guarda na memória: a cada gravação da fila ela é relida e mantida como está.
+  const mesmoConflito = (a, b) => a.key === b.key && (a.id ?? null) === (b.id ?? null) && a.localValue === b.localValue;
   const saveQueue = () => {
-    queue.pending = [...pending];
-    const proxima = { ...queue }, exclusoes = [...lerExclusoesHistorico(storage)];
+    // Item 2: relê a fila guardada AGORA (outra aba pode ter gravado) e junta; nunca regrava a cópia velha desta aba.
+    // Fila guardada ilegível: vale a desta aba (como antes, ela é trocada aqui).
+    const guardada = readJson(storage, SYNC_QUEUE_KEY, null);
+    const atual = isObject(guardada) ? guardada : null;
+    const pendentes = new Set(limparPendentes ? [] : Array.isArray(atual?.pending) ? atual.pending.filter((k) => typeof k === "string") : []);
+    if (!atual) for (const key of pending) pendentes.add(key);
+    for (const key of pendTocadas) { if (pending.has(key)) pendentes.add(key); else pendentes.delete(key); }
+    for (const key of pending) if (limparPendentes) pendentes.add(key);
+    const conflitos = limparConflitos ? [] : Array.isArray(atual?.conflicts) ? atual.conflicts.filter(isObject) : atual ? [] : [...queue.conflicts];
+    for (const c of conflitosNovos) if (!conflitos.some((x) => mesmoConflito(x, c))) conflitos.push(c);
+    const proxima = { ...emptyQueue(), ...(atual || {}), pending: [...pendentes], conflicts: conflitos };
+    const exclusoes = [...lerExclusoesHistorico(storage)];
     if (exclusoes.length) proxima[CAMPO_EXCLUSOES] = exclusoes; else delete proxima[CAMPO_EXCLUSOES];
-    return writeJson(storage, SYNC_QUEUE_KEY, proxima);
+    const ok = writeJson(storage, SYNC_QUEUE_KEY, proxima);
+    if (ok) { queue = proxima; pendTocadas.clear(); conflitosNovos = []; limparPendentes = false; limparConflitos = false; }
+    return ok;
   };
+  // Item 1: o texto da base de cada documento juntável (só vale quando o hash confere com base.docs). Lido e gravado na
+  // hora, sem cópia na memória (outra aba pode ter mudado).
+  const lerValores = () => { const v = readJson(storage, SYNC_BASE_VALORES_KEY, null); return isObject(v) && isObject(v.docs) ? v : { v: 1, docs: {} }; };
+  function lembrarBase(key, raw) {
+    if (!temRegraDeJuncao(key) || typeof raw !== "string") return;
+    const valores = lerValores();
+    if (Object.hasOwn(valores.docs, key) && valores.docs[key] === raw) return;
+    valores.docs[key] = raw;
+    if (JSON.stringify(valores).length > LIMITE_BASE_VALORES) {
+      // não cabe no teto: este documento fica sem base (a junção dele volta ao jeito antigo); os outros continuam
+      delete valores.docs[key];
+      log(`base de ${key} passa do teto da cópia: um conflito nele vai inteiro para a fila, como antes`);
+    }
+    if (!writeJson(storage, SYNC_BASE_VALORES_KEY, valores)) log(`base de ${key} não coube no navegador: um conflito nele vai inteiro para a fila, como antes`);
+  }
+  function valorDaBase(key) {
+    const known = base.docs[key], valores = lerValores();
+    const raw = Object.hasOwn(valores.docs, key) ? valores.docs[key] : null;
+    return known && typeof raw === "string" && documentHash(raw) === known.hash ? raw : null;
+  }
   // A1: registros que sumiram daqui sem exclusão explícita e foram trazidos de volta da nuvem nesta aba
   const restaurados = new Set();
   function restaurado(id) {
@@ -215,7 +312,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   function status() {
     // avisoZerado: aparece até o botão "Entendi" (reconhecerZerado); guardado na base, então volta se a página recarregar antes
     const aviso = base.avisoZerado && base.avisoZerado.visto !== true ? { epoca: base.avisoZerado.epoca, zeradoEm: base.avisoZerado.zeradoEm, texto: avisoBaseZerada(base.avisoZerado.zeradoEm) } : null;
-    return { state, pending: pending.size, conflicts: [...sessionConflicts], savedConflicts: queue.conflicts.length, notices: [...notices], avisoZerado: aviso, restaurados: restaurados.size };
+    // conflitos guardados lidos na hora: a tela «Alterações guardadas» tira itens da fila sem passar por este motor
+    const guardada = readJson(storage, SYNC_QUEUE_KEY, null);
+    const savedConflicts = Array.isArray(guardada?.conflicts) ? guardada.conflicts.length : queue.conflicts.length;
+    return { state, pending: pending.size, conflicts: [...sessionConflicts], savedConflicts, notices: [...notices], avisoZerado: aviso, restaurados: restaurados.size };
   }
   function setState(next) {
     if (next === "synced" || next === "pending") next = sessionConflicts.size ? "conflict" : pending.size ? "pending" : "synced";
@@ -227,9 +327,97 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   /** Guarda o valor local antes de trocá-lo pelo da nuvem. Sem conseguir guardar, NÃO troca. */
   function archiveConflict(key, localValue, baseVersion, remoteVersion) {
     const entry = { key, localValue, baseVersion, remoteVersion, at: new Date().toISOString() };
-    queue.conflicts = [...queue.conflicts.filter((item) => !(item.key === key && item.localValue === localValue)), entry];
+    queue.conflicts = [...queue.conflicts.filter((item) => !mesmoConflito(item, entry)), entry];
+    conflitosNovos = [...conflitosNovos.filter((item) => !mesmoConflito(item, entry)), entry];
     sessionConflicts.add(key);
     return saveQueue();
+  }
+  /** Item 1: guarda as unidades em conflito verdadeiro (um aluno, um item) de uma junção. Sem conseguir guardar: false. */
+  function guardarUnidades(key, conflitos, baseVersion, remoteVersion) {
+    if (!conflitos.length) return true;
+    const at = new Date().toISOString();
+    for (const c of conflitos) {
+      const entry = { key, id: c.unidade, localValue: c.local === undefined ? null : JSON.stringify(c.local), ...(c.local === undefined ? { removido: true } : {}), temBase: true, baseUnidade: c.base === undefined ? null : JSON.stringify(c.base), baseVersion, remoteVersion, at };
+      queue.conflicts = [...queue.conflicts.filter((item) => !mesmoConflito(item, entry)), entry];
+      conflitosNovos = [...conflitosNovos.filter((item) => !mesmoConflito(item, entry)), entry];
+    }
+    return saveQueue();
+  }
+  /**
+   * Item 1: mudou aqui e na nuvem desde a base. Junta (base × local × nuvem); o resultado vai para este navegador e, se
+   * tem algo daqui, sobe como uma versão nova. O que os dois mudaram na mesma unidade vai antes para a fila (a nuvem fica
+   * naquela unidade). Devolve { feito: false } quando não dá para juntar (sem regra, sem o texto da base, formato
+   * estranho): quem chamou segue como antes. { feito: true, enviar } quando juntou.
+   */
+  function juntarComNuvem(key, local, doc) {
+    // sem o texto da base: só junta se esta aba viu a nuvem SEM o documento (os dois lados o criaram; base vazia)
+    const baseRaw = valorDaBase(key);
+    const semNuvem = !base.docs[key] && isObject(base.semNuvem) && base.semNuvem[key] === true;
+    if (baseRaw === null && !semNuvem) return { feito: false };
+    const nuvemRaw = rawFromCloudValue(doc.value);
+    const juncao = juntarDocumento(key, baseRaw, local, nuvemRaw);
+    if (!juncao) return { feito: false };
+    if (!guardarUnidades(key, juncao.conflitos, base.docs[key]?.version ?? null, doc.version)) {
+      addNotice("Não foi possível guardar uma cópia local; a versão deste computador foi mantida.");
+      sessionConflicts.add(key);
+      return { feito: true, enviar: false };
+    }
+    base.docs[key] = { version: doc.version, hash: documentHash(nuvemRaw) };
+    if (isObject(base.semNuvem)) delete base.semNuvem[key];
+    lembrarBase(key, nuvemRaw);
+    if (juncao.raw !== local) {
+      applyingRemote = true;
+      try { storage.setItem(key, juncao.raw); } finally { applyingRemote = false; }
+      notify(key, local, juncao.raw);
+    }
+    const enviar = documentHash(juncao.raw) !== documentHash(nuvemRaw);
+    if (juncao.aConferir?.length) base.conferirFrequencia = [...new Set([...(Array.isArray(base.conferirFrequencia) ? base.conferirFrequencia : []), ...juncao.aConferir])];
+    if (juncao.conflitos.length) addNotice(AVISO_ALTERACOES_GUARDADAS);
+    if (juncao.conflitos.length) recusadasNaJuncao.add(key);
+    if (juncao.reservasRecusadas?.length) { recusadasNaJuncao.add(key); log(`${key}: reserva de número de remoção recusada (outro computador reservou o mesmo número antes)`); }
+    log(`${key}: juntado com a nuvem${juncao.conflitos.length ? ` (${juncao.conflitos.length} parte(s) mudada(s) nos dois lados ficaram guardadas neste computador)` : ""}`);
+    return { feito: true, enviar };
+  }
+
+  /**
+   * Item 1: as alunas marcadas na junção da frequência (os dois lados acrescentaram as mesmas datas) são conferidas pelo
+   * histórico: para cada dia, a frequência fica com pelo menos tantas datas quantos registros de treino concluído o
+   * histórico tem (Chrome e Firefox concluindo no mesmo dia = duas). Só acrescenta, nunca tira; só mexe nas marcadas.
+   * `terminar`: a leitura foi completa (todos os registros chegaram): a marca sai.
+   */
+  const FREQUENCIA_KEY = "terra-registro-frequencia";
+  function conferirFrequenciaPeloHistorico({ terminar }) {
+    const marcadas = Array.isArray(base.conferirFrequencia) ? base.conferirFrequencia.filter((id) => typeof id === "string" && id) : [];
+    if (!marcadas.length) return;
+    const historico = parseHistorico(storage.getItem(HISTORICO_KEY)) ?? {};
+    const raw = storage.getItem(FREQUENCIA_KEY);
+    let frequencia;
+    try { frequencia = raw === null ? {} : JSON.parse(raw); } catch { return; }
+    if (!isObject(frequencia)) return;
+    let mudou = false;
+    const proxima = { ...frequencia };
+    for (const alunoId of marcadas) {
+      let desta = false;
+      const registros = Object.hasOwn(historico, alunoId) && Array.isArray(historico[alunoId]) ? historico[alunoId] : [];
+      const porDia = new Map();
+      for (const entry of registros) if (typeof entry?.date === "string") porDia.set(entry.date, (porDia.get(entry.date) || 0) + 1);
+      const datas = Object.hasOwn(proxima, alunoId) && Array.isArray(proxima[alunoId]) ? [...proxima[alunoId]] : [];
+      for (const [dia, n] of porDia) {
+        const tem = datas.filter((d) => d === dia).length;
+        for (let i = tem; i < n; i += 1) { datas.push(dia); desta = true; mudou = true; }
+      }
+      if (desta) proxima[alunoId] = datas.sort((a, b) => String(a).localeCompare(String(b)));
+    }
+    if (mudou) {
+      const nextRaw = JSON.stringify(proxima);
+      applyingRemote = true;
+      try { storage.setItem(FREQUENCIA_KEY, nextRaw); } finally { applyingRemote = false; }
+      notify(FREQUENCIA_KEY, raw, nextRaw);
+      mark(FREQUENCIA_KEY);
+      pending.add(FREQUENCIA_KEY);
+      log("frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia");
+    }
+    if (terminar) { delete base.conferirFrequencia; saveBase(); }
   }
 
   function applyRemoteDocument(key, doc) {
@@ -237,36 +425,53 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     applyingRemote = true;
     try { storage.setItem(key, raw); } finally { applyingRemote = false; }
     base.docs[key] = { version: doc.version, hash: documentHash(raw) };
+    lembrarBase(key, raw);
     if (old !== raw) notify(key, old, raw);
   }
 
   // ---------- envio ----------
   async function pushDocument(key) {
     if (SOMENTE_LEITURA.has(key)) return; // o app nunca grava o marcador da época da base
-    const raw = storage.getItem(key);
-    if (raw === null) return; // remoção local não apaga a nuvem
-    const hash = documentHash(raw), known = base.docs[key];
-    if (known && known.hash === hash) return;
-    const value = toJsonbValue(raw).value;
-    const result = known ? await remote.updateDocument(key, value, known.version) : await remote.insertDocument(key, value);
-    if (result.conflict) {
+    // Item 1: recusado porque outro computador gravou antes -> junta e tenta de novo (3 vezes no máximo nesta rodada)
+    for (let tentativa = 0; tentativa < 3; tentativa += 1) {
+      const raw = storage.getItem(key);
+      if (raw === null) return; // remoção local não apaga a nuvem
+      const hash = documentHash(raw), known = base.docs[key];
+      if (known && known.hash === hash) return;
+      const value = toJsonbValue(raw).value;
+      const result = known ? await remote.updateDocument(key, value, known.version) : await remote.insertDocument(key, value);
+      if (!result.conflict) {
+        // a base passa a ser o valor ENVIADO; se o local mudou durante o envio, a próxima rodada manda de novo
+        base.docs[key] = { version: result.version, hash };
+        if (isObject(base.semNuvem)) delete base.semNuvem[key];
+        lembrarBase(key, raw);
+        saveBase();
+        return;
+      }
       const current = await remote.getDocument(key).catch(() => null);
+      // Item 1: documento juntável com o texto da base: junta (mesmo quando o conteúdo ficou igual ao da nuvem, a junção
+      // marca a frequência a conferir pelo histórico); o resultado sobe se tiver algo daqui
+      if (current && temRegraDeJuncao(key) && storage.getItem(key) === raw && (known || base.semNuvem?.[key] === true)) {
+        const juncao = juntarComNuvem(key, raw, current);
+        if (juncao.feito) { saveBase(); if (!juncao.enviar) return; continue; }
+      }
       // Segundo lote (ensaio): outro computador gravou exatamente o mesmo conteúdo (ex.: os dois migraram o documento
       // ao abrir o site novo). Não é conflito: adota a versão da nuvem e segue. Conteúdo diferente continua conflito.
       if (current && documentHash(rawFromCloudValue(current.value)) === hash && storage.getItem(key) === raw) {
         base.docs[key] = { version: current.version, hash };
+        lembrarBase(key, raw);
         saveBase();
         log(`${key}: a nuvem já tinha o mesmo conteúdo`);
         return;
       }
+      // o app gravou de novo enquanto a nuvem respondia: não junta por cima; a próxima rodada envia (e junta) o mais novo
+      if (current && storage.getItem(key) !== raw) { mark(key); return; }
       archiveConflict(key, raw, known?.version ?? null, current?.version ?? null);
       addNotice("Outra pessoa alterou isto. Recarregue para ver a versão mais nova.");
       log(`conflito em ${key}`);
       return;
     }
-    // a base passa a ser o valor ENVIADO; se o local mudou durante o envio, a próxima rodada manda de novo
-    base.docs[key] = { version: result.version, hash };
-    saveBase();
+    mark(key); // a nuvem mudou de novo entre as tentativas: fica na fila para a próxima rodada
   }
 
   function alunosLocais() {
@@ -352,8 +557,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
 
   async function flushNow() {
     if (desatualizado) return; // F2: aba com versão antiga não envia nada
+    juntarBaseGuardada(); // outra aba pode ter enviado (e registrado a versão nova) desde a última vez
     if (state === "initial-upload" || !hydrated) return; // a fila fica guardada até a hidratação completa
     if (pausado && !envioLiberado) return; // C17: restauração em andamento ou pergunta sem resposta
+    adotarPendentesDeOutrasAbas();
     const keys = [...pending];
     let refused = null;
     try {
@@ -448,19 +655,26 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (SOMENTE_LEITURA.has(key)) {
       // marcador da época: a nuvem manda; nunca é reenviado (sem ele na nuvem, a cópia daqui é descartada)
       if (doc) { if (local !== rawFromCloudValue(doc.value) || known?.version !== doc.version) applyRemoteDocument(key, doc); return; }
-      delete base.docs[key];
+      esquecerBase(key);
       if (local !== null) { applyingRemote = true; try { storage.removeItem(key); } finally { applyingRemote = false; } notify(key, local, null); }
       return;
     }
     if (!doc) {
-      if (known) delete base.docs[key]; // sumiu da nuvem (não deveria): volta a ser inserido
+      if (known) esquecerBase(key); // sumiu da nuvem (não deveria): volta a ser inserido
+      // Item 1: a nuvem não tem este documento: se outro computador o criar antes, a junção parte da base vazia
+      if (temRegraDeJuncao(key)) { base.semNuvem = { ...(isObject(base.semNuvem) ? base.semNuvem : {}), [key]: true }; }
       if (local !== null) pending.add(key);
       return;
     }
     const remoteHash = documentHash(rawFromCloudValue(doc.value)), localHash = documentHash(local);
     if (!known) {
-      if (local === null) return applyRemoteDocument(key, doc);
-      if (localHash === remoteHash) { base.docs[key] = { version: doc.version, hash: localHash }; return; }
+      if (local === null) { if (isObject(base.semNuvem)) delete base.semNuvem[key]; return applyRemoteDocument(key, doc); }
+      if (base.semNuvem?.[key] === true && documentHash(local) !== documentHash(rawFromCloudValue(doc.value))) {
+        // Item 1: os dois lados criaram o documento (a nuvem não o tinha quando esta aba leu): junta com a base vazia
+        const juncao = juntarComNuvem(key, local, doc);
+        if (juncao.feito) { if (juncao.enviar) { mark(key); pending.add(key); } return; }
+      }
+      if (localHash === remoteHash) { base.docs[key] = { version: doc.version, hash: localHash }; lembrarBase(key, local); return; }
       // nuvem vence; o valor local fica guardado antes
       const covered = firstContact && coveredByLocalCopy(key, local);
       if (covered || archiveConflict(key, local, null, doc.version)) {
@@ -471,10 +685,20 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       return;
     }
     const localDirty = localHash !== known.hash;
-    if (!localDirty) { if (doc.version !== known.version) applyRemoteDocument(key, doc); return; }
+    if (!localDirty) {
+      if (doc.version !== known.version) applyRemoteDocument(key, doc);
+      else if (valorDaBase(key) === null) lembrarBase(key, local); // Item 1: navegador que abre a versão nova já fica com o texto da base
+      return;
+    }
     if (local === null) return applyRemoteDocument(key, doc); // removido aqui: a nuvem não apaga, então volta
     if (doc.version === known.version) { pending.add(key); return; }
-    // mudou aqui e lá: guarda o local na fila e mostra a versão mais nova
+    // Item 1: mudou aqui e lá: junta por aluno/id; o que os dois mudaram na mesma parte vai para a fila
+    const juncao = juntarComNuvem(key, local, doc);
+    if (juncao.feito) {
+      if (juncao.enviar) { mark(key); pending.add(key); }
+      return;
+    }
+    // sem como juntar: guarda o local inteiro na fila e mostra a versão mais nova
     if (archiveConflict(key, local, known.version, doc.version)) {
       sessionConflicts.delete(key); // resolvido nesta abertura: a versão local está guardada na fila
       applyRemoteDocument(key, doc);
@@ -490,7 +714,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   function reconcileDocumentNuvemVence(key, doc) {
     if (SOMENTE_LEITURA.has(key)) return reconcileDocument(key, doc, false);
     const local = storage.getItem(key);
-    if (!doc) { delete base.docs[key]; return; }
+    if (!doc) { esquecerBase(key); return; }
     if (local !== null && documentHash(local) !== documentHash(rawFromCloudValue(doc.value))) {
       if (!archiveConflict(key, local, base.docs[key]?.version ?? null, doc.version)) {
         sessionConflicts.add(key);
@@ -679,9 +903,11 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       if (epocaTratada !== null && epocaTratada !== info.epoca) {
         // outra aba deste navegador já tratou a época: esta aba recarrega base, fila e dados do armazenamento antes de seguir
         base = { ...emptyBase(), ...readJson(storage, SYNC_BASE_KEY, {}) };
+        baseApagadas.clear(); baseTrocada = false;
         queue = { ...emptyQueue(), ...readJson(storage, SYNC_QUEUE_KEY, {}) };
         pending.clear();
         for (const key of queue.pending) if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
+        conflitosNovos = []; limparConflitos = false; limparPendentes = false; pendTocadas.clear(); // a fila acabou de ser relida
         for (const key of chavesDeDado()) notify(key, null, storage.getItem(key));
       }
       epocaTratada = info.epoca;
@@ -696,7 +922,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const especialTemDado = Boolean(especialLocal && (especialLocal.definitions.length || especialLocal.grants.length));
     const temDados = chaves.some((key) => temConteudo(storage.getItem(key))) || pending.size > 0 || queue.conflicts.length > 0 || especialTemDado;
     if (!temDados) {
-      base = { ...emptyBase(), initialUploadDone: true }; // nuvem zerada é a verdade: o uso normal (cadastrar e subir) vale daqui em diante
+      base = { ...emptyBase(), initialUploadDone: true }; baseTrocada = true; // nuvem zerada é a verdade: o uso normal (cadastrar e subir) vale daqui em diante
       saveBase();
       gravarEpocaVista(info.epoca);
       epocaTratada = info.epoca;
@@ -746,8 +972,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     }
     pending.clear();
     queue.conflicts = [];
+    conflitosNovos = [];
+    limparConflitos = true; // Item 2: a fila guardada também perde os conflitos (eles estão na cópia da época)
     sessionConflicts.clear();
+    if (storage.getItem(SYNC_BASE_VALORES_KEY) !== null) writeJson(storage, SYNC_BASE_VALORES_KEY, { v: 1, docs: {} });
     base = { ...emptyBase(), initialUploadDone: true, avisoZerado: { epoca: info.epoca, zeradoEm: info.zeradoEm, visto: false } };
+    baseTrocada = true;
     saveQueue();
     saveBase();
     gravarEpocaVista(info.epoca); // (c)
@@ -767,6 +997,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   }
   async function hydrateOnce() {
     if (desatualizado) return { status: "outdated" };
+    juntarBaseGuardada();
     let docs, rows;
     try {
       [docs, rows] = await Promise.all([remote.listDocuments(), remote.listHistory({ since: null })]);
@@ -801,6 +1032,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
         else reconcileDocument(key, remoteDocs.get(key), firstContact);
       }
       reconcileHistorico(rows, { full: true, firstContact, nuvemVence });
+      conferirFrequenciaPeloHistorico({ terminar: true });
       base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
       try { await reconcileEspecial(remoteDocs, nuvemVence); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
       if (nuvemVence) {
@@ -830,6 +1062,8 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (desatualizado || state === "initial-upload") return;
     if (pausado) return; // C17: nada chega da nuvem durante a restauração (a verificação final não pode ser atrapalhada)
     if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
+    juntarBaseGuardada();
+    adotarPendentesDeOutrasAbas();
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
     try {
@@ -861,6 +1095,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       const rows = await remote.listHistory({ since: base.historySince });
       if (rows.length) {
         reconcileHistorico(rows, { full: false, firstContact: false });
+        conferirFrequenciaPeloHistorico({ terminar: false });
         base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
       }
       saveBase();
@@ -958,6 +1193,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (!sessionConflicts.has(key) && !pending.has(key) && !localIgualNuvem(key)) markDirty(key);
     await flush();
     if (sessionConflicts.has(key)) return { ok: false, motivo: "conflito" };
+    if (recusadasNaJuncao.delete(key)) return { ok: false, motivo: "conflito" };
     if (pending.has(key) || desatualizado || !localIgualNuvem(key)) return { ok: false, motivo: "sem-resposta" };
     return { ok: true };
   }

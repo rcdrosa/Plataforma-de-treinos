@@ -1,0 +1,28 @@
+# Item 5, depois
+# comando: node --test tests/kids-arquivar-excluir.test.mjs
+✔ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (28.4034ms)
+✔ Supabase falso: Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (1.0243ms)
+✔ Supabase falso: Item 5 (D4): sem partida salva, arquiva (0.2945ms)
+✔ Supabase falso: excluir de vez recusa criança NÃO arquivada (nada é apagado) (1.0223ms)
+✔ Supabase falso: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (1.1951ms)
+✔ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (3.0784ms)
+✔ Supabase falso: excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (2.4679ms)
+✔ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (2.4514ms)
+✔ local (vazio): Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (2.3845ms)
+✔ local (vazio): Item 5 (D4): sem partida salva, arquiva (0.9984ms)
+✔ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (0.9551ms)
+✔ local (vazio): excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.7065ms)
+✔ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (1.1393ms)
+✔ local (vazio): excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (2.3016ms)
+✔ sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona (2.8414ms)
+✔ Item 5 (D4): a rede caiu na conferência da partida: arquivar é recusado dizendo que não deu para conferir; nada muda (1.0863ms)
+✔ Item 5 (D4): sem a atualização 006 (não há tabela de partidas) arquivar é recusado dizendo que não deu para conferir (0.2582ms)
+✔ a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado (0.3537ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 711.6718

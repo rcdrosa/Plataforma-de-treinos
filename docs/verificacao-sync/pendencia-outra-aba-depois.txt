@@ -1,0 +1,14 @@
+✔ duas abas gravando em seguida: nenhuma pendência de envio se perde (6.6401ms)
+✔ conflito guardado por uma aba continua na fila depois de a outra aba gravar (11.1564ms)
+✔ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (2.3264ms)
+✔ a aba que enviou tira da fila só o que chegou à nuvem; o que a outra aba marcou depois sobe junto (1.1151ms)
+✔ base de uma aba não apaga a versão que a outra aba enviou: sem conflito falso ao reabrir nem na aba aberta (1.4989ms)
+✔ pendência deixada por uma aba que fechou é enviada pela outra aba aberta (0.6748ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 910.3247

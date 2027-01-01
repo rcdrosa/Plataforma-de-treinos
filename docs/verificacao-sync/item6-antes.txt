@@ -1,0 +1,35 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-marcas-parada.test.mjs
+
+[passo 68 s] criança criada
+[passo 74 s] dado rolado
+[passo 81 s] mapa aberto
+[passo 81 s] no gelo
+✖ marca de parada: debaixo da névoa fechada não é desenhada; com a névoa aberta em volta, é (81261.0088ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82620.1884
+
+✖ failing tests:
+
+test at tests\navegador-kids-marcas-parada.test.mjs:34:1
+✖ marca de parada: debaixo da névoa fechada não é desenhada; com a névoa aberta em volta, é (81261.0088ms)
+  AssertionError [ERR_ASSERTION]: a marca da parada debaixo da névoa fechada não pode ser desenhada (desenhadas: ["floresta-5","gelo-1"])
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-marcas-parada.test.mjs:66:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

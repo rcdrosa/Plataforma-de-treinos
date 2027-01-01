@@ -1,0 +1,135 @@
+# Item 5, antes: arquivar não conferia a partida salva
+# comando: node --test tests/kids-arquivar-excluir.test.mjs
+✖ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (28.4523ms)
+✖ Supabase falso: Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (0.7252ms)
+✔ Supabase falso: Item 5 (D4): sem partida salva, arquiva (0.1888ms)
+✔ Supabase falso: excluir de vez recusa criança NÃO arquivada (nada é apagado) (0.7091ms)
+✔ Supabase falso: excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.7702ms)
+✔ Supabase falso: excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (1.1021ms)
+✔ Supabase falso: excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (1.7579ms)
+✖ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (1.7647ms)
+✖ local (vazio): Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (0.5936ms)
+✔ local (vazio): Item 5 (D4): sem partida salva, arquiva (0.3162ms)
+✔ local (vazio): excluir de vez recusa criança NÃO arquivada (nada é apagado) (0.6256ms)
+✔ local (vazio): excluir de vez a arquivada apaga as sessões, a fila, a partida e a criança; as do Beto ficam (0.6212ms)
+✔ local (vazio): excluir exercício de vez: só aposentado, nunca o que está em treino não arquivado (diz quais) (0.778ms)
+✔ local (vazio): excluir exercício de vez: recusado quando ele está dentro de um bloco de treino ativo (2º do bloco) (0.662ms)
+✔ sem o 007: estado007 false; arquivar, voltar e excluir recusam com 'falta007'; a lista de crianças funciona (1.2284ms)
+✖ Item 5 (D4): a rede caiu na conferência da partida: arquivar é recusado dizendo que não deu para conferir; nada muda (0.748ms)
+✖ Item 5 (D4): sem a atualização 006 (não há tabela de partidas) arquivar é recusado dizendo que não deu para conferir (0.3019ms)
+✔ a rede caiu: excluir de vez falha com tipo 'rede' e nada é apagado (0.3182ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 12
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1149.8983
+
+✖ failing tests:
+
+test at tests\kids-arquivar-excluir.test.mjs:48:3
+✖ Supabase falso: arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (28.4523ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:54:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:65:3
+✖ Supabase falso: Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (0.7252ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:68:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:48:3
+✖ local (vazio): arquivar e voltar a ativas (a lista diz quem está arquivada; nada é apagado) (1.7647ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:54:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:65:3
+✖ local (vazio): Item 5 (D4): partida salva da criança (deste ou de outro aparelho) recusa arquivar, com o nome; nada muda (0.5936ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:68:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:154:1
+✖ Item 5 (D4): a rede caiu na conferência da partida: arquivar é recusado dizendo que não deu para conferir; nada muda (0.748ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: Não consegui falar com a nuvem: TypeError: Failed to fetch
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:160:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Não consegui falar com a nuvem: TypeError: Failed to fetch
+        at erroTipado (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:57:54)
+        at erroDe (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:75:10)
+        at ok (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:80:93)
+        at async tentar (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:81:47)
+        at async Object.arquivarCrianca (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:357:51)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:160:3)
+        at async Test.run (node:internal/test_runner/test:1454:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\kids-arquivar-excluir.test.mjs:165:1
+✖ Item 5 (D4): sem a atualização 006 (não há tabela de partidas) arquivar é recusado dizendo que não deu para conferir (0.3019ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: Falta aplicar a atualização 007 do banco (arquivar criança e excluir de vez). Avise o Claude do projeto.
+      at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:168:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Falta aplicar a atualização 007 do banco (arquivar criança e excluir de vez). Avise o Claude do projeto.
+        at erroTipado (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:57:54)
+        at falta007 (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:59:24)
+        at exige007 (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:244:63)
+        at async Object.arquivarCrianca (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/src/funcionalidades/kids/repositorio-kids.mjs:357:33)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/kids-arquivar-excluir.test.mjs:168:3)
+        at async Test.run (node:internal/test_runner/test:1454:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }

@@ -23,7 +23,8 @@ export type RepositorioKids = {
   lerPosicao(criancaId: string): Promise<number>;
   gravarPosicao(criancaId: string, posicao: number): Promise<void>;
   listarPraticantes(): Promise<PraticanteLido[]>;
-  arquivarCrianca(id: string): Promise<void>;
+  /** Recusa (erro com a frase para a tela) se a criança tem partida salva, ou se não deu para conferir. */
+  arquivarCrianca(id: string, nome?: string): Promise<void>;
   desarquivarCrianca(id: string): Promise<void>;
   contagemDe(id: string): Promise<ContagemCrianca>;
   excluirCrianca(id: string): Promise<void>;
