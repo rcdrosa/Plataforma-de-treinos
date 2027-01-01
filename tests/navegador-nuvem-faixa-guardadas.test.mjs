@@ -1,10 +1,12 @@
 // E2 (M-20270101-01): a faixa das «Alterações guardadas». Em Segurança dos dados ela diz quantas esperam a decisão
 // («Há N alteração(ões) esperando sua decisão abaixo.») e não cobre nenhum título; nas outras telas continua como era.
+// Item 7B: só o administrador e a tela de escolha de perfil (ninguém entrou) a mostram; o aluno e o treinador, que não
+// podem decidir nada ali, não a veem. O conflito continua guardado e os outros avisos (sem internet…) continuam.
 // Nuvem falsa COM ESTADO como servidor local (dados de demonstração). Espera CONDIÇÕES.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { docsDemonstracao, itemDoAluno, JOY, LIA, PIN_ADMIN, porItens } from "./helpers/conflitos-demonstracao.mjs";
+import { docsDemonstracao, itemDoAluno, JOY, LIA, PIN_ADMIN, PIN_ALUNO, PIN_TREINADOR, porItens, TREINADOR } from "./helpers/conflitos-demonstracao.mjs";
 
 const { iniciarNuvemFalsa } = await import("./helpers/nuvem-falsa-servidor.mjs");
 const nuvem = await iniciarNuvemFalsa({ docs: docsDemonstracao() });
@@ -74,4 +76,60 @@ test("faixa das alterações guardadas: em Segurança dos dados conta as que esp
   // saiu da tela: volta a faixa de sempre
   await aba(a, "Exercícios");
   await a.esperar(`${faixa}===${JSON.stringify(AVISO)}`, 15000);
+});
+
+// guarda cada texto que a faixa mostrou desde que a página abriu (uma faixa que pisca também conta)
+const OBSERVAR = "(()=>{if(window.__faixas)return;window.__faixas=[];const ver=()=>{for(const e of document.querySelectorAll('.restoration-gate-message'))if(!window.__faixas.includes(e.textContent))window.__faixas.push(e.textContent)};new MutationObserver(ver).observe(document,{subtree:true,childList:true,characterData:true});})()";
+const leituras = () => nuvem.estado.eventos.filter((e) => e.tipo === "ler-documentos").length;
+
+test("item 7B: com uma alteração guardada, o aluno e o treinador não veem a faixa; a escolha de perfil e o administrador veem", { timeout: 300_000 }, async () => {
+  const a = navegador.abaInicial;
+  await a.ev(`sessionStorage.removeItem('terra-sessao-acesso-v1');${porItens([itemDoAluno(JOY, "Joyzinha", "2027-01-01T08:30:00.000Z")])}`);
+  await a.send("Page.addScriptToEvaluateOnNewDocument", { source: OBSERVAR });
+  const guardados = async () => (await a.lido("terra-nuvem-fila-v1")).conflicts.length;
+  /** Depois de uma leitura da nuvem completa (o motor já avisou quantos itens há), o que a faixa mostrou até agora. */
+  const mostradas = async () => {
+    const antes = leituras();
+    await a.ev("window.dispatchEvent(new Event('focus'))");
+    for (let i = 0; i < 300 && leituras() === antes; i += 1) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(leituras() > antes, "a aba leu a nuvem");
+    await a.ev("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
+    return a.ev("window.__faixas");
+  };
+
+  // o menu de entrada (antes da plataforma de treinos) não mostra; a escolha de perfil, sim
+  await a.ir(url(""));
+  await a.esperar(a.botao("Abrir Treinos"), 30000);
+  assert.ok(!(await mostradas()).includes(AVISO), "menu de entrada: a faixa não aparece");
+  await a.clicarBotao("Abrir Treinos");
+  await a.esperar(`${faixa}===${JSON.stringify(AVISO)}`, 30000);
+  assert.equal(await a.ev("document.querySelector('.select-screen')!==null"), true, "é a tela de escolha de perfil");
+  await capturar(a, "7b-escolha-de-perfil.png");
+
+  await a.ir(url(`aluno/${JOY.id}`)); await a.pin(PIN_ALUNO);
+  await a.esperar("document.querySelector('.profile-tabs')!==null", 60000);
+  assert.ok(!(await mostradas()).includes(AVISO), "aluno: a faixa não aparece (nem pisca)");
+  await capturar(a, "7b-aluno.png");
+  assert.equal(await guardados(), 1, "a alteração continua guardada");
+  // os outros avisos não mudam: sem internet, o aluno continua sendo avisado
+  await a.send("Network.enable");
+  await a.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await a.ev("window.dispatchEvent(new Event('focus'))");
+  await a.esperar(`${faixa}.startsWith('Sem internet:')`, 30000);
+  await a.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await a.ev("window.dispatchEvent(new Event('focus'))");
+  await a.esperar(`!${faixa}.includes('Sem internet')`, 30000);
+
+  await a.ir(url(`entrar/treinador/${TREINADOR.id}`)); await a.pin(PIN_TREINADOR);
+  await a.esperar("document.querySelector('.admin-tabs')!==null", 60000);
+  assert.ok(!(await mostradas()).includes(AVISO), "treinador: a faixa não aparece (nem pisca)");
+  await capturar(a, "7b-treinador.png");
+  assert.equal(await guardados(), 1, "a alteração continua guardada");
+
+  await a.ev("sessionStorage.removeItem('terra-sessao-acesso-v1')");
+  await a.ir(url("entrar/administrador")); await a.pin(PIN_ADMIN);
+  await a.esperar("document.querySelector('.admin-tabs')!==null", 60000);
+  await a.esperar(`${faixa}===${JSON.stringify(AVISO)}`, 30000);
+  await capturar(a, "7b-administrador.png");
+  assert.equal(await guardados(), 1, "a alteração continua guardada");
 });

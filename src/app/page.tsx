@@ -6,6 +6,8 @@ import { recoverPendingRestoration,sharedRestorationAbaCoordinator } from "../fu
 import { NotificacaoConquistaDialog } from "../funcionalidades/gamificacao/componentes/NotificacaoConquistaDialog";
 import { useAppController } from "./hooks/use-app-controller";
 import { AreaLogada } from "../funcionalidades/area-logada/componentes/AreaLogada";
+import { publicarQuemVeAviso } from "../funcionalidades/nuvem/aviso-guardadas";
+import { allowedAbaTreinador } from "./controle-acesso.mjs";
 import { CloudGate } from "../funcionalidades/nuvem/componentes/CloudGate";
 import { SlowLoadingActions } from "../funcionalidades/nuvem/componentes/SlowLoadingActions";
 import { BACKUP_RESTORATION_JOURNAL_KEY } from "../funcionalidades/backup/contrato-backup.mjs";
@@ -76,6 +78,11 @@ function AplicacaoTerra() {
     treinoEditLoading,
   } = ctx;
 
+  // Item 7B: quem vê a faixa das alterações guardadas: quem pode abrir Segurança dos dados, e a escolha de perfil (ninguém entrou)
+  const podeVerGuardadas = route.accessRole || treinadorStandalone
+    ? treinadorAuthorized && allowedAbaTreinador(currentRole, "security")
+    : tela === "select" && !isAbaAluno;
+  useEffect(() => { publicarQuemVeAviso(podeVerGuardadas); return () => publicarQuemVeAviso(false); }, [podeVerGuardadas]);
 
   return (
     <main className={`app-shell ${tela === "workout" && abaPerfil !== "training" ? "practitioner-neutral-shell" : ""}`}>
