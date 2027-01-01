@@ -48,7 +48,7 @@ type OpcoesConclusaoTreino = { salvarCargasNaoConcluidas?: boolean };
 import { executionCargaSubmissionAllowed, previousExecutionCargas } from "../../funcionalidades/alunos/clareza-experiencia-aluno.mjs";
 import { canChooseOwnTreino, prepareFreeTreinoSelection, projectCicloChronology, letraTreinoForId, prescricaoTreinoSignature } from "../../funcionalidades/treinos/selecao-treino-livre.mjs";
 import { closeDialogAndRestoreFocus } from "../../compartilhado/ui/interacoes-modal.mjs";
-import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, recoverCatalogoExerciciosTransfer, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
+import { CATALOGO_EXERCICIOS_KEY, EXERCICIO_FILTER_OPTIONS_KEY, QUARENTENA_EXERCICIOS_KEY, catalogoComAposentados, referenciasExercicioGuardadas, commitCatalogoExerciciosTransfer, duplicateExercicioCatalogo, exercicioReferenceLocations, filterExerciciosCatalogo, recoverCatalogoExerciciosTransfer, initialExercicioFilterOptions, legacyExercicioDuplicateGroups, mutateFilterOption, normalizeExercicioFilterOptions, opcoesFiltroParaExibir, permanentlyDeleteExercicio, exercicioQuarentena, restoreExercicio, validateExercicioCatalogo } from "../../funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { TREINADORES_STORAGE_KEY, activeTreinadoresForAluno, authorizedAlunosForSession, canAccessAluno, clearAccessSession, completedCiclosForAlunos, normalizePerfisTreinador, prescriptionPractitioners, readAccessSession, resolveAdministrativeAuthPhase, shouldMountAdministrativePainel, treinoIsPrescritoForAlunos, writeAccessSession } from "../../funcionalidades/treinadores/perfis-treinador.mjs";
 import { removeLegacyMenstrualData } from "../../compartilhado/armazenamento/migracoes-privacidade.mjs";
 import { removeLegacyConquistas } from "../../funcionalidades/gamificacao/limpeza-conquistas-legadas.mjs";
@@ -243,6 +243,8 @@ export function useAppController() {
   const catalogoExerciciosLeitura = useMemo(() => catalogoComAposentados(adminExercicios, quarentenaExercicios) as AdminExercicio[], [adminExercicios, quarentenaExercicios]);
   const exercicioAcaoEmAndamento = useRef(false); // C15: trava síncrona de Aposentar/Restaurar/Excluir de vez (duplo clique chega antes de redesenhar)
   const [exercicioFilterOptions, setExercicioFilterOptions] = useStoredJsonState<ExercicioFilterOptions>(EXERCICIO_FILTER_OPTIONS_KEY, initialExercicioFilterOptions() as ExercicioFilterOptions, value => normalizeExercicioFilterOptions(value) as ExercicioFilterOptions);
+  // Item 4: as telas recebem as opções em ordem alfabética; gravar (manageExercicioFilter) usa as de cima, na ordem guardada
+  const exercicioFilterOptionsEmOrdem = useMemo(() => opcoesFiltroParaExibir(exercicioFilterOptions) as ExercicioFilterOptions, [exercicioFilterOptions]);
   const [exercicioSortMode, setExercicioSortMode] = useState<"alphabetical" | "category">("alphabetical");
   const [exercicioSearch, setExercicioSearch] = useState("");
   const [exercicioFilters, setExercicioFilters] = useState({equipment:[] as string[],movementPattern:[] as string[],category:[] as string[],achievementFamily:[] as string[]});
@@ -2502,7 +2504,7 @@ export function useAppController() {
     enterDigit,
     exercicioDeleteConfirmation,
     exercicioEdit,
-    exercicioFilterOptions,
+    exercicioFilterOptions: exercicioFilterOptionsEmOrdem,
     exercicioFilters,
     exercicioFormResetKey,
     bibliotecaExerciciosNotice,
