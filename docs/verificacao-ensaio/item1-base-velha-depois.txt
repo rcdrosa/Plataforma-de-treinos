@@ -1,0 +1,14 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (8.9088ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (2.0142ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (2.2512ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (3.3845ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (2.1132ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (1.4849ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 634.5977

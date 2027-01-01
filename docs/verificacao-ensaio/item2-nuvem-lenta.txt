@@ -1,0 +1,15 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 14 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-excluir-registro-nuvem-lenta.test.mjs
+
+✔ nuvem lenta, «Abrir com os dados deste computador» e excluir: nada se perde; com a sincronização ligada, a exclusão chega à nuvem (23072.4359ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24404.7217

@@ -1,0 +1,80 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 43 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-filtros-ordem-alfabetica.test.mjs
+
+✖ cadastro, biblioteca, edição e «Gerenciar filtros»: opções em ordem alfabética, e o que está guardado não muda (9439.4288ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10691.5299
+
+✖ failing tests:
+
+test at tests\navegador-filtros-ordem-alfabetica.test.mjs:21:1
+✖ cadastro, biblioteca, edição e «Gerenciar filtros»: opções em ordem alfabética, e o que está guardado não muda (9439.4288ms)
+  AssertionError [ERR_ASSERTION]: cadastro
+  + actual - expected
+  
+    [
+  +   'Óculos',
+  +   'saco búlgaro',
+  +   'Nenhum',
+  +   'Peso corporal',
+  +   'Kettlebell',
+  +   'Halter',
+  +   'Barra',
+      'Anilha',
+  +   'Elástico',
+      'Argolas',
+  +   'Barra fixa',
+      'Banco',
+  +   'Caixa',
+  -   'Barra',
+  -   'Barra fixa',
+      'Bola',
+  -   'Caixa',
+      'Corda',
+  -   'Elástico',
+  -   'Halter',
+  -   'Kettlebell',
+  -   'Nenhum',
+  -   'Óculos',
+  -   'Peso corporal',
+  -   'saco búlgaro'
+    ]
+  
+      at conferir (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-filtros-ordem-alfabetica.test.mjs:34:36)
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-filtros-ordem-alfabetica.test.mjs:43:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'Óculos',     'saco búlgaro',
+      'Nenhum',     'Peso corporal',
+      'Kettlebell', 'Halter',
+      'Barra',      'Anilha',
+      'Elástico',   'Argolas',
+      'Barra fixa', 'Banco',
+      'Caixa',      'Bola',
+      'Corda'
+    ],
+    expected: [
+      'Anilha',       'Argolas',
+      'Banco',        'Barra',
+      'Barra fixa',   'Bola',
+      'Caixa',        'Corda',
+      'Elástico',     'Halter',
+      'Kettlebell',   'Nenhum',
+      'Óculos',       'Peso corporal',
+      'saco búlgaro'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

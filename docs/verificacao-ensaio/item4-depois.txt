@@ -1,0 +1,15 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 18 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-filtros-ordem-alfabetica.test.mjs
+
+✔ cadastro, biblioteca, edição e «Gerenciar filtros»: opções em ordem alfabética, e o que está guardado não muda (16334.4063ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17697.5793

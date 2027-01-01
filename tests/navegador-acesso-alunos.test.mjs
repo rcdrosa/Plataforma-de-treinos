@@ -9,6 +9,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { connectBrowser, connectChildPage, delay, startViteApp } from "./helpers/browser.mjs";
+import { iniciarNuvemFalsa } from "./helpers/nuvem-falsa-servidor.mjs";
+import { historicoRow } from "../src/funcionalidades/nuvem/sincronizacao-nuvem.mjs";
 
 let appUrl = process.env.TERRA_E2E_URL;
 let stopApp = async () => {};
@@ -53,7 +55,8 @@ const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,
 
 async function novoNavegador(p, opcoes = {}) {
   const b = await connectBrowser("terra-acesso-");
-  await b.send("Page.addScriptToEvaluateOnNewDocument", { source: semente(p, opcoes) });
+  // com a nuvem falsa, os dados vêm dela (a sessão da equipe é semeada); sem ela, do próprio navegador
+  await b.send("Page.addScriptToEvaluateOnNewDocument", { source: opcoes.scriptSessao ?? semente(p, opcoes) });
   await b.send("Page.addScriptToEvaluateOnNewDocument", { source: espiao(opcoes) });
   return b;
 }
@@ -148,9 +151,28 @@ test("F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição
   } finally { await b.close(); }
 });
 
-test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclusão em duas etapas, troca de perfil e saída", { timeout: 240000 }, async () => {
+// F2 roda com a NUVEM ligada (falsa, local), como no site publicado (M-20261231-02, item 2): a exclusão de registro não passa pela rota
+// antiga /api/workout-history (Worker/D1), que o GitHub Pages não tem. O servidor é trocado por outro com as variáveis da nuvem
+// (dois ao mesmo tempo, na mesma pasta, não sobem) e volta ao de sempre no fim.
+async function comNuvemFalsa(p, fn) {
+  const guardado = new Map(), fingido = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), clear: () => m.clear() });
+  new Function("localStorage", "sessionStorage", semente(p))(fingido(guardado), fingido(new Map()));
+  const docs = Object.fromEntries([...guardado].filter(([k]) => k !== "terra-historico-treinos").map(([k, v]) => [k, JSON.parse(v)]));
+  const history = Object.entries(JSON.parse(guardado.get("terra-historico-treinos"))).flatMap(([nome, lista]) => lista.map((entry) => historicoRow(nome, entry, docs["terra-alunos"])));
+  const nuvem = await iniciarNuvemFalsa({ docs, history });
+  await stopApp();
+  try {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = nuvem.url; process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_chave_de_teste";
+    let app; try { app = await startViteApp(); } finally { delete process.env.NEXT_PUBLIC_SUPABASE_URL; delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; }
+    appUrl = app.url; stopApp = app.stop;
+    await fn(nuvem);
+  } finally { await stopApp(); await nuvem.parar(); const app = await startViteApp(); appUrl = app.url; stopApp = app.stop; }
+}
+
+test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclusão em duas etapas, troca de perfil e saída", { timeout: 360000 }, async () => {
   const p = ids("f2");
-  const b = await novoNavegador(p);
+  await comNuvemFalsa(p, async (nuvem) => {
+  const b = await novoNavegador(p, { scriptSessao: nuvem.scriptSessao });
   try {
     await abrir(b, `/aluno/${p.ana}`, "document.querySelector('.assisted-master-entry input')!==null", 120000);
     assert.equal(await b.evaluate("document.querySelector('.assisted-master-entry .keypad')"), null);
@@ -210,7 +232,10 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     await b.waitFor("document.querySelector('.history-notice')?.textContent.includes('Registro excluído')", 20000);
     assert.deepEqual(await historico(), [`h1-${p.ana}`], "só o registro escolhido sai");
     assert.equal(await b.evaluate("document.querySelectorAll('.history-session-card').length"), 1);
-    assert.equal((await b.evaluate("window.__log()")).filter((x) => x[0] === "fetch" && x[1] === `/api/workout-history?id=h2-${p.ana}` && x[2] === "DELETE").length, 1, "duplo clique apaga o registro remoto uma vez");
+    await b.waitFor("!(JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')||'{}').pending||[]).length&&!(JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')||'{}').exclusoesHistorico||[]).length", 30000);
+    assert.deepEqual(nuvem.apagadas().map((x) => x.id), [`h2-${p.ana}`], "a nuvem marcou como apagado só o registro escolhido");
+    assert.equal(nuvem.estado.eventos.filter((e) => e.tipo === "apagar-historico" && e.ids.includes(`h2-${p.ana}`)).length, 1, "duplo clique apaga o registro na nuvem uma vez");
+    assert.deepEqual((await b.evaluate("window.__log()")).filter((x) => x[0] === "fetch" && x[1].includes("/api/workout-history")), [], "com a nuvem ligada, a rota antiga não é chamada");
 
     // Troca de perfil com o modo ativo: volta ao PIN do outro perfil.
     await b.evaluate(`history.pushState({},'',${js(`/?perfil=${p.bia}`)});dispatchEvent(new PopStateEvent('popstate'))`);
@@ -255,6 +280,7 @@ test("F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclu
     assert.equal(await temSeletor(b, ".profile-tabs"), false, "perfil desativado não continua aberto no modo Mestre");
     assert.equal(await temSeletor(b, ".assisted-master-banner"), false);
   } finally { await b.close(); }
+  });
 });
 
 // C4 (regra do Ricardo, 16/12/2026): o professor também tem a aba Acompanhamento, só com os alunos dele.

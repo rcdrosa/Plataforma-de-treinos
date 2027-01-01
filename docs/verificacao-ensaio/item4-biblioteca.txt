@@ -1,0 +1,71 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/biblioteca-exercicios.test.mjs
+
+✔ nome é obrigatório (1.6726ms)
+✔ lateralidade é obrigatória (0.1566ms)
+✔ tipo de medida é obrigatório (0.1232ms)
+✔ classificações são opcionais (0.2426ms)
+✔ instrução é opcional (0.1334ms)
+✔ instrução respeita 300 caracteres (0.0919ms)
+✔ instrução permanece texto simples (1.3158ms)
+✔ novo catálogo não exige prescrição padrão (0.1649ms)
+✔ exercício antigo continua legível (0.2398ms)
+✔ rep deriva repetições (0.2178ms)
+✔ s deriva tempo (0.0908ms)
+✔ m deriva distância (0.0722ms)
+✔ legado sem unidade usa fallback seguro (0.0837ms)
+✔ nome idêntico é bloqueado (0.0895ms)
+✔ nome ignora caixa (0.0389ms)
+✔ nome ignora acentos (0.0337ms)
+✔ nome ignora espaços extras (0.0606ms)
+✔ edição mantém o próprio nome (0.0352ms)
+✔ conflito com quarentena é bloqueado (0.0623ms)
+✔ duplicidades legadas são apenas relatadas (0.1171ms)
+✔ opções iniciais são idempotentes (1.4096ms)
+✔ exercício aceita uma opção por tipo (0.083ms)
+✔ adiciona opção (0.3308ms)
+✔ impede opção equivalente (0.1939ms)
+✔ renomear preserva ID (0.3059ms)
+✔ arquivar preserva opção (0.1502ms)
+✔ restaura opção (0.5536ms)
+✔ opção em uso não pode ser excluída (0.6193ms)
+✔ opção sem uso pode ser excluída (0.5142ms)
+✔ busca ignora acentos e caixa (0.2286ms)
+✔ OU dentro do mesmo filtro (0.0868ms)
+✔ E entre filtros (0.0921ms)
+✔ limpar filtros mostra todos (0.1637ms)
+✔ sem classificação permanece visível (0.0736ms)
+✔ duplicação é imediata (7.5459ms)
+✔ primeira cópia usa sufixo (0.2789ms)
+✔ cópias são numeradas (0.1819ms)
+✔ cópia recebe ID novo (0.0984ms)
+✔ cópia preserva campos aprovados (0.2479ms)
+✔ cópia não recebe memória ou histórico (0.274ms)
+✔ original permanece intacto (0.1279ms)
+✔ filtros são estado externo à duplicação (0.1167ms)
+✔ remover envia à quarentena (0.2407ms)
+✔ quarentena remove das novas seleções (0.0827ms)
+✔ quarentena preserva referências externas (0.2169ms)
+✔ restaurar preserva ID (0.211ms)
+✔ restauração bloqueia conflito de nome (0.0873ms)
+✔ exclusão exige excluir (0.1031ms)
+✔ exclusão vinculada é bloqueada (0.0468ms)
+✔ exclusão segura remove nunca utilizado (0.0619ms)
+✔ classificações e instrução sobrevivem restauração (0.0837ms)
+✔ referências encontram treino canônico (0.08ms)
+✔ memória usa ID e não é copiada (0.173ms)
+✔ treino antigo não é reescrito pela normalização (0.1137ms)
+✔ prescrição antiga não é reescrita (0.1477ms)
+✔ campos de observações não pertencem ao catálogo (0.0544ms)
+✔ domínio não altera permissões (0.0409ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 329.7588

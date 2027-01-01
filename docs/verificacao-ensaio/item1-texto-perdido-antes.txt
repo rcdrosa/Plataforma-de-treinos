@@ -1,0 +1,71 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (8.7788ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (1.2942ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (2.24ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (3.0946ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (2.3228ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (2.4062ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (2.0772ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (3.8113ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (9.9402ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (9.2739ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (5.7411ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (14.7402ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (7.3462ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (7.9667ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (3.7031ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (5.859ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (4.0016ms)
+✖ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (6.591ms)
+✖ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (0.8831ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 17
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 534.9065
+
+✖ failing tests:
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:164:1
+✖ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (6.591ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'terra-alunos (inteiro)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:179:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'terra-alunos (inteiro)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:183:1
+✖ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (0.8831ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'terra-alunos (inteiro)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:191:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'terra-alunos (inteiro)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

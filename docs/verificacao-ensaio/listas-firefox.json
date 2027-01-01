@@ -1,0 +1,265 @@
+[
+ {
+  "fluxo": "b0-entrar",
+  "navegador": "firefox",
+  "hora": "23:49:30",
+  "dados": null,
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "b1-exercicios",
+  "navegador": "firefox",
+  "hora": "23:49:34",
+  "dados": [
+   {
+    "tela": "cadastro de exercicio",
+    "rotulo": "Exercício unilateral ou bilateral",
+    "opcoes": 2,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "cadastro de exercicio",
+    "rotulo": "Tipo de medida *",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "cadastro de exercicio",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "cadastro de exercicio",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "cadastro de exercicio",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "biblioteca",
+    "rotulo": "Organizar",
+    "opcoes": 2,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "editar exercicio",
+    "rotulo": "Lateralidade",
+    "opcoes": 2,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "editar exercicio",
+    "rotulo": "Tipo de medida",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "editar exercicio",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "editar exercicio",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "editar exercicio",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "abriu": true,
+    "escolheu": true
+   }
+  ],
+  "ok": true,
+  "segundos": 15
+ },
+ {
+  "fluxo": "b2-prescrever",
+  "navegador": "firefox",
+  "hora": "23:49:50",
+  "dados": [
+   {
+    "tela": "prescrever",
+    "rotulo": "Aluno",
+    "opcoes": 1,
+    "abriu": true,
+    "escolheu": null
+   },
+   {
+    "tela": "prescrever",
+    "rotulo": "Nível",
+    "opcoes": 4,
+    "abriu": true,
+    "escolheu": true
+   }
+  ],
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b3-demais-abas",
+  "navegador": "firefox",
+  "hora": "23:49:52",
+  "dados": [
+   {
+    "tela": "Conquistas",
+    "rotulo": "Grupo",
+    "opcoes": 15,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Conquistas",
+    "rotulo": "Tipo",
+    "opcoes": 5,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Conquistas",
+    "rotulo": "Estado",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Conquistas",
+    "rotulo": "Unidade",
+    "opcoes": 11,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Avatares",
+    "rotulo": "Classe",
+    "opcoes": 15,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Avatares",
+    "rotulo": "Avatar",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "Avatares",
+    "rotulo": "Estágio",
+    "opcoes": 6,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Treinador vinculado",
+    "opcoes": 1,
+    "abriu": true,
+    "escolheu": null
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Classe *",
+    "opcoes": 14,
+    "abriu": true,
+    "escolheu": true
+   }
+  ],
+  "ok": true,
+  "segundos": 17
+ },
+ {
+  "fluxo": "b4-aluno",
+  "navegador": "firefox",
+  "hora": "23:50:09",
+  "dados": [
+   {
+    "tela": "aluno profile",
+    "rotulo": "Selecionar mês",
+    "opcoes": 12,
+    "abriu": true,
+    "escolheu": null
+   },
+   {
+    "tela": "aluno profile",
+    "rotulo": "Selecionar ano",
+    "opcoes": 1,
+    "abriu": true,
+    "escolheu": null
+   },
+   {
+    "tela": "aluno history",
+    "rotulo": "Conclusão",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "aluno history",
+    "rotulo": "Ordenação",
+    "opcoes": 2,
+    "abriu": true,
+    "escolheu": true
+   }
+  ],
+  "ok": true,
+  "segundos": 12
+ },
+ {
+  "fluxo": "b5-novo-treino",
+  "navegador": "firefox",
+  "hora": "23:50:21",
+  "dados": [
+   {
+    "tela": "novo treino",
+    "rotulo": "Nível do treino",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   },
+   {
+    "tela": "novo treino",
+    "rotulo": "Unidade",
+    "opcoes": 3,
+    "abriu": true,
+    "escolheu": true
+   }
+  ],
+  "ok": true,
+  "segundos": 5
+ },
+ {
+  "fluxo": "b-resumo",
+  "navegador": "firefox",
+  "hora": "23:50:26",
+  "dados": {
+   "listas": 28,
+   "abriram": 28,
+   "escolheram": 24,
+   "umaOpcaoSo": 4,
+   "desativadas": 0
+  },
+  "ok": true,
+  "segundos": 0
+ }
+]

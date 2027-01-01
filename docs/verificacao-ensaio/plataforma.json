@@ -1,0 +1,1040 @@
+[
+ {
+  "fluxo": "0-entrar",
+  "navegador": "chrome",
+  "hora": "01:24:36",
+  "dados": null,
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "a",
+  "navegador": "chrome",
+  "hora": "01:24:40",
+  "dados": {
+   "recusaSemNome": "Informe o nome completo.",
+   "apelido": "com"
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b1-exercicio",
+  "navegador": "chrome",
+  "hora": "01:24:42",
+  "dados": [
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Exercício unilateral ou bilateral",
+    "opcoes": 2,
+    "valor": "bilateral",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Tipo de medida *",
+    "opcoes": 3,
+    "valor": "repetitions",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "biblioteca de exercícios",
+    "rotulo": "Organizar",
+    "opcoes": 2,
+    "valor": "alphabetical",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Lateralidade",
+    "opcoes": 2,
+    "valor": "bilateral",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Tipo de medida",
+    "opcoes": 3,
+    "valor": "repetitions",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   }
+  ],
+  "ok": true,
+  "segundos": 3
+ },
+ {
+  "fluxo": "b2-treino",
+  "navegador": "chrome",
+  "hora": "01:24:44",
+  "dados": [
+   {
+    "tela": "novo treino",
+    "rotulo": "Nível do treino",
+    "opcoes": 3,
+    "valor": "escudeiro",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "novo treino",
+    "rotulo": "Unidade",
+    "opcoes": 3,
+    "valor": "rep",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "novo treino",
+    "rotulo": "Unidade",
+    "opcoes": 3,
+    "valor": "rep",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   }
+  ],
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b3-demais",
+  "navegador": "chrome",
+  "hora": "01:24:47",
+  "dados": [
+   {
+    "tela": "prescrever",
+    "rotulo": "Aluno",
+    "opcoes": 1,
+    "valor": "practitioner-1798824281156-usfrd",
+    "desativada": false,
+    "abriu": true,
+    "mudou": null
+   },
+   {
+    "tela": "prescrever",
+    "rotulo": "Nível",
+    "opcoes": 4,
+    "valor": "all",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Grupo",
+    "opcoes": 15,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Tipo",
+    "opcoes": 5,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Estado",
+    "opcoes": 3,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Unidade",
+    "opcoes": 11,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Classe",
+    "opcoes": 15,
+    "valor": "acrobata",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Avatar",
+    "opcoes": 3,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Estágio",
+    "opcoes": 6,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Treinador vinculado",
+    "opcoes": 1,
+    "valor": "",
+    "desativada": false,
+    "abriu": true,
+    "mudou": null
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Classe *",
+    "opcoes": 14,
+    "valor": "Aprendiz",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   }
+  ],
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "c",
+  "navegador": "chrome",
+  "hora": "01:24:51",
+  "dados": {
+   "sessoes": 6
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "d",
+  "navegador": "chrome",
+  "hora": "01:24:52",
+  "dados": {
+   "ms": 511,
+   "saida": {
+    "fechou": false,
+    "rotulo": "Fechar treino",
+    "destino": "/"
+   },
+   "antesF5": {
+    "cartoes": 1,
+    "frequencia": 1,
+    "sequenciaFeitas": 1
+   },
+   "depoisF5": {
+    "cartoes": 1,
+    "frequencia": 1,
+    "sequenciaFeitas": 1
+   },
+   "local": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   },
+   "naNuvem": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   }
+  },
+  "ok": true,
+  "segundos": 10
+ },
+ {
+  "fluxo": "b4-listas-aluno",
+  "navegador": "chrome",
+  "hora": "01:25:02",
+  "dados": [
+   {
+    "tela": "perfil do aluno",
+    "rotulo": "Selecionar mês",
+    "opcoes": 12,
+    "valor": "0",
+    "desativada": false,
+    "abriu": true,
+    "mudou": null
+   },
+   {
+    "tela": "perfil do aluno",
+    "rotulo": "Selecionar ano",
+    "opcoes": 1,
+    "valor": "2027",
+    "desativada": false,
+    "abriu": true,
+    "mudou": null
+   },
+   {
+    "tela": "registro de treinos",
+    "rotulo": "Conclusão",
+    "opcoes": 3,
+    "valor": "all",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   },
+   {
+    "tela": "registro de treinos",
+    "rotulo": "Ordenação",
+    "opcoes": 2,
+    "valor": "newest",
+    "desativada": false,
+    "abriu": true,
+    "mudou": true
+   }
+  ],
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "b-resumo",
+  "navegador": "chrome",
+  "hora": "01:25:06",
+  "dados": {
+   "listas": 29,
+   "abriramComMouse": 29
+  },
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "e",
+  "navegador": "chrome",
+  "hora": "01:25:06",
+  "dados": {
+   "um": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   },
+   "dois": {
+    "registros": 2,
+    "frequencia": 2,
+    "ciclo": 2,
+    "xp": 3300,
+    "conquistas": 1
+   },
+   "ancora": "2027-01-01",
+   "texto": "Perfil Treino de hoje Registro de treinos Galeria de conquistas Galeria de conquistas Cada grupo avança com o que você treina. 1 meta alcançada 4 grupos iniciados 18 próximos objetivos Primeira meta em 01/01/2027 Filtrar grupos Todas Em progresso Conquistadas "
+  },
+  "ok": true,
+  "segundos": 5
+ },
+ {
+  "fluxo": "j",
+  "navegador": "chrome",
+  "hora": "01:25:11",
+  "dados": {
+   "destino": "/",
+   "texto": "Academia Terra\nÁrea logada\nSair da conta\nO que você quer abrir hoje?\n\nEscolha um módulo. Para trocar de módulo depois, u",
+   "blocosMarcadosAoReabrir": 0,
+   "antes": {
+    "registros": 2,
+    "frequencia": 2,
+    "ciclo": 2,
+    "xp": 3300,
+    "conquistas": 1
+   },
+   "fim": {
+    "registros": 3,
+    "frequencia": 3,
+    "ciclo": 3,
+    "xp": 4200,
+    "conquistas": 1
+   }
+  },
+  "ok": true,
+  "segundos": 10
+ },
+ {
+  "fluxo": "0-entrar",
+  "navegador": "firefox",
+  "hora": "01:25:22",
+  "dados": null,
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "a",
+  "navegador": "firefox",
+  "hora": "01:25:26",
+  "dados": {
+   "recusaSemNome": "Informe o nome completo.",
+   "apelido": "sem"
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b1-exercicio",
+  "navegador": "firefox",
+  "hora": "01:25:28",
+  "dados": [
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Exercício unilateral ou bilateral",
+    "opcoes": 2,
+    "valor": "bilateral",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Tipo de medida *",
+    "opcoes": 3,
+    "valor": "repetitions",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "cadastro de exercício",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "biblioteca de exercícios",
+    "rotulo": "Organizar",
+    "opcoes": 2,
+    "valor": "alphabetical",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Lateralidade",
+    "opcoes": 2,
+    "valor": "bilateral",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Tipo de medida",
+    "opcoes": 3,
+    "valor": "repetitions",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Equipamento",
+    "opcoes": 13,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Padrão de movimento",
+    "opcoes": 10,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "editar exercício",
+    "rotulo": "Categoria",
+    "opcoes": 8,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   }
+  ],
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b2-treino",
+  "navegador": "firefox",
+  "hora": "01:25:29",
+  "dados": [
+   {
+    "tela": "novo treino",
+    "rotulo": "Nível do treino",
+    "opcoes": 3,
+    "valor": "escudeiro",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "novo treino",
+    "rotulo": "Unidade",
+    "opcoes": 3,
+    "valor": "rep",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "novo treino",
+    "rotulo": "Unidade",
+    "opcoes": 3,
+    "valor": "rep",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   }
+  ],
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "b3-demais",
+  "navegador": "firefox",
+  "hora": "01:25:31",
+  "dados": [
+   {
+    "tela": "prescrever",
+    "rotulo": "Aluno",
+    "opcoes": 2,
+    "valor": "practitioner-1798824281156-usfrd",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "prescrever",
+    "rotulo": "Nível",
+    "opcoes": 4,
+    "valor": "all",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Grupo",
+    "opcoes": 15,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Tipo",
+    "opcoes": 5,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Estado",
+    "opcoes": 3,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "conquistas",
+    "rotulo": "Unidade",
+    "opcoes": 11,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Classe",
+    "opcoes": 15,
+    "valor": "acrobata",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Avatar",
+    "opcoes": 3,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "avatares",
+    "rotulo": "Estágio",
+    "opcoes": 6,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Treinador vinculado",
+    "opcoes": 1,
+    "valor": "",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "novo aluno",
+    "rotulo": "Classe *",
+    "opcoes": 14,
+    "valor": "Aprendiz",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   }
+  ],
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "c",
+  "navegador": "firefox",
+  "hora": "01:25:35",
+  "dados": {
+   "sessoes": 6
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "d",
+  "navegador": "firefox",
+  "hora": "01:25:37",
+  "dados": {
+   "ms": 514,
+   "saida": {
+    "fechou": true,
+    "rotulo": "Fechar treino",
+    "destino": null
+   },
+   "antesF5": {
+    "cartoes": 1,
+    "frequencia": 1,
+    "sequenciaFeitas": 1
+   },
+   "depoisF5": {
+    "cartoes": 1,
+    "frequencia": 1,
+    "sequenciaFeitas": 1
+   },
+   "local": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   },
+   "naNuvem": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   }
+  },
+  "ok": true,
+  "segundos": 12
+ },
+ {
+  "fluxo": "b4-listas-aluno",
+  "navegador": "firefox",
+  "hora": "01:25:49",
+  "dados": [
+   {
+    "tela": "perfil do aluno",
+    "rotulo": "Selecionar mês",
+    "opcoes": 12,
+    "valor": "0",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "perfil do aluno",
+    "rotulo": "Selecionar ano",
+    "opcoes": 1,
+    "valor": "2027",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "registro de treinos",
+    "rotulo": "Conclusão",
+    "opcoes": 3,
+    "valor": "all",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   },
+   {
+    "tela": "registro de treinos",
+    "rotulo": "Ordenação",
+    "opcoes": 2,
+    "valor": "newest",
+    "desativada": false,
+    "abriu": null,
+    "provaEm": "listas-firefox"
+   }
+  ],
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "b-resumo",
+  "navegador": "firefox",
+  "hora": "01:25:51",
+  "dados": {
+   "listas": 29,
+   "prova": "listas-firefox.ensaio.mjs"
+  },
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "e",
+  "navegador": "firefox",
+  "hora": "01:25:51",
+  "dados": {
+   "um": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   },
+   "dois": {
+    "registros": 2,
+    "frequencia": 2,
+    "ciclo": 2,
+    "xp": 3300,
+    "conquistas": 1
+   },
+   "ancora": "2027-01-01",
+   "texto": "Perfil Treino de hoje Registro de treinos Galeria de conquistas Galeria de conquistas Cada grupo avança com o que você treina. 1 meta alcançada 4 grupos iniciados 18 próximos objetivos Primeira meta em 01/01/2027 Filtrar grupos Todas Em progresso Conquistadas "
+  },
+  "ok": true,
+  "segundos": 6
+ },
+ {
+  "fluxo": "j",
+  "navegador": "firefox",
+  "hora": "01:25:57",
+  "dados": {
+   "destino": "/",
+   "texto": "Academia Terra\nÁrea logada\nSair da conta\nO que você quer abrir hoje?\n\nEscolha um módulo. Para trocar de módulo depois, u",
+   "blocosMarcadosAoReabrir": 0,
+   "antes": {
+    "registros": 2,
+    "frequencia": 2,
+    "ciclo": 2,
+    "xp": 3300,
+    "conquistas": 1
+   },
+   "fim": {
+    "registros": 3,
+    "frequencia": 3,
+    "ciclo": 3,
+    "xp": 4200,
+    "conquistas": 1
+   }
+  },
+  "ok": true,
+  "segundos": 12
+ },
+ {
+  "fluxo": "f",
+  "navegador": "chrome+firefox",
+  "hora": "01:26:09",
+  "dados": [
+   {
+    "nome": "Chrome conclui, F5 no Firefox, Firefox conclui",
+    "nuvem": {
+     "registros": 5,
+     "frequencia": 5,
+     "ciclo": 5,
+     "xp": 7500,
+     "conquistas": 2
+    },
+    "telaC": {
+     "cartoes": 5,
+     "frequencia": 5,
+     "sequenciaFeitas": 5
+    },
+    "telaF": {
+     "cartoes": 5,
+     "frequencia": 5,
+     "sequenciaFeitas": 5
+    }
+   }
+  ],
+  "ok": true,
+  "segundos": 23
+ },
+ {
+  "fluxo": "f2-sem-recarregar",
+  "navegador": "chrome+firefox",
+  "hora": "01:26:32",
+  "dados": {
+   "registros": 5,
+   "frequencia": 5,
+   "ciclo": 5,
+   "xp": 7500,
+   "conquistas": 2
+  },
+  "ok": true,
+  "segundos": 17
+ },
+ {
+  "fluxo": "g",
+  "navegador": "chrome",
+  "hora": "01:26:49",
+  "dados": {
+   "antes": {
+    "registros": 5,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "depois": {
+    "registros": 4,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "local": {
+    "registros": 4,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "telaAntes": {
+    "cartoes": 5,
+    "frequencia": 5,
+    "sequenciaFeitas": 5
+   },
+   "telaDepois": {
+    "cartoes": 4,
+    "frequencia": 4,
+    "sequenciaFeitas": 5
+   },
+   "noOutro": 4,
+   "pedidosDeApagar": 1
+  },
+  "ok": true,
+  "segundos": 9
+ },
+ {
+  "fluxo": "g",
+  "navegador": "firefox",
+  "hora": "01:26:58",
+  "dados": {
+   "antes": {
+    "registros": 5,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "depois": {
+    "registros": 4,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "local": {
+    "registros": 4,
+    "frequencia": 5,
+    "ciclo": 5,
+    "xp": 7500,
+    "conquistas": 2
+   },
+   "telaAntes": {
+    "cartoes": 5,
+    "frequencia": 5,
+    "sequenciaFeitas": 5
+   },
+   "telaDepois": {
+    "cartoes": 4,
+    "frequencia": 4,
+    "sequenciaFeitas": 5
+   },
+   "noOutro": 4,
+   "pedidosDeApagar": 1
+  },
+  "ok": true,
+  "segundos": 9
+ },
+ {
+  "fluxo": "l",
+  "navegador": "chrome+firefox",
+  "hora": "01:27:07",
+  "dados": {
+   "quemGuardou": "firefox",
+   "apelidoNaNuvem": "Ana do Firefox"
+  },
+  "ok": true,
+  "segundos": 6
+ },
+ {
+  "fluxo": "i",
+  "navegador": "chrome",
+  "hora": "01:27:13",
+  "dados": {
+   "voltou": true
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "i",
+  "navegador": "firefox",
+  "hora": "01:27:15",
+  "dados": {
+   "voltou": true
+  },
+  "ok": true,
+  "segundos": 4
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "chrome",
+  "hora": "01:27:19",
+  "dados": {
+   "erros": [],
+   "dialogos": [
+    "beforeunload: "
+   ]
+  },
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "firefox",
+  "hora": "01:27:20",
+  "dados": {
+   "erros": [],
+   "dialogos": [
+    "beforeunload: This page is asking you to confirm that you want to leave — information you’ve entered may not be saved."
+   ]
+  },
+  "ok": true,
+  "segundos": 0
+ }
+]

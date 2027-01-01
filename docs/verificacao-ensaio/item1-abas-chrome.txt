@@ -1,0 +1,154 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/abas.ensaio.mjs
+
+[01:45:31] h chrome: ok (807s) {"minutos":10,"medianaPorMinutoMs":[72,76,79,74,77,76,74,72,74,72],"abas":3,"voltas":87,"concluidos":4,"cliques":665,"medianaMs":74,"p95Ms":258,"pior":[{"nome":"concluir treino","ms":1599,"minuto":2},{"nome":"concluir treino","ms":1190,"minuto":3},{"nome":"concluir treino","ms":1168,"minuto":1},{"nome":"concluir treino","ms":1157,"minuto":0},{"nome":"aluno: history","ms":570,"minuto":5}],"maiorPausaDaPaginaMs":41,"gravacoesDeDadoEmUso":{"terra-pendente-conclusao-treino-v1":4,"terra-registro-frequencia":12,"terra-historico-treinos":20,"terra-planos-ciclo":12,"terra-exercicios-cargas":3,"terra-conquistas-ativacoes-v1":1,"terra-conquistas-inventario-v1":4,"terra-alunos":12,"terra-xp-recompensas-v1":12,"terra-conquistas-notificacoes-v1":2},"minutosParado":3,"gravacoesDeDadoParado":{},"gravacoesTecnicasParado":{"terra-nuvem-base-v1":18,"terra-nuvem-fila-v1":18},"eventosDaNuvemNoPeriodoParado"
+{
+ "fluxo": "h",
+ "navegador": "chrome",
+ "hora": "01:45:31",
+ "dados": {
+  "minutos": 10,
+  "medianaPorMinutoMs": [
+   72,
+   76,
+   79,
+   74,
+   77,
+   76,
+   74,
+   72,
+   74,
+   72
+  ],
+  "abas": 3,
+  "voltas": 87,
+  "concluidos": 4,
+  "cliques": 665,
+  "medianaMs": 74,
+  "p95Ms": 258,
+  "pior": [
+   {
+    "nome": "concluir treino",
+    "ms": 1599,
+    "minuto": 2
+   },
+   {
+    "nome": "concluir treino",
+    "ms": 1190,
+    "minuto": 3
+   },
+   {
+    "nome": "concluir treino",
+    "ms": 1168,
+    "minuto": 1
+   },
+   {
+    "nome": "concluir treino",
+    "ms": 1157,
+    "minuto": 0
+   },
+   {
+    "nome": "aluno: history",
+    "ms": 570,
+    "minuto": 5
+   }
+  ],
+  "maiorPausaDaPaginaMs": 41,
+  "gravacoesDeDadoEmUso": {
+   "terra-pendente-conclusao-treino-v1": 4,
+   "terra-registro-frequencia": 12,
+   "terra-historico-treinos": 20,
+   "terra-planos-ciclo": 12,
+   "terra-exercicios-cargas": 3,
+   "terra-conquistas-ativacoes-v1": 1,
+   "terra-conquistas-inventario-v1": 4,
+   "terra-alunos": 12,
+   "terra-xp-recompensas-v1": 12,
+   "terra-conquistas-notificacoes-v1": 2
+  },
+  "minutosParado": 3,
+  "gravacoesDeDadoParado": {},
+  "gravacoesTecnicasParado": {
+   "terra-nuvem-base-v1": 18,
+   "terra-nuvem-fila-v1": 18
+  },
+  "eventosDaNuvemNoPeriodoParado": [
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico",
+   "abertura-ou-leitura",
+   "ler-documentos",
+   "ler-historico"
+  ],
+  "erros": [],
+  "numeros": {
+   "registros": 4,
+   "frequencia": 4,
+   "ciclo": 4,
+   "xp": 5100,
+   "conquistas": 1
+  }
+ },
+ "ok": true,
+ "segundos": 807
+}
+✔ 3 abas por 10 minutos (824961.4051ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 825295.3312
