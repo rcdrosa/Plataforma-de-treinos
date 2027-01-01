@@ -11,6 +11,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SCRIPT_DATA_SIMULADA } from "./data-simulada.mjs";
 
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const chromePath = process.env.TERRA_CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -161,6 +162,7 @@ export async function connectBrowser(perfilPrefix = "terra-browser-") {
     const navigate = async (url) => { await send("Page.navigate", { url }); await waitFor("document.readyState==='complete'", 30000); };
     await send("Page.enable");
     await send("Runtime.enable");
+    if (SCRIPT_DATA_SIMULADA) await send("Page.addScriptToEvaluateOnNewDocument", { source: SCRIPT_DATA_SIMULADA });
     return { browser, profileDir: perfilDir, socket, send, evaluate, waitFor, navigate, close };
   } catch (error) {
     await close(); // falhou ao conectar: não deixa o Chrome aberto nem a pasta para trás
