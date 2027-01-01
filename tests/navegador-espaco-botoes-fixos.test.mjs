@@ -48,6 +48,11 @@ test("com a página no fim, «Registrar erro» não cobre o «⋯» do último t
     for (let i = 0; i < 4; i += 1) await b.evaluate("[...document.querySelectorAll('.keypad button')].find(x=>x.textContent.trim()==='0').click()");
     await b.waitFor("document.querySelector('.profile-tabs')!==null", 60000); await b.evaluate("document.querySelector('.profile-tabs button[data-tab=training]').click()");
     const sobra = await b.evaluate("document.documentElement.scrollHeight-innerHeight"); if (sobra > 0) falhas.push(`tela curta do aluno com ${sobra} px de rolagem vertical`);
+    // telas que já reservavam o próprio espaço (aluno no celular) ou já enchiam a janela (criador de treino): a altura é a mesma sem o espaço novo
+    const aMais = () => b.evaluate("(()=>{const s=document.querySelector('.app-shell'),h=()=>document.documentElement.scrollHeight,c=h();s.style.setProperty('--fim-da-pagina','0px');const d=c-h();s.style.removeProperty('--fim-da-pagina');return d})()");
+    await tamanho(390, 844); const noAluno = await aMais(); if (noAluno) falhas.push(`aluno no celular com ${noAluno} px a mais`);
+    await tamanho(1366, 2400); await abrir("treinador/treinos/novo?perfil=administrador", "document.querySelector('.workout-creator-page .grimoire-form')!==null");
+    const noCriador = await aMais(); if (noCriador) falhas.push(`criador de treino com ${noCriador} px a mais`);
     assert.deepEqual(falhas, []);
   } finally { await b.close(); await app.stop(); }
 });
