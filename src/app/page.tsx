@@ -110,6 +110,9 @@ function AplicacaoTerra() {
         <NotificacaoConquistaDialog items={notificacaoConquistaItems} busy={notificacaoConquistaBusy} onDefer={deferNotificacoesConquista} onAcknowledge={()=>confirmNotificacoesConquista(false)} onOpenGaleria={()=>confirmNotificacoesConquista(true)}/>
       }
 
+      {/* o painel vem ANTES das janelas: quando ele também é janela (volta a /entrar/administrador com a sessão aberta), elas ficam por cima */}
+      {!route.masterConsultation && !criadorTreinoStandalone && mountAdministrativePainel && <PainelTreinador ctx={ctx} />}
+
       <HistoricoDeleteModal ctx={ctx} />
 
       <ExercicioEditModal ctx={ctx} />
@@ -127,8 +130,6 @@ function AplicacaoTerra() {
       <CriadorTreinoExitModal ctx={ctx} />
 
       <PrescricaoConfirmationModal ctx={ctx} />
-
-      {!route.masterConsultation && !criadorTreinoStandalone && mountAdministrativePainel && <PainelTreinador ctx={ctx} />}
 
       <TreinadorActionModal ctx={ctx} />
 
