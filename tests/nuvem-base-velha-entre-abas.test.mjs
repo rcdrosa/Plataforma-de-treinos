@@ -192,3 +192,25 @@ test("texto da base perdido: a aba que o viu repõe na próxima atualização, e
   assert.deepEqual(apelidos(cloud.state.docs.get(ALUNOS).value), { "p-ana": "Aninha", "p-bia": "Bia2" });
 });
 
+
+// Achado do revisor novo (02/01/2027): «o texto guardado é igual ao da nuvem» não prova que a outra aba já aplicou ESTA versão. Um
+// texto velho (outra aba gravou por cima, ou faltou espaço) passa pelo mesmo teste quando a nuvem volta a um conteúdo anterior.
+test("o outro computador exclui o aluno novo e a nuvem volta ao conteúdo de antes: o texto velho não ressuscita o excluído", async () => {
+  for (const motivo of ["outra aba gravou por cima", "faltou espaço"]) for (const comEdicao of [false, true]) {
+    const caso = `${motivo}${comEdicao ? ", com outra mudança daqui ainda sem enviar" : ""}`;
+    const cloud = fakeCloud({ docs: { [ALUNOS]: [{ id: "p-ana", name: "Ana", nickname: "" }], [FREQ]: {} } });
+    const chrome = memoryStorage(), a = aba(cloud, chrome), outro = aba(cloud, memoryStorage());
+    await a.engine.hydrate(); await outro.engine.hydrate();
+    const copiaVelha = chrome.getItem(SYNC_BASE_VALORES_KEY), gravar = chrome.setItem;
+    if (motivo === "faltou espaço") chrome.setItem = (k, v) => { if (k === SYNC_BASE_VALORES_KEY) throw new Error("QuotaExceededError"); gravar.call(chrome, k, v); };
+    a.gravar(ALUNOS, [...ler(chrome, ALUNOS), { id: "p-teste", name: "Teste", nickname: "" }]); await a.engine.flush();
+    if (motivo !== "faltou espaço") chrome.setItem(SYNC_BASE_VALORES_KEY, copiaVelha);
+    await outro.engine.refresh(); outro.gravar(ALUNOS, ler(outro.storage, ALUNOS).filter((x) => x.id !== "p-teste")); await outro.engine.flush();
+    const reaberta = aba(cloud, chrome);
+    if (comEdicao) chrome.setItem(ALUNOS, JSON.stringify(ler(chrome, ALUNOS).map((x) => (x.id === "p-ana" ? { ...x, nickname: "Aninha" } : x))));
+    await reaberta.engine.hydrate(); await reaberta.engine.flush();
+    assert.deepEqual(cloud.state.docs.get(ALUNOS).value.map((x) => x.id), ["p-ana"], `nuvem: ${caso}`);
+    assert.deepEqual(ler(chrome, ALUNOS).map((x) => x.id), ["p-ana"], `aqui: ${caso}`);
+    if (comEdicao) assert.equal(guardadas(chrome).length, 1, "sem o texto da base não dá para juntar: a mudança daqui fica guardada");
+  }
+});

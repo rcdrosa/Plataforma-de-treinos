@@ -61,3 +61,33 @@ test("o registro do outro computador chega DEPOIS da data dele: a abertura segui
   await reaberta.engine.refresh(); await reaberta.engine.flush();
   assert.deepEqual(ler(chrome, FREQ)["p-ana"], TRES); assert.deepEqual(naNuvem(cloud), TRES);
 });
+
+// Dois achados do revisor novo (02/01/2027).
+test("aluna já marcada conclui sem internet e outro documento também mudou: a marca nova não sai na mesma carga", async () => {
+  const cloud = fakeCloud({ docs: { "terra-alunos": [{ id: "p-ana", name: "Ana", role: "practitioner", active: true }], [FREQ]: { "p-ana": ["2026-12-30"] }, "terra-exercicios-cargas": {} } });
+  const chrome = memoryStorage(), antes = aba(cloud, chrome), outra = aba(cloud, memoryStorage());
+  for (const x of [antes, outra]) await x.engine.hydrate();
+  chrome.setItem(SYNC_BASE_KEY, JSON.stringify({ ...ler(chrome, SYNC_BASE_KEY), conferirFrequencia: ["p-ana"] })); // marca de uma junção anterior
+  outra.gravar(FREQ, { "p-ana": ["2026-12-30", DIA] }); outra.gravar("terra-exercicios-cargas", { "p-ana": { x: 1 } }); await outra.engine.flush();
+  concluir(aba(cloud, chrome), "h-chrome"); // sem internet; a aba fechou
+  const reaberta = aba(cloud, chrome); await reaberta.engine.hydrate();
+  outra.gravar(HISTORICO_KEY, { "p-ana": [{ id: "h-firefox", studentId: "p-ana", date: DIA, completedAt: `${DIA}T09:00:00.000Z`, workoutName: "Treino A", blocks: [] }] }); await outra.engine.flush();
+  await reaberta.engine.refresh(); await reaberta.engine.flush();
+  assert.deepEqual(ler(chrome, FREQ)["p-ana"], TRES); assert.deepEqual(naNuvem(cloud), TRES);
+});
+
+test("a internet cai e a aba fecha logo depois da junção: a marca já estava guardada", async () => {
+  const cloud = fakeCloud({ docs: { "terra-alunos": [{ id: "p-ana", name: "Ana", role: "practitioner", active: true }], [FREQ]: { "p-ana": ["2026-12-30"] } } });
+  const chrome = memoryStorage(), outra = aba(cloud, memoryStorage()); let feito = false;
+  const remote = { ...cloud.remote, listHistory: async (...a) => { if (feito) throw Object.assign(new Error("Failed to fetch"), { offline: true }); return cloud.remote.listHistory(...a); },
+    getDocument: async (k) => { const r = await cloud.remote.getDocument(k); if (k === FREQ && !feito) { feito = true; concluir(aluna, "h-chrome"); } return r; } };
+  const engine = createCloudSync({ storage: chrome, remote, timers: noTimers });
+  const aluna = { storage: chrome, engine, gravar: (k, v) => { chrome.setItem(k, JSON.stringify(v)); engine.markDirty(k); } };
+  await engine.hydrate(); await outra.engine.hydrate();
+  concluir(outra, "h-firefox"); await outra.engine.flush();
+  await engine.refresh(); // recebe a frequência, a aluna conclui aqui nesse instante, e a rede cai no histórico
+  assert.ok(feito);
+  const reaberta = aba(cloud, chrome); await reaberta.engine.hydrate(); await reaberta.engine.flush();
+  assert.deepEqual(ler(chrome, HISTORICO_KEY)["p-ana"].length, 2);
+  assert.deepEqual(ler(chrome, FREQ)["p-ana"], TRES); assert.deepEqual(naNuvem(cloud), TRES);
+});

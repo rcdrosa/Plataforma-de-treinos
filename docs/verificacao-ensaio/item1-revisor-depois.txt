@@ -1,0 +1,33 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (10.8613ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (2.289ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (3.021ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (2.4169ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (1.1827ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (2.141ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (1.3447ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (3.3739ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (9.574ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (5.6909ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (6.0015ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (15.7715ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (8.859ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (8.3436ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (3.7831ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (4.1424ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (4.0236ms)
+✔ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (0.6772ms)
+✔ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (0.6584ms)
+✔ o outro computador exclui o aluno novo e a nuvem volta ao conteúdo de antes: o texto velho não ressuscita o excluído (8.1108ms)
+✔ a aba do painel grava a base depois da junção e a aba da aluna fecha: a próxima abertura ainda recupera a data (16.0328ms)
+✔ depois de conferida, a marca sai e a conferência não repete nem soma de novo (4.5043ms)
+✔ o registro do outro computador chega DEPOIS da data dele: a abertura seguinte não desiste de conferir (2.1369ms)
+✔ aluna já marcada conclui sem internet e outro documento também mudou: a marca nova não sai na mesma carga (1.3848ms)
+✔ a internet cai e a aba fecha logo depois da junção: a marca já estava guardada (1.2583ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 610.71

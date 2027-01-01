@@ -1,0 +1,100 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (5.4764ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (1.0934ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (1.5652ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (1.9436ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (1.6914ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (2.1414ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (1.0384ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (2.1396ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (7.014ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (5.8229ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (6.8068ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (9.6971ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (11.6542ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (9.7837ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (4.6854ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (3.7801ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (4.2472ms)
+✔ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (0.9482ms)
+✔ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (2.5077ms)
+✖ o outro computador exclui o aluno novo e a nuvem volta ao conteúdo de antes: o texto velho não ressuscita o excluído (2.1641ms)
+✔ a aba do painel grava a base depois da junção e a aba da aluna fecha: a próxima abertura ainda recupera a data (12.2692ms)
+✔ depois de conferida, a marca sai e a conferência não repete nem soma de novo (2.5774ms)
+✔ o registro do outro computador chega DEPOIS da data dele: a abertura seguinte não desiste de conferir (1.6795ms)
+✖ aluna já marcada conclui sem internet e outro documento também mudou: a marca nova não sai na mesma carga (2.408ms)
+✖ a internet cai e a aba fecha logo depois da junção: a marca já estava guardada (1.7315ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 22
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 646.9273
+
+✖ failing tests:
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:198:1
+✖ o outro computador exclui o aluno novo e a nuvem volta ao conteúdo de antes: o texto velho não ressuscita o excluído (2.1641ms)
+  AssertionError [ERR_ASSERTION]: nuvem: outra aba gravou por cima
+  + actual - expected
+  
+    [
+      'p-ana',
+  +   'p-teste'
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:212:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'p-ana', 'p-teste' ],
+    expected: [ 'p-ana' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-frequencia-tres-abas.test.mjs:66:1
+✖ aluna já marcada conclui sem internet e outro documento também mudou: a marca nova não sai na mesma carga (2.408ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '2026-12-30',
+      '2027-01-01',
+  -   '2027-01-01'
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-frequencia-tres-abas.test.mjs:76:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '2026-12-30', '2027-01-01' ],
+    expected: [ '2026-12-30', '2027-01-01', '2027-01-01' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-frequencia-tres-abas.test.mjs:79:1
+✖ a internet cai e a aba fecha logo depois da junção: a marca já estava guardada (1.7315ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '2026-12-30',
+      '2027-01-01',
+  -   '2027-01-01'
+    ]
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-frequencia-tres-abas.test.mjs:92:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '2026-12-30', '2027-01-01' ],
+    expected: [ '2026-12-30', '2027-01-01', '2027-01-01' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
