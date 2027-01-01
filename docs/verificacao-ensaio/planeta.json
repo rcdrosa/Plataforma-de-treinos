@@ -1,0 +1,88 @@
+[
+ {
+  "fluxo": "k1-entrar-e-jogar",
+  "navegador": "chrome",
+  "hora": "00:00:19",
+  "dados": {
+   "missao": {
+    "baus": 2,
+    "monstros": 1
+   },
+   "bau": "aberto",
+   "posicao": "[null,null,null]",
+   "andou": true
+  },
+  "ok": true,
+  "segundos": 16
+ },
+ {
+  "fluxo": "k2-sair-e-reabrir",
+  "navegador": "chrome",
+  "hora": "00:00:36",
+  "dados": {
+   "mesmaPartida": true,
+   "paradasFeitas": 1
+  },
+  "ok": true,
+  "segundos": 2
+ },
+ {
+  "fluxo": "k3-ate-o-fim",
+  "navegador": "chrome",
+  "hora": "00:00:38",
+  "dados": {
+   "porcentagem": "100%",
+   "resultado": "concluida",
+   "baus": 2,
+   "tempo_s": 37,
+   "cliquesDeMouse": 44,
+   "erros": [],
+   "sorteioTrocado": false
+  },
+  "ok": true,
+  "segundos": 28
+ },
+ {
+  "fluxo": "k1-entrar-e-jogar",
+  "navegador": "firefox",
+  "hora": "00:01:07",
+  "dados": {
+   "missao": {
+    "baus": 2,
+    "monstros": 1
+   },
+   "bau": "aberto",
+   "posicao": "[null,null,null]",
+   "andou": true
+  },
+  "ok": true,
+  "segundos": 22
+ },
+ {
+  "fluxo": "k2-sair-e-reabrir",
+  "navegador": "firefox",
+  "hora": "00:01:29",
+  "dados": {
+   "mesmaPartida": true,
+   "paradasFeitas": 1
+  },
+  "ok": true,
+  "segundos": 5
+ },
+ {
+  "fluxo": "k3-ate-o-fim",
+  "navegador": "firefox",
+  "hora": "00:01:34",
+  "dados": {
+   "porcentagem": "100%",
+   "resultado": "concluida",
+   "baus": 2,
+   "tempo_s": 53,
+   "cliquesDeMouse": 44,
+   "erros": [],
+   "sorteioTrocado": true
+  },
+  "ok": true,
+  "segundos": 39
+ }
+]

@@ -1,0 +1,25 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 37 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/listas-firefox.ensaio.mjs
+
+#< CLIXML
+Firefox 162.0.1 pid 100280
+[23:49:30] b0-entrar firefox: ok (4s) null
+[23:49:34] b1-exercicios firefox: ok (15s) [{"tela":"cadastro de exercicio","rotulo":"Exercício unilateral ou bilateral","opcoes":2,"abriu":true,"escolheu":true},{"tela":"cadastro de exercicio","rotulo":"Tipo de medida *","opcoes":3,"abriu":true,"escolheu":true},{"tela":"cadastro de exercicio","rotulo":"Equipamento","opcoes":13,"abriu":true,"escolheu":true},{"tela":"cadastro de exercicio","rotulo":"Padrão de movimento","opcoes":10,"abriu":true,"escolheu":true},{"tela":"cadastro de exercicio","rotulo":"Categoria","opcoes":8,"abriu":true,"escolheu":true},{"tela":"biblioteca","rotulo":"Organizar","opcoes":2,"abriu":true,"escolheu":true},{"tela":"editar exercicio","rotulo":"Lateralidade","opcoes":2,"abriu":true,"escolheu":true},{"tela":"editar exercicio","rotulo":"Tipo de medida","opcoes":3,"abriu":true,"escolheu":true},{"tela":"editar exercicio","rotulo":"Equipamento","opcoes":13,"abriu":true,"escolheu":true},{"tela":"editar exercic
+[23:49:50] b2-prescrever firefox: ok (2s) [{"tela":"prescrever","rotulo":"Aluno","opcoes":1,"abriu":true,"escolheu":null},{"tela":"prescrever","rotulo":"Nível","opcoes":4,"abriu":true,"escolheu":true}]
+[23:49:52] b3-demais-abas firefox: ok (17s) [{"tela":"Conquistas","rotulo":"Grupo","opcoes":15,"abriu":true,"escolheu":true},{"tela":"Conquistas","rotulo":"Tipo","opcoes":5,"abriu":true,"escolheu":true},{"tela":"Conquistas","rotulo":"Estado","opcoes":3,"abriu":true,"escolheu":true},{"tela":"Conquistas","rotulo":"Unidade","opcoes":11,"abriu":true,"escolheu":true},{"tela":"Avatares","rotulo":"Classe","opcoes":15,"abriu":true,"escolheu":true},{"tela":"Avatares","rotulo":"Avatar","opcoes":3,"abriu":true,"escolheu":true},{"tela":"Avatares","rotulo":"Estágio","opcoes":6,"abriu":true,"escolheu":true},{"tela":"novo aluno","rotulo":"Treinador vinculado","opcoes":1,"abriu":true,"escolheu":null},{"tela":"novo aluno","rotulo":"Classe *","opcoes":14,"abriu":true,"escolheu":true}]
+[23:50:09] b4-aluno firefox: ok (12s) [{"tela":"aluno profile","rotulo":"Selecionar mês","opcoes":12,"abriu":true,"escolheu":null},{"tela":"aluno profile","rotulo":"Selecionar ano","opcoes":1,"abriu":true,"escolheu":null},{"tela":"aluno history","rotulo":"Conclusão","opcoes":3,"abriu":true,"escolheu":true},{"tela":"aluno history","rotulo":"Ordenação","opcoes":2,"abriu":true,"escolheu":true}]
+[23:50:21] b5-novo-treino firefox: ok (5s) [{"tela":"novo treino","rotulo":"Nível do treino","opcoes":3,"abriu":true,"escolheu":true},{"tela":"novo treino","rotulo":"Unidade","opcoes":3,"abriu":true,"escolheu":true}]
+[23:50:26] b-resumo firefox: ok (0s) {"listas":28,"abriram":28,"escolheram":24,"umaOpcaoSo":4,"desativadas":0}
+✔ todas as listas abrem com o mouse no Firefox (85118.5151ms)
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85464.465

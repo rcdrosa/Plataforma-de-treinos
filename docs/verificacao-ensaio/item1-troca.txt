@@ -1,0 +1,63 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 40 copiado(s), 0 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/troca.ensaio.mjs
+
+[01:27:42] preparar chrome+firefox: ok (12s) null
+17:28:04.965 firefox [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:28:05.076 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:28:05.154 firefox [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:28:05.190 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:05.337 firefox [nuvem] terra-exercicios-cargas: juntado com a nuvem
+17:28:05.422 firefox [nuvem] terra-conquistas-ativacoes-v1: juntado com a nuvem
+17:28:05.543 firefox [nuvem] terra-conquistas-inventario-v1: juntado com a nuvem
+17:28:20.902 firefox [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:27:55] volta-1 chrome+firefox: ok (29s) {"registros":2,"frequencia":2,"ciclo":2,"xp":1800,"conquistas":0}
+17:28:32.641 firefox [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:28:32.787 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:28:32.789 firefox [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:28:32.931 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:34.555 chrome [nuvem] terra-conquistas-notificacoes-v1: juntado com a nuvem
+17:28:35.551 firefox [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:28:23] volta-2 chrome+firefox: ok (14s) {"registros":4,"frequencia":4,"ciclo":4,"xp":5100,"conquistas":1}
+17:28:46.916 firefox [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:28:46.993 firefox [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:28:47.153 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:28:47.159 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:28:47.253 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:47.368 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:47.885 chrome [nuvem] terra-alunos: juntado com a nuvem
+17:28:47.912 chrome [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:47.913 chrome [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:28:49.237 firefox [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:28:38] volta-3 chrome+firefox: ok (13s) {"registros":6,"frequencia":6,"ciclo":6,"xp":6900,"conquistas":1}
+17:29:00.464 chrome [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:29:00.556 chrome [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:29:00.666 chrome [nuvem] terra-alunos: juntado com a nuvem
+17:29:00.757 chrome [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:29:01.662 chrome [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:28:51] volta-4 chrome+firefox: ok (13s) {"registros":8,"frequencia":8,"ciclo":8,"xp":8700,"conquistas":1}
+17:29:14.290 firefox [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:29:14.438 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:29:14.461 firefox [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:29:14.591 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:29:17.612 firefox [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:29:04] volta-5 chrome+firefox: ok (14s) {"registros":10,"frequencia":10,"ciclo":10,"xp":12000,"conquistas":2}
+17:29:26.480 firefox [nuvem] terra-registro-frequencia: juntado com a nuvem
+17:29:26.568 firefox [nuvem] terra-planos-ciclo: juntado com a nuvem
+17:29:26.708 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:29:26.726 firefox [nuvem] terra-alunos: juntado com a nuvem
+17:29:26.880 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:29:26.944 firefox [nuvem] terra-xp-recompensas-v1: juntado com a nuvem
+17:29:29.291 firefox [nuvem] frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia
+[01:29:18] volta-6 chrome+firefox: ok (14s) {"registros":12,"frequencia":12,"ciclo":12,"xp":13800,"conquistas":2}
+✔ troca de navegador sem recarregar, repetida (126812.4178ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127169.8794

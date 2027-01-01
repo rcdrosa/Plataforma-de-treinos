@@ -1,0 +1,72 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 32 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/plataforma.ensaio.mjs
+
+navegadores: chrome 159.0.8154.113, firefox 162.0.1
+[23:32:01] 0-entrar chrome: ok (4s) null
+[23:32:05] a chrome: ok (2s) {"recusaSemNome":"Informe o nome completo.","apelido":"com"}
+[23:32:07] b1-exercicio chrome: ok (3s) [{"tela":"cadastro de exercício","rotulo":"Exercício unilateral ou bilateral","opcoes":2,"valor":"bilateral","desativada":false,"abriu":true,"mudou":true},{"tela":"cadastro de exercício","rotulo":"Tipo de medida *","opcoes":3,"valor":"repetitions","desativada":false,"abriu":true,"mudou":true},{"tela":"cadastro de exercício","rotulo":"Equipamento","opcoes":13,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"cadastro de exercício","rotulo":"Padrão de movimento","opcoes":10,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"cadastro de exercício","rotulo":"Categoria","opcoes":8,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"biblioteca de exercícios","rotulo":"Organizar","opcoes":2,"valor":"alphabetical","desativada":false,"abriu":true,"mudou":true},{"tela":"editar exercício","rotulo":"Lateralidade","opcoes":2,"valor":"bilateral","desativada
+[23:32:10] b2-treino chrome: ok (2s) [{"tela":"novo treino","rotulo":"Nível do treino","opcoes":3,"valor":"escudeiro","desativada":false,"abriu":true,"mudou":true},{"tela":"novo treino","rotulo":"Unidade","opcoes":3,"valor":"rep","desativada":false,"abriu":true,"mudou":true},{"tela":"novo treino","rotulo":"Unidade","opcoes":3,"valor":"rep","desativada":false,"abriu":true,"mudou":true}]
+[23:32:12] b3-demais chrome: ok (4s) [{"tela":"prescrever","rotulo":"Aluno","opcoes":1,"valor":"practitioner-1798817526558-j1biv","desativada":false,"abriu":true,"mudou":null},{"tela":"prescrever","rotulo":"Nível","opcoes":4,"valor":"all","desativada":false,"abriu":true,"mudou":true},{"tela":"conquistas","rotulo":"Grupo","opcoes":15,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"conquistas","rotulo":"Tipo","opcoes":5,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"conquistas","rotulo":"Estado","opcoes":3,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"conquistas","rotulo":"Unidade","opcoes":11,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tela":"avatares","rotulo":"Classe","opcoes":15,"valor":"acrobata","desativada":false,"abriu":true,"mudou":true},{"tela":"avatares","rotulo":"Avatar","opcoes":3,"valor":"","desativada":false,"abriu":true,"mudou":true},{"tel
+[23:32:16] c chrome: ok (2s) {"sessoes":6}
+[23:32:18] d chrome: ok (10s) {"ms":486,"saida":{"fechou":false,"rotulo":"Fechar treino","destino":"/"},"antesF5":{"cartoes":1,"frequencia":1,"sequenciaFeitas":1},"depoisF5":{"cartoes":1,"frequencia":1,"sequenciaFeitas":1},"local":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0},"naNuvem":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0}}
+[23:32:28] b4-listas-aluno chrome: ok (3s) [{"tela":"perfil do aluno","rotulo":"Selecionar mês","opcoes":12,"valor":"0","desativada":false,"abriu":true,"mudou":null},{"tela":"perfil do aluno","rotulo":"Selecionar ano","opcoes":1,"valor":"2027","desativada":false,"abriu":true,"mudou":null},{"tela":"registro de treinos","rotulo":"Conclusão","opcoes":3,"valor":"all","desativada":false,"abriu":true,"mudou":true},{"tela":"registro de treinos","rotulo":"Ordenação","opcoes":2,"valor":"newest","desativada":false,"abriu":true,"mudou":true}]
+[23:32:31] b-resumo chrome: ok (0s) {"listas":29,"abriramComMouse":29}
+[23:32:31] e chrome: ok (5s) {"um":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0},"dois":{"registros":2,"frequencia":2,"ciclo":2,"xp":3300,"conquistas":1},"ancora":"2027-01-01","texto":"Perfil Treino de hoje Registro de treinos Galeria de conquistas Galeria de conquistas Cada grupo avança com o que você treina. 1 meta alcançada 4 grupos iniciados 18 próximos objetivos Primeira meta em 01/01/2027 Filtrar grupos Todas Em progresso Conquistadas "}
+[23:32:36] j chrome: ok (10s) {"destino":"/","texto":"Academia Terra\nÁrea logada\nSair da conta\nO que você quer abrir hoje?\n\nEscolha um módulo. Para trocar de módulo depois, u","blocosMarcadosAoReabrir":0,"antes":{"registros":2,"frequencia":2,"ciclo":2,"xp":3300,"conquistas":1},"fim":{"registros":3,"frequencia":3,"ciclo":3,"xp":4200,"conquistas":1}}
+[23:32:48] 0-entrar firefox: ok (5s) null
+[23:32:53] a firefox: ok (2s) {"recusaSemNome":"Informe o nome completo.","apelido":"sem"}
+[23:32:55] b1-exercicio firefox: ok (2s) [{"tela":"cadastro de exercício","rotulo":"Exercício unilateral ou bilateral","opcoes":2,"valor":"bilateral","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"cadastro de exercício","rotulo":"Tipo de medida *","opcoes":3,"valor":"repetitions","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"cadastro de exercício","rotulo":"Equipamento","opcoes":13,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"cadastro de exercício","rotulo":"Padrão de movimento","opcoes":10,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"cadastro de exercício","rotulo":"Categoria","opcoes":8,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"biblioteca de exercícios","rotulo":"Organizar","opcoes":2,"valor":"alphabetical","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"
+[23:32:57] b2-treino firefox: ok (4s) [{"tela":"novo treino","rotulo":"Nível do treino","opcoes":3,"valor":"escudeiro","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"novo treino","rotulo":"Unidade","opcoes":3,"valor":"rep","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"novo treino","rotulo":"Unidade","opcoes":3,"valor":"rep","desativada":false,"abriu":null,"provaEm":"listas-firefox"}]
+[23:33:01] b3-demais firefox: ok (6s) [{"tela":"prescrever","rotulo":"Aluno","opcoes":2,"valor":"practitioner-1798817526558-j1biv","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"prescrever","rotulo":"Nível","opcoes":4,"valor":"all","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"conquistas","rotulo":"Grupo","opcoes":15,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"conquistas","rotulo":"Tipo","opcoes":5,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"conquistas","rotulo":"Estado","opcoes":3,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"conquistas","rotulo":"Unidade","opcoes":11,"valor":"","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"avatares","rotulo":"Classe","opcoes":15,"valor":"acrobata","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"ava
+[23:33:07] c firefox: ok (3s) {"sessoes":6}
+[23:33:10] d firefox: ok (16s) {"ms":591,"saida":{"fechou":true,"rotulo":"Fechar treino","destino":null},"antesF5":{"cartoes":1,"frequencia":1,"sequenciaFeitas":1},"depoisF5":{"cartoes":1,"frequencia":1,"sequenciaFeitas":1},"local":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0},"naNuvem":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0}}
+[23:33:26] b4-listas-aluno firefox: ok (2s) [{"tela":"perfil do aluno","rotulo":"Selecionar mês","opcoes":12,"valor":"0","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"perfil do aluno","rotulo":"Selecionar ano","opcoes":1,"valor":"2027","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"registro de treinos","rotulo":"Conclusão","opcoes":3,"valor":"all","desativada":false,"abriu":null,"provaEm":"listas-firefox"},{"tela":"registro de treinos","rotulo":"Ordenação","opcoes":2,"valor":"newest","desativada":false,"abriu":null,"provaEm":"listas-firefox"}]
+[23:33:28] b-resumo firefox: ok (0s) {"listas":29,"prova":"listas-firefox.ensaio.mjs"}
+[23:33:28] e firefox: ok (9s) {"um":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0},"dois":{"registros":2,"frequencia":2,"ciclo":2,"xp":3300,"conquistas":1},"ancora":"2027-01-01","texto":"Perfil Treino de hoje Registro de treinos Galeria de conquistas Galeria de conquistas Cada grupo avança com o que você treina. 1 meta alcançada 4 grupos iniciados 18 próximos objetivos Primeira meta em 01/01/2027 Filtrar grupos Todas Em progresso Conquistadas "}
+[23:33:37] j firefox: ok (14s) {"destino":"/","texto":"Academia Terra\nÁrea logada\nSair da conta\nO que você quer abrir hoje?\n\nEscolha um módulo. Para trocar de módulo depois, u","blocosMarcadosAoReabrir":0,"antes":{"registros":2,"frequencia":2,"ciclo":2,"xp":3300,"conquistas":1},"fim":{"registros":3,"frequencia":3,"ciclo":3,"xp":4200,"conquistas":1}}
+[23:33:51] f chrome+firefox: ok (30s) [{"nome":"Chrome conclui, F5 no Firefox, Firefox conclui","nuvem":{"registros":5,"frequencia":5,"ciclo":5,"xp":7500,"conquistas":2},"telaC":{"cartoes":5,"frequencia":5,"sequenciaFeitas":5},"telaF":{"cartoes":5,"frequencia":5,"sequenciaFeitas":5}}]
+[23:34:21] f2-sem-recarregar chrome+firefox: FALHOU (43s) "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    5,\n+   4,\n    5,\n-   5\n  ]\n\n    at file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/ensaio/plataforma.ensaio.mjs:167:64\n    at async Object.fluxo (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/ensaio/comum.mjs:59:26)\n    at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/ensaio/plataforma.ensaio.mjs:160:7)\n    at async Test.run (node:internal/test_runner/test:1454:7)\n    at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)"
+[23:35:04] g chrome: ok (11s) {"antes":{"registros":5,"frequencia":5,"ciclo":5,"xp":7500,"conquistas":2},"depois":{"registros":4,"frequencia":5,"ciclo":5,"xp":7500,"conquistas":2},"local":{"registros":4,"frequencia":5,"ciclo":5,"xp":7500,"conquistas":2},"telaAntes":{"cartoes":5,"frequencia":5,"sequenciaFeitas":5},"telaDepois":{"cartoes":4,"frequencia":4,"sequenciaFeitas":5},"noOutro":4,"pedidosDeApagar":2}
+[23:35:15] g firefox: ok (12s) {"antes":{"registros":5,"frequencia":4,"ciclo":5,"xp":7500,"conquistas":2},"depois":{"registros":4,"frequencia":4,"ciclo":5,"xp":7500,"conquistas":2},"local":{"registros":4,"frequencia":4,"ciclo":5,"xp":7500,"conquistas":2},"telaAntes":{"cartoes":5,"frequencia":5,"sequenciaFeitas":5},"telaDepois":{"cartoes":4,"frequencia":4,"sequenciaFeitas":5},"noOutro":4,"pedidosDeApagar":1}
+[23:35:27] l chrome+firefox: FALHOU (35s) "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Salvar aluno' })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"submit\" class=\"primary\">Salvar aluno</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"gr-trainer-main\">…</div> from <div class=\"modal-backdrop\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enable
+[23:36:02] i chrome: ok (2s) {"voltou":true}
+[23:36:04] i firefox: ok (7s) {"voltou":true}
+[23:36:11] erros-de-pagina chrome: ok (0s) {"erros":[],"dialogos":["beforeunload: "]}
+[23:36:11] erros-de-pagina firefox: ok (0s) {"erros":[],"dialogos":["beforeunload: This page is asking you to confirm that you want to leave — information you’ve entered may not be saved."]}
+✖ ensaio pela tela: Chrome e Firefox de verdade (258784.2109ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 259279.0395
+
+✖ failing tests:
+
+test at tests\ensaio\plataforma.ensaio.mjs:15:1
+✖ ensaio pela tela: Chrome e Firefox de verdade (258784.2109ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'f2-sem-recarregar chrome+firefox',
+  +   'l chrome+firefox'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/ensaio/plataforma.ensaio.mjs:232:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'f2-sem-recarregar chrome+firefox', 'l chrome+firefox' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

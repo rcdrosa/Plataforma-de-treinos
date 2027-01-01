@@ -1,0 +1,21 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 44 copiado(s), 4 apagado(s) (4 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/planeta.ensaio.mjs
+
+[00:00:19] k1-entrar-e-jogar chrome: ok (16s) {"missao":{"baus":2,"monstros":1},"bau":"aberto","posicao":"[null,null,null]","andou":true}
+[00:00:36] k2-sair-e-reabrir chrome: ok (2s) {"mesmaPartida":true,"paradasFeitas":1}
+[00:00:38] k3-ate-o-fim chrome: ok (28s) {"porcentagem":"100%","resultado":"concluida","baus":2,"tempo_s":37,"cliquesDeMouse":44,"erros":[],"sorteioTrocado":false}
+[00:01:07] k1-entrar-e-jogar firefox: ok (22s) {"missao":{"baus":2,"monstros":1},"bau":"aberto","posicao":"[null,null,null]","andou":true}
+[00:01:29] k2-sair-e-reabrir firefox: ok (5s) {"mesmaPartida":true,"paradasFeitas":1}
+[00:01:34] k3-ate-o-fim firefox: ok (39s) {"porcentagem":"100%","resultado":"concluida","baus":2,"tempo_s":53,"cliquesDeMouse":44,"erros":[],"sorteioTrocado":true}
+✔ uma partida inteira do Planeta Terrinha (122152.0696ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122531.0345
