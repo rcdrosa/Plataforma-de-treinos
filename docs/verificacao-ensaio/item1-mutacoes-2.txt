@@ -1,0 +1,6 @@
+sem adotar a versão de outra aba (atualizando): 1 teste(s) falham
+sem adotar a versão de outra aba (enviando): 1 teste(s) falham
+texto da base antes do documento na junção: 3 teste(s) falham
+não repõe os textos perdidos: 1 teste(s) falham
+versão igual: não aproveita o texto que chegou: 1 teste(s) falham
+aba não lembra os textos que viu: 2 teste(s) falham

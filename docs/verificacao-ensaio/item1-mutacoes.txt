@@ -1,0 +1,9 @@
+PEGA   1 não relê a base ao decidir: 5 teste(s)
+PEGA   2 resposta velha é aplicada: 1 teste(s)
+PEGA   3 aplicar não grava a base na hora: 1 teste(s)
+PEGA   4 juntar não grava a base na hora: 1 teste(s)
+PEGA   5 marca da frequência só na memória: 1 teste(s)
+PEGA   6 marca nunca sai: 1 teste(s)
+PEGA   7 marca feita na própria leitura já sai: 1 teste(s)
+ESCAPA 8 sem reler a base em cada envio: 0 teste(s)
+8 é equivalente: sem a releitura, a recusa da nuvem leva à mesma releitura logo depois (respostaVelha), com um pedido a mais.

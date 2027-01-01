@@ -1,0 +1,235 @@
+✔ preparar o envio só lê: resume o que vai e mostra o que já existe na nuvem (23.1159ms)
+✔ sem a confirmação explícita nada é enviado (4.1707ms)
+✔ envio confirmado: não troca o que já está na nuvem e confere cada documento e registro (4.1657ms)
+✔ com a opção marcada, substitui os documentos que já existiam (versão nova, não apaga) (2.3384ms)
+✔ a conferência acusa o que não chegou na nuvem (3.1682ms)
+✔ depois do envio a sincronização começa sem trocar nada deste computador (8.5818ms)
+✔ gravador supabase-js: sem substituir, registro repetido é ignorado e imagem existente é mantida (1.2087ms)
+✔ painel de envio: frase de confirmação e nenhuma chave secreta (13.761ms)
+✔ (a) dados antigos + época nova + nuvem sem documentos: o navegador fica vazio, a nuvem continua vazia, nada é enviado, e a cópia fica à parte (12.0383ms)
+✔ o aviso fica até o 'Entendi' (volta se a página recarregar antes) e não aparece de novo depois (1.7677ms)
+✔ (b) navegador novo (sem dado local) com nuvem zerada: só grava a época vista, SEM aviso e SEM cópia (0.7721ms)
+✔ (c) mesma época aberta duas vezes: a segunda não faz nada (não apaga o que já foi cadastrado depois do zerar) (1.138ms)
+✔ (d) depois do zerar, cadastrar um aluno sobe e OUTRO navegador o baixa (2.2573ms)
+✔ (e) SEM época: documento apagado da nuvem continua sendo reenviado como hoje (a proteção não foi enfraquecida) (1.6672ms)
+✔ (f) duas abas abrindo ao mesmo tempo com dados antigos: nada sobe e a cópia não perde documento (2.2075ms)
+✔ (g) versão antiga do app (simulada) é barrada pelo portão: com a mínima 3 na nuvem, a 2 não envia nem recebe (1.0673ms)
+✔ o app NUNCA grava o marcador: nem por gravação local, nem por envio, nem por restauração de backup (2.8621ms)
+✔ conferir a época vista local diferente da nuvem em sessão aberta: o envio é suspenso e a carga trata a época antes (3.6978ms)
+✔ treino concluído DEPOIS do zerar: não apaga nada, não envia nada e avisa (0.883ms)
+✔ sem espaço para a cópia: não apaga e não envia (0.4441ms)
+✔ conquistas especiais (IndexedDB) vão para a cópia e saem do navegador; não sobem (0.5533ms)
+✔ sem marcador na nuvem nada muda: mesmo navegador com dados e nuvem com dados (carga normal) (0.4443ms)
+✔ chaves novas: terra-base-zerada-v1 e terra-base-epoca-vista-v1 são 'exclude'; a cópia terra-descartado-<época>-v1 não bloqueia o backup (0.4703ms)
+✔ a base do motor guarda initialUploadDone depois do zerar (senão a nuvem vazia travaria no 'envio inicial') (0.3869ms)
+✔ (h) edições que estavam na fila de envio (offline, antes do zerar) ficam só na cópia: a fila é esvaziada e nada sobe (2.1166ms)
+✔ o app não consegue trocar o marcador na nuvem nem gravando-o localmente depois da carga (1.1202ms)
+✔ revisão 1.1: gravação feita DURANTE o tratamento (espera das conquistas especiais) também vai para a cópia antes de ser apagada (1.2597ms)
+✔ revisão 1.3: nova tentativa depois de bloqueio copia o valor ATUAL e não perde o anterior (1.4435ms)
+✔ revisão 2.2: marcador ilegível na nuvem NÃO cai no comportamento antigo: nada é apagado nem enviado (0.541ms)
+✔ revisão 2.1: duas abas — a aba antiga, depois de a outra tratar a época, não reenvia o estado antigo (1.3805ms)
+✔ leitura da nuvem em andamento troca a lista local: a exclusão para e não usa número sem confirmação (58.4277ms)
+✔ lista alterada em outro computador antes da gravação final: a exclusão avisa que não terminou; repetir termina com o mesmo número (4.5212ms)
+✔ o MESMO aluno alterado em outro computador antes da gravação final: a exclusão avisa que não terminou; repetir termina com o mesmo número (13.355ms)
+✔ sem nuvem (modo local): segue como antes, sem confirmação (0.3588ms)
+✔ servidor antigo falha antes de anonimizar: nada é anonimizado, a reserva fica para a próxima tentativa (0.298ms)
+✔ documentos do localStorage viram linhas e o histórico não vira documento (234.227ms)
+✔ histórico: uma linha por registro, id repetido mantém o primeiro e avisa, id do praticante pelo nome (184.4763ms)
+✔ texto que não é JSON vira {__raw} e volta idêntico; "1" segue número (209.8692ms)
+✔ imagem especial: 1 imagem com imagePath e sem imageBlob no documento (177.8166ms)
+✔ createRestWriter: apikey no login, Bearer do login, upsert por id, x-upsert nas imagens, sem service-role (276.7283ms)
+✔ o código do envio nunca menciona service-role (12.9747ms)
+✔ limites: 15 s por etapa da nuvem e aviso de demora aos 12 s (1.2681ms)
+✔ withTimeout devolve o valor quando a promessa termina a tempo e avisa o estouro quando não termina (39.5013ms)
+✔ withTimeout não chama o temporizador como método (no navegador isso dá "Illegal invocation") (30.4679ms)
+✔ cenário (b): nuvem lenta demais na primeira carga abre com os dados locais, sem apagar nada (46.4333ms)
+✔ cenário (c): team_members com erro 500 tem saída (login), e team_members sem resposta conta como sem rede (46.2928ms)
+✔ cenário (d): a rede cai depois do login: a carga termina offline e os dados locais ficam intactos (2.7299ms)
+✔ cenário (e): IndexedDB bloqueado por outra aba não prende a coleta de conquistas especiais (43.2184ms)
+✔ cenário (e): com a nuvem cheia, uma coleta de conquistas especiais presa não impede a carga de terminar (60.7335ms)
+✔ toda conexão IndexedDB do app fecha quando outra aba pede versão nova (92.2772ms)
+✔ toda abertura de IndexedDB do app trata "blocked" como erro em vez de esperar para sempre (46.2776ms)
+✔ mensagens em português: senha errada, sem rede, limite, desconhecido (0.977ms)
+✔ login certo e conta na equipe: entra, e a conferência lê a própria linha em team_members (1.5621ms)
+✔ conta fora de team_members: sai da sessão e explica (0.3481ms)
+✔ senha errada e sem rede no login (0.2472ms)
+✔ sessão salva: membro, não membro, sem rede e sem sessão (0.2788ms)
+✖ o site só aceita a chave publicável; sem variáveis, modo local (79.2743ms)
+✔ portão de login e painel da nuvem não citam a chave secreta (14.9117ms)
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (4.9157ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (2.0831ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (2.029ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (2.1442ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (2.0746ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (1.2721ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (1.4363ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (2.2352ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (5.621ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (4.9245ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (4.4198ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (10.8334ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (9.9069ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (8.5356ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (3.7853ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (2.9054ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (3.2063ms)
+✔ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (0.7837ms)
+✔ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (1.6546ms)
+✔ sequência de 30/12 (01:19 a 01:23): nenhuma conclusão ganha deleted_at e a de 01:19 volta para este computador (16.3273ms)
+✔ registro que some deste computador entre duas atualizações não é apagado na nuvem e volta na atualização seguinte (1.3964ms)
+✔ histórico local zerado por uma aba antiga não apaga nada na nuvem (0.6046ms)
+✔ fila antiga (sem lista de exclusões) continua lendo: envios pendentes e conflitos guardados ficam (0.7547ms)
+✔ o site novo exige a versão 4 dos dados ou maior; uma aba com a versão 3 (que apagava por sumiço) não envia nada (2.9491ms)
+✔ (a) excluir registro de treino pela tela: apaga na nuvem, sai da lista de exclusões e não volta (10.1525ms)
+✔ (a) excluir registro que não existe aqui não grava nada (0.4476ms)
+✔ (b) arquivar e excluir aluno de vez: os registros ficam na nuvem, anônimos, e nada é apagado (como antes) (2.612ms)
+✔ (c) excluir o aluno de demonstração: os registros dele são apagados na nuvem e os da Joy ficam (1.6932ms)
+✔ (d) restauração de backup com «Sim»: o que a cópia restaurada não tem é apagado na nuvem (0.9421ms)
+✔ (d') restauração com «Não»: a nuvem vence e nada é apagado nela (1.0265ms)
+✔ (e) descartar grupo em pendentes por nome: apaga na nuvem só os registros descartados (0.8051ms)
+✔ exclusão feita SEM internet ainda apaga quando a internet volta (reabrindo a página), e não ressuscita (0.6124ms)
+✔ duas abas do mesmo navegador: a fila gravada pela outra aba não perde a exclusão registrada (0.5499ms)
+✔ lista de exclusões: grava dentro da fila, sem tocar no resto; fila ilegível não é sobrescrita (0.1627ms)
+✔ exclusão explícita vale mesmo quando a base deste navegador não conhece o registro (0.656ms)
+✔ revisão 1: aba que ainda não conhece o registro (acabou de chegar de outra aba) exclui pela tela: apaga na nuvem e não volta (0.504ms)
+✔ revisão 1b: computador cuja base perdeu o registro (outra aba regravou a base velha): a exclusão explícita ainda apaga (0.4229ms)
+✔ revisão 2: a gravação do histórico falha depois de a exclusão ser registrada: a exclusão sai da lista (o registro continua e não fica marcado) (0.6271ms)
+✔ revisão 2b: exclusão sem internet e depois restauração de backup que TEM o registro («Sim»): o registro fica e a exclusão sai da lista (0.3843ms)
+✔ revisão 2c: exclusão sem internet e depois restauração com «Não» (a nuvem vence): a lista é esvaziada (0.3228ms)
+✔ duas abas gravando em seguida: nenhuma pendência de envio se perde (5.662ms)
+✔ conflito guardado por uma aba continua na fila depois de a outra aba gravar (8.9581ms)
+✔ exclusão explícita do histórico feita numa aba sobrevive à outra aba gravar depois (2.2083ms)
+✔ a aba que enviou tira da fila só o que chegou à nuvem; o que a outra aba marcou depois sobe junto (0.7849ms)
+✔ base de uma aba não apaga a versão que a outra aba enviou: sem conflito falso ao reabrir nem na aba aberta (1.8105ms)
+✔ pendência deixada por uma aba que fechou é enviada pela outra aba aberta (0.5019ms)
+✔ a aba do painel grava a base depois da junção e a aba da aluna fecha: a próxima abertura ainda recupera a data (16.9803ms)
+✔ depois de conferida, a marca sai e a conferência não repete nem soma de novo (2.3009ms)
+✔ o registro do outro computador chega DEPOIS da data dele: a abertura seguinte não desiste de conferir (1.8583ms)
+✔ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (9.6607ms)
+✔ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (7.2045ms)
+✔ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (13.7282ms)
+✔ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (10.9181ms)
+✔ (iii) cenário 2: Chrome conclui e envia; Firefox recarrega (F5) e conclui: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.1701ms)
+✔ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.0772ms)
+✔ (iv) documento de valor único (perfil do administrador) segue como hoje: a nuvem fica e o valor daqui vai inteiro para a fila (0.8811ms)
+✔ (v) fila antiga com conflitos já guardados (documento inteiro) passa a aparecer na tela, sem perda (0.1899ms)
+✔ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (0.2609ms)
+✔ reserva do número de remoção: a junção nunca aceita o mesmo número para dois alunos (o 2º a confirmar recebe conflito) (41.3216ms)
+✔ a tela mostra um resumo legível, com o nome do documento, e nunca o PIN (0.4627ms)
+✔ «Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número (1.1743ms)
+✔ o aviso da barra some quando não sobra nenhuma alteração guardada (0.3722ms)
+✔ a cópia da base tem teto: documento enorme não ocupa o espaço que o app precisa (conflito nele volta ao jeito antigo) (46.1067ms)
+✔ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (5.477ms)
+✔ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (1.1556ms)
+✔ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (1.9992ms)
+✔ toda chamada a /api/workout-history no navegador passa pela porta que respeita a nuvem (4216.9671ms)
+✔ src/compartilhado/armazenamento/armazenamento.ts: com a nuvem ligada, nem a leitura nem a gravação chegam ao fetch do D1 (17.7812ms)
+✔ antes do C17: sem pausa, a restauração já subia sozinha para a nuvem (por isso a pergunta precisa de pausa) (509.0952ms)
+✔ Não: nada vai para a nuvem, nem agora nem ao reabrir; este computador volta a mostrar a nuvem e guarda o restaurado na fila de conflitos (408.0069ms)
+✔ fechar a aba sem responder vale como Não (nada sobe) (378.3543ms)
+✔ Sim: os dados restaurados substituem os da nuvem (documentos e histórico) e continuam aqui ao reabrir (398.8782ms)
+✔ durante a pausa, mudança de outra máquina não entra (a verificação da restauração não é atrapalhada) (77.7527ms)
+✔ restauração que não aconteceu: cancelar a pausa volta tudo ao normal (gravação sobe; reabrir não descarta nada) (77.6904ms)
+✔ mudança feita DURANTE o envio da mesma chave também sobe (não fica parada só neste computador) (3.4593ms)
+✔ hidratação que quebra no meio (navegador sem espaço) não derruba o portão e tenta de novo depois (0.8105ms)
+✔ o cliente do navegador liga a fila de envio mesmo quando a primeira hidratação falha (6.1937ms)
+✔ sem a primeira hidratação (abriu sem internet), nada sobe sozinho para uma nuvem vazia (0.3738ms)
+✔ sem a primeira hidratação, a volta da internet faz a hidratação completa (com a cópia local) antes de enviar (3.2691ms)
+✔ uma chave recusada pela nuvem não trava o envio das outras e continua na fila (0.4951ms)
+✔ sessão expirada ou login sem acesso: aviso claro, fila guardada, nada local apagado (0.3824ms)
+✔ adaptador supabase-js: o status HTTP da resposta chega ao motor (401/403 viram aviso de sessão) (0.3495ms)
+✔ registro de histórico com data impossível não trava o lote: usa o dia de completedAt (o banco recusaria a data) (0.7092ms)
+✔ o envio agendado depois de uma gravação dispara (temporizador padrão, com o setTimeout do Chrome) (32.8305ms)
+✔ primeira abertura numa máquina vazia carrega tudo da nuvem e não envia nada (7.6236ms)
+✔ nuvem vazia e navegador vazio: o que for criado aqui (até restaurar um backup) não sobe sozinho (0.3472ms)
+✔ nuvem vazia e dados neste computador: não envia nada sozinho e não mexe no local (0.1967ms)
+✔ primeiro contato com dados diferentes: guarda a cópia local antes de aplicar a nuvem, e a cópia nunca é sobrescrita (1.262ms)
+✔ navegador sem espaço para a cópia e para a fila: o valor daqui é mantido e o app abre (0.4918ms)
+✔ primeiro contato com uma cópia antiga de outra vez: o valor daqui vai para a fila antes de ser trocado (0.2736ms)
+✔ gravação otimista: envia só o que mudou, com a versão que leu (0.4058ms)
+✔ outra pessoa salvou antes, numa parte diferente: junta (a nuvem fica com as duas mudanças) (2.1891ms)
+✔ conflito: outra pessoa salvou antes, na MESMA parte; a nuvem não é sobrescrita e o valor daqui fica na fila (1.534ms)
+✔ sem eco: o que chega da nuvem não é reenviado, mesmo se o app regravar o mesmo valor (0.9376ms)
+✔ sem internet: a mudança fica na fila guardada e sobe quando a conexão volta (mesmo depois de recarregar) (1.283ms)
+✔ histórico vai registro a registro; remover (exclusão explícita) vira deleted_at e nada é apagado de verdade (1.179ms)
+✔ histórico local ilegível não é trocado nem enviado (0.3794ms)
+✔ chave que não é dado do usuário fica só neste computador; remover uma chave aqui não apaga a nuvem (0.4745ms)
+✔ hash do documento não depende da ordem das chaves (o jsonb reordena) (0.1155ms)
+✔ as chaves novas da sincronização estão classificadas e o backup continua funcionando (7.2355ms)
+✔ conquistas especiais: mesmo formato do envio de backup; só troca aqui se todas as imagens conferem (0.9638ms)
+✔ conquistas especiais sobem (imagem + documentos) e, se diferentes nos dois lados, nada é trocado (0.5956ms)
+✔ adaptador supabase-js: versão otimista, conflito, falta de rede e histórico paginado (0.8165ms)
+✔ o app só grava no localStorage pela porta única (appStorage) (1249.0463ms)
+✔ aviso do topo só aparece quando algo não está sincronizado (0.6514ms)
+✔ senha só pelo teclado: nunca de argumento, variável de ambiente ou arquivo, e nunca impressa (1.2591ms)
+✔ mexe só no documento de teste e só com a chave publicável (0.932ms)
+✖ sem terminal interativo o script recusa e não lê nada (274.9623ms)
+✔ computador com o motor do PR 33 não guarda o cadastro inteiro, e «Usar esta versão» não apaga a mudança do outro (9.9697ms)
+✔ com a versão do site novo na nuvem, a aba na versão 4 para de gravar: nada sobe e a fila dela fica guardada (1.0728ms)
+✔ aba antiga que ficou offline: ao voltar, lê a versão mínima ANTES de enviar (1.591ms)
+✔ aba antiga com mudança não enviada, reaberta no site novo: a nuvem fica intacta e a mudança fica guardada, sem aplicar sozinha (1.7194ms)
+ℹ tests 170
+ℹ suites 0
+ℹ pass 168
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18812.7107
+
+✖ failing tests:
+
+test at tests\login-nuvem.test.mjs:62:1
+✖ o site só aceita a chave publicável; sem variáveis, modo local (79.2743ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@supabase/supabase-js' imported from G:\My Drive\Claude Projects\Plataforma Terra\src\funcionalidades\nuvem\cliente-supabase.ts
+      at Object.getPackageJSONURL (node:internal/modules/package_json_reader:378:9)
+      at packageResolve (node:internal/modules/esm/resolve:751:25)
+      at moduleResolve (node:internal/modules/esm/resolve:840:18)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+      at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+      at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {
+    code: 'ERR_MODULE_NOT_FOUND'
+  }
+
+test at tests\teste-real-nuvem.test.mjs:33:1
+✖ sem terminal interativo o script recusa e não lê nada (274.9623ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Rode no PowerShell/. Input:
+  
+  'node:internal/modules/esm/resolve:989\r\n' +
+    '    throw error;\r\n' +
+    '    ^\r\n' +
+    '\r\n' +
+    "Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@supabase/supabase-js' imported from G:\\My Drive\\Claude Projects\\Plataforma Terra\\scripts\\smoke-cloud.mjs\r\n" +
+    '    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:378:9)\r\n' +
+    '    at packageResolve (node:internal/modules/esm/resolve:751:25)\r\n' +
+    '    at moduleResolve (node:internal/modules/esm/resolve:840:18)\r\n' +
+    '    at defaultResolve (node:internal/modules/esm/resolve:973:11)\r\n' +
+    '    at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)\r\n' +
+    '    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)\r\n' +
+    '    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)\r\n' +
+    '    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)\r\n' +
+    '    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)\r\n' +
+    '    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {\r\n' +
+    "  code: 'ERR_MODULE_NOT_FOUND'\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    'Node.js v26.14.0\r\n'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/teste-real-nuvem.test.mjs:36:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "node:internal/modules/esm/resolve:989\r\n    throw error;\r\n    ^\r\n\r\nError [ERR_MODULE_NOT_FOUND]: Cannot find package '@supabase/supabase-js' imported from G:\\My Drive\\Claude Projects\\Plataforma Terra\\scripts\\smoke-cloud.mjs\r\n    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:378:9)\r\n    at packageResolve (node:internal/modules/esm/resolve:751:25)\r\n    at moduleResolve (node:internal/modules/esm/resolve:840:18)\r\n    at defaultResolve (node:internal/modules/esm/resolve:973:11)\r\n    at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)\r\n    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)\r\n    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)\r\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)\r\n    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)\r\n    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {\r\n  code: 'ERR_MODULE_NOT_FOUND'\r\n}\r\n\r\nNode.js v26.14.0\r\n",
+    expected: /Rode no PowerShell/,
+    operator: 'match',
+    diff: 'simple'
+  }

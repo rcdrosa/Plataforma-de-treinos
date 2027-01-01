@@ -1,0 +1,27 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (6.3647ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (2.0839ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (4.5266ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (3.3269ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (2.2935ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (2.0466ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (1.6308ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (3.0819ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (8.8453ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (11.4525ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (10.0414ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (19.6156ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (16.3077ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (14.1225ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (3.5222ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (7.0522ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (começando a enviar): em nenhum ponto guarda o documento inteiro (3.5624ms)
+✔ a aba B termina o envio no meio do envio da aba A e o texto da base se perdeu: a aba A continua da versão nova (0.7734ms)
+✔ texto da base perdido: a aba que o viu repõe na próxima atualização, e a aba que nunca o viu consegue juntar (1.7126ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 598.9737

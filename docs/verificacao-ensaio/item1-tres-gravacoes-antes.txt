@@ -1,0 +1,135 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (3.9359ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (0.8123ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (1.4487ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (1.5906ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (0.9683ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (0.7559ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (1.4512ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (1.7029ms)
+✖ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (11.5278ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (4.3245ms)
+✖ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (13.3525ms)
+✖ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (8.8338ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (2.7373ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (3.0564ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 11
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 429.1952
+
+✖ failing tests:
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:149:3
+✖ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (11.5278ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     aqui: {
+  +       'p-ana': '',
+  +       'p-bia': 'Bi'
+  +     },
+  +     corte: 1,
+  +     depois: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     logo: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     nuvem: {
+  +       'p-ana': '',
+  +       'p-bia': 'Bi'
+  +     }
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:156:69)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { corte: 1, logo: [Array], depois: [Array], aqui: [Object], nuvem: [Object] } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:149:3
+✖ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (13.3525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     aqui: {
+  +       'p-ana': 'Aninha',
+  +       'p-bia': 'B1'
+  +     },
+  +     corte: 0,
+  +     depois: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     logo: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     nuvem: {
+  +       'p-ana': 'Aninha',
+  +       'p-bia': 'Bi'
+  +     }
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:156:69)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { corte: 0, logo: [Array], depois: [Array], aqui: [Object], nuvem: [Object] } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\nuvem-base-velha-entre-abas.test.mjs:149:3
+✖ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (8.8338ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     aqui: {
+  +       'p-ana': 'Aninha',
+  +       'p-bia': 'B1'
+  +     },
+  +     corte: 0,
+  +     depois: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     logo: [
+  +       'terra-alunos (inteiro)'
+  +     ],
+  +     nuvem: {
+  +       'p-ana': 'Aninha',
+  +       'p-bia': 'Bi'
+  +     }
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-base-velha-entre-abas.test.mjs:156:69)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { corte: 0, logo: [Array], depois: [Array], aqui: [Object], nuvem: [Object] } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

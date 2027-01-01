@@ -1,0 +1,22 @@
+✔ a aba B recebe a versão nova enquanto a aba A espera a resposta: nada vai para as alterações guardadas (6.0754ms)
+✔ a aba B ainda está no meio da atualização dela (aplicou um documento, espera o próximo): nada é guardado (1.6809ms)
+✔ a aba B recebe a versão nova E muda outro aluno, ainda sem enviar: a mudança continua aqui e chega à nuvem (3.4079ms)
+✔ a aba A envia enquanto a aba B já levou a mudança das duas: a resposta atrasada não volta a base para trás (1.3187ms)
+✔ o mesmo na carga inicial: outra aba atualiza enquanto esta ainda lê a nuvem (1.04ms)
+✔ documento recriado na nuvem com número de versão menor continua sendo recebido (0.7513ms)
+✔ a aba B juntou uma mudança daqui com a da nuvem e ainda espera o próximo documento: a aba A não guarda nada inteiro (0.9246ms)
+✔ outra aba regrava os textos da base com uma cópia velha: a aba que tem o texto certo ainda junta, não guarda o documento inteiro (2.0953ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (10.8496ms)
+✔ a aba B está no meio de receber um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (6.0374ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (17.1517ms)
+✔ a aba B está no meio de juntar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (14.7311ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (atualizando): em nenhum ponto guarda o documento inteiro (5.5673ms)
+✔ a aba B está no meio de enviar um documento e a aba A lê (enviando): em nenhum ponto guarda o documento inteiro (3.5483ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 615.0673

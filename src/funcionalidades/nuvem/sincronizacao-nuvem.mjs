@@ -246,9 +246,19 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       if ((isSyncedKey(key) && !SOMENTE_LEITURA.has(key)) || key === ESPECIAL_SYNC_KEY) pending.add(key);
     }
   }
+  // Ensaio de 01/01/2027: a marca «conferir a frequência desta aluna pelo histórico» também é do navegador, não da aba. Vale a
+  // lista GUARDADA, mais o que esta aba marcou, menos o que ela acabou de conferir. Antes só ia a cópia da aba: o painel do
+  // administrador gravava a base sem a marca, a aba da aluna fechava e a frequência perdia um treino.
+  const marcasNovas = new Set(), marcasConferidas = new Set();
+  const textos = (v) => (Array.isArray(v) ? v.filter((id) => typeof id === "string" && id) : []);
+  function juntarMarcasDeFrequencia(guardada) {
+    const marcas = [...new Set([...textos(guardada?.conferirFrequencia), ...marcasNovas])].filter((id) => !marcasConferidas.has(id));
+    if (marcas.length) base.conferirFrequencia = marcas; else delete base.conferirFrequencia;
+  }
   function juntarBaseGuardada() {
     if (baseTrocada) return;
     const guardada = readJson(storage, SYNC_BASE_KEY, null);
+    juntarMarcasDeFrequencia(guardada);
     if (!isObject(guardada) || !isObject(guardada.docs)) return;
     for (const [key, outro] of Object.entries(guardada.docs)) {
       if (key === "__proto__" || baseApagadas.has(key) || !isObject(outro) || typeof outro.version !== "number" || typeof outro.hash !== "string") continue;
@@ -259,9 +269,40 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   const saveBase = () => {
     juntarBaseGuardada();
     const ok = writeJson(storage, SYNC_BASE_KEY, base);
-    if (ok) { baseApagadas.clear(); baseTrocada = false; }
+    if (ok) { baseApagadas.clear(); baseTrocada = false; marcasNovas.clear(); marcasConferidas.clear(); }
     return ok;
   };
+  // Ensaio de 01/01/2027: entre pedir um documento à nuvem e receber a resposta, outra aba deste navegador pode ter aplicado
+  // (ou enviado) uma versão mais nova. Quem decide relê a base guardada NA HORA, e quem muda um documento grava a base dele
+  // no mesmo instante: documento, texto da base e versão nunca ficam desencontrados entre as abas.
+  const versaoDaBase = (key) => (Object.hasOwn(base.docs, key) && typeof base.docs[key]?.version === "number" ? base.docs[key].version : 0);
+  /** Relê a base guardada; true se outra aba passou à frente da versão `antes` e a resposta `doc` ficou velha. */
+  function respostaVelha(key, doc, antes) {
+    juntarBaseGuardada();
+    const agora = versaoDaBase(key);
+    return agora > antes && (doc?.version ?? 0) < agora;
+  }
+  // Receber ou juntar são três gravações seguidas, sempre nesta ordem: documento, texto da base, versão. Outra aba (outro
+  // processo) pode ler no meio. Texto da base igual ao que a nuvem acabou de mandar, com a versão ainda velha: a outra aba já
+  // pôs esta versão no documento e só falta a última gravação. Adota a versão; o que houver a mais aqui segue como mudança daqui.
+  // Versão igual e mesmo texto: a outra aba já terminou; o texto da base é este que chegou (repõe, se ele se perdeu).
+  function adotarDeOutraAba(key, doc) {
+    if (!doc || !temRegraDeJuncao(key) || !versaoDaBase(key) || doc.version < versaoDaBase(key)) return false;
+    const raw = rawFromCloudValue(doc.value), hash = documentHash(raw);
+    if (doc.version === versaoDaBase(key)) { if (hash !== base.docs[key].hash) return false; lembrarBase(key, raw); return true; }
+    const valores = lerValores();
+    if (!Object.hasOwn(valores.docs, key) || documentHash(valores.docs[key]) !== hash) return false;
+    base.docs[key] = { version: doc.version, hash };
+    saveBase();
+    return true;
+  }
+  /** Este documento (texto `raw`) é o da nuvem na versão `version`. Não volta atrás se outra aba já levou uma mais nova. */
+  function fixarBase(key, version, raw, antes) {
+    if (respostaVelha(key, { version }, antes)) return;
+    base.docs[key] = { version, hash: documentHash(raw) };
+    lembrarBase(key, raw);
+    saveBase();
+  }
   // A1: a lista de exclusões explícitas é gravada por quem exclui (app, outra aba) direto na fila guardada; o motor
   // nunca a guarda na memória: a cada gravação da fila ela é relida e mantida como está.
   const mesmoConflito = (a, b) => a.key === b.key && (a.id ?? null) === (b.id ?? null) && a.localValue === b.localValue;
@@ -284,10 +325,13 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return ok;
   };
   // Item 1: o texto da base de cada documento juntável (só vale quando o hash confere com base.docs). Lido e gravado na
-  // hora, sem cópia na memória (outra aba pode ter mudado).
+  // hora (outra aba pode ter mudado). O navegador não tem trava entre abas: duas gravações no mesmo instante e a última leva o
+  // texto velho dos outros documentos. Por isso a aba também lembra os textos que ELA viu; só valem quando o hash confere.
+  const textosVistos = new Map();
   const lerValores = () => { const v = readJson(storage, SYNC_BASE_VALORES_KEY, null); return isObject(v) && isObject(v.docs) ? v : { v: 1, docs: {} }; };
   function lembrarBase(key, raw) {
     if (!temRegraDeJuncao(key) || typeof raw !== "string") return;
+    textosVistos.set(key, raw);
     const valores = lerValores();
     if (Object.hasOwn(valores.docs, key) && valores.docs[key] === raw) return;
     valores.docs[key] = raw;
@@ -298,10 +342,20 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     }
     if (!writeJson(storage, SYNC_BASE_VALORES_KEY, valores)) log(`base de ${key} não coube no navegador: um conflito nele vai inteiro para a fila, como antes`);
   }
-  function valorDaBase(key) {
+  /** Repõe os textos da base que esta aba viu, ainda valem (o hash confere) e outra aba levou embora ao gravar por cima. */
+  function reporTextosDaBase() {
+    const valores = lerValores();
+    for (const [key, raw] of textosVistos) if (valores.docs[key] !== raw && base.docs[key]?.hash === documentHash(raw)) lembrarBase(key, raw);
+  }
+  function textoDaBaseGuardado(key) {
     const known = base.docs[key], valores = lerValores();
     const raw = Object.hasOwn(valores.docs, key) ? valores.docs[key] : null;
     return known && typeof raw === "string" && documentHash(raw) === known.hash ? raw : null;
+  }
+  function valorDaBase(key) {
+    const guardado = textoDaBaseGuardado(key), visto = textosVistos.get(key);
+    if (guardado !== null) return guardado;
+    return base.docs[key] && visto !== undefined && documentHash(visto) === base.docs[key].hash ? visto : null;
   }
   // A1: registros que sumiram daqui sem exclusão explícita e foram trazidos de volta da nuvem nesta aba
   const restaurados = new Set();
@@ -364,14 +418,17 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     }
     base.docs[key] = { version: doc.version, hash: documentHash(nuvemRaw) };
     if (isObject(base.semNuvem)) delete base.semNuvem[key];
-    lembrarBase(key, nuvemRaw);
+    // o documento vem ANTES do texto da base (ver adotarDeOutraAba)
     if (juncao.raw !== local) {
       applyingRemote = true;
       try { storage.setItem(key, juncao.raw); } finally { applyingRemote = false; }
-      notify(key, local, juncao.raw);
     }
+    lembrarBase(key, nuvemRaw);
+    saveBase();
+    if (juncao.raw !== local) notify(key, local, juncao.raw);
     const enviar = documentHash(juncao.raw) !== documentHash(nuvemRaw);
-    if (juncao.aConferir?.length) base.conferirFrequencia = [...new Set([...(Array.isArray(base.conferirFrequencia) ? base.conferirFrequencia : []), ...juncao.aConferir])];
+    for (const id of juncao.aConferir ?? []) { marcasNovas.add(id); marcasConferidas.delete(id); }
+    if (juncao.aConferir?.length) base.conferirFrequencia = [...new Set([...textos(base.conferirFrequencia), ...juncao.aConferir])];
     if (juncao.conflitos.length) addNotice(AVISO_ALTERACOES_GUARDADAS);
     if (juncao.conflitos.length) recusadasNaJuncao.add(key);
     if (juncao.reservasRecusadas?.length) { recusadasNaJuncao.add(key); log(`${key}: reserva de número de remoção recusada (outro computador reservou o mesmo número antes)`); }
@@ -383,11 +440,12 @@ export function createCloudSync({ storage, remote, special: especial = null, not
    * Item 1: as alunas marcadas na junção da frequência (os dois lados acrescentaram as mesmas datas) são conferidas pelo
    * histórico: para cada dia, a frequência fica com pelo menos tantas datas quantos registros de treino concluído o
    * histórico tem (Chrome e Firefox concluindo no mesmo dia = duas). Só acrescenta, nunca tira; só mexe nas marcadas.
-   * `terminar`: a leitura foi completa (todos os registros chegaram): a marca sai.
+   * `terminar`: as alunas que já estavam marcadas ANTES de uma leitura completa começar: a marca delas sai. Marcada durante a
+   * leitura (ou por outra aba) fica para a próxima: o registro do outro computador pode ter subido depois da leitura.
    */
   const FREQUENCIA_KEY = "terra-registro-frequencia";
-  function conferirFrequenciaPeloHistorico({ terminar }) {
-    const marcadas = Array.isArray(base.conferirFrequencia) ? base.conferirFrequencia.filter((id) => typeof id === "string" && id) : [];
+  function conferirFrequenciaPeloHistorico({ terminar = [] } = {}) {
+    const marcadas = textos(base.conferirFrequencia);
     if (!marcadas.length) return;
     const historico = parseHistorico(storage.getItem(HISTORICO_KEY)) ?? {};
     const raw = storage.getItem(FREQUENCIA_KEY);
@@ -417,7 +475,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       pending.add(FREQUENCIA_KEY);
       log("frequência conferida pelo histórico: datas de treinos concluídos nos dois computadores no mesmo dia");
     }
-    if (terminar) { delete base.conferirFrequencia; saveBase(); }
+    if (terminar.length) { for (const id of terminar) { marcasConferidas.add(id); marcasNovas.delete(id); } saveBase(); }
   }
 
   function applyRemoteDocument(key, doc) {
@@ -426,6 +484,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     try { storage.setItem(key, raw); } finally { applyingRemote = false; }
     base.docs[key] = { version: doc.version, hash: documentHash(raw) };
     lembrarBase(key, raw);
+    saveBase();
     if (old !== raw) notify(key, old, raw);
   }
 
@@ -436,19 +495,20 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     for (let tentativa = 0; tentativa < 3; tentativa += 1) {
       const raw = storage.getItem(key);
       if (raw === null) return; // remoção local não apaga a nuvem
-      const hash = documentHash(raw), known = base.docs[key];
+      juntarBaseGuardada(); // outra aba pode ter enviado enquanto esta enviava os documentos anteriores
+      const hash = documentHash(raw), known = base.docs[key], antes = versaoDaBase(key);
       if (known && known.hash === hash) return;
       const value = toJsonbValue(raw).value;
       const result = known ? await remote.updateDocument(key, value, known.version) : await remote.insertDocument(key, value);
       if (!result.conflict) {
         // a base passa a ser o valor ENVIADO; se o local mudou durante o envio, a próxima rodada manda de novo
-        base.docs[key] = { version: result.version, hash };
         if (isObject(base.semNuvem)) delete base.semNuvem[key];
-        lembrarBase(key, raw);
-        saveBase();
+        fixarBase(key, result.version, raw, antes);
         return;
       }
       const current = await remote.getDocument(key).catch(() => null);
+      if (current && respostaVelha(key, current, antes)) continue; // outra aba já está numa versão mais nova: recomeça dela
+      if (adotarDeOutraAba(key, current)) continue;
       // Item 1: documento juntável com o texto da base: junta (mesmo quando o conteúdo ficou igual ao da nuvem, a junção
       // marca a frequência a conferir pelo histórico); o resultado sobe se tiver algo daqui
       if (current && temRegraDeJuncao(key) && storage.getItem(key) === raw && (known || base.semNuvem?.[key] === true)) {
@@ -458,15 +518,13 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       // Segundo lote (ensaio): outro computador gravou exatamente o mesmo conteúdo (ex.: os dois migraram o documento
       // ao abrir o site novo). Não é conflito: adota a versão da nuvem e segue. Conteúdo diferente continua conflito.
       if (current && documentHash(rawFromCloudValue(current.value)) === hash && storage.getItem(key) === raw) {
-        base.docs[key] = { version: current.version, hash };
-        lembrarBase(key, raw);
-        saveBase();
+        fixarBase(key, current.version, raw, antes);
         log(`${key}: a nuvem já tinha o mesmo conteúdo`);
         return;
       }
       // o app gravou de novo enquanto a nuvem respondia: não junta por cima; a próxima rodada envia (e junta) o mais novo
       if (current && storage.getItem(key) !== raw) { mark(key); return; }
-      archiveConflict(key, raw, known?.version ?? null, current?.version ?? null);
+      archiveConflict(key, raw, base.docs[key]?.version ?? null, current?.version ?? null);
       addNotice("Outra pessoa alterou isto. Recarregue para ver a versão mais nova.");
       log(`conflito em ${key}`);
       return;
@@ -650,7 +708,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     return !!copy && isObject(copy.documents) && copy.documents[key] === raw;
   }
 
-  function reconcileDocument(key, doc, firstContact) {
+  /** `antes`: a versão da base desta aba quando o documento foi pedido à nuvem. */
+  function reconcileDocument(key, doc, firstContact, antes) {
+    if (respostaVelha(key, doc, antes)) return; // outra aba já aplicou uma versão mais nova que esta resposta
+    adotarDeOutraAba(key, doc);
     const local = storage.getItem(key), known = base.docs[key];
     if (SOMENTE_LEITURA.has(key)) {
       // marcador da época: a nuvem manda; nunca é reenviado (sem ele na nuvem, a cópia daqui é descartada)
@@ -674,7 +735,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
         const juncao = juntarComNuvem(key, local, doc);
         if (juncao.feito) { if (juncao.enviar) { mark(key); pending.add(key); } return; }
       }
-      if (localHash === remoteHash) { base.docs[key] = { version: doc.version, hash: localHash }; lembrarBase(key, local); return; }
+      if (localHash === remoteHash) { base.docs[key] = { version: doc.version, hash: localHash }; lembrarBase(key, local); saveBase(); return; }
       // nuvem vence; o valor local fica guardado antes
       const covered = firstContact && coveredByLocalCopy(key, local);
       if (covered || archiveConflict(key, local, null, doc.version)) {
@@ -687,7 +748,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     const localDirty = localHash !== known.hash;
     if (!localDirty) {
       if (doc.version !== known.version) applyRemoteDocument(key, doc);
-      else if (valorDaBase(key) === null) lembrarBase(key, local); // Item 1: navegador que abre a versão nova já fica com o texto da base
+      else if (textoDaBaseGuardado(key) === null) lembrarBase(key, local); // Item 1: navegador que abre a versão nova já fica com o texto da base
       return;
     }
     if (local === null) return applyRemoteDocument(key, doc); // removido aqui: a nuvem não apaga, então volta
@@ -712,7 +773,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
    * enviado agora.
    */
   function reconcileDocumentNuvemVence(key, doc) {
-    if (SOMENTE_LEITURA.has(key)) return reconcileDocument(key, doc, false);
+    if (SOMENTE_LEITURA.has(key)) return reconcileDocument(key, doc, false, versaoDaBase(key));
     const local = storage.getItem(key);
     if (!doc) { esquecerBase(key); return; }
     if (local !== null && documentHash(local) !== documentHash(rawFromCloudValue(doc.value))) {
@@ -998,6 +1059,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
   async function hydrateOnce() {
     if (desatualizado) return { status: "outdated" };
     juntarBaseGuardada();
+    const marcadasAntes = textos(base.conferirFrequencia), versoesAntes = new Map(SYNCED_DOCUMENT_KEYS.map((key) => [key, versaoDaBase(key)]));
     let docs, rows;
     try {
       [docs, rows] = await Promise.all([remote.listDocuments(), remote.listHistory({ since: null })]);
@@ -1029,10 +1091,10 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       const nuvemVence = base.nuvemVence === true; // C17: "Não" depois de restaurar (ou aba fechada sem resposta)
       for (const key of SYNCED_DOCUMENT_KEYS) {
         if (nuvemVence) reconcileDocumentNuvemVence(key, remoteDocs.get(key));
-        else reconcileDocument(key, remoteDocs.get(key), firstContact);
+        else reconcileDocument(key, remoteDocs.get(key), firstContact, epoca.tratou ? versaoDaBase(key) : versoesAntes.get(key));
       }
       reconcileHistorico(rows, { full: true, firstContact, nuvemVence });
-      conferirFrequenciaPeloHistorico({ terminar: true });
+      conferirFrequenciaPeloHistorico({ terminar: marcadasAntes.filter((id) => !marcasNovas.has(id)) });
       base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
       try { await reconcileEspecial(remoteDocs, nuvemVence); } catch (error) { log(`conquistas especiais: ${error?.message || error}`); }
       if (nuvemVence) {
@@ -1063,6 +1125,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
     if (pausado) return; // C17: nada chega da nuvem durante a restauração (a verificação final não pode ser atrapalhada)
     if (!hydrated) { await hydrate(); return; } // a primeira carga falhou (sem internet, erro): refaz a completa
     juntarBaseGuardada();
+    reporTextosDaBase();
     adotarPendentesDeOutrasAbas();
     if (pending.size) await flush(); // primeiro envia o que é daqui; depois baixa
     if (state === "offline" || state === "auth" || state === "error") { if (pending.size) return; }
@@ -1084,7 +1147,11 @@ export function createCloudSync({ storage, remote, special: especial = null, not
         const doc = await remote.getDocument(VERSAO_MINIMA_KEY);
         if (exigeMaior(doc)) { ficarDesatualizado(); return; }
       }
-      for (const { key } of changed) reconcileDocument(key, await remote.getDocument(key), false);
+      for (const { key } of changed) {
+        juntarBaseGuardada();
+        const antes = versaoDaBase(key), doc = await remote.getDocument(key);
+        reconcileDocument(key, doc, false, antes);
+      }
       const especialChanged = versions.some(({ key, version }) => (key === ESPECIAL_DEFINITIONS_KEY && base.special?.definitions !== version) || (key === CONCESSOES_ESPECIAIS_KEY && base.special?.grants !== version));
       if (especialChanged && especial && !pending.has(ESPECIAL_SYNC_KEY) && !sessionConflicts.has(ESPECIAL_SYNC_KEY)) {
         const remoteDocs = new Map();
@@ -1095,7 +1162,7 @@ export function createCloudSync({ storage, remote, special: especial = null, not
       const rows = await remote.listHistory({ since: base.historySince });
       if (rows.length) {
         reconcileHistorico(rows, { full: false, firstContact: false });
-        conferirFrequenciaPeloHistorico({ terminar: false });
+        conferirFrequenciaPeloHistorico();
         base.historySince = rows.reduce((max, row) => (!max || row.updated_at > max ? row.updated_at : max), base.historySince);
       }
       saveBase();
