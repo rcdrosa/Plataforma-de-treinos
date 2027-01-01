@@ -112,6 +112,8 @@ test("item 7B: com uma alteração guardada, o aluno e o treinador não veem a f
   await capturar(a, "7b-aluno.png");
   assert.equal(await guardados(), 1, "a alteração continua guardada");
   // os outros avisos não mudam: sem internet, o aluno continua sendo avisado
+  // (abrir o perfil grava e envia a base dos avisos: só corta a internet depois que tudo subiu)
+  await a.esperar("!(JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')||'{}').pending||[]).length&&![...document.querySelectorAll('.restoration-gate-message')].some(e=>e.textContent.startsWith('Enviando'))", 60000);
   await a.send("Network.enable");
   await a.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await a.ev("window.dispatchEvent(new Event('focus'))");
