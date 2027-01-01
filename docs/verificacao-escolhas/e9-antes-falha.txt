@@ -1,0 +1,36 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 3 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-kids-mapas.test.mjs
+
+✔ 1. editor: as 4 caixas, pelo menos 1 mapa, o limite de blocos por mapa e o cartão; o aviso vermelho de Exercícios e Crianças some ao mexer (6841.6983ms)
+✔ 2. «Quem vai jogar agora?» com os mapas; saída fechada e cadeado; 3 blocos em 2 mapas até o Professor; a posição dos baús só anda na conclusão (47233.7052ms)
+✖ 3. aba Baús: demonstração com senha escondida, colar da planilha com prévia e erros, trocar a lista; lista vazia desliga «Começar o jogo» (1283.5183ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56547.1664
+
+✖ failing tests:
+
+test at tests\navegador-kids-mapas.test.mjs:296:1
+✖ 3. aba Baús: demonstração com senha escondida, colar da planilha com prévia e erros, trocar a lista; lista vazia desliga «Começar o jogo» (1283.5183ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /A senha tem até 12 algarismos\.$/. Input:
+  
+  'No Excel, selecione as 3 colunas na ordem lugar, charada, senha e copie (Ctrl+C); depois cole aqui. A linha de título com «lugar» é ignorada. Também vale texto separado por «;» ou «,» ou um arquivo .csv ou .txt. A senha é só de números (até 12).'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-kids-mapas.test.mjs:307:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'No Excel, selecione as 3 colunas na ordem lugar, charada, senha e copie (Ctrl+C); depois cole aqui. A linha de título com «lugar» é ignorada. Também vale texto separado por «;» ou «,» ou um arquivo .csv ou .txt. A senha é só de números (até 12).',
+    expected: /A senha tem até 12 algarismos\.$/,
+    operator: 'match',
+    diff: 'simple'
+  }
