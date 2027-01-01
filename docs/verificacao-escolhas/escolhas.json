@@ -1,0 +1,170 @@
+[
+ {
+  "fluxo": "E4",
+  "navegador": "chrome",
+  "hora": "04:06:06",
+  "dados": null,
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "E1-E2-7C",
+  "navegador": "chrome",
+  "hora": "04:06:07",
+  "dados": {
+   "titulos": [
+    "Cadastro do aluno · Joy Demonstração",
+    "Treinos ocultos"
+   ]
+  },
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "E3",
+  "navegador": "chrome",
+  "hora": "04:06:08",
+  "dados": null,
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "7B",
+  "navegador": "chrome",
+  "hora": "04:06:09",
+  "dados": null,
+  "ok": true,
+  "segundos": 7
+ },
+ {
+  "fluxo": "E6",
+  "navegador": "chrome",
+  "hora": "04:06:16",
+  "dados": {
+   "antes": {
+    "registros": 0,
+    "frequencia": 0,
+    "ciclo": 0,
+    "xp": 0,
+    "conquistas": 0
+   },
+   "fim": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   }
+  },
+  "ok": true,
+  "segundos": 10
+ },
+ {
+  "fluxo": "E5",
+  "navegador": "chrome",
+  "hora": "04:06:26",
+  "dados": null,
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "E7",
+  "navegador": "chrome",
+  "hora": "04:06:26",
+  "dados": null,
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "chrome",
+  "hora": "04:06:27",
+  "dados": null,
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "E4",
+  "navegador": "firefox",
+  "hora": "04:06:30",
+  "dados": null,
+  "ok": true,
+  "segundos": 3
+ },
+ {
+  "fluxo": "E1-E2-7C",
+  "navegador": "firefox",
+  "hora": "04:06:33",
+  "dados": {
+   "titulos": [
+    "Cadastro do aluno · Lia Demonstração",
+    "Treinos ocultos"
+   ]
+  },
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "E3",
+  "navegador": "firefox",
+  "hora": "04:06:34",
+  "dados": null,
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "7B",
+  "navegador": "firefox",
+  "hora": "04:06:36",
+  "dados": null,
+  "ok": true,
+  "segundos": 9
+ },
+ {
+  "fluxo": "E6",
+  "navegador": "firefox",
+  "hora": "04:06:45",
+  "dados": {
+   "antes": {
+    "registros": 0,
+    "frequencia": 0,
+    "ciclo": 0,
+    "xp": 0,
+    "conquistas": 0
+   },
+   "fim": {
+    "registros": 1,
+    "frequencia": 1,
+    "ciclo": 1,
+    "xp": 900,
+    "conquistas": 0
+   }
+  },
+  "ok": true,
+  "segundos": 13
+ },
+ {
+  "fluxo": "E5",
+  "navegador": "firefox",
+  "hora": "04:06:57",
+  "dados": null,
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "E7",
+  "navegador": "firefox",
+  "hora": "04:06:57",
+  "dados": null,
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "firefox",
+  "hora": "04:06:59",
+  "dados": null,
+  "ok": true,
+  "segundos": 0
+ }
+]
