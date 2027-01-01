@@ -1,0 +1,26 @@
+[
+ {
+  "fluxo": "copia",
+  "navegador": "chrome",
+  "hora": "04:14:29",
+  "dados": {
+   "arquivo": "terra-backup-20270101-201431.terra",
+   "bytes": 7743,
+   "senhaErrada": "Não foi possível abrir o backup. A senha pode estar incorreta ou o arquivo pode ter sido alterado."
+  },
+  "ok": true,
+  "segundos": 6
+ },
+ {
+  "fluxo": "copia",
+  "navegador": "firefox",
+  "hora": "04:14:36",
+  "dados": {
+   "arquivo": "terra-backup-20270101-201438.terra",
+   "bytes": 7743,
+   "senhaErrada": "Não foi possível abrir o backup. A senha pode estar incorreta ou o arquivo pode ter sido alterado."
+  },
+  "ok": true,
+  "segundos": 7
+ }
+]
