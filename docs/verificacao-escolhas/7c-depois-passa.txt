@@ -1,0 +1,27 @@
+✔ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (4.5147ms)
+✔ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (1.6067ms)
+✔ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (8.6011ms)
+✔ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (5.1537ms)
+✔ (iii) cenário 2: Chrome conclui e envia; Firefox recarrega (F5) e conclui: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (2.8428ms)
+✔ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (2.8025ms)
+✔ (iv) documento de valor único (perfil do administrador) segue como hoje: a nuvem fica e o valor daqui vai inteiro para a fila (0.5705ms)
+✔ (v) fila antiga com conflitos já guardados (documento inteiro) passa a aparecer na tela, sem perda (0.127ms)
+✔ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (0.1998ms)
+✔ reserva do número de remoção: a junção nunca aceita o mesmo número para dois alunos (o 2º a confirmar recebe conflito) (38.2843ms)
+✔ a tela mostra um resumo legível, com o nome do documento, e nunca o PIN (0.232ms)
+✔ item 7C: as listas de treinos e de exercícios têm o mesmo nome que na tela de origem; a chave técnica não muda (0.3805ms)
+✔ E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN (0.848ms)
+✔ «Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número (0.2021ms)
+✔ o aviso da barra some quando não sobra nenhuma alteração guardada (0.1319ms)
+✔ a cópia da base tem teto: documento enorme não ocupa o espaço que o app precisa (conflito nele volta ao jeito antigo) (18.0634ms)
+✔ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (1.9924ms)
+✔ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (1.6463ms)
+✔ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (0.7743ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 446.4167

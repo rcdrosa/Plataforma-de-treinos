@@ -133,3 +133,18 @@ test("item 7B: com uma alteração guardada, o aluno e o treinador não veem a f
   await capturar(a, "7b-administrador.png");
   assert.equal(await guardados(), 1, "a alteração continua guardada");
 });
+
+test("item 7C: «Treinos ocultos» e «Exercícios aposentados» têm o mesmo nome na aba de origem e na lista das alterações guardadas", { timeout: 300_000 }, async () => {
+  const a = navegador.abaInicial; // continua na sessão do administrador
+  const item = (key) => ({ key, localValue: "[]", baseVersion: 1, remoteVersion: 2, at: "2027-01-01T08:30:00.000Z" });
+  await a.ev(porItens([item("terra-treinos-quarentena-v1"), item("terra-exercicios-quarentena-v1"), item("terra-treinos-arquivados-v1")]));
+  await aba(a, "Treinos"); await a.clicarBotao("Biblioteca", "document.querySelector('.gr-subtabs')"); await a.clicarBotao("Ocultos (");
+  await a.esperar("[...document.querySelectorAll('.section-toolbar strong')].some(e=>e.textContent==='Treinos ocultos')");
+  await aba(a, "Exercícios");
+  await a.esperar("[...document.querySelectorAll('.exercise-library-nav button')].some(e=>/^Aposentados \\(/.test(e.textContent))");
+  await aba(a, "Segurança dos dados");
+  await a.esperar(`${painel}!==null`);
+  assert.deepEqual(await a.ev(`[...${painel}.querySelectorAll('h3')].map(e=>e.textContent)`), ["Treinos ocultos", "Exercícios aposentados", "Treinos arquivados"]);
+  await a.ev(`${painel}.scrollIntoView({block:'start'});true`);
+  await capturar(a, "7c-nomes-das-listas.png");
+});

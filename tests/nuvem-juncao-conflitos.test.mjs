@@ -11,6 +11,7 @@ import { commitConclusaoTreino, createConclusaoTreino } from "../src/funcionalid
 import { selectedOrRecommendedTreinoId } from "../src/funcionalidades/treinos/selecao-treino-livre.mjs";
 import { reconcileXpRecompensasFromBaseline } from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
 import { alteracoesGuardadas, descartarAlteracaoGuardada, usarAlteracaoGuardada } from "../src/funcionalidades/nuvem/alteracoes-guardadas.mjs";
+import { referenciasExercicioGuardadas } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos", PLANOS = "terra-planos-ciclo", FREQ = "terra-registro-frequencia", XP = "terra-xp-recompensas-v1";
@@ -263,6 +264,21 @@ test("a tela mostra um resumo legível, com o nome do documento, e nunca o PIN",
   assert.ok(!cadastro.resumo.includes("{"), `resumo em JSON: ${cadastro.resumo}`);
   assert.equal(frequencia.titulo, "Frequência");
   assert.ok(frequencia.resumo.includes("30/12/2026"), frequencia.resumo);
+});
+
+test("item 7C: as listas de treinos e de exercícios têm o mesmo nome que na tela de origem; a chave técnica não muda", () => {
+  const usaEx1 = { id: "w1", name: "Treino A", blocks: [{ exercises: [{ id: "ex-1", name: "Agachamento" }] }] };
+  const valores = { "terra-treinos-quarentena-v1": [{ workout: usaEx1, archivedAt: "2026-12-01" }], "terra-treinos-arquivados-v1": { w1: usaEx1 } };
+  const titulo = (key) => alteracoesGuardadas(memoryStorage({ [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [{ key, localValue: "[]", at: "2027-01-01T10:00:00.000Z" }] }) }))[0];
+  for (const [key, valor] of Object.entries(valores)) {
+    // o nome que a tela de Exercícios usa para dizer onde o exercício está guardado
+    const [naTela] = referenciasExercicioGuardadas(memoryStorage({ [key]: JSON.stringify(valor) }), "ex-1");
+    assert.equal(titulo(key).titulo, naTela, key);
+    assert.equal(titulo(key).documento, key, "a confirmação digitada continua com o nome técnico");
+  }
+  assert.equal(titulo("terra-treinos-quarentena-v1").titulo, "Treinos ocultos");
+  assert.equal(titulo("terra-treinos-arquivados-v1").titulo, "Treinos arquivados", "outra lista: a cópia de cada treino já removido");
+  assert.equal(titulo("terra-exercicios-quarentena-v1").titulo, "Exercícios aposentados");
 });
 
 test("E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN", () => {
