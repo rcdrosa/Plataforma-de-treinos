@@ -3,7 +3,9 @@
 
 /* ============ Página ============ */
 body{font-size:var(--fs2)}
-.app-shell,.app-shell.practitioner-neutral-shell{min-height:100vh;position:relative;background:var(--bg);isolation:isolate}
+/* E4 (M-20270101-01): espaço no fim da página, para o último cartão rolar até acima dos botões fixos («← Menu» e «Registrar erro»).
+   O valor mora só aqui; as duas telas que enchem a janela (aluno e «Treino concluído!») descontam o mesmo valor, para não ganhar rolagem quando são curtas */
+.app-shell,.app-shell.practitioner-neutral-shell{--fim-da-pagina:calc(env(safe-area-inset-bottom,0px) + 76px);padding-bottom:var(--fim-da-pagina);min-height:100vh;position:relative;background:var(--bg);isolation:isolate}
 .app-shell::before{content:"";position:absolute;inset:0 0 auto 0;height:420px;background:radial-gradient(70% 100% at 20% 0,color-mix(in srgb,var(--rust) 16%,transparent),transparent 70%);pointer-events:none;z-index:-1}
 .gr-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .page-enter{animation:gr-fade var(--t-screen) var(--ease) both}
@@ -179,7 +181,7 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-pin .pin-fields.compact input{width:40px;height:40px;border-radius:var(--r-field);border:1px solid var(--line-control);background:var(--field);color:var(--text);text-align:center;font:600 var(--fs3)/1 var(--font-body)}
 
 /* ============ Praticante: casca ============ */
-.workout-screen.gr-shell{display:grid;grid-template-columns:296px minmax(0,1fr);gap:32px;width:100%;max-width:1440px;margin:0 auto;padding:28px 40px 48px;min-height:calc(100vh - 60px);align-items:start}
+.workout-screen.gr-shell{display:grid;grid-template-columns:296px minmax(0,1fr);gap:32px;width:100%;max-width:1440px;margin:0 auto;padding:28px 40px 48px;min-height:calc(100vh - 60px - var(--fim-da-pagina,0px));align-items:start}
 .gr-shell .quest-panel{padding:0;min-width:0;display:grid;gap:24px;align-content:start}
 .gr-shell .profile-tabs{margin:0;border-bottom:1px solid var(--line);overflow:visible}
 .gr-shell .profile-tabs button{border-bottom:0;padding:0 20px;font-weight:600;color:var(--mute)}
@@ -372,7 +374,7 @@ button.gr-sq:hover{transform:translateY(-1px)}
 .gr-shell .achievement-gallery-inactive{display:grid;gap:var(--gap-panel)}
 
 /* ============ Treino concluído ============ */
-.complete-screen.gr-complete{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 24px 48px;text-align:center}
+.complete-screen.gr-complete{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 24px 48px;text-align:center;margin-bottom:calc(-1 * var(--fim-da-pagina,0px))}
 .gr-complete-medal{width:200px;height:200px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--panel-hl),var(--bg));box-shadow:0 0 0 2px var(--bronze),0 0 0 8px color-mix(in srgb,var(--bronze) 14%,transparent);margin-bottom:12px}
 .gr-complete-medal .game-avatar.hero{position:relative!important;top:auto!important;left:auto!important;transform:none!important;width:180px!important;height:190px!important;margin-top:16px}
 .gr-complete-medal .game-avatar.hero:after{display:none}
