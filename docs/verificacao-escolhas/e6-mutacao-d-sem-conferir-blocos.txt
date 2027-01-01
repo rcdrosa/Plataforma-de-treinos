@@ -1,0 +1,40 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-no-meio.test.mjs
+
+✖ fechar o treino no meio guarda os blocos marcados, sem criar registro; reabrir devolve; concluir, trocar de aluno ou mudar a prescrição descarta (12364.9437ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13541.6179
+
+✖ failing tests:
+
+test at tests\navegador-treino-no-meio.test.mjs:29:1
+✖ fechar o treino no meio guarda os blocos marcados, sem criar registro; reabrir devolve; concluir, trocar de aluno ou mudar a prescrição descarta (12364.9437ms)
+  AssertionError [ERR_ASSERTION]: blocos diferentes: as marcas não voltam
+  + actual - expected
+  
+    [
+      false,
+  +   true,
+      false,
+  -   false
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-no-meio.test.mjs:97:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, true, false ],
+    expected: [ false, false, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

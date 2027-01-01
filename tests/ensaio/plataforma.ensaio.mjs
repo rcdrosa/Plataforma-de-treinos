@@ -120,7 +120,7 @@ test("ensaio pela tela: Chrome e Firefox de verdade", { timeout: 5_400_000 }, as
         await s2.locator(".block-complete-button").first().waitFor();
         const marcados = await s2.locator(".block-complete-button[aria-pressed=true]").count();
         await capturar(s2, `j-reaberto-${X}`);
-        const depois = await numeros(s2, e.id); assert.deepEqual(depois, antes, "sair no meio não registra treino");
+        const depois = await numeros(s2, e.id); assert.deepEqual(depois, antes, "sair no meio não registra treino"); assert.equal(marcados, 1, "E6: o bloco marcado continua marcado");
         await concluir(s2, e.id); await sairDoConcluido(s2);
         const s3 = (e.s = s2.isClosed() ? await perfil.aba() : s2); await entrarAluno(s3, base, e.id);
         const fim = await numeros(s3, e.id); assert.equal(fim.registros, antes.registros + 1);
