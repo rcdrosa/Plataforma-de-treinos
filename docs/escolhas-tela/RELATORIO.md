@@ -16,7 +16,7 @@ As saídas completas estão em `docs/verificacao-escolhas/` e as capturas em `do
 
 | Item | Situação | O que muda para quem usa | Prova | Commit |
 |---|---|---|---|---|
-| 0 · teste do dia 1 | feito | nada; destrava a publicação | falhou com a data simulada em 01/02 e passa nas 5 datas (seção 1.1) | @@C0@@ |
+| 0 · teste do dia 1 | feito | nada; destrava a publicação | falhou com a data simulada em 01/02 e passa nas 5 datas (seção 1.1) | 21889eb |
 | E3 · «Usar esta versão» | feito | pede duas confirmações, a segunda com o nome digitado, como «Descartar» | uma só não aplica, as duas aplicam, cancelar não aplica; sem a 2ª confirmação o teste falha | 653312a |
 | E2 · faixa em Segurança dos dados | feito | «Há N alterações esperando sua decisão abaixo.», sem cobrir o título | `e2-antes-falha.txt`, `e2-depois-passa.txt` | cace0a8 |
 | E4 · espaço no fim da página | feito | o «⋯» do último treino abre e o «Salvar» de Exercícios fica à vista | clique do mouse em 1366×768 e 390×844 | 208818d, f4aa81b |
@@ -39,14 +39,20 @@ Os registros do GitHub confirmam que essa foi a única falha nos PRs 34 e 35.
 
 Para simular a data sem mexer no relógio do Windows criei `tests/helpers/data-simulada.mjs`. Ele só age com uma variável que o site não lê.
 
-@@TABELA_DATAS@@
+| Teste | 01/02/2027 (dia 1) | 02/02/2027 (dia 2) | 31/01/2027 (último dia) | 01/01/2028 | 29/02/2028 |
+|---|---|---|---|---|---|
+| F2, antes do conserto | **falha** | passa | não rodei | não rodei | não rodei |
+| F2, depois | passa | passa | passa | passa | passa |
+| Sem navegador, 1693 | 0 falhas | 0 falhas | 0 falhas | 0 falhas | 0 falhas |
+| Com navegador, 86 em 29 arquivos | 0 falhas | 0 falhas | 0 falhas | 0 falhas | 0 falhas |
 
 - «Sem navegador» são os 1693 testes que não abrem o Chrome. «Com navegador» são os 29 arquivos da plataforma de treinos.
 - 31/01/2027 é um domingo: cobre também o primeiro dia da semana e um mês de 31 dias.
 - **Ficaram de fora** os arquivos de navegador do Planeta Terrinha: ali a data só serve de carimbo de hora.
 - Janelas que o próprio site abre usam a data de verdade nesse ensaio.
 
-@@DATAS_ACHADOS@@
+**Nenhum outro teste tem essa armadilha e nenhum defeito do site por causa de data apareceu.** O conserto está também no
+[PR 36](https://github.com/rcdrosa/Plataforma-de-treinos/pull/36), em rascunho, só com esse commit. Ele destrava a publicação sem esperar este bloco.
 
 ### 1.2 O que você pediu por escrito
 
@@ -66,7 +72,8 @@ de segurança. Guardam o id do aluno, o treino, a prescrição e os blocos marca
 
 **O que a revisão independente achou no E6 e no E4, já corrigido com teste que falhava:**
 
-- o registro levava a carga do último treino concluído, e não a que o aluno tinha acabado de salvar;
+- o registro levava a carga do último treino concluído, e não a que o aluno tinha acabado de salvar. Agora ele usa a mesma ordem da tela em
+  todo treino, não só nos reabertos;
 - trocar de treino e voltar devolvia as marcas, contra a regra;
 - um aluno concluir numa aba apagava as marcas de outro aluno em outra aba;
 - com o navegador sem espaço, marcar um bloco derrubava a tela;
@@ -106,7 +113,16 @@ Tudo com dados de demonstração e nuvem falsa. Nenhum SQL, nada contra o Supaba
 
 ## 4. Verificação final
 
-@@VERIFICACAO@@
+| Verificação | Resultado |
+|---|---|
+| Tipos e lint | sem erro; 1 aviso antigo em `navegador-kids-mapas.test.mjs:45` |
+| Build, feito sem `TERRA_SEM_WORKERD` | passou e foi validado (`final-build.txt`) |
+| Suíte inteira, 120 s por teste | 1841 testes: 1839 passam, 0 falham, 2 pulados (`final-suite.txt`) |
+| Ensaio geral, fluxos a a g, i, j e l, Chrome e Firefox | sem falha (`ensaio-plataforma.txt`) |
+| Ensaio das escolhas, nos dois | sem falha (`ensaio-escolhas.txt`, `ensaio-escolhas-bau.txt`) |
+| Mutações: E3 sem a 2ª confirmação; E6 registrando ao fechar; E6 sem conferir os blocos | os testes pegaram as três; desfeitas |
+
+Depois da suíte só mudaram testes e documentos. Os testes que mudaram rodaram de novo nas 5 datas.
 
 ## 5. Escolhas para o Vinicius
 
@@ -126,6 +142,28 @@ Tudo com dados de demonstração e nuvem falsa. Nenhum SQL, nada contra o Supaba
 | No alto de Exercícios, «Registrar erro» ainda cobre um pedaço do «Salvar» até rolar a página | ~30 min |
 | Botões «Descartar» e «Sim» apertados, com o texto encostado na borda. Já existia | minutos |
 | O resumo pode sair igual nos dois lados quando a diferença está num campo que ele não mostra, como o PIN | ~30 min |
+| Com o login da equipe vencido **e** sem internet, a faixa «Sem internet» não apareceu em 30 s. Vi só na nuvem falsa, com a data adiantada | ~1 h para investigar |
 | O histórico de treinos, se aparecer inteiro nas alterações guardadas, mostra o nome técnico | minutos |
 
-@@CALIBRACAO@@
+## 7. Calibração
+
+- Bloco M-20270101-01, classe nova:escolhas-tela-sync, projeto Plataforma Terra.
+- **Pedido:** Opus 5.6 · Alto, porque dois itens mexem em dado (confirmação que apaga mudança de outro computador; gravação do treino) e o resto é
+  pequeno, mas toca telas com dado de aluno.
+- **Rodou:** Opus 5.6 (`claude-opus-5-6`); potência: [NÃO VERIFICADO]. O modelo não mudou no meio.
+- **Pedido × rodou:** mesmo modelo, sem troca para comparar. Foi bem nos itens pequenos, na leitura do E5 e do 7C e em achar a causa do teste do dia 1. Foi
+  mal no E6: entregou com um erro de dado que só o revisor novo viu.
+- **Tempo:** ~2 h 50 (03:30 a 06:20). Estimativa: 55 min de código e 115 de verificação. Mais da metade da verificação foi espera de testes.
+- **Voltas:** 3. Refazer o E6 e o E4 depois da revisão; repetir a suíte; repetir duas datas.
+- **Erros de julgamento:** 4, três pegos pelo revisor novo e um por mim. **De ferramenta:** 5, nenhum perdeu dado. O detalhe está na linha abaixo.
+- **Um motor mais forte teria evitado?** Talvez o da carga; provavelmente ao menos um dos três casos esquecidos do E6.
+- **Fora do pedido, e acertou:** o revisor novo; a ordem da carga no registro; o ensaio da cópia com senha no Firefox, que passou a ser possível;
+  os roteiros `escolhas` e a atualização de `docs/TELAS.md`.
+
+Linha acrescentada em «Calibracao motores Claude.csv»:
+
+```
+2027-01-02,M-20270101-01,Academia Terra,nova:escolhas-tela-sync,Opus 5.6 · Alto,Opus 5.6 (claude-opus-5-6),[NÃO VERIFICADO],55,115,3,"4 (no E6 guardei as marcas sem conferir de onde o registro tira a carga: a tela mostrava 20 kg e o registro gravava 10, pego pelo revisor novo, um motor mais forte talvez evitasse; no E6 faltaram 3 casos, trocar de treino e voltar, outra aba concluindo e navegador sem espaço, pegos pelo revisor novo, um motor mais forte provavelmente evitasse ao menos um; o espaço do E4 somava em 2 telas que já o tinham, pego pelo revisor novo; chamei de corrida uma falha que se repetia, corrigido por mim na 2ª data)","5 (suíte rodada sem o atalho que o servidor de testes precisa neste PC, 119 falhas falsas; data simulada aplicada duas vezes na mesma página, falha falsa e 2 datas refeitas; cenários de teste errados no E6 e no ensaio; mutação da regra (a) feita 2 vezes na função errada; setState dentro do efeito, pego pelo lint; nenhum perdeu dado)","suficiente; 12 itens feitos com teste visto falhando antes; F2 reproduzido com data simulada e 5 datas sem outra falha; suíte 1841: 1839 passam, 0 falham, 2 pulados; ensaio geral em Chrome e Firefox sem falha; mutações do E3 e do E6 pegas; revisor novo com 5 achados consertados; cópia com senha provada no Firefox do Playwright; ~2 h 50, divisão estimada"
+```
+
+Motor que rodou: Opus 5.6 · potência [NÃO VERIFICADO] (pedido: Opus 5.6 · Alto; igual no modelo, potência não conferida) — suficiente
