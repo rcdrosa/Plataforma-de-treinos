@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { connectBrowser, delay } from "./browser.mjs";
+import { SCRIPT_DATA_SIMULADA } from "./data-simulada.mjs";
 
 const js = (valor) => JSON.stringify(valor);
 
@@ -83,6 +84,7 @@ export async function abrirNavegador({ rotulo, scriptSessao, gravacoes = true, l
   const instrumento = gravacoes ? `(()=>{if(window.__gravacoesLigadas)return;window.__gravacoesLigadas=true;const set=Storage.prototype.setItem;window.__gravacoes={};window.__linhaGravacoes=[];Storage.prototype.setItem=function(k,v){if(this===window.localStorage){window.__gravacoes[k]=(window.__gravacoes[k]||0)+1;window.__linhaGravacoes.push([Date.now(),k]);if(window.__linhaGravacoes.length>5000)window.__linhaGravacoes.shift();}return set.call(this,k,v)};})()` : "";
   const preparar = async (a) => {
     await a.send("Page.enable"); await a.send("Runtime.enable");
+    if (SCRIPT_DATA_SIMULADA) await a.send("Page.addScriptToEvaluateOnNewDocument", { source: SCRIPT_DATA_SIMULADA });
     if (instrumento) await a.send("Page.addScriptToEvaluateOnNewDocument", { source: instrumento });
     // só para reproduzir o eco antigo no modo de desenvolvimento: o React de desenvolvimento guarda uma medição de
     // desempenho por renderização e, com o eco, a aba estourava a memória antes de o aluno concluir
