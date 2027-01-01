@@ -12,7 +12,8 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { signInEquipe } from "../autenticacao-nuvem.mjs";
 import { membershipWithLimit } from "../limite-carga-nuvem.mjs";
-import { syncStatusMessage } from "../sincronizacao-nuvem.mjs";
+import { AVISO_ALTERACOES_GUARDADAS, syncStatusMessage } from "../sincronizacao-nuvem.mjs";
+import { useItensNaTela } from "../aviso-guardadas";
 import { cloudSyncEngine, getCloudSyncStatus, startCloudSync, subscribeCloudSyncStatus } from "../cliente-sincronizacao";
 import { getSupabase } from "../cliente-supabase";
 import { SlowLoadingActions } from "./SlowLoadingActions";
@@ -37,6 +38,7 @@ const TEXTO_SALVO = "Salvo na nuvem";
 
 function CloudSyncNotice() {
   const status = useSyncExternalStore(subscribeCloudSyncStatus, getCloudSyncStatus, getCloudSyncStatus);
+  const itensNaTela = useItensNaTela();
   const [dismissed, setDismissed] = useState("");
   const [salvo, setSalvo] = useState(false);
   const enviando = status.state === "pending" && status.pending > 0;
@@ -61,7 +63,9 @@ function CloudSyncNotice() {
     return () => { cancelar(); window.clearTimeout(timer); };
   }, []);
   // avisos de erro, conflito e alterações guardadas vêm primeiro (e continuam podendo ser ocultados com um clique)
-  const aviso = syncStatusMessage(status);
+  const recado = syncStatusMessage(status);
+  // E2: com a lista aberta (Segurança dos dados), quem avisa é a faixa com a contagem, dentro da tela
+  const aviso = recado === AVISO_ALTERACOES_GUARDADAS && itensNaTela > 0 ? "" : recado;
   if (aviso && aviso !== dismissed) return <p className="restoration-gate-message" role="status" title="Clique para ocultar" onClick={() => setDismissed(aviso)}>{aviso}</p>;
   if (enviando) return <p className="restoration-gate-message" role="status">{TEXTO_ENVIANDO}</p>;
   if (salvo && status.state === "synced") return <p className="restoration-gate-message" role="status">{TEXTO_SALVO}</p>;

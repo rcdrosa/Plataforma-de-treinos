@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import { atualizarStatusNuvem } from "../cliente-sincronizacao";
+import { publicarItensNaTela } from "../aviso-guardadas";
 import { alteracoesGuardadas, descartarAlteracaoGuardada, usarAlteracaoGuardada, type AlteracaoGuardada } from "../alteracoes-guardadas.mjs";
 
 type Passo = { tipo: "usar-1" } | { tipo: "usar-2"; digitado: string } | { tipo: "descartar-1" } | { tipo: "descartar-2"; digitado: string };
@@ -44,9 +45,14 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
     return () => { window.removeEventListener("storage", reler); window.removeEventListener("focus", reler); window.clearInterval(intervalo); };
   }, []);
 
-  if (!authorized || typeof window === "undefined") return null;
   void versao; // a lista é relida do armazenamento a cada desenho
-  const itens = alteracoesGuardadas(appStorage);
+  const itens = !authorized || typeof window === "undefined" ? [] : alteracoesGuardadas(appStorage);
+  // E2: a faixa do alto diz quantos itens esta lista mostra; ao sair da tela, volta a faixa de sempre
+  const quantos = itens.length;
+  useEffect(() => { publicarItensNaTela(quantos); }, [quantos]);
+  useEffect(() => () => publicarItensNaTela(0), []);
+
+  if (!authorized || typeof window === "undefined") return null;
   if (!itens.length) return aviso ? <p className="data-security-help" role="status">{aviso}</p> : null;
 
   const fechar = () => { setAberto(null); setPasso(null); setErro(""); };

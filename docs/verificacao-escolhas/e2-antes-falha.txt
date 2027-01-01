@@ -1,0 +1,64 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 3 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-faixa-guardadas.test.mjs
+
+✖ faixa das alterações guardadas: em Segurança dos dados conta as que esperam decisão e não cobre título; nas outras telas não muda (21580.1972ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22746.3375
+
+✖ failing tests:
+
+test at tests\navegador-nuvem-faixa-guardadas.test.mjs:36:1
+✖ faixa das alterações guardadas: em Segurança dos dados conta as que esperam decisão e não cobre título; nas outras telas não muda (21580.1972ms)
+  Error: faixa#1: esperei [...document.querySelectorAll('.restoration-gate-message')].map(e=>e.textContent).join('|')==='Há 2 alterações esperando sua decisão abaixo.'
+  na tela: Há alterações guardadas neste computador. Veja em Segurança dos dados.
+  
+  Fechar aba
+  Administrador
+  Administrador
+  
+  Dia a dia
+  
+  Acompanhamento
+  2
+  Treinos
+  0
+  
+  Biblioteca
+  
+  Exercícios
+  0
+  Conquistas
+  18
+  Avatares
+  135
+  
+  Gestão
+  
+  Alunos
+  2
+  Treinadores
+  1
+  Segurança dos dados
+  Segurança dos dados
+  
+  Cópia de segurança e restauração dos dados deste computador.
+  
+  Backup e restauração
+  
+  A cópia tem os dados da plataforma de treinos deste computador: alunos, treinos, históricos, cargas, pontos, conquistas e imagens especiais. O jogo Planeta Terrinha (crianças, fila, histórico, baús e partidas) não entra na cópia: ele fica s
+  janelas: 
+  console: info: [nuvem] etapa syncing concluída em 33 ms | info: [nuvem] etapa ready concluída em 33 ms | debug: [vite] connecting... | debug: [vite] connected. | info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold | info: [nuvem] etapa checking concluída em 13 ms | info: [nuvem] etapa syncing concluída em 117 ms | info: [nuvem] etapa ready concluída em 117 ms
+      at Object.esperar (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/helpers/navegador-nuvem-abas.mjs:45:11)
+      at async naTela (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-faixa-guardadas.test.mjs:54:5)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-faixa-guardadas.test.mjs:62:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
