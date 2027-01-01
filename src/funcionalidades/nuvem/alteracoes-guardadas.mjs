@@ -4,7 +4,7 @@
 //   - item com `id`: uma unidade (um aluno, ou um item com aquele id) de um documento juntado (juncao-documentos.mjs);
 //   - item sem `id` (fila antiga, ou documento de valor único): o documento inteiro.
 // «Usar esta versão» grava o valor guardado por cima do atual pela fachada (appStorage: a nuvem recebe) e tira o item da
-// fila. «Descartar» só tira o item depois de duas confirmações (a segunda com o nome do documento digitado).
+// fila. «Descartar» só tira o item. Os dois exigem duas confirmações (a segunda com o nome do documento digitado).
 // A fila é lida e regravada na hora (sem cópia velha); o motor junta a fila guardada com a dele (Item 2).
 import { FILA_NUVEM_KEY as SYNC_QUEUE_KEY_FILA } from "./exclusoes-historico.mjs";
 import { aplicarUnidadeGuardada, REGRAS_JUNCAO, semReservaRepetida, temRegraDeJuncao, trocarUnidade } from "./juncao-documentos.mjs";
@@ -106,12 +106,15 @@ function tirarDaFila(storage, id) {
 
 /**
  * «Usar esta versão»: o valor guardado vai por cima do atual (só a unidade, quando o item é de uma unidade; o documento
- * inteiro, quando não é). `fachada` é o appStorage (avisa a nuvem). Devolve { ok } ou { ok: false, motivo }.
+ * inteiro, quando não é). `fachada` é o appStorage (avisa a nuvem). Exige { confirmado: true } e o nome do documento
+ * digitado igual (`chaveDigitada`), como «Descartar». Devolve { ok } ou { ok: false, motivo }.
  */
-export function usarAlteracaoGuardada(fachada, id) {
+export function usarAlteracaoGuardada(fachada, id, { confirmado = false, chaveDigitada = "" } = {}) {
   const fila = lerFila(fachada);
   const item = Array.isArray(fila?.conflicts) ? fila.conflicts.find((c) => idAlteracao(c) === id) : null;
   if (!item) return { ok: false, motivo: "nao-encontrado" };
+  if (confirmado !== true) return { ok: false, motivo: "falta-confirmar" };
+  if (String(chaveDigitada).trim() !== item.key) return { ok: false, motivo: "nome-diferente" };
   let novo;
   if (item.id !== undefined && item.id !== null) {
     let valor;

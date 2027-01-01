@@ -2,14 +2,15 @@
 // Item 1.3 (M-20261231-01, decisão D1): «Alterações guardadas neste computador», dentro da Segurança dos dados, só para o
 // professor administrador. Cada item é uma alteração feita aqui que não entrou na nuvem porque outro computador mudou a
 // mesma parte antes (a nuvem ficou com a dele). «Usar esta versão» põe a versão guardada no lugar da atual (a nuvem
-// recebe); «Descartar» pede duas confirmações, a segunda com o nome do documento digitado. Sem itens, nada aparece.
+// recebe); «Descartar» tira a guardada da lista. Os dois pedem duas confirmações, a segunda com o nome do documento
+// digitado (E3, M-20270101-01). Sem itens, nada aparece.
 // Regras em ../alteracoes-guardadas.mjs. Usa só classes que a Segurança dos dados já usa (sem desenho novo).
 import { useEffect, useRef, useState } from "react";
 import { appStorage } from "../../../compartilhado/armazenamento/app-storage";
 import { atualizarStatusNuvem } from "../cliente-sincronizacao";
 import { alteracoesGuardadas, descartarAlteracaoGuardada, usarAlteracaoGuardada, type AlteracaoGuardada } from "../alteracoes-guardadas.mjs";
 
-type Passo = { tipo: "usar" } | { tipo: "descartar-1" } | { tipo: "descartar-2"; digitado: string };
+type Passo = { tipo: "usar-1" } | { tipo: "usar-2"; digitado: string } | { tipo: "descartar-1" } | { tipo: "descartar-2"; digitado: string };
 
 const horaBr = (valor: string | null) => {
   if (!valor) return "hora desconhecida";
@@ -51,14 +52,15 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
   const fechar = () => { setAberto(null); setPasso(null); setErro(""); };
   const abrir = (item: AlteracaoGuardada, novo: Passo) => { setAberto(item.id); setPasso(novo); setErro(""); setAviso(""); };
 
-  function usar(item: AlteracaoGuardada) {
+  function usar(item: AlteracaoGuardada, digitado: string) {
     if (gravando.current) return;
     gravando.current = true;
     try {
-      const resultado = usarAlteracaoGuardada(appStorage, item.id);
+      const resultado = usarAlteracaoGuardada(appStorage, item.id, { confirmado: true, chaveDigitada: digitado });
       if (!resultado.ok) {
         setErro(resultado.motivo === "nao-encontrado"
           ? "Este item já saiu da lista (talvez em outra aba). Confira a lista de novo."
+          : resultado.motivo === "nome-diferente" ? `Digite ${item.documento} exatamente como aparece.`
           : "Não foi possível usar esta versão. Nada foi mudado. Tente de novo.");
         return;
       }
@@ -112,18 +114,31 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
               </header>
               {!ativo && (
                 <div className="backup-verification-actions">
-                  <button type="button" className="primary" onClick={() => abrir(item, { tipo: "usar" })}>Usar esta versão</button>
+                  <button type="button" className="primary" onClick={() => abrir(item, { tipo: "usar-1" })}>Usar esta versão</button>
                   <button type="button" className="remove-button" onClick={() => abrir(item, { tipo: "descartar-1" })}>Descartar</button>
                 </div>
               )}
-              {ativo?.tipo === "usar" && (
+              {ativo?.tipo === "usar-1" && (
                 <div className="data-security-locked-note" role="alert">
                   <strong>Usar a versão guardada?</strong>
                   <p>{item.inteiro
-                    ? `A versão guardada substitui ${item.titulo} INTEIRO, em todos os computadores. Tudo o que mudou nele depois, neste e nos outros computadores, deixa de valer.`
-                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""}, em todos os computadores: o que a versão guardada mudou passa a valer no lugar do que o outro computador gravou. O que ela não mudou continua como está.`}</p>
+                    ? `A versão guardada substitui o documento inteiro de ${item.titulo} em todos os computadores, e substitui também o que o outro computador gravou nesse documento.`
+                    : `A versão guardada substitui a atual de ${item.titulo}${item.aluno ? ` de ${item.aluno}` : ""} em todos os computadores, e substitui também o que o outro computador gravou nessa parte.`}</p>
                   <div className="backup-verification-actions">
-                    <button type="button" className="primary" onClick={() => usar(item)}>Confirmar</button>
+                    <button type="button" className="remove-button" onClick={() => setPasso({ tipo: "usar-2", digitado: "" })}>Sim, quero usar esta versão</button>
+                    <button type="button" className="secondary" onClick={fechar}>Cancelar</button>
+                  </div>
+                </div>
+              )}
+              {ativo?.tipo === "usar-2" && (
+                <div className="restoration-danger">
+                  <h4>Última confirmação</h4>
+                  <p>Para usar, digite o nome abaixo. É o nome técnico de onde fica {item.titulo}{item.aluno ? ` de ${item.aluno}` : ""}: a versão que vale agora é trocada e não dá para recuperar.</p>
+                  <label>Digite <strong>{item.documento}</strong>
+                    <input className="data-security-restoration-input" type="text" value={ativo.digitado} onChange={(event) => setPasso({ tipo: "usar-2", digitado: event.target.value })} />
+                  </label>
+                  <div className="backup-verification-actions">
+                    <button type="button" className="remove-button" disabled={ativo.digitado.trim() !== item.documento} onClick={() => usar(item, ativo.digitado)}>Confirmar uso desta versão</button>
                     <button type="button" className="secondary" onClick={fechar}>Cancelar</button>
                   </div>
                 </div>

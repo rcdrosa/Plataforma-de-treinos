@@ -16,6 +16,7 @@ import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 const ALUNOS = "terra-alunos", PLANOS = "terra-planos-ciclo", FREQ = "terra-registro-frequencia", XP = "terra-xp-recompensas-v1";
 const ADMIN = "terra-perfil-administrador-v1";
 const noTimers = { set: () => 0, clear: () => {} };
+const CONFIRMA = (item) => ({ confirmado: true, chaveDigitada: item.documento }); // as duas confirmações da tela (E3)
 const ler = (storage, key) => JSON.parse(storage.getItem(key));
 const aluno = (id, name, extra = {}) => ({ id, name, role: "practitioner", active: true, level: 1, xpBalance: 0, xpTotal: 0, xpRewardIds: [], ...extra });
 const TREINOS = { w1: { id: "w1", name: "Treino A", blocks: [{ id: "b1", exercises: [] }] }, w2: { id: "w2", name: "Treino B", blocks: [{ id: "b2", exercises: [] }] } };
@@ -127,7 +128,7 @@ test("(ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem
   assert.equal(guardadas[0].aluno, "Joy Primeira", "o nome do aluno como está agora");
   assert.match(guardadas[0].resumo, /Joy Segunda/);
   assert.equal(ler(b.storage, ALUNOS).find((x) => x.id === "p-joy").name, "Joy Primeira", "B mostra a versão da nuvem");
-  const usado = usarAlteracaoGuardada(b.fachada, guardadas[0].id);
+  const usado = usarAlteracaoGuardada(b.fachada, guardadas[0].id, CONFIRMA(guardadas[0]));
   assert.equal(usado.ok, true);
   await b.engine.flush();
   assert.equal(nomeNuvem(), "Joy Segunda", "a nuvem recebeu a versão guardada");
@@ -272,7 +273,7 @@ test("«Usar esta versão» de um aluno com reserva de número já usada por out
     [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [{ key: ALUNOS, id: "p-caio", localValue: JSON.stringify(caioGuardado), at: "2027-01-01T10:00:00.000Z" }] }),
   });
   const [item] = alteracoesGuardadas(storage);
-  assert.deepEqual(usarAlteracaoGuardada(storage, item.id), { ok: true });
+  assert.deepEqual(usarAlteracaoGuardada(storage, item.id, CONFIRMA(item)), { ok: true });
   const lista = ler(storage, ALUNOS);
   assert.equal(lista.find((x) => x.id === "p-caio").name, "Caio R.", "a versão guardada foi aplicada");
   assert.equal(lista.find((x) => x.id === "p-caio").removedNumberReserved, undefined, "sem o número que a Ana já reservou");
@@ -328,7 +329,10 @@ test("revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou
   n.fachada.setItem(ALUNOS, JSON.stringify([{ ...ler(n.storage, ALUNOS)[0], xpTotal: 900, xpBalance: 900, xpRewardIds: [w2] }]));
   await n.engine.flush();
   const [item] = alteracoesGuardadas(n.storage);
-  assert.deepEqual(usarAlteracaoGuardada(n.fachada, item.id), { ok: true });
+  assert.equal(usarAlteracaoGuardada(n.fachada, item.id).motivo, "falta-confirmar", "E3: sem confirmação não aplica");
+  assert.equal(usarAlteracaoGuardada(n.fachada, item.id, { confirmado: true }).motivo, "nome-diferente", "E3: só a primeira confirmação não aplica");
+  assert.equal(alteracoesGuardadas(n.storage).length, 1, "E3: o item continua guardado");
+  assert.deepEqual(usarAlteracaoGuardada(n.fachada, item.id, CONFIRMA(item)), { ok: true });
   await n.engine.flush();
   for (const [onde, ana] of [["aqui", ler(n.storage, ALUNOS)[0]], ["na nuvem", cloud.state.docs.get(ALUNOS).value[0]]]) {
     assert.equal(ana.name, "Ana Paula", `${onde}: a versão guardada passou a valer`);

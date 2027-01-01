@@ -212,7 +212,8 @@ test("ensaio pela tela: Chrome e Firefox de verdade", { timeout: 5_400_000 }, as
       await painel.getByRole("button", { name: "Descartar", exact: true }).click(); await painel.getByRole("button", { name: "Cancelar" }).click();
       await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Cancelar" }).click();
       await abaAdmin(q.p, "Alunos"); await abaAdmin(q.p, "Segurança dos dados"); await painel.waitFor(); // fecha e abre de novo
-      await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Confirmar" }).click();
+      await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Sim, quero usar esta versão" }).click(); // E3: duas confirmações
+      await painel.locator("input.data-security-restoration-input").fill("terra-alunos"); await capturar(q.p, `e3-usar-segunda-confirmacao-${X}`); await painel.getByRole("button", { name: "Confirmar uso desta versão" }).click();
       await painel.waitFor({ state: "detached" }); await filaVazia(q.p);
       const naNuvem = nuvem.documento("terra-alunos").value.find((x) => x.name === nome).nickname;
       assert.equal(naNuvem, X === "chrome" ? "Ana do Chrome" : "Ana do Firefox"); return { quemGuardou: X, apelidoNaNuvem: naNuvem };

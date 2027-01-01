@@ -1,0 +1,35 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 8 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-alteracoes-guardadas.test.mjs
+
+✖ «Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» e «Usar esta versão» pedem 2 confirmações cada um (9530.0117ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10707.4817
+
+✖ failing tests:
+
+test at tests\navegador-nuvem-alteracoes-guardadas.test.mjs:34:1
+✖ «Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» e «Usar esta versão» pedem 2 confirmações cada um (9530.0117ms)
+  AssertionError [ERR_ASSERTION]: com uma confirmação só: o cadastro daqui não mudou
+  
+  'Joyzinha' !== ''
+  
+      at nadaMudou (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-alteracoes-guardadas.test.mjs:96:12)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-nuvem-alteracoes-guardadas.test.mjs:106:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Joyzinha',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
