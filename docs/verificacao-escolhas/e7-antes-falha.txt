@@ -1,0 +1,44 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 7 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-dados-locais.test.mjs
+
+▶ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro
+  ✖ F1: restauração pela metade bloqueia antes de o app montar; chaves antigas são migradas antes de o app ler (1127.9026ms)
+  ﹣ F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console (0.4536ms) # TERRA_E2E_FLUXO
+  ﹣ F3: com restauração ou migração pela metade, "Está demorando" não oferece abrir com os dados deste computador (0.043ms) # TERRA_E2E_FLUXO
+  ﹣ F4: restauração completa pela tela volta ao endereço do site com os dados restaurados (0.0357ms) # TERRA_E2E_FLUXO
+  ﹣ F5: D-06 — o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura (0.029ms) # TERRA_E2E_FLUXO
+✖ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro (4922.4825ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 4
+ℹ todo 0
+ℹ duration_ms 5913.7986
+
+✖ failing tests:
+
+test at tests\navegador-dados-locais.test.mjs:75:13
+✖ F1: restauração pela metade bloqueia antes de o app montar; chaves antigas são migradas antes de o app ler (1127.9026ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'Se isto continuar, anote a hora e avise o administrador. Não limpe os dados do navegador.'
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-dados-locais.test.mjs:82:14)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-dados-locais.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'Se isto continuar, anote a hora e avise o administrador. Não limpe os dados do navegador.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

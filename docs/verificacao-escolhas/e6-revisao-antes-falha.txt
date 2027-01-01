@@ -1,0 +1,43 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-no-meio.test.mjs
+
+✔ fechar o treino no meio guarda os blocos marcados, sem criar registro; reabrir devolve; concluir, trocar de aluno ou mudar a prescrição descarta (12765.3204ms)
+✖ a carga salva antes de fechar vai para o registro; trocar de treino descarta as marcas; outra aba não apaga as marcas de quem está treinando (5216.5597ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19151.1892
+
+✖ failing tests:
+
+test at tests\navegador-treino-no-meio.test.mjs:108:1
+✖ a carga salva antes de fechar vai para o registro; trocar de treino descarta as marcas; outra aba não apaga as marcas de quem está treinando (5216.5597ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'registro depois de reabrir: [2,"10 kg"], esperado [2,"20 kg"]',
+  +   'altura a mais no celular: 76, esperado 0',
+  +   'de volta ao A: [true,true,false], esperado [false,false,false]',
+  +   'marcas da Joy: undefined, esperado "practitioner-joy-demo"',
+  +   'navegador cheio: [], esperado [false,true,false]'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-treino-no-meio.test.mjs:163:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'registro depois de reabrir: [2,"10 kg"], esperado [2,"20 kg"]', 'altura a mais no celular: 76, esperado 0', 'de volta ao A: [true,true,false], esperado [false,false,false]', 'marcas da Joy: undefined, esperado "practitioner-joy-demo"', 'navegador cheio: [], esperado [false,true,false]' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

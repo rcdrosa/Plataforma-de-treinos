@@ -301,6 +301,10 @@ test("3. aba Baús: demonstração com senha escondida, colar da planilha com pr
   await b.waitFor(existe("[data-kids=lista-demonstracao]"), 30000);
   assert.equal(await texto("[data-kids=total-lugares]"), "8 lugares");
   assert.equal(await b.evaluate("document.querySelectorAll('[data-kids=linha-lugar]').length"), 8);
+  // E9 (M-20270101-01): o limite da senha dito em poucas palavras
+  await capturar("e9-senha-ate-12-algarismos.png", "[data-kids=importar-lugares]");
+  const ajudaPlanilha = await texto("[data-kids=importar-lugares] .kj-ad-dica");
+  assert.match(ajudaPlanilha, /A senha tem até 12 algarismos\.$/); assert.doesNotMatch(ajudaPlanilha, /só de números/);
   assert.ok((await b.evaluate("[...document.querySelectorAll('[data-kids=senha-lugar]')].map(x=>x.textContent)")).every((s) => /^•+$/.test(s)), "senhas escondidas");
   await clicar("[data-kids=ver-senhas]");
   await b.waitFor("[...document.querySelectorAll('[data-kids=senha-lugar]')].every(x=>/^[0-9]+$/.test(x.textContent))");

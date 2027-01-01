@@ -67,7 +67,7 @@ export function AbaBaus({ dados, repo, recarregar }: { dados: DadosAdmin; repo: 
 
       <div className="kj-ad-card" data-kids="importar-lugares" style={{ marginTop: 20 }}>
         <h3>📋 Colar da planilha</h3>
-        <p className="kj-ad-dica">No Excel, selecione as 3 colunas na ordem lugar, charada, senha e copie (Ctrl+C); depois cole aqui. A linha de título com «lugar» é ignorada. Também vale texto separado por «;» ou «,» ou um arquivo .csv ou .txt. A senha é só de números (até 12).</p>
+        <p className="kj-ad-dica">No Excel, selecione as 3 colunas na ordem lugar, charada, senha e copie (Ctrl+C); depois cole aqui. A linha de título com «lugar» é ignorada. Também vale texto separado por «;» ou «,» ou um arquivo .csv ou .txt. A senha tem até 12 algarismos.</p>
         <textarea value={texto} rows={6} style={{ width: "100%", boxSizing: "border-box", fontFamily: "inherit" }} placeholder={"lugar\tcharada\tsenha"} aria-label="Lista colada da planilha" data-kids="texto-planilha" disabled={!dados.com009} onChange={(e) => setTexto(e.target.value)} />
         <div className="kj-ad-acoes">
           <label className="kj-ad-btn kj-ad-peq" style={{ cursor: dados.com009 ? "pointer" : "default", opacity: dados.com009 ? 1 : 0.5 }}>

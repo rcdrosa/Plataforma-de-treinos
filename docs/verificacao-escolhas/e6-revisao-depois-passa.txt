@@ -1,0 +1,16 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 10 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-treino-no-meio.test.mjs
+
+✔ fechar o treino no meio guarda os blocos marcados, sem criar registro; reabrir devolve; concluir, trocar de aluno ou mudar a prescrição descarta (12554.6747ms)
+✔ a carga salva antes de fechar vai para o registro; trocar de treino descarta as marcas; outra aba não apaga as marcas de quem está treinando (5414.4048ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19136.1643

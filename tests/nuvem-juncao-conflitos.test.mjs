@@ -11,11 +11,13 @@ import { commitConclusaoTreino, createConclusaoTreino } from "../src/funcionalid
 import { selectedOrRecommendedTreinoId } from "../src/funcionalidades/treinos/selecao-treino-livre.mjs";
 import { reconcileXpRecompensasFromBaseline } from "../src/funcionalidades/gamificacao/recompensas-xp.mjs";
 import { alteracoesGuardadas, descartarAlteracaoGuardada, usarAlteracaoGuardada } from "../src/funcionalidades/nuvem/alteracoes-guardadas.mjs";
+import { referenciasExercicioGuardadas } from "../src/funcionalidades/exercicios/biblioteca-exercicios.mjs";
 import { fakeCloud, memoryStorage } from "./helpers/fake-cloud.mjs";
 
 const ALUNOS = "terra-alunos", PLANOS = "terra-planos-ciclo", FREQ = "terra-registro-frequencia", XP = "terra-xp-recompensas-v1";
 const ADMIN = "terra-perfil-administrador-v1";
 const noTimers = { set: () => 0, clear: () => {} };
+const CONFIRMA = (item) => ({ confirmado: true, chaveDigitada: item.documento }); // as duas confirmações da tela (E3)
 const ler = (storage, key) => JSON.parse(storage.getItem(key));
 const aluno = (id, name, extra = {}) => ({ id, name, role: "practitioner", active: true, level: 1, xpBalance: 0, xpTotal: 0, xpRewardIds: [], ...extra });
 const TREINOS = { w1: { id: "w1", name: "Treino A", blocks: [{ id: "b1", exercises: [] }] }, w2: { id: "w2", name: "Treino B", blocks: [{ id: "b2", exercises: [] }] } };
@@ -127,7 +129,7 @@ test("(ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem
   assert.equal(guardadas[0].aluno, "Joy Primeira", "o nome do aluno como está agora");
   assert.match(guardadas[0].resumo, /Joy Segunda/);
   assert.equal(ler(b.storage, ALUNOS).find((x) => x.id === "p-joy").name, "Joy Primeira", "B mostra a versão da nuvem");
-  const usado = usarAlteracaoGuardada(b.fachada, guardadas[0].id);
+  const usado = usarAlteracaoGuardada(b.fachada, guardadas[0].id, CONFIRMA(guardadas[0]));
   assert.equal(usado.ok, true);
   await b.engine.flush();
   assert.equal(nomeNuvem(), "Joy Segunda", "a nuvem recebeu a versão guardada");
@@ -264,6 +266,57 @@ test("a tela mostra um resumo legível, com o nome do documento, e nunca o PIN",
   assert.ok(frequencia.resumo.includes("30/12/2026"), frequencia.resumo);
 });
 
+test("item 7C: as listas de treinos e de exercícios têm o mesmo nome que na tela de origem; a chave técnica não muda", () => {
+  const usaEx1 = { id: "w1", name: "Treino A", blocks: [{ exercises: [{ id: "ex-1", name: "Agachamento" }] }] };
+  const valores = { "terra-treinos-quarentena-v1": [{ workout: usaEx1, archivedAt: "2026-12-01" }], "terra-treinos-arquivados-v1": { w1: usaEx1 } };
+  const titulo = (key) => alteracoesGuardadas(memoryStorage({ [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [{ key, localValue: "[]", at: "2027-01-01T10:00:00.000Z" }] }) }))[0];
+  for (const [key, valor] of Object.entries(valores)) {
+    // o nome que a tela de Exercícios usa para dizer onde o exercício está guardado
+    const [naTela] = referenciasExercicioGuardadas(memoryStorage({ [key]: JSON.stringify(valor) }), "ex-1");
+    assert.equal(titulo(key).titulo, naTela, key);
+    assert.equal(titulo(key).documento, key, "a confirmação digitada continua com o nome técnico");
+  }
+  assert.equal(titulo("terra-treinos-quarentena-v1").titulo, "Treinos ocultos");
+  assert.equal(titulo("terra-treinos-arquivados-v1").titulo, "Treinos arquivados", "outra lista: a cópia de cada treino já removido");
+  assert.equal(titulo("terra-exercicios-quarentena-v1").titulo, "Exercícios aposentados");
+});
+
+test("E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN", () => {
+  const catalogo = [{ id: "e1", name: "Agachamento" }, { id: "e2", name: "Remada" }];
+  const item = (extra) => ({ at: "2027-01-01T10:00:00.000Z", ...extra });
+  const storage = memoryStorage({
+    [ALUNOS]: JSON.stringify([aluno("p-ana", "Ana Souza", { nickname: "Aninha", pin: "1357", xpTotal: 300 })]),
+    [FREQ]: JSON.stringify({ "p-ana": ["2026-12-29"] }),
+    [ADMIN]: JSON.stringify({ version: 1, avatarId: "master-rr", pin: "8642" }),
+    "terra-exercicios-catalogo": JSON.stringify(catalogo),
+    "terra-conquistas-inventario-v1": "{ilegível",
+    [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [
+      item({ key: ALUNOS, id: "p-ana", localValue: JSON.stringify({ ...aluno("p-ana", "Ana S."), pin: "4321", xpTotal: 900 }) }),
+      item({ key: FREQ, id: "p-ana", localValue: JSON.stringify(["2026-12-30", "2026-12-31"]) }),
+      item({ key: "terra-exercicios-catalogo", localValue: JSON.stringify(catalogo.slice(0, 1)) }), // fila antiga: documento inteiro
+      item({ key: ALUNOS, id: "p-bia", localValue: JSON.stringify(aluno("p-bia", "Bia")) }), // o outro computador a tirou da lista
+      item({ key: ADMIN, localValue: JSON.stringify({ version: 1, avatarId: "a9", pin: "9753" }) }),
+      item({ key: PLANOS, id: "p-ana", localValue: JSON.stringify(plano()) }), // este computador não tem o documento
+      item({ key: "terra-conquistas-inventario-v1", id: "p-ana", localValue: JSON.stringify({ practitionerId: "p-ana", items: [] }) }),
+    ] }),
+  });
+  const [cadastro, frequencia, inteiro, tirada, admin, semDocumento, ilegivel] = alteracoesGuardadas(storage);
+  assert.equal(cadastro.resumoAtual, "Nome: Ana Souza · Apelido: Aninha · Nível: 1 · XP total: 300");
+  assert.equal(frequencia.resumoAtual, "Datas: 29/12/2026");
+  assert.equal(inteiro.inteiro, true);
+  assert.equal(inteiro.resumo, "1 item: Agachamento");
+  assert.equal(inteiro.resumoAtual, "2 itens: Agachamento, Remada");
+  assert.equal(tirada.resumoAtual, "Não existe na versão atual");
+  assert.equal(admin.resumoAtual, admin.resumo, "o mesmo resumo dos dois lados (só informações que podem aparecer)");
+  assert.equal(semDocumento.resumoAtual, "versão atual indisponível");
+  assert.equal(ilegivel.resumoAtual, "versão atual indisponível");
+  for (const x of alteracoesGuardadas(storage)) assert.doesNotMatch(`${x.resumo} ${x.resumoAtual}`, /1357|4321|8642|9753/, `PIN apareceu em ${x.titulo}`);
+  // a versão atual e a guardada, se fossem a mesma, teriam o mesmo texto (uma função só)
+  storage.setItem(FREQ, JSON.stringify({ "p-ana": ["2026-12-30", "2026-12-31"] }));
+  const igual = alteracoesGuardadas(storage)[1];
+  assert.equal(igual.resumoAtual, igual.resumo);
+});
+
 test("«Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número", () => {
   const ana = aluno("p-ana", "Ana", { quarantined: true, removedNumberReserved: 1 });
   const caioGuardado = aluno("p-caio", "Caio R.", { quarantined: true, removedNumberReserved: 1 });
@@ -272,7 +325,7 @@ test("«Usar esta versão» de um aluno com reserva de número já usada por out
     [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [{ key: ALUNOS, id: "p-caio", localValue: JSON.stringify(caioGuardado), at: "2027-01-01T10:00:00.000Z" }] }),
   });
   const [item] = alteracoesGuardadas(storage);
-  assert.deepEqual(usarAlteracaoGuardada(storage, item.id), { ok: true });
+  assert.deepEqual(usarAlteracaoGuardada(storage, item.id, CONFIRMA(item)), { ok: true });
   const lista = ler(storage, ALUNOS);
   assert.equal(lista.find((x) => x.id === "p-caio").name, "Caio R.", "a versão guardada foi aplicada");
   assert.equal(lista.find((x) => x.id === "p-caio").removedNumberReserved, undefined, "sem o número que a Ana já reservou");
@@ -328,7 +381,10 @@ test("revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou
   n.fachada.setItem(ALUNOS, JSON.stringify([{ ...ler(n.storage, ALUNOS)[0], xpTotal: 900, xpBalance: 900, xpRewardIds: [w2] }]));
   await n.engine.flush();
   const [item] = alteracoesGuardadas(n.storage);
-  assert.deepEqual(usarAlteracaoGuardada(n.fachada, item.id), { ok: true });
+  assert.equal(usarAlteracaoGuardada(n.fachada, item.id).motivo, "falta-confirmar", "E3: sem confirmação não aplica");
+  assert.equal(usarAlteracaoGuardada(n.fachada, item.id, { confirmado: true }).motivo, "nome-diferente", "E3: só a primeira confirmação não aplica");
+  assert.equal(alteracoesGuardadas(n.storage).length, 1, "E3: o item continua guardado");
+  assert.deepEqual(usarAlteracaoGuardada(n.fachada, item.id, CONFIRMA(item)), { ok: true });
   await n.engine.flush();
   for (const [onde, ana] of [["aqui", ler(n.storage, ALUNOS)[0]], ["na nuvem", cloud.state.docs.get(ALUNOS).value[0]]]) {
     assert.equal(ana.name, "Ana Paula", `${onde}: a versão guardada passou a valer`);

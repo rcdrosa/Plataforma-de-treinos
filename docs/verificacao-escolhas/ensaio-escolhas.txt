@@ -1,0 +1,32 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/escolhas.ensaio.mjs
+
+navegadores: chrome 159.0.8154.113, firefox 162.0.1
+[04:06:06] E4 chrome: ok (1s) null
+[04:06:07] E1-E2-7C chrome: ok (1s) {"titulos":["Cadastro do aluno · Joy Demonstração","Treinos ocultos"]}
+[04:06:08] E3 chrome: ok (1s) null
+[04:06:09] 7B chrome: ok (7s) null
+[04:06:16] E6 chrome: ok (10s) {"antes":{"registros":0,"frequencia":0,"ciclo":0,"xp":0,"conquistas":0},"fim":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0}}
+[04:06:26] E5 chrome: ok (0s) null
+[04:06:26] E7 chrome: ok (1s) null
+[04:06:27] erros-de-pagina chrome: ok (0s) null
+[04:06:30] E4 firefox: ok (3s) null
+[04:06:33] E1-E2-7C firefox: ok (1s) {"titulos":["Cadastro do aluno · Lia Demonstração","Treinos ocultos"]}
+[04:06:34] E3 firefox: ok (1s) null
+[04:06:36] 7B firefox: ok (9s) null
+[04:06:45] E6 firefox: ok (13s) {"antes":{"registros":0,"frequencia":0,"ciclo":0,"xp":0,"conquistas":0},"fim":{"registros":1,"frequencia":1,"ciclo":1,"xp":900,"conquistas":0}}
+[04:06:57] E5 firefox: ok (0s) null
+[04:06:57] E7 firefox: ok (1s) null
+[04:06:59] erros-de-pagina firefox: ok (0s) null
+✔ escolhas de tela: Chrome e Firefox (59943.5275ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60110.765

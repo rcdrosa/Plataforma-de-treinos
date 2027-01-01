@@ -1,0 +1,16 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 13 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-nuvem-faixa-guardadas.test.mjs
+
+✔ faixa das alterações guardadas: em Segurança dos dados conta as que esperam decisão e não cobre título; nas outras telas não muda (6932.1749ms)
+✔ item 7B: com uma alteração guardada, o aluno e o treinador não veem a faixa; a escolha de perfil e o administrador veem (11326.7106ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19434.726

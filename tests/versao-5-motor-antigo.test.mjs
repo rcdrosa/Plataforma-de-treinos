@@ -47,7 +47,7 @@ test("computador com o motor do PR 33 não guarda o cadastro inteiro, e «Usar e
   await b.engine.hydrate();
   // a tela do site novo, lendo o que a aba antiga deixou guardado neste computador
   const novo = computador(cloud, { storage: b.storage });
-  for (const item of alteracoesGuardadas(b.storage)) usarAlteracaoGuardada(novo.app, item.id);
+  for (const item of alteracoesGuardadas(b.storage)) usarAlteracaoGuardada(novo.app, item.id, { confirmado: true, chaveDigitada: item.documento });
   await novo.engine.hydrate();
   await novo.engine.flush();
   assert.equal(nomes(cloud.state.docs.get(ALUNOS).value)["p-joy"], "Joy2", "a mudança de A na Joy continua na nuvem");

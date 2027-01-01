@@ -1,0 +1,42 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 6 copiado(s), 3 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/navegador-espaco-botoes-fixos.test.mjs
+
+✖ com a página no fim, «Registrar erro» não cobre o «⋯» do último treino nem o «Salvar» de Exercícios; no celular não há rolagem lateral (12947.0873ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13836.4768
+
+✖ failing tests:
+
+test at tests\navegador-espaco-botoes-fixos.test.mjs:14:1
+✖ com a página no fim, «Registrar erro» não cobre o «⋯» do último treino nem o «Salvar» de Exercícios; no celular não há rolagem lateral (12947.0873ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   '1366x768: «⋯» do último treino coberto',
+  +   '1366x768: o mouse não abre o «⋯» do último treino',
+  +   '390x844: «⋯» do último treino coberto',
+  +   '390x844: o mouse não abre o «⋯» do último treino',
+  +   '390x844: «Salvar» de Exercícios coberto'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/<usuario>/AppData/Local/PlataformaTerra/trabalho/tests/navegador-espaco-botoes-fixos.test.mjs:46:12)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '1366x768: «⋯» do último treino coberto', '1366x768: o mouse não abre o «⋯» do último treino', '390x844: «⋯» do último treino coberto', '390x844: o mouse não abre o «⋯» do último treino', '390x844: «Salvar» de Exercícios coberto' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

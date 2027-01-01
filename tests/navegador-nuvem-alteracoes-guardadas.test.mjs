@@ -1,7 +1,7 @@
 // Item 1.3 (M-20261231-01, decisão D1): a tela «Alterações guardadas neste computador», em Segurança dos dados (só o
 // administrador). Um item guardado (a mesma parte mudada aqui e em outro computador) aparece com documento, aluno,
 // hora e resumo legível; a barra do topo avisa; «Descartar» pede duas confirmações (a 2ª com o nome digitado);
-// «Usar esta versão» aplica a versão guardada aqui e na nuvem, e a tela some quando não sobra nada.
+// «Usar esta versão» pede as mesmas duas e aplica a versão guardada aqui e na nuvem; a tela some quando não sobra nada.
 // Nuvem falsa COM ESTADO como servidor local (dados de demonstração). O item é posto na fila guardada deste navegador
 // como o motor o grava (chave, unidade, valor e base da unidade); o resto é pela tela. Espera CONDIÇÕES.
 import assert from "node:assert/strict";
@@ -31,7 +31,7 @@ async function capturar(a, nome) {
   await writeFile(`${CAPTURAS}/${nome}`, Buffer.from(data, "base64"));
 }
 
-test("«Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» pede 2 confirmações e «Usar esta versão» aplica", { timeout: 300_000 }, async () => {
+test("«Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» e «Usar esta versão» pedem 2 confirmações cada um", { timeout: 300_000 }, async () => {
   navegador = await abrirNavegador({ rotulo: "guardadas", scriptSessao: nuvem.scriptSessao, gravacoes: false });
   const a = navegador.abaInicial;
   await a.ir(url("entrar/administrador"));
@@ -71,9 +71,19 @@ test("«Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «
   assert.match(cartao, /Cadastro do aluno · Joy Demonstração/);
   assert.match(cartao, /Guardado em 01\/01\/2027/);
   assert.match(cartao, /Apelido: Joyzinha/);
+  // E1: a versão que vale agora, ao lado da guardada (embaixo no celular), com o mesmo resumo e sem PIN
+  assert.match(cartao, /Versão que vale agora: Nome: Joy Demonstração · Nível: 1 · XP total: 0/);
   assert.doesNotMatch(cartao, /2468/, "o PIN não aparece no resumo");
   await a.ev(`${painel}.scrollIntoView({block:'start'});true`);
   await capturar(a, "alteracoes-guardadas-1-lista.png");
+  const lados = `(()=>{const [g,n]=[...${painel}.querySelectorAll('.data-security-card p')].filter(p=>p.textContent.startsWith('Versão')).map(p=>p.getBoundingClientRect());return n.left>=g.right?'ao lado':n.top>=g.bottom?'embaixo':'por cima'})()`;
+  for (const [nome, width, height, onde] of [["1366", 1366, 768, "ao lado"], ["celular", 390, 844, "embaixo"]]) {
+    await a.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await a.ev(`${painel}.scrollIntoView({block:'start'});true`);
+    assert.equal(await a.ev(lados), onde, `${nome}: a versão atual fica ${onde}`);
+    await capturar(a, `e1-duas-versoes-${nome}.png`);
+  }
+  await a.send("Emulation.clearDeviceMetricsOverride");
 
   // «Descartar»: 1ª confirmação; 2ª pede o nome digitado; nome errado deixa o botão desligado; Cancelar não apaga
   await a.clicar(`[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()==='Descartar')`, "Descartar");
@@ -89,11 +99,36 @@ test("«Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «
   await a.clicar(`[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()==='Cancelar')`, "Cancelar");
   assert.equal(await a.ev("(JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')).conflicts||[]).length"), 1, "cancelar não apaga");
 
-  // «Usar esta versão» + «Confirmar»: o apelido guardado vale aqui e na nuvem; a tela some
-  await a.clicar(`[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()==='Usar esta versão')`, "Usar esta versão");
-  await a.esperar(`${painel}.innerText.includes('em todos os computadores')`);
-  await capturar(a, "alteracoes-guardadas-4-usar.png");
-  await a.clicar(`[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()==='Confirmar')`, "Confirmar");
+  // E3 (M-20270101-01): «Usar esta versão» também pede DUAS confirmações, a 2ª com o nome digitado. Uma só, ou cancelar
+  // no meio, não muda nada: nem o cadastro daqui, nem a fila, nem a nuvem
+  const botaoPainel = (rotulo) => `[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()===${JSON.stringify(rotulo)})`;
+  const nadaMudou = async (quando) => {
+    assert.equal((await a.lido("terra-alunos")).find((x) => x.id === aluno.id).nickname ?? "", aluno.nickname ?? "", `${quando}: o cadastro daqui não mudou`);
+    assert.equal((await a.lido("terra-nuvem-fila-v1")).conflicts.length, 1, `${quando}: o item continua guardado`);
+    assert.notEqual((nuvem.documento("terra-alunos")?.value || []).find((x) => x.id === aluno.id)?.nickname, "Joyzinha", `${quando}: a nuvem não mudou`);
+  };
+  await a.clicar(botaoPainel("Usar esta versão"), "Usar esta versão");
+  await a.esperar(`${painel}.querySelector('.data-security-locked-note')!==null`);
+  const primeira = await a.ev(`${painel}.querySelector('.data-security-locked-note').innerText`);
+  await capturar(a, "e3-1-usar-primeira-confirmacao.png");
+  await a.clicar(`${painel}.querySelector('.data-security-locked-note button')`, "1ª confirmação");
+  await a.esperar(`${painel}===null||${painel}.querySelector('input.data-security-restoration-input')!==null`);
+  await nadaMudou("com uma confirmação só");
+  assert.match(primeira, /substitui .*Cadastro do aluno de Joy Demonstração.* também o que o outro computador gravou/, "a 1ª confirmação diz o que é trocado");
+  const aplicar = botaoPainel("Confirmar uso desta versão");
+  assert.equal(await a.ev(`${aplicar}.disabled`), true, "sem o nome digitado, não aplica");
+  await a.preencher(`${painel}.querySelector('input.data-security-restoration-input')`, "outro nome");
+  assert.equal(await a.ev(`${aplicar}.disabled`), true, "nome errado, não aplica");
+  await capturar(a, "e3-2-usar-segunda-confirmacao.png");
+  await a.clicar(botaoPainel("Cancelar"), "Cancelar na 2ª confirmação");
+  await nadaMudou("cancelando no meio");
+
+  // as duas confirmações: o apelido guardado vale aqui e na nuvem; a tela some
+  await a.clicar(botaoPainel("Usar esta versão"), "Usar esta versão");
+  await a.clicarBotao("Sim, quero usar esta versão", painel);
+  await a.esperar(`${painel}.querySelector('input.data-security-restoration-input')!==null`);
+  await a.preencher(`${painel}.querySelector('input.data-security-restoration-input')`, "terra-alunos");
+  await a.clicarBotao("Confirmar uso desta versão", painel);
   await a.esperar(`${painel}===null`, 30000);
   assert.equal((await a.lido("terra-alunos")).find((x) => x.id === aluno.id).nickname, "Joyzinha");
   await a.esperar(`(()=>{const f=JSON.parse(localStorage.getItem('terra-nuvem-fila-v1')||'{}');return !(f.pending||[]).length&&!(f.conflicts||[]).length})()`, 60000);

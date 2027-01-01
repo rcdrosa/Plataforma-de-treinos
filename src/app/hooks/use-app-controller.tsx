@@ -19,6 +19,7 @@ import { can, safeAbaTreinador } from "../controle-acesso.mjs";
 import { mensalAlunoRanking } from "../../funcionalidades/acompanhamento/frequencia-mensal.mjs";
 import { escopoAcompanhamento } from "../../funcionalidades/acompanhamento/escopo-acompanhamento.mjs";
 import { situacaoPrescricaoAluno } from "../../funcionalidades/treinos/situacao-prescricao.mjs";
+import { descartarBlocosMarcados, formaDosBlocos, guardarBlocosMarcados, lerBlocosMarcados } from "../../funcionalidades/treinos/blocos-marcados.mjs";
 import { createSubstituicaoPrescricao, registrarSubstituicaoDoAluno, substituicoesDoAluno } from "../../funcionalidades/treinos/personalizacao-prescricao.mjs";
 import { NOTAS_EXERCICIO_STORAGE_KEY, notaExercicioFor, notaExercicioKey, normalizeNotasExercicio, saveNotaExercicio } from "../../funcionalidades/exercicios/notas-exercicio.mjs";
 import { normalizeNivelTreino } from "../../funcionalidades/treinos/niveis-treino.mjs";
@@ -568,6 +569,27 @@ export function useAppController() {
   const currentNivelTreino = normalizeNivelTreino(currentTreino.tier);
   const currentBlocos = currentTreino.blocks;
   const hasUnsavedNotaExercicio = editingNotasExercicio.some(notaKey => (notaExercicioDrafts[notaKey] ?? notaExercicioFor(notasExercicio, notaKey)) !== notaExercicioFor(notasExercicio, notaKey));
+  // E6: fechar o treino no meio não perde os blocos marcados. Ao abrir o treino, devolve os que estavam guardados para este
+  // aluno, treino, prescrição e blocos; daí em diante guarda cada mudança (o que for de outro aluno ou treino sai). Só lê e
+  // grava a chave das marcas: nunca cria registro. Concluir descarta (completeTreino).
+  const marcasRetomadas = useRef<string | null>(null);
+  const treinoAberto = clientReady && tela === "workout" && situacaoPrescricao.estado === "ativa" && Boolean(treinoSelectionPerfil?.id);
+  const formaTreino = formaDosBlocos(currentBlocos), marcasAtuais = JSON.stringify(doneBlocos);
+  useEffect(() => {
+    if (!treinoAberto) { marcasRetomadas.current = null; return; }
+    const sessao = { alunoId: treinoSelectionPerfil?.id, treinoId: treinoPrescritoId, prescricao: treinoExecutionSignature, forma: formaTreino };
+    if (marcasRetomadas.current !== treinoExecutionSignature) {
+      const trocouDeTreino = marcasRetomadas.current !== null;
+      marcasRetomadas.current = treinoExecutionSignature;
+      const guardados = lerBlocosMarcados(appStorage, sessao);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- devolve o que o navegador guardou, uma vez por abertura do treino
+      if (guardados.length && marcasAtuais === "[]") { setDoneBlocos(guardados); return; }
+      if (trocouDeTreino && marcasAtuais === "[]") setDoneBlocos([]); // a sessão do treino anterior sai da memória: voltar a ele começa vazio
+    }
+    // navegador sem espaço: o treino continua, só não fica guardado para reabrir
+    try { guardarBlocosMarcados(appStorage, sessao, JSON.parse(marcasAtuais)); } catch { /* segue sem guardar */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setDoneBlocos muda a cada desenho; a sessão é a da assinatura
+  }, [treinoAberto, treinoSelectionPerfil?.id, treinoPrescritoId, treinoExecutionSignature, formaTreino, marcasAtuais]);
   const conclusaoBloco = conclusaoBlocoTreino(currentBlocos, doneBlocos);
   // C7: cargas digitadas em blocos não concluídos (a janela de encerrar pergunta se salva).
   const cargasNaoConcluidas = cargasDigitadasEmBlocosNaoConcluidos(conclusaoBloco, pendingCargas) as Record<string, string>;
@@ -1598,6 +1620,7 @@ export function useAppController() {
         today,
       ) as HistoricoCargasExercicios;
       commitConclusaoTreino(appStorage, result, nextHistoricoCargas);
+      descartarBlocosMarcados(appStorage, treinoSelectionPerfil?.id); // E6: concluiu, nada a retomar
       try {
         if (isEligiblePerfilConquista(perfilConquista)) {
           let sources=notificacaoEspecialSources;

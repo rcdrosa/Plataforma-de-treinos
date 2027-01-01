@@ -1,0 +1,17 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 5 copiado(s), 1 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/copia-com-senha.ensaio.mjs
+
+[04:14:29] copia chrome: ok (6s) {"arquivo":"terra-backup-20270101-201431.terra","bytes":7743,"senhaErrada":"Não foi possível abrir o backup. A senha pode estar incorreta ou o arquivo pode ter sido alterado."}
+[04:14:36] copia firefox: ok (7s) {"arquivo":"terra-backup-20270101-201438.terra","bytes":7743,"senhaErrada":"Não foi possível abrir o backup. A senha pode estar incorreta ou o arquivo pode ter sido alterado."}
+✔ baixar, verificar e restaurar a cópia com senha (18312.8271ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18474.1361

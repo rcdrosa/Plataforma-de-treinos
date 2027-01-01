@@ -1,0 +1,113 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (2 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 --test-concurrency=1 tests/navegador-acesso-alunos.test.mjs tests/navegador-area-logada.test.mjs tests/navegador-base-vazia.test.mjs tests/navegador-celebracao-treino.test.mjs tests/navegador-conquistas-mestre.test.mjs tests/navegador-conquistas-reais.test.mjs tests/navegador-conquistas-telas.test.mjs tests/navegador-dados-locais.test.mjs tests/navegador-enderecos-forjados.test.mjs tests/navegador-espaco-botoes-fixos.test.mjs tests/navegador-excluir-registro-nuvem-lenta.test.mjs tests/navegador-fechar-aba-treino.test.mjs tests/navegador-filtros-ordem-alfabetica.test.mjs tests/navegador-novo-treino-prescrever.test.mjs tests/navegador-nuvem-alteracoes-guardadas.test.mjs tests/navegador-nuvem-faixa-guardadas.test.mjs tests/navegador-nuvem-indicador.test.mjs tests/navegador-nuvem-juncao.test.mjs tests/navegador-painel-abas.test.mjs tests/navegador-painel-janela-por-cima.test.mjs tests/navegador-pin-teclado.test.mjs tests/navegador-prescricao-concluida.test.mjs tests/navegador-relato-erro.test.mjs tests/navegador-rotas.test.mjs tests/navegador-selecao-perfil-admin.test.mjs tests/navegador-treino-no-meio.test.mjs tests/navegador-treino-some.test.mjs tests/navegador-treinos.test.mjs tests/navegador-zoom-avatar.test.mjs
+
+✔ F1 — Hall abre o praticante pelo ID; sozinho ele não edita prescrição nem apaga histórico; carga grava uma vez (8351.9321ms)
+✔ F2 — modo Mestre assistido: PIN do Mestre, prescrição protegida, exclusão em duas etapas, troca de perfil e saída (14958.6211ms)
+✔ F3 — Conselheiro vê Acompanhamento e Treinos, só com os próprios praticantes; acesso assistido no Conselheiro não grava sessão (4260.036ms)
+✔ F4 — Mestre: 8 abas, Acompanhamento e exportação sem gravar nem rede, PIN e cadastro protegidos, transferência de professor e backup antes da demonstração (9132.5631ms)
+✔ F5 — consulta do calendário: abre na aba filha só com a permissão do opener, somente leitura; URL copiada e mensagem forjada são negadas (6458.8015ms)
+✔ sem login: só o formulário de entrada, nenhum cartão nem módulo (4477.1199ms)
+✔ com login: 3 cartões; Treinos abre; ← Menu volta ao menu SEM PIN (D1); Educacional tem Menu (1031.929ms)
+✔ C1: «Sair da conta» no menu dos módulos: sai do login da equipe neste computador e volta o login; os dados do navegador ficam (700.9136ms)
+✔ endereço de dentro do app entra direto em Treinos, sem passar pelo menu, e tem ← Menu (D1) (1013.5935ms)
+✔ Planeta Terrinha: PIN e administração sem baixar o jogo; ao começar, sem arquivos no depósito, explica, tem Tentar de novo e ← Menu volta (1732.1058ms)
+✔ primeira abertura: nenhum aluno, treino, exercício nem treinador de demonstração (4827.4974ms)
+✔ depois de recarregar a página continua vazio (409.0733ms)
+✔ abas do administrador abrem vazias, com frase de estado vazio e sem erro no console (4251.7836ms)
+✔ depois de passar pelas abas, o armazenamento continua sem dado de demonstração (2.3638ms)
+▶ fluxo real: XP, celebração, Hall e notificações do perfil
+  ✔ sem conquista (4756.527ms)
+  ✔ uma conquista (3317.8753ms)
+  ✔ duas conquistas (3859.7655ms)
+  ✔ três conquistas (3760.6373ms)
+  ✔ três conquistas com histórico remoto lento (9592.6303ms)
+✔ fluxo real: XP, celebração, Hall e notificações do perfil (28409.0694ms)
+▶ conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente e família do exercício
+  ✔ Café e Chá marcados e cancelados não entram no treino concluído (3849.7529ms)
+  ✔ a conclusão do treino usa o catálogo de conquistas salvo, não o inicial (1837.2779ms)
+  ✔ conquista da conclusão vira aviso pendente gravado, aparece no perfil e é reconhecida uma vez (6862.3235ms)
+  ✔ Família de conquista marcada no cadastro e na edição fica gravada no exercício (2657.2391ms)
+✔ conquistas no navegador: bebida cancelada, catálogo salvo, aviso pendente e família do exercício (18298.519ms)
+▶ conclusão de treino: barreiras de dado na tela
+  ✔ perfil real não passa do total do ciclo (2750.8957ms)
+  ✔ conclusão com falha de gravação não concede conquista (perfil real e de teste) (4874.4889ms)
+  ✔ outra aba avançou o ciclo: conclusão recusada sem gravar (2254.9991ms)
+  ✔ confirmar a conclusão duas vezes (dois cliques rápidos) não duplica histórico nem XP (3100.5423ms)
+  ✔ abertura do app recupera inventário a partir da ativação gravada (2051.4147ms)
+  ✔ âncora ausente: conclusão não concede nada e avisa na tela de treino concluído (1976.2106ms)
+  ✔ perfil de teste conclui além do ciclo e usa a persistência de teste (3607.461ms)
+✔ conclusão de treino: barreiras de dado na tela (23650.0331ms)
+▶ Mestre: quem concede conquistas
+  ✔ concessão especial pelo painel dá +3000 XP e notifica só o alvo (7837.5416ms)
+✔ Mestre: quem concede conquistas (7838.0503ms)
+✔ abertura apaga a chave antiga de conquistas, preserva o resto e não grava o catálogo (7039.9692ms)
+✔ Conselheiro não vê as abas Conquistas e Avatares; o Mestre vê (1840.5655ms)
+✔ avatar do Mestre só grava ao confirmar e mudança de outra aba aparece na tela (1190.2125ms)
+▶ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro
+  ✔ F1: restauração pela metade bloqueia antes de o app montar; chaves antigas são migradas antes de o app ler (2908.5644ms)
+  ✔ F2: só o Mestre vê o backup; gerar não cria chave, limpa a senha e não a escreve no console (1163.0701ms)
+  ✔ F3: com restauração ou migração pela metade, "Está demorando" não oferece abrir com os dados deste computador (24471.7947ms)
+  ✔ F4: restauração completa pela tela volta ao endereço do site com os dados restaurados (1721.0435ms)
+  ✔ F5: D-06 — o aluno não exclui registro; o Mestre assistido exclui; a consulta do Mestre é só leitura (2053.8087ms)
+✔ dados locais no navegador: abertura, segurança dos dados, restauração e exclusão de registro (36052.3002ms)
+✔ endereços com nomes de propriedade do Object mostram uma tela útil, sem quebrar (54319.5511ms)
+✔ com a página no fim, «Registrar erro» não cobre o «⋯» do último treino nem o «Salvar» de Exercícios; no celular não há rolagem lateral (6569.5661ms)
+✔ nuvem lenta, «Abrir com os dados deste computador» e excluir: nada se perde; com a sincronização ligada, a exclusão chega à nuvem (18615.1913ms)
+✔ C2 rota 1: aba do aluno aberta por script: «Fechar treino» fecha a aba (o registro ficou guardado) (5369.4997ms)
+✔ C2 rota 2: aba comum (o navegador não deixa fechar): em ~300 ms volta à escolha de perfil com «Sessão encerrada» (1263.7582ms)
+✔ cadastro, biblioteca, edição e «Gerenciar filtros»: opções em ordem alfabética, e o que está guardado não muda (5821.0808ms)
+✔ «+ Novo treino» aparece uma vez em Prescrever e em Biblioteca, some em Ocultos, e a mensagem de zero treinos aponta para ele (5834.2932ms)
+✔ «Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «Descartar» e «Usar esta versão» pedem 2 confirmações cada um (8377.1681ms)
+✔ faixa das alterações guardadas: em Segurança dos dados conta as que esperam decisão e não cobre título; nas outras telas não muda (6024.4265ms)
+✔ item 7B: com uma alteração guardada, o aluno e o treinador não veem a faixa; a escolha de perfil e o administrador veem (10771.3799ms)
+✔ item 7C: «Treinos ocultos» e «Exercícios aposentados» têm o mesmo nome na aba de origem e na lista das alterações guardadas (62.2551ms)
+✔ indicador da nuvem: «Enviando…» enquanto sobe, «Salvo na nuvem» depois; nada sem mudança; sem internet, o aviso de hoje (25268.0387ms)
+{"cenario":"cenário 1","nuvem":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"chrome":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800},"firefox":{"historico":2,"frequencia":2,"ciclos":2,"xp":1800}}
+{"cenario":"cenário 2","nuvem":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100},"chrome":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100},"firefox":{"historico":4,"frequencia":4,"ciclos":4,"xp":5100}}
+{"cenario":"cenário 3","nuvem":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900},"chrome":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900},"firefox":{"historico":6,"frequencia":6,"ciclos":6,"xp":6900}}
+✔ Item 1 (D1): 3 cenários Chrome × Firefox pela tela: nenhuma conclusão some e os painéis ficam coerentes (32797.7282ms)
+✔ 6.2: trocar de aba escreve o endereço e o F5 mantém a aba (administrador) (6399.1683ms)
+✔ 6.3 e 6.4: o treinador não vê 'Biblioteca' e 'Gestão' vazios; treino sem criador é 'criado pelo administrador'; '1 bloco · 1 exercício' (273.002ms)
+✔ com o painel em janela, os formulários do aluno abrem por cima dele (5673.9968ms)
+✔ R3: /entrar/administrador em 1920 x 1080: 4 números pela linha de cima entram no PIN e submetem, sem clicar (5177.7518ms)
+✔ R3: depois de um PIN errado, o teclado numérico (Numpad) entra e submete (936.396ms)
+✔ R3: voltar aos perfis e entrar de novo no administrador: o teclado continua funcionando (745.7711ms)
+✔ R3: aberto numa aba nova (como o clique com o botão do meio na escolha de perfil): o teclado entra (789.0007ms)
+✔ R3: foco fora dos campos (clique no fundo da tela): 0 a 9 (as duas fileiras) e Backspace ainda vão para o PIN (556.1214ms)
+✔ R3: com a caixa do «Registrar erro» aberta, os números vão para a caixa, não para o PIN (290.6034ms)
+✔ R3: Ctrl+número não digita no PIN (atalhos do navegador ficam com o navegador) (579.2157ms)
+✔ Planeta Terrinha (#kids): o PIN do Professor entra pelo teclado, também com o foco fora dos campos (640.0442ms)
+✔ fim do plano: o perfil do aluno troca «Iniciar treino A» por «Prescrição concluída», sem mudar registro, frequência, XP nem ciclo (6928.5706ms)
+✔ Registrar erro: abre a caixa, grava o relato e mostra a confirmação (4938.1547ms)
+✔ Registrar erro: se a nuvem recusar, o texto continua na caixa e há aviso (590.0501ms)
+✔ rotas novas abrem direto (F5) e links antigos viram o endereço novo (11672.5001ms)
+{"rr":{"href":"/entrar/administrador","target":"_blank","rel":"noopener","cartao":{"x":80,"y":203,"w":200,"h":254},"caixa":{"x":81,"y":204,"w":198,"h":176},"img":{"x":97,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":81,"y":380,"w":198,"h":76},"completa":true},"aluno":{"href":"/aluno/aluno-ana","target":"_blank","rel":"noopener","cartao":{"x":944,"y":203,"w":200,"h":254},"caixa":{"x":945,"y":204,"w":198,"h":176},"img":{"x":961,"y":214,"w":166,"h":166},"raio":"0px","recorta":"hidden","rodape":{"x":945,"y":380,"w":198,"h":76},"completa":true},"treinador":{"href":"/entrar/treinador/counselor-dai","target":"_blank","rel":"noopener","cartao":{"x":296,"y":203,"w":632,"h":254},"caixa":{"x":315,"y":300,"w":60,"h":60},"img":{"x":291,"y":296,"w":108,"h":108},"raio":"50%","recorta":"hidden","rodape":{"x":391,"y":306,"w":518,"h":48},"completa":true}}
+✔ o cartão RR: avatar inteiro, sem círculo, mesma caixa e mesmo rodapé do aluno; mesmo destino (aba nova); o do treinador não muda (4519.533ms)
+✔ fechar o treino no meio guarda os blocos marcados, sem criar registro; reabrir devolve; concluir, trocar de aluno ou mudar a prescrição descarta (12907.6896ms)
+✔ a carga salva antes de fechar vai para o registro; trocar de treino descarta as marcas; outra aba não apaga as marcas de quem está treinando (5230.7322ms)
+A2 (iv) depois da 1ª conclusão: {"ativacao":{"schemaVersion":1,"practitionerId":"practitioner-1801368473642-kywtk","activationCivilDate":"2027-01-31","activationWorkoutEntryId":"completion-practitioner-1801368473642-kywtk-2027-01-31T04%3A07%3A54.075Z-workout-1801368473209-8u82q-workout-session-1801368483896-05fl5","createdAt":"2027-01-31T04:08:03.925Z"},"temInventario":true,"itens":[]}
+A2 (iv) depois da 2ª conclusão: {"ativacao":{"schemaVersion":1,"practitionerId":"practitioner-1801368473642-kywtk","activationCivilDate":"2027-01-31","activationWorkoutEntryId":"completion-practitioner-1801368473642-kywtk-2027-01-31T04%3A07%3A54.075Z-workout-1801368473209-8u82q-workout-session-1801368483896-05fl5","createdAt":"2027-01-31T04:08:03.925Z"},"temInventario":true,"itens":["achievement-coffee-workouts-v1"]}
+✔ reprodução pela tela: admin cadastra, aluno conclui em aba nova, admin abre de novo em outra aba, 2ª conclusão (54515.0189ms)
+✔ 1.5b dois navegadores (localStorage separado) contra a mesma nuvem: conclusões, recargas em várias ordens, foco e atualização de 30 s não apagam registro (40556.5367ms)
+A1-1 console [nuvem]: info: [nuvem] etapa checking concluída em 9 ms | info: [nuvem] registro restaurado da nuvem: completion-practitioner-1801368473642-kywtk-2027-01-31T04%3A07%3A54.075Z-workout-1801368473209-8u82q-workout-session-1801368536074-hyx87 | info: [nuvem] etapa syncing concluída em 35 ms | info: [nuvem] etapa ready concluída em 35 ms | info: [nuvem] etapa checking concluída em 10 ms | info: [nuvem] etapa syncing concluída em 22 ms | info: [nuvem] etapa ready concluída em 22 ms
+✔ A1 dois navegadores: histórico regravado sem a conclusão não apaga na nuvem; exclusão pela tela apaga só o registro pedido (3675.1803ms)
+▶ navegador: observação, carga, conclusão parcial, prescrição, Biblioteca e remoção de aluno
+  ✔ F1 observação do aluno: chave, aviso de saída e nada no painel do treinador (10715.2838ms)
+  ✔ F2 escolha do próximo treino e carga confirmada (Enter e botão) (3630.3171ms)
+  ✔ F3 conclusão parcial grava só os blocos concluídos (4239.4125ms)
+  ✔ F4 prescrição: Escape/X/Cancelar, falha, duplo clique, rascunho e Conselheiro (7947.9448ms)
+  ✔ F5 Biblioteca: duplicar, editar pelo ID e falha ao salvar (1903.5192ms)
+  ✔ F6 remoção definitiva de aluno: palavra exata, falha remota e duplo clique (2077.765ms)
+✔ navegador: observação, carga, conclusão parcial, prescrição, Biblioteca e remoção de aluno (35106.2417ms)
+✔ zoom de Mestre, Conselheiro e Praticante flutua na viewport e preserva interação (4836.9227ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 606185.1989

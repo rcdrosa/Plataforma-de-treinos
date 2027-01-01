@@ -120,7 +120,7 @@ test("ensaio pela tela: Chrome e Firefox de verdade", { timeout: 5_400_000 }, as
         await s2.locator(".block-complete-button").first().waitFor();
         const marcados = await s2.locator(".block-complete-button[aria-pressed=true]").count();
         await capturar(s2, `j-reaberto-${X}`);
-        const depois = await numeros(s2, e.id); assert.deepEqual(depois, antes, "sair no meio não registra treino");
+        const depois = await numeros(s2, e.id); assert.deepEqual(depois, antes, "sair no meio não registra treino"); assert.equal(marcados, 1, "E6: o bloco marcado continua marcado");
         await concluir(s2, e.id); await sairDoConcluido(s2);
         const s3 = (e.s = s2.isClosed() ? await perfil.aba() : s2); await entrarAluno(s3, base, e.id);
         const fim = await numeros(s3, e.id); assert.equal(fim.registros, antes.registros + 1);
@@ -212,7 +212,8 @@ test("ensaio pela tela: Chrome e Firefox de verdade", { timeout: 5_400_000 }, as
       await painel.getByRole("button", { name: "Descartar", exact: true }).click(); await painel.getByRole("button", { name: "Cancelar" }).click();
       await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Cancelar" }).click();
       await abaAdmin(q.p, "Alunos"); await abaAdmin(q.p, "Segurança dos dados"); await painel.waitFor(); // fecha e abre de novo
-      await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Confirmar" }).click();
+      await painel.getByRole("button", { name: "Usar esta versão" }).click(); await painel.getByRole("button", { name: "Sim, quero usar esta versão" }).click(); // E3: duas confirmações
+      await painel.locator("input.data-security-restoration-input").fill("terra-alunos"); await capturar(q.p, `e3-usar-segunda-confirmacao-${X}`); await painel.getByRole("button", { name: "Confirmar uso desta versão" }).click();
       await painel.waitFor({ state: "detached" }); await filaVazia(q.p);
       const naNuvem = nuvem.documento("terra-alunos").value.find((x) => x.name === nome).nickname;
       assert.equal(naNuvem, X === "chrome" ? "Ana do Chrome" : "Ana do Firefox"); return { quemGuardou: X, apelidoNaNuvem: naNuvem };

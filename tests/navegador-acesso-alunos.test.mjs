@@ -21,6 +21,7 @@ const RUN = `${process.pid.toString(36)}${Date.now().toString(36)}`;
 const ids = (tag) => ({ ana: `pa-${tag}-${RUN}`, bia: `pb-${tag}-${RUN}`, cons: `counselor-${tag}-${RUN}`, anaNome: `Ana ${tag}${RUN}`, biaNome: `Bia ${tag}${RUN}`, consNome: `Conselheira ${tag}${RUN}` });
 
 // Semeia o navegador uma única vez por aba (a marca fica no sessionStorage, que sobrevive ao recarregar).
+// h2 (hoje, 10h) é sempre o registro mais recente da Ana; no dia 1 do mês, h1 (dia 1, 08h) é do MESMO dia e a hora decide.
 function semente(p, { session = null } = {}) {
   return `(()=>{if(sessionStorage.getItem('__semeado'))return;sessionStorage.setItem('__semeado','1');localStorage.clear();
 const pad=n=>String(n).padStart(2,'0');const now=new Date();const ym=now.getFullYear()+'-'+pad(now.getMonth()+1);const d1=ym+'-01',dt=ym+'-'+pad(now.getDate());
@@ -28,7 +29,7 @@ const base={role:'practitioner',className:'Forjador',classId:'forjador',level:1,
 const ana={...base,id:${JSON.stringify(p.ana)},name:${JSON.stringify(p.anaNome)},initials:'AT'},bia={...base,id:${JSON.stringify(p.bia)},name:${JSON.stringify(p.biaNome)},initials:'BT'};
 const workout={id:'workout-e2e',name:'Treino E2E',tier:'escudeiro',blocks:[{id:'block-e2e',name:'Bloco E2E',rounds:1,exercises:[{id:'ex-e2e',name:'Agachamento E2E',repetitions:'8',prescriptionMode:'exact'}]}]};
 const rec=(id,p,date,h)=>({id,studentId:p.id,studentName:p.name,date,completedAt:date+'T'+h+':00:00.000Z',workoutId:workout.id,workoutName:workout.name,workoutTier:'escudeiro',letter:'A',sequence:'A',cycleNumber:1,prescriptionAssignedAt:d1,blocks:[{id:'block-e2e',name:'Bloco E2E',rounds:1,exercises:[]}],xpGranted:900});
-const hist={[ana.name]:[rec('h1-'+ana.id,ana,d1,'10'),rec('h2-'+ana.id,ana,dt,'08')],[bia.name]:[rec('h3-'+bia.id,bia,d1,'09')]};
+const hist={[ana.name]:[rec('h1-'+ana.id,ana,d1,'08'),rec('h2-'+ana.id,ana,dt,'10')],[bia.name]:[rec('h3-'+bia.id,bia,d1,'09')]};
 const plan=(entries,total)=>({totalCycles:total,workoutIds:[workout.id],completed:entries.map(e=>({workout:'A',workoutId:workout.id,workoutName:workout.name,date:e.date})),assignedAt:d1,updatedAt:d1});
 localStorage.setItem('terra-alunos',JSON.stringify([ana,bia]));
 const extra=n=>({...workout,id:'workout-e2e-'+n,name:'Treino E2E '+n,blocks:[{...workout.blocks[0],id:'block-e2e-'+n}]});
