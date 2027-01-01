@@ -308,6 +308,19 @@ export function juntarDocumento(key, baseRaw, localRaw, nuvemRaw) {
   }
 }
 
+/** A unidade `id` dentro do documento já lido (undefined: não está nele). */
+function unidadeEm(regra, raiz, id) {
+  const colecao = regra.campo ? proprio(raiz, regra.campo) : raiz;
+  if (regra.colecao === "lista") return Array.isArray(colecao) ? colecao.find((x) => regra.idDe(x) === id) : undefined;
+  return proprio(colecao, id);
+}
+/** E1: a unidade `id` como está no documento atual: { ok, valor } (valor undefined: não está nele; ok false: não dá para ler). */
+export function lerUnidade(key, atualRaw, id) {
+  if (!temRegraDeJuncao(key)) return { ok: false };
+  const atual = lerJson(atualRaw);
+  return atual.ok ? { ok: true, valor: unidadeEm(REGRAS_JUNCAO[key], atual.valor, id) } : { ok: false };
+}
+
 /**
  * Revisor 1: «Usar esta versão» de uma unidade com a base guardada: junta base × guardada × atual, com a guardada
  * vencendo onde as duas mudaram. O que mudou depois na unidade (neste ou no outro computador) e a guardada não mexeu
@@ -318,11 +331,7 @@ export function aplicarUnidadeGuardada(key, atualRaw, id, base, guardado) {
   const atual = atualRaw === null ? { ok: true, valor: undefined } : lerJson(atualRaw);
   if (!atual.ok) return null;
   const regra = REGRAS_JUNCAO[key];
-  const raiz = atual.valor;
-  const colecao = regra.campo ? proprio(raiz, regra.campo) : raiz;
-  let corrente;
-  if (regra.colecao === "lista") corrente = Array.isArray(colecao) ? colecao.find((x) => regra.idDe(x) === id) : undefined;
-  else corrente = proprio(colecao, id);
+  const corrente = unidadeEm(regra, atual.valor, id);
   const anonimizado = key === "terra-alunos" && ehObjeto(guardado) && numeroValido(guardado.removedNumber);
   let valor = guardado;
   if (!anonimizado && corrente !== undefined && guardado !== undefined) {

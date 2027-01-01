@@ -7,6 +7,7 @@ export interface AlteracaoGuardada {
   aluno: string | null;
   hora: string | null;
   resumo: string;
+  resumoAtual: string;
   inteiro: boolean;
 }
 interface ArmazenamentoLeitura { getItem(key: string): string | null; setItem(key: string, value: string): void; }

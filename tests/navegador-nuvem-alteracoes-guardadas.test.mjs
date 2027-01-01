@@ -71,9 +71,19 @@ test("«Alterações guardadas»: aparece com aluno e resumo, avisa na barra, «
   assert.match(cartao, /Cadastro do aluno · Joy Demonstração/);
   assert.match(cartao, /Guardado em 01\/01\/2027/);
   assert.match(cartao, /Apelido: Joyzinha/);
+  // E1: a versão que vale agora, ao lado da guardada (embaixo no celular), com o mesmo resumo e sem PIN
+  assert.match(cartao, /Versão que vale agora: Nome: Joy Demonstração · Nível: 1 · XP total: 0/);
   assert.doesNotMatch(cartao, /2468/, "o PIN não aparece no resumo");
   await a.ev(`${painel}.scrollIntoView({block:'start'});true`);
   await capturar(a, "alteracoes-guardadas-1-lista.png");
+  const lados = `(()=>{const [g,n]=[...${painel}.querySelectorAll('.data-security-card p')].filter(p=>p.textContent.startsWith('Versão')).map(p=>p.getBoundingClientRect());return n.left>=g.right?'ao lado':n.top>=g.bottom?'embaixo':'por cima'})()`;
+  for (const [nome, width, height, onde] of [["1366", 1366, 768, "ao lado"], ["celular", 390, 844, "embaixo"]]) {
+    await a.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await a.ev(`${painel}.scrollIntoView({block:'start'});true`);
+    assert.equal(await a.ev(lados), onde, `${nome}: a versão atual fica ${onde}`);
+    await capturar(a, `e1-duas-versoes-${nome}.png`);
+  }
+  await a.send("Emulation.clearDeviceMetricsOverride");
 
   // «Descartar»: 1ª confirmação; 2ª pede o nome digitado; nome errado deixa o botão desligado; Cancelar não apaga
   await a.clicar(`[...${painel}.querySelectorAll('button')].find(x=>x.textContent.trim()==='Descartar')`, "Descartar");

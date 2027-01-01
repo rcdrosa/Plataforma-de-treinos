@@ -265,6 +265,42 @@ test("a tela mostra um resumo legível, com o nome do documento, e nunca o PIN",
   assert.ok(frequencia.resumo.includes("30/12/2026"), frequencia.resumo);
 });
 
+test("E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN", () => {
+  const catalogo = [{ id: "e1", name: "Agachamento" }, { id: "e2", name: "Remada" }];
+  const item = (extra) => ({ at: "2027-01-01T10:00:00.000Z", ...extra });
+  const storage = memoryStorage({
+    [ALUNOS]: JSON.stringify([aluno("p-ana", "Ana Souza", { nickname: "Aninha", pin: "1357", xpTotal: 300 })]),
+    [FREQ]: JSON.stringify({ "p-ana": ["2026-12-29"] }),
+    [ADMIN]: JSON.stringify({ version: 1, avatarId: "master-rr", pin: "8642" }),
+    "terra-exercicios-catalogo": JSON.stringify(catalogo),
+    "terra-conquistas-inventario-v1": "{ilegível",
+    [SYNC_QUEUE_KEY]: JSON.stringify({ v: 1, pending: [], conflicts: [
+      item({ key: ALUNOS, id: "p-ana", localValue: JSON.stringify({ ...aluno("p-ana", "Ana S."), pin: "4321", xpTotal: 900 }) }),
+      item({ key: FREQ, id: "p-ana", localValue: JSON.stringify(["2026-12-30", "2026-12-31"]) }),
+      item({ key: "terra-exercicios-catalogo", localValue: JSON.stringify(catalogo.slice(0, 1)) }), // fila antiga: documento inteiro
+      item({ key: ALUNOS, id: "p-bia", localValue: JSON.stringify(aluno("p-bia", "Bia")) }), // o outro computador a tirou da lista
+      item({ key: ADMIN, localValue: JSON.stringify({ version: 1, avatarId: "a9", pin: "9753" }) }),
+      item({ key: PLANOS, id: "p-ana", localValue: JSON.stringify(plano()) }), // este computador não tem o documento
+      item({ key: "terra-conquistas-inventario-v1", id: "p-ana", localValue: JSON.stringify({ practitionerId: "p-ana", items: [] }) }),
+    ] }),
+  });
+  const [cadastro, frequencia, inteiro, tirada, admin, semDocumento, ilegivel] = alteracoesGuardadas(storage);
+  assert.equal(cadastro.resumoAtual, "Nome: Ana Souza · Apelido: Aninha · Nível: 1 · XP total: 300");
+  assert.equal(frequencia.resumoAtual, "Datas: 29/12/2026");
+  assert.equal(inteiro.inteiro, true);
+  assert.equal(inteiro.resumo, "1 item: Agachamento");
+  assert.equal(inteiro.resumoAtual, "2 itens: Agachamento, Remada");
+  assert.equal(tirada.resumoAtual, "Não existe na versão atual");
+  assert.equal(admin.resumoAtual, admin.resumo, "o mesmo resumo dos dois lados (só informações que podem aparecer)");
+  assert.equal(semDocumento.resumoAtual, "versão atual indisponível");
+  assert.equal(ilegivel.resumoAtual, "versão atual indisponível");
+  for (const x of alteracoesGuardadas(storage)) assert.doesNotMatch(`${x.resumo} ${x.resumoAtual}`, /1357|4321|8642|9753/, `PIN apareceu em ${x.titulo}`);
+  // a versão atual e a guardada, se fossem a mesma, teriam o mesmo texto (uma função só)
+  storage.setItem(FREQ, JSON.stringify({ "p-ana": ["2026-12-30", "2026-12-31"] }));
+  const igual = alteracoesGuardadas(storage)[1];
+  assert.equal(igual.resumoAtual, igual.resumo);
+});
+
 test("«Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número", () => {
   const ana = aluno("p-ana", "Ana", { quarantined: true, removedNumberReserved: 1 });
   const caioGuardado = aluno("p-caio", "Caio R.", { quarantined: true, removedNumberReserved: 1 });

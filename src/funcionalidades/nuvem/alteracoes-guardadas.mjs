@@ -7,9 +7,10 @@
 // fila. «Descartar» só tira o item. Os dois exigem duas confirmações (a segunda com o nome do documento digitado).
 // A fila é lida e regravada na hora (sem cópia velha); o motor junta a fila guardada com a dele (Item 2).
 import { FILA_NUVEM_KEY as SYNC_QUEUE_KEY_FILA } from "./exclusoes-historico.mjs";
-import { aplicarUnidadeGuardada, REGRAS_JUNCAO, semReservaRepetida, temRegraDeJuncao, trocarUnidade } from "./juncao-documentos.mjs";
+import { aplicarUnidadeGuardada, lerUnidade, REGRAS_JUNCAO, semReservaRepetida, temRegraDeJuncao, trocarUnidade } from "./juncao-documentos.mjs";
 
 const RESUMO_MAX = 140;
+const ATUAL_INDISPONIVEL = "versão atual indisponível";
 const ehObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 function lerFila(storage) {
   try { const v = JSON.parse(storage.getItem(SYNC_QUEUE_KEY_FILA) ?? "null"); return ehObjeto(v) ? v : null; } catch { return null; }
@@ -57,10 +58,8 @@ function valorCurto(v) {
   if (ehObjeto(v)) return null;
   return String(dataBr(v));
 }
-function resumo(c) {
-  if (c.removido) return "Removido neste computador";
-  let v;
-  try { v = JSON.parse(String(c.localValue ?? "")); } catch { return "Versão deste computador (texto)"; }
+/** O resumo legível de um valor já lido: a MESMA função para a versão guardada e para a que vale agora (E1). */
+function resumoValor(key, v) {
   let texto;
   if (Array.isArray(v)) texto = v.length === 0 ? "Lista vazia" : v.every((x) => typeof x === "string") ? `Datas: ${v.map(dataBr).join(", ")}` : (() => {
     const nomes = v.filter((x) => ehObjeto(x) && typeof x.name === "string").map((x) => x.name);
@@ -76,11 +75,27 @@ function resumo(c) {
     }
     const outros = Object.keys(v).filter((k) => !OCULTOS.test(k) && !CAMPOS.some(([campo]) => campo === k)).length;
     texto = partes.length ? partes.join(" · ") : `${outros} ${outros === 1 ? "informação" : "informações"}`;
-  } else texto = OCULTOS.test(String(c.key)) ? "Valor guardado" : String(v);
+  } else texto = OCULTOS.test(String(key)) ? "Valor guardado" : String(v);
   return texto.length > RESUMO_MAX ? `${texto.slice(0, RESUMO_MAX - 1)}…` : texto;
 }
 
-/** A lista da tela: { id, documento, unidade, alunoId, aluno, hora, resumo, inteiro } (vazia sem itens ou sem fila legível). */
+function resumo(c) {
+  if (c.removido) return "Removido neste computador";
+  try { return resumoValor(c.key, JSON.parse(String(c.localValue ?? ""))); } catch { return "Versão deste computador (texto)"; }
+}
+/** E1: o que vale agora (neste computador, igual à nuvem) na mesma parte do item guardado. */
+function resumoAtual(storage, c) {
+  const raw = storage.getItem(c.key);
+  if (c.id !== undefined && c.id !== null) {
+    const atual = lerUnidade(c.key, raw, c.id);
+    if (!atual.ok) return ATUAL_INDISPONIVEL;
+    return atual.valor === undefined ? "Não existe na versão atual" : resumoValor(c.key, atual.valor);
+  }
+  if (raw === null) return ATUAL_INDISPONIVEL;
+  try { return resumoValor(c.key, JSON.parse(raw)); } catch { return ATUAL_INDISPONIVEL; }
+}
+
+/** A lista da tela: { id, documento, unidade, alunoId, aluno, hora, resumo, resumoAtual, inteiro } (vazia sem itens ou sem fila legível). */
 export function alteracoesGuardadas(storage) {
   const fila = lerFila(storage);
   const itens = Array.isArray(fila?.conflicts) ? fila.conflicts.filter((c) => ehObjeto(c) && typeof c.key === "string") : [];
@@ -91,7 +106,7 @@ export function alteracoesGuardadas(storage) {
     const alunoId = porAluno ? String(c.id) : null;
     return {
       id: idAlteracao(c), documento: c.key, titulo: Object.hasOwn(NOMES_DOCUMENTO, c.key) ? NOMES_DOCUMENTO[c.key] : c.key, unidade: temUnidade ? String(c.id) : null, alunoId,
-      aluno: alunoId ? (nomes.get(alunoId) || alunoId) : null, hora: typeof c.at === "string" ? c.at : null, resumo: resumo(c), inteiro: !temUnidade,
+      aluno: alunoId ? (nomes.get(alunoId) || alunoId) : null, hora: typeof c.at === "string" ? c.at : null, resumo: resumo(c), resumoAtual: resumoAtual(storage, c), inteiro: !temUnidade,
     };
   });
 }

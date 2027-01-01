@@ -1,0 +1,51 @@
+✔ (i) A muda o aluno X e B o aluno Y no mesmo documento: depois de enviar e recarregar, A, B e a nuvem têm as duas alterações (4.556ms)
+✔ (i') mapa por aluno: A muda o plano da Joy e B o da Ana; a recarga dos dois junta sem perder nenhum (1.54ms)
+✔ (ii) A e B mudam o MESMO aluno de jeitos diferentes: a nuvem fica com quem gravou primeiro, o outro aparece na tela e «Usar esta versão» o aplica (4.8214ms)
+✔ (iii) cenário 1: Firefox aberto e velho; Chrome conclui e envia; Firefox conclui SEM recarregar: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (6.5147ms)
+✔ (iii) cenário 2: Chrome conclui e envia; Firefox recarrega (F5) e conclui: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (2.9345ms)
+✔ (iii) cenário 3: Chrome marcou mas ainda não enviou; Firefox recarrega e conclui; Chrome envia: nenhum treino concluído some (registro, frequência, plano, XP) e os painéis ficam coerentes (2.5963ms)
+✔ (iv) documento de valor único (perfil do administrador) segue como hoje: a nuvem fica e o valor daqui vai inteiro para a fila (0.5289ms)
+✔ (v) fila antiga com conflitos já guardados (documento inteiro) passa a aparecer na tela, sem perda (0.1313ms)
+✔ (vi) descartar exige as duas confirmações (a segunda com o nome da chave digitado) (0.1725ms)
+✔ reserva do número de remoção: a junção nunca aceita o mesmo número para dois alunos (o 2º a confirmar recebe conflito) (22.3708ms)
+✔ a tela mostra um resumo legível, com o nome do documento, e nunca o PIN (0.1609ms)
+✖ E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN (1.2855ms)
+✔ «Usar esta versão» de um aluno com reserva de número já usada por outro: não repete o número (0.1566ms)
+✔ o aviso da barra some quando não sobra nenhuma alteração guardada (0.1199ms)
+✔ a cópia da base tem teto: documento enorme não ocupa o espaço que o app precisa (conflito nele volta ao jeito antigo) (18.475ms)
+✔ revisor 2: sem base da parte (migração nome -> id nos dois lados, ou documento criado nos dois) a frequência não conta em dobro (1.5265ms)
+✔ revisor 3: os dois lados ligam (ou desligam) a mesma conquista especial: o XP conta uma vez só (1.4129ms)
+✔ revisor 1: «Usar esta versão» aplica só o que a versão guardada mudou; o que mudou depois neste computador fica (0.627ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 332.8608
+
+✖ failing tests:
+
+test at tests\nuvem-juncao-conflitos.test.mjs:268:1
+✖ E1: cada item traz também a versão que vale agora, com o mesmo resumo, e nunca o PIN (1.2855ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'Nome: Ana Souza · Apelido: Aninha · Nível: 1 · XP total: 300'
+  
+      at TestContext.<anonymous> (file:///G:/My%20Drive/Claude%20Projects/Plataforma%20Terra/tests/nuvem-juncao-conflitos.test.mjs:288:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'Nome: Ana Souza · Apelido: Aninha · Nível: 1 · XP total: 300',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -115,7 +115,10 @@ export function AlteracoesGuardadasPainel({ authorized }: { authorized: boolean 
                 <div>
                   <h3 className="breakable">{item.titulo}{deQuem(item)}</h3>
                   <p>Guardado em {horaBr(item.hora)}{item.inteiro ? " · documento inteiro" : ""}</p>
-                  <p className="breakable">Versão guardada: {item.resumo}</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", columnGap: 20 }}>
+                    <p className="breakable">Versão guardada: {item.resumo}</p>
+                    <p className="breakable">Versão que vale agora: {item.resumoAtual}</p>
+                  </div>
                 </div>
               </header>
               {!ativo && (
