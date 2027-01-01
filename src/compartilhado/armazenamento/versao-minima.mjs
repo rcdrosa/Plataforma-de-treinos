@@ -20,7 +20,10 @@ export const VERSAO_MINIMA_KEY = "terra-versao-minima-v1";
 //       4 = lote plataforma-lote-final (A1, M-20261230-02): a nuvem só marca registro de treino como apagado por exclusão
 //           EXPLÍCITA (lista na fila). A versão 3 apagava na nuvem todo registro que só sumiu do computador; ao abrir, o app
 //           novo grava versão mínima 4 e as abas/versões 3 param de gravar.
-export const VERSAO_DADOS_APP = 4;
+//       5 = lote plataforma-sync-conflitos (M-20261231-01; número subido no M-20261231-02): o motor junta por aluno. A versão 4
+//           guarda o documento INTEIRO como conflito, e «Usar esta versão» nele apaga o que outro computador mudou; ao abrir, o
+//           app novo grava versão mínima 5 e as abas/versões 4 param de gravar (tests/versao-5-motor-antigo.test.mjs).
+export const VERSAO_DADOS_APP = 5;
 
 /** Número guardado no texto do documento; ausente, inválido ou estranho = 0. */
 export function versaoExigida(raw) {
