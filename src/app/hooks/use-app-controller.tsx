@@ -579,12 +579,15 @@ export function useAppController() {
     if (!treinoAberto) { marcasRetomadas.current = null; return; }
     const sessao = { alunoId: treinoSelectionPerfil?.id, treinoId: treinoPrescritoId, prescricao: treinoExecutionSignature, forma: formaTreino };
     if (marcasRetomadas.current !== treinoExecutionSignature) {
+      const trocouDeTreino = marcasRetomadas.current !== null;
       marcasRetomadas.current = treinoExecutionSignature;
       const guardados = lerBlocosMarcados(appStorage, sessao);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- devolve o que o navegador guardou, uma vez por abertura do treino
       if (guardados.length && marcasAtuais === "[]") { setDoneBlocos(guardados); return; }
+      if (trocouDeTreino && marcasAtuais === "[]") setDoneBlocos([]); // a sessão do treino anterior sai da memória: voltar a ele começa vazio
     }
-    guardarBlocosMarcados(appStorage, sessao, JSON.parse(marcasAtuais));
+    // navegador sem espaço: o treino continua, só não fica guardado para reabrir
+    try { guardarBlocosMarcados(appStorage, sessao, JSON.parse(marcasAtuais)); } catch { /* segue sem guardar */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setDoneBlocos muda a cada desenho; a sessão é a da assinatura
   }, [treinoAberto, treinoSelectionPerfil?.id, treinoPrescritoId, treinoExecutionSignature, formaTreino, marcasAtuais]);
   const conclusaoBloco = conclusaoBlocoTreino(currentBlocos, doneBlocos);
@@ -1617,7 +1620,7 @@ export function useAppController() {
         today,
       ) as HistoricoCargasExercicios;
       commitConclusaoTreino(appStorage, result, nextHistoricoCargas);
-      descartarBlocosMarcados(appStorage); // E6: concluiu, nada a retomar
+      descartarBlocosMarcados(appStorage, treinoSelectionPerfil?.id); // E6: concluiu, nada a retomar
       try {
         if (isEligiblePerfilConquista(perfilConquista)) {
           let sources=notificacaoEspecialSources;

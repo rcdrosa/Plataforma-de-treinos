@@ -27,8 +27,10 @@ test("sem marca, ou ao descartar, nada fica guardado; conteúdo estragado não d
   const s = memoryStorage();
   guardarBlocosMarcados(s, sessao(), ["b1"]); guardarBlocosMarcados(s, sessao(), []);
   assert.equal(s.getItem(BLOCOS_MARCADOS_KEY), null);
-  guardarBlocosMarcados(s, sessao(), ["b1"]); descartarBlocosMarcados(s);
-  assert.equal(s.getItem(BLOCOS_MARCADOS_KEY), null);
+  guardarBlocosMarcados(s, sessao(), ["b1"]); descartarBlocosMarcados(s, "p-lia");
+  assert.deepEqual(lerBlocosMarcados(s, sessao()), ["b1"], "outro aluno concluiu noutra aba: as marcas ficam");
+  descartarBlocosMarcados(s, "p-joy"); assert.equal(s.getItem(BLOCOS_MARCADOS_KEY), null);
+  s.setItem(BLOCOS_MARCADOS_KEY, "{"); descartarBlocosMarcados(s, "p-joy"); assert.equal(s.getItem(BLOCOS_MARCADOS_KEY), null);
   for (const ruim of ["{", "null", "[]", "7", JSON.stringify({ version: 1, ...sessao(), blocos: "b1" }), JSON.stringify({ version: 2, ...sessao(), blocos: ["b1"] })]) { s.setItem(BLOCOS_MARCADOS_KEY, ruim); assert.deepEqual(lerBlocosMarcados(s, sessao()), [], ruim); }
 });
 

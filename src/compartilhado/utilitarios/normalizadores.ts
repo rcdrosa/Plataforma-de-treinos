@@ -61,8 +61,10 @@ export function snapshotBlocosTreino(workout: ModeloTreino, practitionerId: stri
       const exercicioCatalogo=catalogoExercicios.find(item=>item.id===exercicio.catalogExerciseId||item.id===exercicio.exerciseId||item.id===exercicio.id);
       const baseCarga = Object.hasOwn(pendingCargas, exercicioId)
         ? pendingCargas[exercicioId] || "—"
-        : latestExecutedCargaFromHistorico(completedHistorico, exercicio)
-          || lastExecutedCarga(historicoCargas, practitionerId, exercicio)
+        // a MESMA ordem da tela (preferredCargaExercicio): a carga salva vem antes da do último treino concluído. Com o E6 o
+        // aluno reabre o treino já com o bloco marcado e a carga salva na tela; o registro tem de dizer o que ele viu
+        : lastExecutedCarga(historicoCargas, practitionerId, exercicio)
+          || latestExecutedCargaFromHistorico(completedHistorico, exercicio)
           || "—";
       return {
         id: exercicio.id,

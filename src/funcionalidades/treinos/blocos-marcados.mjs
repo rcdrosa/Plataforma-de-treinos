@@ -31,6 +31,10 @@ export function lerBlocosMarcados(storage, sessao) {
   return g.blocos.filter((id) => typeof id === "string");
 }
 
-export function descartarBlocosMarcados(storage) {
+/** O aluno concluiu: nada a retomar. As marcas de OUTRO aluno (aberto noutra aba) ficam. */
+export function descartarBlocosMarcados(storage, alunoId) {
+  let g;
+  try { g = JSON.parse(storage.getItem(BLOCOS_MARCADOS_KEY) ?? "null"); } catch { /* estragado: sai */ }
+  if (g?.alunoId && g.alunoId !== alunoId) return;
   if (storage.getItem(BLOCOS_MARCADOS_KEY) !== null) storage.removeItem(BLOCOS_MARCADOS_KEY);
 }
