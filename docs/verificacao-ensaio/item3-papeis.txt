@@ -1,0 +1,35 @@
+[local] cópia de trabalho: C:\Users\<usuario>\AppData\Local\PlataformaTerra\trabalho
+[local] atualizada a partir do Drive: 2 copiado(s), 0 apagado(s) (3 s)
+
+> terra-treinos@0.1.0 test:arquivo
+> node --test --test-timeout=120000 tests/ensaio/papeis.ensaio.mjs
+
+[00:56:30] preparar chrome: ok (8s) {"id":"practitioner-1798822595076-6qvox","profId":"counselor-1798822598002-nxaw5"}
+   «⋯» de Treino do admin chrome, com a página no fim: livre
+[00:56:38] G08-administrador chrome: ok (0s) ["Visualizar","Editar","Duplicar","Remover treino"]
+   «⋯» de Treino do admin chrome, com a página no fim: livre
+   «⋯» de Treino do treinador chrome, com a página no fim: COBERTO por um botão fixo
+[00:56:39] G08-treinador chrome: ok (6s) {"abas":["Acompanhamento 1","Treinos 1"],"doAdmin":["Visualizar","Duplicar"],"dele":["Visualizar","Editar","Duplicar"],"editarPeloEndereco":{"nomeNoForm":"","aviso":true},"abaAlunosPeloEndereco":"Treinos"}
+[00:56:45] G08-aluno chrome: ok (8s) {"treinador/treinos":{"endereco":"/treinador/treinos","painel":0,"criador":0,"texto":"Fechar aba"},"treinador/treinos/novo":{"endereco":"/treinador/treinos/novo","painel":0,"criador":0,"texto":"Fechar criador"},"treinador/exercicios":{"endereco":"/treinador/exercicios","painel":0,"criador":0,"texto":"Fechar aba"}}
+[00:56:53] G13 chrome: ok (22s) {"noPerfil":"Próximo treino · 1º de 1 na sequência A Treino A · Treino do admin chrome 2 blocos · 2 exercícios Iniciar treino A Escolher outro treino A Toque numa sessão par","perfilAvisa":false,"noTreino":"na Treinos concluídos · 10 treinos 1 treino Verão 2027 · 3 meses ativos 0 de 3 meses Emblemas recentes Ver galeria Nenhum emblema conquistado ainda. Perfil Trei","aviso":"! Ciclos concluídos Lia Demonstração chrome aguarda nova prescrição","acompanhamento":"Prescrição encerrada"}
+[00:57:16] R2-5d chrome: ok (24s) {"aluno: Encerrar sessão (barra)":{"endereco":"/","menu":true},"aluno: ícone TERRA":{"endereco":"/","menu":true},"aluno: ícone de sair da ficha":{"endereco":"/","menu":true},"aluno: ← Menu":{"endereco":"/","menu":true},"treinador: Fechar aba":{"endereco":"/"},"window.close: aba aberta pela pessoa, 1 página":false,"window.close: aba aberta pela pessoa, 2 páginas":false,"window.close: aba aberta pelo site (window.open)":true}
+[00:57:40] erros-de-pagina chrome: ok (0s) "nenhum"
+[00:57:41] preparar firefox: ok (14s) {"id":"practitioner-1798822666775-cydjk","profId":"counselor-1798822673978-hu61h"}
+   «⋯» de Treino do admin firefox, com a página no fim: livre
+[00:57:54] G08-administrador firefox: ok (1s) ["Visualizar","Editar","Duplicar","Remover treino"]
+   «⋯» de Treino do admin firefox, com a página no fim: livre
+   «⋯» de Treino do treinador firefox, com a página no fim: COBERTO por um botão fixo
+[00:57:55] G08-treinador firefox: ok (16s) {"abas":["Acompanhamento 1","Treinos 3"],"doAdmin":["Visualizar","Duplicar"],"dele":["Visualizar","Editar","Duplicar"],"editarPeloEndereco":{"nomeNoForm":"","aviso":true},"abaAlunosPeloEndereco":"Treinos"}
+[00:58:11] G08-aluno firefox: ok (12s) {"treinador/treinos":{"endereco":"/treinador/treinos","painel":0,"criador":0,"texto":"RPG TERRA Verificando a integridade dos dados locais…"},"treinador/treinos/novo":{"endereco":"/treinador/treinos/novo","painel":0,"criador":0,"texto":"Fechar criador"},"treinador/exercicios":{"endereco":"/treinador/exercicios","painel":0,"criador":0,"texto":"Fechar aba"}}
+[00:58:24] G13 firefox: ok (31s) {"noPerfil":"Próximo treino · 1º de 1 na sequência A Treino A · Treino do admin firefox 2 blocos · 2 exercícios Iniciar treino A Escolher outro treino A Toque numa sessão pa","perfilAvisa":false,"noTreino":"na Treinos concluídos · 10 treinos 1 treino Verão 2027 · 3 meses ativos 0 de 3 meses Emblemas recentes Ver galeria Nenhum emblema conquistado ainda. Perfil Trei","aviso":"! Ciclos concluídos Lia Demonstração firefox aguarda nova prescrição","acompanhamento":"Prescrição encerrada"}
+[00:58:54] R2-5d firefox: ok (40s) {"aluno: Encerrar sessão (barra)":{"endereco":"/","menu":true},"aluno: ícone TERRA":{"endereco":"/","menu":true},"aluno: ícone de sair da ficha":{"endereco":"/","menu":true},"aluno: ← Menu":{"endereco":"/","menu":true},"treinador: Fechar aba":{"endereco":"/"},"window.close: aba aberta pela pessoa, 1 página":true,"window.close: aba aberta pela pessoa, 2 páginas":false,"window.close: aba aberta pelo site (window.open)":true}
+[00:59:34] erros-de-pagina firefox: ok (0s) "nenhum"
+✔ papéis, fim da prescrição e botões de sair (193467.1052ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 193809.3118

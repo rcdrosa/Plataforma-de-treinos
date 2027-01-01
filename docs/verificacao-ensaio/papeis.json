@@ -1,0 +1,264 @@
+[
+ {
+  "fluxo": "preparar",
+  "navegador": "chrome",
+  "hora": "00:56:30",
+  "dados": {
+   "id": "practitioner-1798822595076-6qvox",
+   "profId": "counselor-1798822598002-nxaw5"
+  },
+  "ok": true,
+  "segundos": 8
+ },
+ {
+  "fluxo": "G08-administrador",
+  "navegador": "chrome",
+  "hora": "00:56:38",
+  "dados": [
+   "Visualizar",
+   "Editar",
+   "Duplicar",
+   "Remover treino"
+  ],
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "G08-treinador",
+  "navegador": "chrome",
+  "hora": "00:56:39",
+  "dados": {
+   "abas": [
+    "Acompanhamento 1",
+    "Treinos 1"
+   ],
+   "doAdmin": [
+    "Visualizar",
+    "Duplicar"
+   ],
+   "dele": [
+    "Visualizar",
+    "Editar",
+    "Duplicar"
+   ],
+   "editarPeloEndereco": {
+    "nomeNoForm": "",
+    "aviso": true
+   },
+   "abaAlunosPeloEndereco": "Treinos"
+  },
+  "ok": true,
+  "segundos": 6
+ },
+ {
+  "fluxo": "G08-aluno",
+  "navegador": "chrome",
+  "hora": "00:56:45",
+  "dados": {
+   "treinador/treinos": {
+    "endereco": "/treinador/treinos",
+    "painel": 0,
+    "criador": 0,
+    "texto": "Fechar aba"
+   },
+   "treinador/treinos/novo": {
+    "endereco": "/treinador/treinos/novo",
+    "painel": 0,
+    "criador": 0,
+    "texto": "Fechar criador"
+   },
+   "treinador/exercicios": {
+    "endereco": "/treinador/exercicios",
+    "painel": 0,
+    "criador": 0,
+    "texto": "Fechar aba"
+   }
+  },
+  "ok": true,
+  "segundos": 8
+ },
+ {
+  "fluxo": "G13",
+  "navegador": "chrome",
+  "hora": "00:56:53",
+  "dados": {
+   "noPerfil": "Próximo treino · 1º de 1 na sequência A Treino A · Treino do admin chrome 2 blocos · 2 exercícios Iniciar treino A Escolher outro treino A Toque numa sessão par",
+   "perfilAvisa": false,
+   "noTreino": "na Treinos concluídos · 10 treinos 1 treino Verão 2027 · 3 meses ativos 0 de 3 meses Emblemas recentes Ver galeria Nenhum emblema conquistado ainda. Perfil Trei",
+   "aviso": "! Ciclos concluídos Lia Demonstração chrome aguarda nova prescrição",
+   "acompanhamento": "Prescrição encerrada"
+  },
+  "ok": true,
+  "segundos": 22
+ },
+ {
+  "fluxo": "R2-5d",
+  "navegador": "chrome",
+  "hora": "00:57:16",
+  "dados": {
+   "aluno: Encerrar sessão (barra)": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ícone TERRA": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ícone de sair da ficha": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ← Menu": {
+    "endereco": "/",
+    "menu": true
+   },
+   "treinador: Fechar aba": {
+    "endereco": "/"
+   },
+   "window.close: aba aberta pela pessoa, 1 página": false,
+   "window.close: aba aberta pela pessoa, 2 páginas": false,
+   "window.close: aba aberta pelo site (window.open)": true
+  },
+  "ok": true,
+  "segundos": 24
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "chrome",
+  "hora": "00:57:40",
+  "dados": "nenhum",
+  "ok": true,
+  "segundos": 0
+ },
+ {
+  "fluxo": "preparar",
+  "navegador": "firefox",
+  "hora": "00:57:41",
+  "dados": {
+   "id": "practitioner-1798822666775-cydjk",
+   "profId": "counselor-1798822673978-hu61h"
+  },
+  "ok": true,
+  "segundos": 14
+ },
+ {
+  "fluxo": "G08-administrador",
+  "navegador": "firefox",
+  "hora": "00:57:54",
+  "dados": [
+   "Visualizar",
+   "Editar",
+   "Duplicar",
+   "Remover treino"
+  ],
+  "ok": true,
+  "segundos": 1
+ },
+ {
+  "fluxo": "G08-treinador",
+  "navegador": "firefox",
+  "hora": "00:57:55",
+  "dados": {
+   "abas": [
+    "Acompanhamento 1",
+    "Treinos 3"
+   ],
+   "doAdmin": [
+    "Visualizar",
+    "Duplicar"
+   ],
+   "dele": [
+    "Visualizar",
+    "Editar",
+    "Duplicar"
+   ],
+   "editarPeloEndereco": {
+    "nomeNoForm": "",
+    "aviso": true
+   },
+   "abaAlunosPeloEndereco": "Treinos"
+  },
+  "ok": true,
+  "segundos": 16
+ },
+ {
+  "fluxo": "G08-aluno",
+  "navegador": "firefox",
+  "hora": "00:58:11",
+  "dados": {
+   "treinador/treinos": {
+    "endereco": "/treinador/treinos",
+    "painel": 0,
+    "criador": 0,
+    "texto": "RPG TERRA Verificando a integridade dos dados locais…"
+   },
+   "treinador/treinos/novo": {
+    "endereco": "/treinador/treinos/novo",
+    "painel": 0,
+    "criador": 0,
+    "texto": "Fechar criador"
+   },
+   "treinador/exercicios": {
+    "endereco": "/treinador/exercicios",
+    "painel": 0,
+    "criador": 0,
+    "texto": "Fechar aba"
+   }
+  },
+  "ok": true,
+  "segundos": 12
+ },
+ {
+  "fluxo": "G13",
+  "navegador": "firefox",
+  "hora": "00:58:24",
+  "dados": {
+   "noPerfil": "Próximo treino · 1º de 1 na sequência A Treino A · Treino do admin firefox 2 blocos · 2 exercícios Iniciar treino A Escolher outro treino A Toque numa sessão pa",
+   "perfilAvisa": false,
+   "noTreino": "na Treinos concluídos · 10 treinos 1 treino Verão 2027 · 3 meses ativos 0 de 3 meses Emblemas recentes Ver galeria Nenhum emblema conquistado ainda. Perfil Trei",
+   "aviso": "! Ciclos concluídos Lia Demonstração firefox aguarda nova prescrição",
+   "acompanhamento": "Prescrição encerrada"
+  },
+  "ok": true,
+  "segundos": 31
+ },
+ {
+  "fluxo": "R2-5d",
+  "navegador": "firefox",
+  "hora": "00:58:54",
+  "dados": {
+   "aluno: Encerrar sessão (barra)": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ícone TERRA": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ícone de sair da ficha": {
+    "endereco": "/",
+    "menu": true
+   },
+   "aluno: ← Menu": {
+    "endereco": "/",
+    "menu": true
+   },
+   "treinador: Fechar aba": {
+    "endereco": "/"
+   },
+   "window.close: aba aberta pela pessoa, 1 página": true,
+   "window.close: aba aberta pela pessoa, 2 páginas": false,
+   "window.close: aba aberta pelo site (window.open)": true
+  },
+  "ok": true,
+  "segundos": 40
+ },
+ {
+  "fluxo": "erros-de-pagina",
+  "navegador": "firefox",
+  "hora": "00:59:34",
+  "dados": "nenhum",
+  "ok": true,
+  "segundos": 0
+ }
+]
