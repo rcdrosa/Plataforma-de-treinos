@@ -77,6 +77,9 @@ test("dados locais no navegador: abertura, segurança dos dados, restauração e
       await esperar(temTexto("RPG TERRA bloqueado"), 90000); // 1ª abertura: o servidor ainda compila
       assert.equal(await browser.evaluate("document.querySelector('.select-screen')"), null, "o app não monta com a restauração pela metade");
       assert.notEqual(await local(BACKUP_RESTORATION_JOURNAL_KEY), null, "o journal continua guardado");
+      if (process.env.TERRA_CAPTURAS) { const { data } = await browser.send("Page.captureScreenshot", { format: "png" }); await writeFile(join(process.env.TERRA_CAPTURAS, "e7-tela-bloqueada.png"), Buffer.from(data, "base64")); }
+      // E7 (M-20270101-01): o que fazer se continuar assim, logo abaixo do botão «Tentar de novo»
+      assert.equal(await browser.evaluate("document.querySelector('main.restoration-maintenance button.primary')?.nextElementSibling?.textContent"), "Se isto continuar, anote a hora e avise o administrador. Não limpe os dados do navegador.");
       await delay(1000);
       assert.deepEqual(await browser.evaluate("Object.keys(localStorage).sort()"), [MARCA_MIGRACAO, BACKUP_RESTORATION_JOURNAL_KEY].sort(), "com a restauração pela metade nada é gravado (o app não chegou a montar)");
 
